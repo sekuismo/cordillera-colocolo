@@ -1,0 +1,86 @@
+{
+ "fuentes": [
+  "INE, Censo de Población y Vivienda 2024, base por manzana y entidad: material de techo y de muro, casas y departamentos",
+  "Huellas: Overture Maps (OSM, Google Open Buildings, Microsoft), ODbL",
+  "Tonos de pueblo: relevamiento propio de San José de Maipo (tools/relevamientos)"
+ ],
+ "grilla": {
+  "lado": 128,
+  "x0": 0,
+  "z0": 0,
+  "nx": 867,
+  "nz": 1083,
+  "planos": [
+   "techo teja | zinc << 4",
+   "techo fibrocemento | losa << 4",
+   "muro albañilería | hormigón << 4",
+   "muro madera o tabique | adobe << 4",
+   "superficie desde la que hay departamentos, en decenas de m² (0: ninguno)"
+  ],
+  "nota": "Mezclas en quinceavos y solo de las casas: la losa y el hormigón se cuentan primero en los departamentos."
+ },
+ "tipo": {
+  "depto_pisos": 3,
+  "nave_m2": 800
+ },
+ "materiales": [
+  "teja",
+  "zinc",
+  "fibrocemento",
+  "losa"
+ ],
+ "techo": {
+  "depto": [0.105, 0.122, 0.019, 0.754],
+  "nave": [0, 1, 0, 0],
+  "sin_dato": [0.29, 0.54, 0.15, 0.02]
+ },
+ "color_por_material": [
+  [7, 3, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 55, 20, 18, 7, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 3, 1]
+ ],
+ "color_nave": [0, 0, 75, 25, 0, 0, 0, 0, 0, 0],
+ "colores_techo": [
+  {
+   "n": "teja roja",
+   "rgb": [0.25, 0.1, 0.065]
+  },
+  {
+   "n": "teja café",
+   "rgb": [0.17, 0.095, 0.06]
+  },
+  {
+   "n": "zinc gris",
+   "rgb": [0.3, 0.31, 0.32]
+  },
+  {
+   "n": "zinc oxidado",
+   "rgb": [0.21, 0.13, 0.09]
+  },
+  {
+   "n": "zinc pintado rojo",
+   "rgb": [0.17, 0.055, 0.042]
+  },
+  {
+   "n": "plancha verde o azul",
+   "rgb": [0.07, 0.115, 0.1]
+  },
+  {
+   "n": "fibrocemento",
+   "rgb": [0.15, 0.147, 0.137]
+  },
+  {
+   "n": "fieltro oscuro",
+   "rgb": [0.13, 0.13, 0.14]
+  },
+  {
+   "n": "losa gris",
+   "rgb": [0.17, 0.165, 0.155]
+  },
+  {
+   "n": "losa clara",
+   "rgb": [0.26, 0.25, 0.23]
+  }
+ ]
+}

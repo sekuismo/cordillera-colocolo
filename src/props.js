@@ -87,6 +87,7 @@ uniform highp sampler2DArray uSat; // imagen de alta resolución (sat.js): de ah
 uniform vec4 uSatA[3];
 uniform vec3 uSatB[3];
 varying vec4 vRoof;
+varying float vMat; // material del edificio (materiales.js): 1 + tono × 10 + color de techo; 0 si no hay dato
 #endif
 varying vec3 vRel, vN, vGround;
 varying vec2 vUv;
@@ -155,7 +156,11 @@ void main() {
   #else
     p *= iSV.x * fade * vec3(1.0, 0.85 + fract(iSV.y * 5.7) * 0.4, 1.0);
   #endif
-  float c = cos(iPR.w), s = sin(iPR.w);
+  float giro = iPR.w;
+  #if TYPE == 5
+    vMat = max(0.0, floor(0.02 - giro / 6.2831853)); giro += 6.2831853 * vMat; // el material viaja en las vueltas completas del giro (ver _step)
+  #endif
+  float c = cos(giro), s = sin(giro);
   p = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
   vN = vec3(c * normal.x + s * normal.z, normal.y, -s * normal.x + c * normal.z);
   vec3 wp = p + iPR.xyz;
@@ -217,6 +222,8 @@ varying float vVeta;
 #endif
 #if TYPE == 5
 varying vec4 vRoof;
+varying float vMat;
+uniform vec3 uTecho[10];
 #endif
 // Hash sin seno: el moteado del follaje llama a esto 16 veces por píxel.
 float hash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
@@ -313,6 +320,8 @@ void main() {
     // relevadas a mano traen la semilla que corresponde a su color real.
     vec3 wall = PAL[int(min(v, 0.999) * 16.0)];
     vec3 roof = v < 0.45 ? vec3(0.30, 0.31, 0.32) : v < 0.7 ? vec3(0.25, 0.10, 0.065) : v < 0.88 ? vec3(0.21, 0.13, 0.09) : vec3(0.13, 0.13, 0.14);
+    int mat = int(vMat + 0.5) - 1;
+    if (mat >= 0) { wall = PAL[mat / 10]; roof = uTecho[mat % 10] * (0.88 + 0.24 * fract(v * 41.0)); } // con dato de la zona: su muro y su techo
     // Fachada: un vano por tramo de muro y por piso (una franja corrida hace ver bloques de oficinas), con marco,
     // vidrio que refleja algo de cielo, cortinas en algunas, una puerta cada tantos tramos y zócalo. Los bordes se
     // suavizan según cuántos metros abarca cada píxel, así de lejos no centellean. El modelo mide 4,1 de alto y el muro 2,7.
@@ -337,7 +346,7 @@ void main() {
     wc = mix(wc, glass, win * 0.95);
     wc = mix(wc, vec3(0.15, 0.095, 0.06) * (0.75 + 0.5 * fract(hb * 7.0)), door);
     // Techo: los nervios de la calamina (o las hileras de teja), solo de cerca.
-    float rib = 1.0 + 0.06 * sin(vAlong * 27.0) * (1.0 - smoothstep(0.02, 0.07, aw));
+    float rib = 1.0 + 0.06 * sin(vAlong * 27.0) * (1.0 - smoothstep(0.02, 0.07, aw)) * (mat >= 0 && mat % 10 > 7 ? 0.0 : 1.0); // la losa es lisa
     roof = mix(roof, vRoof.rgb * 0.62, vRoof.a * 0.85); // el color que ese techo tiene de verdad
     col = vUv.x > 0.5 ? roof * (0.85 + 0.3 * speck) * rib : wc;
   #elif TYPE == 8    // cierre del antejardín: reja de fierro sobre zócalo y entre pilares, pandereta, o tablas
@@ -571,7 +580,7 @@ export class RiverIndex {
 }
 
 export class Props {
-  constructor({ hf, manifest, env, coreAlb, land, amount, labels, shadowTex, streets, formas, reglas }) {
+  constructor({ hf, manifest, env, coreAlb, land, amount, labels, shadowTex, streets, formas, reglas, materiales }) {
     this._c = [0, 0]; this.streets = streets; this.river = null; this.urban = null; this.relevados = null; this.zoneVersion = 0; // relevados: edificios descritos a mano (pueblos.js) // RiverIndex: para sembrar bolones en el lecho
     this.nearU = { value: 2.3 }; // distancia cámara–animal: la vegetación más cerca que eso se hace transparente
     this.satU = { uSat: { value: null }, uSatA: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uSatB: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] } };
@@ -581,10 +590,10 @@ export class Props {
     const geos = geometries(), nrm = new THREE.Vector3();
     this._n = nrm;
     const tabla = tablas(formas); this.especies = tabla.especies; this.altos = tabla.altos;
-    this.reglas = reglas || null; this.porForma = new Map((formas || []).map((f, i) => [f.id, tabla.especies[i]])); this.urbF = new Map();
+    this.materiales = materiales || null; this.reglas = reglas || null; this.porForma = new Map((formas || []).map((f, i) => [f.id, tabla.especies[i]])); this.urbF = new Map();
     this.types = TYPES.map((t, i) => {
       const range = t.range * (0.6 + 0.4 * amount), max = Math.ceil(t.max * amount);
-      const uniforms = { ...env, ...this.satU, ...tabla.uniforms, uNear: this.nearU, uCamRel: { value: new THREE.Vector3() }, uAnchor: { value: new THREE.Vector2() }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uRange: { value: range }, uCoreAlb: { value: coreAlb }, uShadow: { value: shadowTex }, uCamY: { value: 0 } };
+      const uniforms = { ...env, ...this.satU, ...tabla.uniforms, uTecho: { value: Array.from({ length: 10 }, (_, k) => new THREE.Vector3(...((materiales && materiales.colores[k]) || [0.3, 0.31, 0.32]))) }, uNear: this.nearU, uCamRel: { value: new THREE.Vector3() }, uAnchor: { value: new THREE.Vector2() }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uRange: { value: range }, uCoreAlb: { value: coreAlb }, uShadow: { value: shadowTex }, uCamY: { value: 0 } };
       const material = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, defines: { TYPE: i }, side: i === 0 || t.key === 'palma' ? THREE.DoubleSide : THREE.FrontSide });
       const level = (geo) => { // un nivel de detalle = una malla instanciada con sus propios búferes
         const g = new THREE.InstancedBufferGeometry();
@@ -683,7 +692,10 @@ export class Props {
       if (rv && rv.hito) continue; // los hitos (la iglesia) se construyen aparte, a mano: hitos_pueblo.js
       if (rv && rv.pisos) floors = rv.pisos;
       const seed = rv && rv.tono >= 0 ? (rv.tono + 0.15 + r * 0.7) / 16 : (r * COMUNES) / 16;
-      push(5, x, z, -B[n + 4], -(Math.min(3200, Math.round(L * 10)) * 1000 + Math.min(999, Math.round(W * 10))), Math.min(99, floors) + seed * 0.999);
+      // El material va sumado al giro como vueltas completas: no cambia ni la forma ni el tamaño de ninguna casa.
+      const mt = this.materiales && this.materiales.en(x, z, { area, pisos: floors, tono: rv ? rv.tono : -1 });
+      const vueltas = mt ? 1 + (mt.tono < 0 ? Math.floor(seed * 16) : mt.tono) * 10 + mt.color : 0;
+      push(5, x, z, -B[n + 4] - vueltas * 2 * Math.PI, -(Math.min(3200, Math.round(L * 10)) * 1000 + Math.min(999, Math.round(W * 10))), Math.min(99, floors) + seed * 0.999);
       // Cierre del antejardín: si la casa queda retirada de su calle (en el centro de un pueblo las fachadas van a
       // la línea de la vereda y no hay reja; en una población, casi todas la tienen), una reja o pandereta a lo
       // largo de la vereda, del ancho del frente de la casa y un poco más.
@@ -873,7 +885,7 @@ export class Props {
     for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) {
       const l = m.get((Math.floor(x / C) + dx) * 65536 + Math.floor(z / C) + dz); if (!l) continue;
       for (let k = 0; k < l.length; k += 5) {
-        const q = -l[k + 3], L = Math.floor(q / 1000) * 0.1, W = (q - Math.floor(q / 1000) * 1000) * 0.1, rot = l[k + 2], co = Math.cos(rot), si = Math.sin(rot);
+        const q = -l[k + 3], L = Math.floor(q / 1000) * 0.1, W = (q - Math.floor(q / 1000) * 1000) * 0.1, rot = l[k + 2] % (2 * Math.PI), co = Math.cos(rot), si = Math.sin(rot);
         const ox = x - l[k], oz = z - l[k + 1], lx = co * ox - si * oz, lz = si * ox + co * oz;
         const d = Math.hypot(Math.max(Math.abs(lx) - L / 2, 0), Math.max(Math.abs(lz) - W / 2, 0));
         if (d < bd) { bd = d; best = { x: l[k], z: l[k + 1], rot, L, W, floors: Math.floor(l[k + 4]) }; }
