@@ -100,11 +100,11 @@ export class Carve {
     this._o = { D: 0, w: 0 }; this._cache = new Map();
   }
   data() {
-    const { P, H, segV, segK, segPlat, off, ids, B6, boff, bids, nx, nz } = this;
-    return { P, H, segV, segK, segPlat, off, ids, B6, boff, bids, nx, nz };
+    const { P, H, segV, segK, segPlat, off, ids, B6, boff, bids, nx, nz, flat } = this;
+    return { P, H, segV, segK, segPlat, off, ids, B6, boff, bids, nx, nz, flat };
   }
 
-  static build({ lines, bridges, manifest, base }) {
+  static build({ lines, bridges, manifest, base, flat }) {
     const nx = Math.ceil(manifest.core.sizeX / BLOCK), nz = Math.ceil(manifest.core.sizeZ / BLOCK);
     // Puentes: tramos con semiancho y marca de estribo (1: el inicio es un extremo del puente, 2: el final).
     const bl = [];
@@ -137,7 +137,7 @@ export class Carve {
       const o = segV[i] * 2, pad = segPlat[i] + BANK_MAX;
       r[0] = Math.min(P[o], P[o + 2]) - pad; r[1] = Math.min(P[o + 1], P[o + 3]) - pad; r[2] = Math.max(P[o], P[o + 2]) + pad; r[3] = Math.max(P[o + 1], P[o + 3]) + pad;
     });
-    Object.assign(self, { P, H, segV, segK, segPlat, off: ix.off, ids: ix.ids });
+    Object.assign(self, { flat, P, H, segV, segK, segPlat, off: ix.off, ids: ix.ids });
     return self;
   }
 
@@ -217,6 +217,15 @@ export class Carve {
 
   // Tallado exacto en (x, z). `o` se reutiliza: { D, w }.
   query(x, z, o = this._o) {
+    const f = this.flat; // zona urbana (urban.js): el terreno queda liso y un poco hundido, bajo la calle dibujada aparte
+    if (!f) return this._query(x, z, o);
+    const e = Math.min(x - f.x0, f.x1 - x, z - f.z0, f.z1 - z);
+    if (e >= 0) { o.w = 1; o.D = -f.drop * smooth(0, 3, e); return o; }
+    this._query(x, z, o);
+    if (e > -12) { const k = smooth(-12, 0, e), wD = o.w * o.D * (1 - k); o.w = Math.max(o.w, k); o.D = wD / o.w; }
+    return o;
+  }
+  _query(x, z, o) {
     o.D = 0; o.w = 0;
     const bi = Math.floor(x / BLOCK), bj = Math.floor(z / BLOCK);
     if (bi < 0 || bj < 0 || bi >= this.nx || bj >= this.nz) return o;

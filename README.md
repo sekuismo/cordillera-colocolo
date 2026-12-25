@@ -106,6 +106,9 @@ node build_pueblos.mjs                              # edificios relevados a mano
 node download.mjs sat14 && python extract_buildings.py && python build_buildings.py && python build_trees.py
 node build_zones.mjs                                # imagen, árboles y edificios por zona → data/zones/
 node build_manifest.mjs
+
+# Centro de Santiago a nivel de calle (piloto, 1,5 km²) → data/urban/centro.json, que dibuja src/urban.js
+node centro_osm.mjs && python centro_datos.py && python centro_alturas.py && python build_centro.py   # pip install duckdb numpy pillow requests
 ```
 
 El área y las resoluciones se definen en `tools/config.mjs`.
@@ -118,6 +121,7 @@ El área y las resoluciones se definen en `tools/config.mjs`.
 - **Nombres, caminos, ríos y límite:** © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL.
 - **Árboles:** [High Resolution Canopy Height Maps](https://sustainability.atmeta.com/blog/2024/04/22/using-artificial-intelligence-to-map-the-earths-forests/) © World Resources Institute y Meta, CC BY 4.0 (cada árbol es una copa detectada en la altura de dosel de ~1 m).
 - **Edificios:** [Overture Maps Foundation](https://overturemaps.org), ODbL; fusiona OpenStreetMap, Microsoft ML Buildings y Google Open Buildings.
+- **Alturas estimadas del centro:** [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/) (2023), CC BY 4.0, calibradas con los edificios que tienen altura o pisos en OpenStreetMap.
 - **Imagen de alta resolución (streaming):** Esri World Imagery, vía ArcGIS Location Platform. Fuente: Esri, Vantor, Earthstar Geographics y la comunidad de usuarios GIS. No se almacena ni se redistribuye.
 - **Código:** MIT (ver `LICENSE`).
 

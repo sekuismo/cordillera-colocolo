@@ -70,9 +70,11 @@ export async function loadAll(manifest, quality, onProgress) {
     return createImageBitmap(new Blob(chunks, { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   };
 
+  // Zona urbana a nivel de calle (opcional). Trae el suelo corregido, que tiene que entrar al decodificar el DEM.
+  const urban = manifest.urban ? await fetch(new URL(manifest.urban, base)).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
   const streetsP = Promise.all(streets.map((f) => viaWorker('lines', f)));
   const [core, ctx, lines, coreImg, ctxImg, labels] = await Promise.all([
-    viaWorker('dem', tier.dem, { texelX: manifest.core.sizeX / tier.w, texelZ: manifest.core.sizeZ / tier.h }),
+    viaWorker('dem', tier.dem, { texelX: manifest.core.sizeX / tier.w, texelZ: manifest.core.sizeZ / tier.h, suelo: urban && urban.suelo }),
     viaWorker('dem', manifest.ctx.dem, { texelX: manifest.ctx.sizeX / manifest.ctx.demSize.w, texelZ: manifest.ctx.sizeZ / manifest.ctx.demSize.h }),
     viaWorker('lines', manifest.lines),
     image(coreImgFile), image(manifest.ctx.img),
@@ -88,7 +90,7 @@ export async function loadAll(manifest, quality, onProgress) {
   const infra = manifest.infra ? await fetch(new URL(manifest.infra, base)).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
   // Edificios de 5 pisos o más sobre su huella real (opcional: lo genera build_zones.mjs).
   const skyline = manifest.skyline ? await fetch(new URL(manifest.skyline, base)).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
-  return { core, ctx, lines, coreImg, ctxImg, labels, land, infra, skyline };
+  return { core, ctx, lines, coreImg, ctxImg, labels, land, infra, skyline, urban };
 }
 
 // Altura de 16 bits en una textura RG8 (byte bajo en R, alto en G); el shader hace el bilineal a mano

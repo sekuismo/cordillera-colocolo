@@ -87,6 +87,7 @@
  ],
  "skyline": "skyline.json",
  "infra": "infra.json",
+ "urban": "urban/centro.json",
  "zones": {
   "size": 4096,
   "px": 512,

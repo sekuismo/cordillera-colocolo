@@ -7,7 +7,7 @@ import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 export const HITOS = [
   { id: 'costanera', n: 'Gran Torre Costanera', nota: '300 m', lat: -33.4170, lon: -70.6065 },
   { id: 'titanium', n: 'Torre Titanium', nota: '194 m', lat: -33.4135, lon: -70.6040 },
-  { id: 'entel', n: 'Torre Entel', nota: '127 m', lat: -33.4444, lon: -70.6551 },
+  { id: 'entel', n: 'Torre Entel', nota: '127 m', lat: -33.444671, lon: -70.656068 }, // OSM: -33.444650, -70.656077; corrida 2,4 m para no meterse en el edificio al que está adosada
   { id: 'telefonica', n: 'Torre Telefónica', nota: '143 m', lat: -33.4372, lon: -70.6347 },
   { id: 'moneda', n: 'Palacio de La Moneda', nota: '', lat: -33.4430, lon: -70.6537 },
   { id: 'estadio', n: 'Estadio Nacional', nota: '', lat: -33.4645, lon: -70.6106 },
@@ -96,7 +96,7 @@ class Builder {
 }
 
 export class City {
-  constructor({ hf, manifest, env, skyline }) {
+  constructor({ hf, manifest, env, skyline, urban }) {
     const m = manifest, X = (lon) => (lon - m.core.west) * m.mPerDegLon, Z = (lat) => (m.core.north - lat) * m.mPerDegLat;
     const ax = (this.ax = X(-70.63)), az = (this.az = Z(-33.45)); // ancla: los vértices van relativos al centro de Santiago
     const B = new Builder(), ground = (x, z) => hf.base(x, z) - 1.5;
@@ -106,6 +106,7 @@ export class City {
     // --- skyline: cada edificio alto sobre su huella real, con sus pisos (OSM) o un estimado en los barrios de torres
     this.towers = [];
     for (const [x, z, L, W, a, floors] of skyline || []) {
+      if (urban && urban.dentro(x, z)) continue; // ahí los edificios los dibuja urban.js, con su huella completa
       if (HITOS.some((k) => Math.hypot(X(k.lon) - x, Z(k.lat) - z) < 45)) continue; // los hitos tienen su propio modelo
       const r = ((Math.imul(x, 73856093) ^ Math.imul(z, 19349663)) >>> 0) / 4294967296, isGlass = floors > 12 && r < 0.45;
       // box() usa (w, d) como semiejes del cuadrado unitario girado: la huella va con su rumbo real.
@@ -122,7 +123,7 @@ export class City {
     B.prism(x, y, z, 6.5, 5.5, 88, 12, 0, [0.42, 0.41, 0.39], 2); B.prism(x, y + 88, z, 11, 11, 14, 12, 0, [0.30, 0.30, 0.31], 0); B.prism(x, y + 102, z, 4.5, 3, 14, 12, 0, [0.42, 0.41, 0.39], 2); B.prism(x, y + 116, z, 0.9, 0.5, 11, 6, 0, [0.5, 0.15, 0.12], 2); h.top = y + 127;
     [x, y, z, h] = at('telefonica'); // dos cuerpos desfasados: el "celular" de Plaza Baquedano
     B.box(x, y, z, 24, 30, 143, 0.2, [0.12, 0.16, 0.22], 1, ROOF); B.box(x + 14, y, z + 6, 12, 30, 112, 0.2, [0.33, 0.33, 0.34], 0, ROOF); h.top = y + 143;
-    [x, y, z, h] = at('moneda'); B.box(x, y, z, 112, 96, 15, 0.07, [0.52, 0.50, 0.45], 0, [0.30, 0.29, 0.27]); h.top = y + 15;
+    [x, y, z, h] = at('moneda'); if (!(urban && urban.dentro(X(h.lon), Z(h.lat)))) B.box(x, y, z, 112, 96, 15, 0.07, [0.52, 0.50, 0.45], 0, [0.30, 0.29, 0.27]); h.top = y + 15;
     [x, y, z, h] = at('estadio'); // coliseo elíptico: graderías como anillo de prismas y la cancha al centro
     for (let i = 0; i < 30; i++) { const a = (i / 30) * Math.PI * 2; B.box(x + Math.sin(a) * 118, y, z + Math.cos(a) * 142, 30, 26, 22, a, [0.40, 0.39, 0.37], 2, [0.30, 0.30, 0.32]); }
     B.box(x, y + 1.6, z, 70, 106, 0.4, 0, [0.07, 0.17, 0.05], 2, [0.07, 0.17, 0.05]); h.top = y + 22;

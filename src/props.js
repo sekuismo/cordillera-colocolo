@@ -385,7 +385,7 @@ export class RiverIndex {
 
 export class Props {
   constructor({ hf, manifest, env, coreAlb, land, amount, labels, shadowTex, streets }) {
-    this._c = [0, 0]; this.streets = streets; this.river = null; this.relevados = null; this.zoneVersion = 0; // relevados: edificios descritos a mano (pueblos.js) // RiverIndex: para sembrar bolones en el lecho
+    this._c = [0, 0]; this.streets = streets; this.river = null; this.urban = null; this.relevados = null; this.zoneVersion = 0; // relevados: edificios descritos a mano (pueblos.js) // RiverIndex: para sembrar bolones en el lecho
     this.nearU = { value: 2.3 }; // distancia cámara–animal: la vegetación más cerca que eso se hace transparente
     this.satU = { uSat: { value: null }, uSatA: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uSatB: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] } };
     this.hf = hf; this.m = manifest; this.land = land; this.amount = amount;
@@ -542,6 +542,7 @@ export class Props {
       const jit = ti === 5 ? 0.3 : 1; // las casas van una por celda, casi centradas: así no se enciman
       let x = (ix + 0.5 + (h0 - 0.5) * jit) * C, z = (iz + 0.5 + (h1 - 0.5) * jit) * C;
       if (x < 0 || z < 0 || x > this.m.core.sizeX || z > this.m.core.sizeZ) continue;
+      if (this.urban && this.urban.dentro(x, z)) continue;      // la ciudad a nivel de calle trae lo suyo
       const c = this._cls(x, z);
       if (c === 8 || c === 14) continue;                        // agua y glaciar: nada
       const r = hash2(ix, iz, k * 5 + 2 + ti * 101), v = hash2(ix, iz, k * 5 + 3 + ti * 101);

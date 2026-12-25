@@ -32,6 +32,7 @@ export class Player {
     this.heading = 0; this.level = 1; this.grounded = true; this.speed = 0; this.atEdge = false; this.odo = 0;
     this.camYaw = 0; this.camPitch = 0.13; this.camDist = 5.5; this.camY = 0; this.fov = 60; this.baseFov = 60;
     this.firstPerson = false; this.swimming = false; this.collide = null;
+    this.airWalls = null; this.roofAt = null; this.graze = 0; // edificios para el que vuela (ver urban.js), y segundos desde que rozó un muro
     this.deck = null; this.onDeck = false; // deck(x, z): cota de la calzada si ahí hay un puente (ver infra.js)
     this.rush = 0; this.roll = 0; this.lag = 1; this._prevHeading = 0; this._turn = 0;
     this.normal = new THREE.Vector3(0, 1, 0);
@@ -60,7 +61,7 @@ export class Player {
     this.animal = a; this.size = a.scale; this.camDist = a.camDist;
     this.surge = this.thermal = 0; this.flying = false; this.flap = 0; this.abilityReady = 0; this.abilityUntil = 0;
     this.tumble = 0; this.spin = 0; this.trickP = this.trickY = this._tp = this._ty = 0; this.boostT = 0;
-    this.stamina = 1; this.exhausted = false;
+    this.stamina = 1; this.exhausted = false; this.graze = 0;
   }
   // Habilidad especial del animal. Devuelve false si todavía se está recargando. El olfato del colocolo no cambia
   // el movimiento: lo resuelve main.js con la marca de luz.
@@ -74,7 +75,9 @@ export class Player {
   }
   teleport(x, z, yaw = this.camYaw) {
     this.x = THREE.MathUtils.clamp(x, EDGE, this.max.x); this.z = THREE.MathUtils.clamp(z, EDGE, this.max.z);
-    this.y = this.camY = this.hf.height(this.x, this.z);
+    // Si ahí hay un edificio, se aparece en su techo y nunca adentro (vale también para reaparecer tras una caída).
+    const ground = this.hf.height(this.x, this.z), roof = this.roofAt ? this.roofAt(this.x, this.z) : -Infinity;
+    this.y = this.camY = Math.max(ground, roof); this.onDeck = roof > ground; this.graze = 0;
     this.vx = this.vz = this.vy = 0; this.grounded = true; this.heading = this.camYaw = yaw;
     this.tumble = 0; this.spin = 0; this.slide = 0; this.airTime = 0; this.trickP = this.trickY = this._tp = this._ty = 0;
     this.dead = 0; this.safe.length = 0; this._safeT = 0;
@@ -167,6 +170,21 @@ export class Player {
       }
       nx = c[0]; nz = c[1];
     }
+    // Volando en la ciudad: los muros atajan a cualquier marcha, pero no botan. El cóndor vira y sigue a lo largo de la fachada.
+    if (this.graze > 0) this.graze -= dt;
+    if (flying && this.airWalls) {
+      const c = this.airWalls(this.x, this.z, this.y, nx, nz);
+      if (c) {
+        // En un rincón sin salida pierde el impulso (si no, quedaría aleteando en el lugar como si avanzara).
+        if (Math.hypot(c.x - this.x, c.z - this.z) < 0.3 * this.speed * dt) { const k = Math.exp(-dt * 8); this.vx *= k; this.vz *= k; }
+        nx = c.x; nz = c.z; this.graze = 0.35;
+        const vn = -(this.vx * c.nx + this.vz * c.nz);
+        if (vn > 0) {
+          const v = Math.hypot(this.vx, this.vz), along = this.vz * c.nx - this.vx * c.nz, s = (along < 0 ? -1 : 1) * Math.max(Math.abs(along), v * 0.75);
+          this.vx = -c.nz * s; this.vz = c.nx * s; this.speed = Math.abs(s);
+        }
+      }
+    }
     // Sobre un puente, la barrera ataja al gato: caminando no se sale por el costado (saltando, sí) y resbala a lo largo de ella.
     if (this.onDeck && this.grounded) {
       const off = (x, z) => this.deck(x, z) < this.y - 1.2 && hf.height(x, z) < this.y - 1.2;
@@ -184,6 +202,9 @@ export class Player {
     const deck = this.deck ? this.deck(this.x, this.z) : -Infinity;
     this.onDeck = !flying && deck > ground && this.y > deck - 1.3;
     if (this.onDeck) ground = deck;
+    // Para el que vuela, el techo que tiene debajo es suelo: ahí se posa. (Los puentes, en cambio, se cruzan por abajo.)
+    const roof = flying && this.roofAt ? this.roofAt(this.x, this.z) : -Infinity, onRoof = roof > ground && this.y > roof - 1.3;
+    if (onRoof) ground = roof;
     const fast = flying ? 0 : smooth(10, 34, this.speed);
     let floor = ground;
     if (fast > 0) {
@@ -203,14 +224,15 @@ export class Player {
       const agl = this.y - ground, stall = 1 - smooth(4, 10, this.speed);
       const ridge = agl < 260 ? 2.6 * smooth(0.03, 0.25, hf.slope2(this.x, this.z)) * (1 - agl / 260) : 0;
       const flapping = input.jumpHeld && !this.exhausted; // sin aliento no hay aleteo: solo queda planear
-      const want = (flapping ? 7.5 : 0) - (input.descend ? 15 : 0) - 0.9 - stall * 7 + ridge + (this.thermal > 0 ? 17 : 0);
+      const sink = flapping && this.graze > 0 ? 0 : stall * 7; // frenado contra un muro, aletear igual lo sube hasta el techo
+      const want = (flapping ? 7.5 : 0) - (input.descend ? 15 : 0) - 0.9 - sink + ridge + (this.thermal > 0 ? 17 : 0);
       this.vy += (want - this.vy) * (1 - Math.exp(-dt * 2.2));
       this.y = Math.min(CEILING, this.y + this.vy * dt);
       this.flap = flapping || this.thermal > 0 ? 1 : stall > 0.5 ? 0.7 : 0;
       if (this.y <= ground) {
         this.y = ground;
         if (input.jumpHeld || this.thermal > 0) this.vy = Math.max(this.vy, 0); // sigue queriendo volar: roza el suelo y continúa
-        else { this.emit('land', -this.vy); this.vy = 0; this.grounded = true; }
+        else { this.onDeck = onRoof; this.emit('land', -this.vy); this.vy = 0; this.grounded = true; }
       }
     } else {
       // Caída libre contra el suelo. Mantener apretado el salto mientras sube lo alarga, como en cualquier plataformero.

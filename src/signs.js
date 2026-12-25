@@ -40,6 +40,7 @@ varying vec2 vUv;
 varying vec3 vRel, vN;
 void main() {
   vec3 col = texture2D(tMap, vUv).rgb, N = normalize(vN);
+  if (!gl_FrontFacing) { col = vec3(0.10); N = -N; } // por detrás, la plancha: nunca el texto al revés
   vec3 c = col * (uSunColor * max(dot(N, uSunDir), 0.0) * 0.7 + uAmbient * 1.2);
   c = applyFog(c, uCamY, vRel, length(vRel));
   gl_FragColor = vec4(c, 1.0);
@@ -110,6 +111,12 @@ export class Signs {
       // --- dónde va: en la fachada que da a la calle del edificio más cercano; si no hay, en un poste junto a la vereda
       const w = Math.min(6.4, Math.max(2.3, text.length * 0.27)), hgt = w * (CH / CW);
       let x = s.x, z = s.z, y = 2.5, yaw = 0;
+      const U = this.props.urban, uf = U && U.dentro(s.x, s.z) ? U.fachada(s.x, s.z, w) : null;
+      if (uf) {
+        const kk = Math.round(uf.x / 2) + ',' + Math.round(uf.z / 2), r = used.get(kk) || 0; used.set(kk, r + 1);
+        P[n * 4] = uf.x - ax; P[n * 4 + 1] = uf.y + r * (hgt + 0.1); P[n * 4 + 2] = uf.z - az; P[n * 4 + 3] = uf.yaw;
+        S[n * 3] = w; S[n * 3 + 1] = hgt; S[n * 3 + 2] = n; n++; continue;
+      }
       const b = this.props.buildingNear ? this.props.buildingNear(s.x, s.z, 9) : null, road = streets && streets.nearest(b ? b.x : s.x, b ? b.z : s.z, 40);
       if (road && road.d > 0.5) {
         const ux = road.px / road.d, uz = road.pz / road.d; // de la calle hacia el edificio

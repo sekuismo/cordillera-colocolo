@@ -32,6 +32,17 @@ function decodeDem(buf) {
   return { q, w, h, step };
 }
 
+// Suelo corregido de las zonas urbanas (tools/build_centro.py): el DEM satelital mide techos; aquí se reemplaza por la cota de
+// la calle, con un peso que se desvanece en el borde. Entra antes de normales y cotas, así lo heredan dibujo, física y sombras.
+function parcheSuelo(q, w, h, step, tx, tz, p) {
+  for (let j = Math.floor(p.z / tz); j <= (p.z + p.dz * p.nz) / tz; j++) for (let i = Math.floor(p.x / tx); i <= (p.x + p.dx * p.nx) / tx; i++) {
+    const fx = ((i + 0.5) * tx - p.x) / p.dx, fz = ((j + 0.5) * tz - p.z) / p.dz; if (fx < 0 || fz < 0 || fx > p.nx - 1 || fz > p.nz - 1) continue;
+    const a = Math.min(p.nx - 2, Math.floor(fx)), b = Math.min(p.nz - 2, Math.floor(fz)), u = fx - a, v = fz - b, k = b * p.nx + a;
+    const bil = (g) => (g[k] * (1 - u) + g[k + 1] * u) * (1 - v) + (g[k + p.nx] * (1 - u) + g[k + p.nx + 1] * u) * v, o = j * w + i, m = bil(p.peso);
+    q[o] = Math.round(q[o] * (1 - m) + (bil(p.cota) / step) * m);
+  }
+}
+
 // Normales del DEM empaquetadas en 2 bytes (x, z); la y se reconstruye en el shader.
 function buildNormals(q, w, h, step, texelX, texelZ) {
   const n = new Uint8Array(w * h * 2);
@@ -103,7 +114,10 @@ self.onmessage = async (e) => {
   try {
     const buf = await fetchGunzip(url, id);
     if (type === 'dem') {
-      const { q, w, h, step } = decodeDem(buf);
+      const d = decodeDem(buf), { q, w, h } = d; let step = d.step;
+      // Pasos de 12,5 cm en vez de 50: en una ciudad casi plana, los escalones del DEM se notarían. Caben: 65.535 / 8 = 8.191 m.
+      if (step === 0.5) { step = 0.125; for (let k = 0; k < q.length; k++) q[k] *= 4; }
+      if (e.data.suelo) parcheSuelo(q, w, h, step, e.data.texelX, e.data.texelZ, e.data.suelo);
       const normals = buildNormals(q, w, h, step, e.data.texelX, e.data.texelZ);
       const mm = buildMinMax(q, w, h);
       postMessage({ id, result: { q, w, h, step, normals, ...mm } },

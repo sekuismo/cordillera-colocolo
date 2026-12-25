@@ -31,6 +31,7 @@ import { Signs } from './signs.js';
 import { Roadside } from './roadside.js';
 import { PuebloHitos } from './hitos_pueblo.js';
 import { Relevados, EDIFICIOS } from './pueblos.js';
+import { Urban, DROP } from './urban.js';
 import { ESRI_KEY } from './config.js';
 
 const $ = (s) => document.querySelector(s);
@@ -76,6 +77,7 @@ vec3 CustomToneMapping(vec3 color) {
 
   const noise = makeNoise();
   const hf = new Heightfield(manifest, data.core, data.ctx, noise);
+  const urbanFlat = data.urban ? { x0: data.urban.rect[0], z0: data.urban.rect[1], x1: data.urban.rect[2], z1: data.urban.rect[3], drop: DROP } : null;
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const tex = {
     coreDem: demTexture(data.core), ctxDem: demTexture(data.ctx),
@@ -90,7 +92,7 @@ vec3 CustomToneMapping(vec3 color) {
   const carveWorker = new Worker(new URL('./carve-worker.js', import.meta.url), { type: 'module' });
   const strip = (d) => ({ q: d.q, w: d.w, h: d.h, step: d.step });
   const carveLines = {}; for (const k of CARVE_CLASSES) if (data.lines[k]) carveLines[k] = data.lines[k];
-  carveWorker.postMessage({ type: 'init', lines: carveLines, bridges: data.infra && data.infra.bridges, manifest: { core: manifest.core, ctx: manifest.ctx }, core: strip(data.core), ctx: strip(data.ctx) });
+  carveWorker.postMessage({ type: 'init', lines: carveLines, bridges: data.infra && data.infra.bridges, manifest: { core: manifest.core, ctx: manifest.ctx }, core: strip(data.core), ctx: strip(data.ctx), flat: urbanFlat });
   const carveReady = new Promise((resolve) => { carveWorker.onmessage = ({ data: r }) => resolve(r); });
   const carveState = { busy: false, want: '', have: '', seq: 0, ms: 0, build: 0 };
   const shadows = new Shadows(hf.core); tex.shadow = shadows.tex;
@@ -98,6 +100,9 @@ vec3 CustomToneMapping(vec3 color) {
   let shadowDirty = false, shadowAt = 0;
   env.onSunChange = () => { shadowDirty = true; };
   shadows.start(env.uniforms.uSunDir.value);
+  // Santiago a nivel de calle (por ahora, el centro): manda sobre el terreno, las casas y las torres dentro de su rectángulo.
+  const urban = data.urban ? new Urban({ data: data.urban, hf, manifest, env: env.uniforms, noise: tex.noise, coreAlb: tex.coreAlb }) : null;
+  hf.urban = urban;
   const overlay = new Overlay(quality);
   overlay.setLines(data.lines);
   const zones = manifest.zones ? new Zones(manifest, quality) : null;
@@ -110,19 +115,21 @@ vec3 CustomToneMapping(vec3 color) {
   const props = new Props({ hf, manifest, env: env.uniforms, coreAlb: tex.coreAlb, land: data.land, streets: new StreetIndex(overlay), amount: quality.props, labels: data.labels, shadowTex: shadows.tex });
   if (zones && zones.hasBin.size) {
     props.useZones(); props.zoneSize = zones.size;
-    zones.onBin = (key, d) => props.addZone(key, d); zones.onDrop = (key, d) => props.dropZone(key, d);
+    zones.onBin = (key, d) => props.addZone(key, urban ? urban.filtraZona(d) : d); zones.onDrop = (key, d) => props.dropZone(key, d);
   }
   if (data.lines.river) props.river = new RiverIndex(data.lines.river);
+  props.urban = urban;
   props.relevados = new Relevados(manifest);
   // Carteles: los de OpenStreetMap más los de los edificios relevados a mano.
   const signs = new Signs({ env: env.uniforms, hf, props });
   signs.extra = EDIFICIOS.filter((e) => e.cartel).map((e) => ({ n: e.cartel, k: e.tipo ?? 0, x: (e.lon - manifest.core.west) * manifest.mPerDegLon, z: (manifest.core.north - e.lat) * manifest.mPerDegLat }));
-  const city = new City({ hf, manifest, env: env.uniforms, skyline: data.skyline });
+  const city = new City({ hf, manifest, env: env.uniforms, skyline: data.skyline, urban });
   const infra = data.infra ? new Infra({ hf, manifest, env: env.uniforms, data: data.infra, shadowTex: shadows.tex }) : null;
   const scene = new THREE.Scene();
   const speedfx = new SpeedFX(env.uniforms, $('#rush'), quality.props, env.pu.uPx);
   scene.add(terrain.group, props.group, city.mesh, env.sky, env.precip, speedfx.group);
   if (infra) scene.add(infra.group);
+  if (urban) scene.add(urban.group);
   scene.add(signs.mesh);
   const roadside = new Roadside({ hf, env: env.uniforms, overlay, shadowTex: shadows.tex, manifest, cls: (x, z) => props._cls(x, z) });
   scene.add(roadside.group);
@@ -134,7 +141,7 @@ vec3 CustomToneMapping(vec3 color) {
   if (ESRI_KEY) try {
     sat = new Sat(renderer, manifest, ESRI_KEY, quality.tier === 'hi' ? [18, 16, 15] : [16]);
     terrain.uniforms.uSat.value = sat.tex; terrain.uniforms.uSatA.value = sat.A; terrain.uniforms.uSatB.value = sat.B;
-    props.setSat(sat);
+    props.setSat(sat); if (urban) urban.setSat(sat);
   } catch (e) { console.warn('[sat] no se pudo iniciar:', e); sat = null; }
   // Pide una ventana nueva cuando la cámara se alejó un cuarto de ella; mientras el worker trabaja, solo una a la vez.
   const requestCarve = (p) => {
@@ -161,10 +168,12 @@ vec3 CustomToneMapping(vec3 color) {
   const labels = new Labels($('#labels'), data.labels, hf, manifest, quality.maxLabels);
   const { renombres } = corregirCumbres(labels, manifest); // altitudes y posiciones revisadas de las cumbres emblemáticas
   labels.add(HITOS.map((h) => ({ name: h.n, x: h.x, z: h.z, y: h.top + 8, note: h.nota })));
-  player.collide = (x, z) => props.collide(x, z);
+  player.collide = (x, z, y) => { const c = props.collide(x, z); return urban ? urban.collide(c[0], c[1], y) : c; };
   // ¿Hay camino de vehículos bajo las patas? (calles, rutas y huellas; los senderos no cuentan.) Turbo e Híper dependen de esto.
-  player.road = (x, z) => { const s = props.streets.nearest(x, z, 16); return !!s && s.d < s.hw + 4.5; };
-  if (infra) { labels.add(infra.labels); player.deck = (x, z) => infra.deckAt(x, z); }
+  player.road = (x, z) => { if (urban && urban.dentro(x, z)) return urban.via(x, z); const s = props.streets.nearest(x, z, 16); return !!s && s.d < s.hw + 4.5; };
+  if (infra) { labels.add(infra.labels); }
+  player.deck = (x, z) => Math.max(infra ? infra.deckAt(x, z) : -Infinity, urban ? urban.techo(x, z) : -Infinity);
+  if (urban) { player.airWalls = (x, z, y, nx, nz) => urban.vuela(x, z, y, nx, nz); player.roofAt = (x, z) => urban.techo(x, z); }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
   const setAnimal = (id) => {
@@ -293,6 +302,7 @@ vec3 CustomToneMapping(vec3 color) {
       player.camYaw += dt * 0.05;
       player.update(dt, 0, idle, { lookX: 0, lookY: 0, zoom: 0, jump: false }, camera);
     }
+    if (urban && !fp) urban.despeja(camera, player.x, player.y + 0.4 * player.size, player.z);
     cat.root.visible = !fp;
     sink += ((player.swimming ? 0.21 * player.size + Math.sin(t * 2.4) * 0.015 : 0) - sink) * (1 - Math.exp(-dt * 6));
     cat.update(dt, t, { x: player.x, y: player.y - sink, z: player.z, heading: player.heading + player.trickY, speed: player.speed, normal: player.normal, airborne: !player.grounded, vy: player.vy, flap: player.flap, turn: player._turn, spin: player.spin + player.trickP, tuck: player.tricking ? 1 : 0 });
@@ -327,6 +337,7 @@ vec3 CustomToneMapping(vec3 color) {
     cat.shade.value += (shadows.at(player.x, player.z) - cat.shade.value) * (1 - Math.exp(-dt * 8));
     city.update(camera, env.elevation);
     if (infra) infra.update(camera);
+    if (urban) urban.update(camera, env.elevation);
     speedfx.update(camera, player.vx, player.vy, player.vz, started && !fp ? player.rush : player.rush * 0.6, dt, player.kick);
     requestCarve(player);
     if (sat) sat.update(dt, camera.position.x, camera.position.z, player.speed);
@@ -396,7 +407,7 @@ vec3 CustomToneMapping(vec3 color) {
     }
   };
   renderer.setAnimationLoop(frame);
-  window.__juego = { frame, senderos, mirador, sat, streetNames, progress, signs, roadside, hitos, speedfx, zones, carve, carveState, infra, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
+  window.__juego = { urban, frame, senderos, mirador, sat, streetNames, progress, signs, roadside, hitos, speedfx, zones, carve, carveState, infra, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
 
   $('#intro').classList.add('ready'); $('#bar').hidden = true; $('#status').textContent = '';
   $('#start').hidden = false; $('#animals').hidden = false;

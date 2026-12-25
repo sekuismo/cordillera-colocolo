@@ -120,6 +120,7 @@ export class Heightfield {
     this.detailMax = (OCTAVES[0].amp + OCTAVES[1].amp + OCTAVES[2].amp) * 1.5 + 10;
     this.carve = null;  // Carve: plataformas de caminos y cauces de ríos
     this.cwin = null;   // ventana de tallado que tiene cargada la GPU ({ ox, oz, s, N })
+    this.urban = null;  // Urban: dentro de su rectángulo, el suelo es la calle o la vereda, sin ruido ni tallado
     this.lastW = 0;     // cuánto mandó el tallado en la última llamada a height()
   }
   coreWeight(x, z) {
@@ -146,12 +147,14 @@ export class Heightfield {
       this.ctx.slope(x, z, s);
       if (w > 0) { const t = this._s2; this.core.slope(x, z, t); s[0] += (t[0] - s[0]) * w; s[1] += (t[1] - s[1]) * w; }
     }
-    return s[0] * s[0] + s[1] * s[1];
+    const s2 = s[0] * s[0] + s[1] * s[1];
+    return s2 < 1e-4 && this.urban && this.urban.dentro(x, z) ? 1e-4 : s2; // una plaza plana no es un lago
   }
   // Altura completa (DEM + detalle procedural a máximo nivel + tallado), o sea, lo que se ve cerca de la cámara.
   // Por defecto el tallado es el de la ventana que tiene la GPU (calza exacto con lo dibujado); con `final`, el
   // definitivo aunque esa zona todavía no esté cargada: para lo que se coloca una vez y queda (vegetación, puentes).
   height(x, z, final = false) {
+    if (this.urban && this.urban.dentro(x, z)) { this.lastW = 0; return this.urban.suelo(x, z); }
     let d = 0;
     for (let i = 0; i < 3; i++) { const o = OCTAVES[i]; d += o.amp * this.noiseAt(x / o.tile + o.off[0], z / o.tile + o.off[1], 0); }
     const h = this.base(x, z), nat = d * roughAmp(this.slope2(x, z));
@@ -179,6 +182,7 @@ export class Heightfield {
   visible(ax, ay, az, bx, by, bz) {
     const D = Math.hypot(bx - ax, bz - az);
     if (D < 20) return true;
+    if (this.urban && this.urban.tapa(ax, ay, az, bx, by, bz)) return false;
     const test = (t) => this.base(ax + (bx - ax) * t, az + (bz - az) * t) > ay + (by - ay) * t + 3;
     for (let d = 12; d < D * 0.5; d *= 1.45) if (test(d / D)) return false;
     for (let i = 10; i < 20; i++) if (test(i / 20)) return false;

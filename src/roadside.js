@@ -104,6 +104,7 @@ export class Roadside {
       if (ch > 0.5 || hw < 1.8) continue; // solo calzadas (no huellas, ríos ni senderos)
       const x0 = J.seg[i * 4], z0 = J.seg[i * 4 + 1], dx = J.seg[i * 4 + 2] - x0, dz = J.seg[i * 4 + 3] - z0, len = Math.hypot(dx, dz);
       if (len < 2) continue;
+      if (this.hf.urban && this.hf.urban.dentro(x0 + dx / 2, z0 + dz / 2)) continue; // en el centro no hay postes ni defensas
       const tx = dx / len, tz = dz / len, nx = -tz, nz = tx, yaw = Math.atan2(-tz, tx);
       if (hw >= 3.2) {
         // --- defensas camineras: donde, al lado de la berma, el terreno cae más de un par de metros
