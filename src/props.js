@@ -770,11 +770,15 @@ export class Props {
       t.cx = NaN;
     }
   }
+  rehace(x0, z0, S) { // las celdas ya armadas sobre ese cuadrado se rehacen (al montar o soltar una tesela de ciudad)
+    for (const t of this.types) { const C = t.cell; let n = 0; for (const k of [...t.cache.keys()]) { const cx = Math.floor(k / 65536) * C, cz = (k % 65536) * C; if (cx + C > x0 && cx < x0 + S && cz + C > z0 && cz < z0 + S) { t.cache.delete(k); n++; } } if (n) t.cx = NaN; }
+  }
   _realCell(ti, ix, iz) {
     const l = this.real[ti].get(ix * 65536 + iz); if (!l) return new Float32Array(0);
     const hf = this.hf, out = [];
     for (let k = 0; k < l.length; k += 5) {
-      const x = l[k], z = l[k + 1];
+      const x = l[k], z = l[k + 1], T = this.teselas;
+      if (T && (ti === 5 ? l[k + 3] < 0 && T.ocupa(x, z, Math.floor(-l[k + 3] / 1000) / 10, (-l[k + 3] % 1000) / 10, l[k + 2]) : T.enTesela(x, z) && !this.urban.libre(x, z, 0.6))) continue; // ahí dibuja la tesela
       let y = hf.height(x, z, true);
       if (ti !== 5 && hf.lastW > 0.95) continue; // sobre la calzada o dentro del cauce
       y -= ti === 5 ? 0.5 : 0.15;

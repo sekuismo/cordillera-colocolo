@@ -40,7 +40,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-25j';
+const VERSION = '2026-12-25k';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -97,7 +97,7 @@ vec3 CustomToneMapping(vec3 color) {
   const carveLines = {}; for (const k of CARVE_CLASSES) if (data.lines[k]) carveLines[k] = data.lines[k];
   carveWorker.postMessage({ type: 'init', lines: carveLines, bridges: data.infra && data.infra.bridges, manifest: { core: manifest.core, ctx: manifest.ctx }, core: strip(data.core), ctx: strip(data.ctx), flat: urbanFlat });
   const carveReady = new Promise((resolve) => { carveWorker.onmessage = ({ data: r }) => resolve(r); });
-  const carveState = { busy: false, want: '', have: '', seq: 0, ms: 0, build: 0 };
+  const carveState = { busy: false, want: '', have: '', planos: 0, seq: 0, ms: 0, build: 0 };
   const shadows = new Shadows(hf.core); tex.shadow = shadows.tex;
   const env = new Environment(tex.noise, quality.props);
   let shadowDirty = false, shadowAt = 0;
@@ -148,7 +148,7 @@ vec3 CustomToneMapping(vec3 color) {
   } catch (e) { console.warn('[sat] no se pudo iniciar:', e); sat = null; }
   // Pide una ventana nueva cuando la cámara se alejó un cuarto de ella; mientras el worker trabaja, solo una a la vez.
   const requestCarve = (p) => {
-    const cx = Math.round(p.x / cSnap) * cSnap, cz = Math.round(p.z / cSnap) * cSnap, key = cx + ',' + cz;
+    const cx = Math.round(p.x / cSnap) * cSnap, cz = Math.round(p.z / cSnap) * cSnap, key = cx + ',' + cz + ',' + carveState.planos;
     carveState.want = key;
     if (carveState.busy || key === carveState.have) return;
     carveState.busy = true; carveState.have = key;
@@ -159,7 +159,7 @@ vec3 CustomToneMapping(vec3 color) {
   const carve = (hf.carve = new Carve(ci.init, makeBase(manifest, data.core, data.ctx))); carveState.build = ci.ms;
   carveWorker.onmessage = ({ data: r }) => {
     // Textura y ventana de la CPU cambian en el mismo cuadro: la física nunca ve un terreno distinto del dibujado.
-    tex.carve.image.data = r.buf; tex.carve.needsUpdate = true;
+    tex.carve.image.data = r.buf; tex.carve.needsUpdate = true; while (planos.length && planos[0].n <= r.op) carve.ponTesela(planos.shift());
     terrain.uniforms.uCarveRect.value.set(r.ox, r.oz, r.s, r.N);
     hf.cwin = { ox: r.ox, oz: r.oz, s: r.s, N: r.N };
     carveState.busy = false; carveState.ms = r.ms;
@@ -168,6 +168,14 @@ vec3 CustomToneMapping(vec3 color) {
   const input = new Input(canvas, $('#stick'));
   const player = new Player(hf, manifest);
   player.teleport((START.lon - manifest.core.west) * manifest.mPerDegLon, (manifest.core.north - START.lat) * manifest.mPerDegLat, START.yaw);
+  // Santiago por teselas (?teselas=1): agrega a `urban` lo que rodea al jugador. Apagado por defecto; si falla, el juego sigue como hoy.
+  let teselas = null; const planos = []; // cambios de suelo que el worker de tallado todavía no refleja
+  if (urban && new URLSearchParams(location.search).get('teselas') === '1') try {
+    const { Teselas } = await import('./teselas/teselas.js'), xz = (e) => [(e.lon - manifest.core.west) * manifest.mPerDegLon, (manifest.core.north - e.lat) * manifest.mPerDegLat];
+    const centros = data.urban.flatMap(({ rect: [x0, z0], u, edificios }) => edificios.flatMap(([, , , , rings]) => { const r = rings[0]; let a = 0, x = 0, z = 0; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) { const c = r[j] * r[i + 1] - r[i] * r[j + 1]; a += c; x += (r[j] + r[i]) * c; z += (r[j + 1] + r[i + 1]) * c; } return a ? [x / (3 * a * u) + x0, z / (3 * a * u) + z0] : []; }));
+    teselas = props.teselas = await Teselas.crea({ urban, city, hf, manifest, renderer, camera, props, skyline: data.skyline, hitos: HITOS.map((h) => [h.x, h.z]), relevados: EDIFICIOS.map(xz), centro: centros, formato: data.urban[0].formato,
+      onPlano: (op, x, z) => { op.drop = DROP; planos.push(op); carveWorker.postMessage({ type: 'tesela', op }); if (Math.max(Math.abs(x - player.x), Math.abs(z - player.z)) < (cN / 2) * cS + 256 + cSnap) carveState.planos++; } });
+  } catch (e) { console.warn('[teselas] no se pudo iniciar:', e); teselas = props.teselas = null; }
   const labels = new Labels($('#labels'), data.labels, hf, manifest, quality.maxLabels);
   const { renombres } = corregirCumbres(labels, manifest); // altitudes y posiciones revisadas de las cumbres emblemáticas
   labels.add(HITOS.map((h) => ({ name: h.n, x: h.x, z: h.z, y: h.top + 8, note: h.nota })));
@@ -343,6 +351,7 @@ vec3 CustomToneMapping(vec3 color) {
     city.update(camera, env.elevation);
     if (infra) infra.update(camera);
     if (urban) urban.update(camera, env.elevation);
+    if (teselas) teselas.update(player, camera, dt, env.elevation);
     speedfx.update(camera, player.vx, player.vy, player.vz, started && !fp ? player.rush : player.rush * 0.6, dt, player.kick);
     requestCarve(player);
     if (sat) sat.update(dt, camera.position.x, camera.position.z, player.speed);
@@ -412,7 +421,7 @@ vec3 CustomToneMapping(vec3 color) {
     }
   };
   renderer.setAnimationLoop(frame);
-  window.__juego = { urban, frame, senderos, mirador, sat, streetNames, progress, signs, roadside, hitos, speedfx, zones, carve, carveState, infra, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
+  window.__juego = { urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, roadside, hitos, speedfx, zones, carve, carveState, infra, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
 
   $('#intro').classList.add('ready'); $('#bar').hidden = true; $('#status').textContent = '';
   $('#start').hidden = false; $('#animals').hidden = false;

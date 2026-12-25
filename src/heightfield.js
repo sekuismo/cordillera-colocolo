@@ -160,7 +160,7 @@ export class Heightfield {
     const h = this.base(x, z), nat = d * roughAmp(this.slope2(x, z));
     if (!this.carve) return h + nat;
     const c = final ? this.carve.query(x, z) : this.carve.sample(x, z, this.cwin);
-    this.lastW = c.w;
+    this.lastW = c.v ? 0 : c.w; // v: área verde de una tesela de ciudad, pareja pero con vegetación
     return h + nat * (1 - c.w) + c.w * c.D;
   }
   normal(x, z, out, e = 0.6) {

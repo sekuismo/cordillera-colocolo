@@ -238,6 +238,7 @@ export class Carve {
 
   // Tallado exacto en (x, z). `o` se reutiliza: { D, w }.
   query(x, z, o = this._o) {
+    if (this.teselas && this.teselas.size) return this._queryTeselas(x, z, o);
     const F = this.flat; // zonas urbanas (urban.js): el terreno queda liso y un poco hundido, bajo la calle dibujada aparte
     if (!F) return this._query(x, z, o);
     for (const f of F) {
@@ -249,6 +250,29 @@ export class Carve {
       const e = Math.min(x - f.x0, f.x1 - x, z - f.z0, f.z1 - z);
       if (e > -12) { const k = smooth(-12, 0, e), wD = o.w * o.D * (1 - k); o.w = Math.max(o.w, k); o.D = wD / o.w; }
     }
+    return o;
+  }
+  // Con teselas de ciudad montadas (teselas/teselas.js; clave ti * 4096 + tj, de 512 m): el terreno queda liso y hundido bajo las calles de
+  // todas ellas y de las zonas fijas como una sola mancha, así no asoma en la junta de dos vecinas; el desvanecido va solo en el borde de
+  // afuera. Cada una trae un mapa de 2 m: 1 río (tallado natural), 2 área verde (a ras de la solera, y crece vegetación), 0 calle.
+  ponTesela({ i, j, mapa, drop }) { const T = (this.teselas = this.teselas || new Map()), k = i * 4096 + j; if (mapa) T.set(k, mapa); else T.delete(k); this.dropT = drop; this._cache.clear(); }
+  _plano(x, z) { // -1 fuera de la mancha
+    const m = this.teselas.get(Math.floor(x / 512) * 4096 + Math.floor(z / 512)); if (m) return m[(Math.floor(z / 2) & 255) * 256 + (Math.floor(x / 2) & 255)];
+    for (const f of this.flat || []) if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) return 0; return -1;
+  }
+  _queryTeselas(x, z, o) {
+    o.v = 0; const c = this._plano(x, z); if (c === 1) return this._query(x, z, o); if (c === 2) { o.w = 1; o.D = 0.1; o.v = 1; return o; }
+    if (c === 0) {
+      const i = Math.floor(x / 512), j = Math.floor(z / 512), lx = x - i * 512, lz = z - j * 512; let e = 3, m = 0; // m: distancia al borde de su tesela o de su zona
+      if (this.teselas.has(i * 4096 + j)) m = Math.min(lx, 512 - lx, lz, 512 - lz); else for (const f of this.flat || []) m = Math.max(m, Math.min(x - f.x0, f.x1 - x, z - f.z0, f.z1 - z));
+      if (m <= 3) { const P = (a, b) => this._plano(x + a, z + b) >= 0; e = 0; while (e < 3 && P(e + 1, 0) && P(-e - 1, 0) && P(0, e + 1) && P(0, -e - 1)) e++; }
+      o.w = 1; o.D = -this.dropT * smooth(0, 3, e); return o;
+    }
+    this._query(x, z, o); let k = 0; // distancia a la mancha, hasta 12 m
+    const d = (x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)), pone = (q) => { if (q < 12) k = Math.max(k, smooth(-12, 0, -q)); };
+    for (const f of this.flat || []) pone(d(f.x0, f.z0, f.x1, f.z1));
+    for (let i = Math.floor((x - 12) / 512); i <= Math.floor((x + 12) / 512); i++) for (let j = Math.floor((z - 12) / 512); j <= Math.floor((z + 12) / 512); j++) if (this.teselas.has(i * 4096 + j)) pone(d(i * 512, j * 512, i * 512 + 512, j * 512 + 512));
+    if (k > 0) { const wD = o.w * o.D * (1 - k); o.w = Math.max(o.w, k); o.D = wD / o.w; }
     return o;
   }
   _query(x, z, o) {
