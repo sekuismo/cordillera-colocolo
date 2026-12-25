@@ -1,0 +1,122 @@
+{
+ "voz": "sintética",
+ "licencia": "CC BY-SA 4.0 (ver LICENCIA.md)",
+ "npcs": [
+  {
+   "id": "mote",
+   "nombre": "Vendedora de mote con huesillos",
+   "lat": -33.43765,
+   "lon": -70.6504,
+   "rumbo": 0,
+   "frases": [
+    {
+     "texto": "¡Mote con huesillos, bien heladito el mote!",
+     "audio": "mote_1.mp3"
+    },
+    {
+     "texto": "Pase, mi niño, que con este calor hay que refrescarse.",
+     "audio": "mote_2.mp3"
+    },
+    {
+     "texto": "¿Lo quiere con harto mote o con más juguito?",
+     "audio": "mote_3.mp3"
+    },
+    {
+     "texto": "La Catedral está ahí mismo, mire, al frente de los árboles.",
+     "audio": "mote_4.mp3"
+    },
+    {
+     "texto": "Vuelva cuando quiera, que yo estoy aquí hasta la tardecita.",
+     "audio": "mote_5.mp3"
+    }
+   ]
+  },
+  {
+   "id": "lustrabotas",
+   "nombre": "Lustrabotas de la Plaza",
+   "lat": -33.43792,
+   "lon": -70.65068,
+   "rumbo": 0,
+   "frases": [
+    {
+     "texto": "¿Una lustradita, caballero? Le quedan como nuevos.",
+     "audio": "lustrabotas_1.mp3"
+    },
+    {
+     "texto": "Llevo harto tiempo trabajando aquí en la Plaza.",
+     "audio": "lustrabotas_2.mp3"
+    },
+    {
+     "texto": "Siéntese no más, que en cinco minutos está listo.",
+     "audio": "lustrabotas_3.mp3"
+    },
+    {
+     "texto": "Antes la gente venía más arregladita al centro, fíjese.",
+     "audio": "lustrabotas_4.mp3"
+    },
+    {
+     "texto": "Si sigue derecho por Ahumada, llega a la Alameda.",
+     "audio": "lustrabotas_5.mp3"
+    }
+   ]
+  },
+  {
+   "id": "arriero",
+   "nombre": "Arriero del Cajón del Maipo",
+   "lat": -33.640238,
+   "lon": -70.352848,
+   "rumbo": 0,
+   "frases": [
+    {
+     "texto": "Buenas, po. ¿Va subiendo para la cordillera?",
+     "audio": "arriero_1.mp3"
+    },
+    {
+     "texto": "Ojo con el río, que en la tarde viene crecido.",
+     "audio": "arriero_2.mp3"
+    },
+    {
+     "texto": "Con esas nubes, yo no me metería a la quebrada.",
+     "audio": "arriero_3.mp3"
+    },
+    {
+     "texto": "En verano subimos los animales a las veranadas.",
+     "audio": "arriero_4.mp3"
+    },
+    {
+     "texto": "Lleve agua y algo de abrigo, que arriba refresca harto.",
+     "audio": "arriero_5.mp3"
+    }
+   ]
+  },
+  {
+   "id": "andinista",
+   "nombre": "Andinista",
+   "lat": -33.42042,
+   "lon": -70.62985,
+   "rumbo": 0,
+   "frases": [
+    {
+     "texto": "Hola, ¿subiste a pie o en bicicleta?",
+     "audio": "andinista_1.mp3"
+    },
+    {
+     "texto": "Desde aquí se ve todo Santiago, si no hay esmog.",
+     "audio": "andinista_2.mp3"
+    },
+    {
+     "texto": "Después de la lluvia, la cordillera se ve preciosa.",
+     "audio": "andinista_3.mp3"
+    },
+    {
+     "texto": "Para ir a Farellones hay que partir temprano.",
+     "audio": "andinista_4.mp3"
+    },
+    {
+     "texto": "Toma agüita antes de bajar, que el sol pega fuerte.",
+     "audio": "andinista_5.mp3"
+    }
+   ]
+  }
+ ]
+}

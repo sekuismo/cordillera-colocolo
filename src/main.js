@@ -34,13 +34,14 @@ import { Roadside } from './roadside.js';
 import { PuebloHitos } from './hitos_pueblo.js';
 import { Relevados, EDIFICIOS } from './pueblos.js';
 import { UrbanSet, DROP } from './urban.js';
+import { Npcs } from './npcs.js';
 import { ESRI_KEY } from './config.js';
 
 const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-25m';
+const VERSION = '2026-12-25n';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -188,6 +189,8 @@ vec3 CustomToneMapping(vec3 color) {
   if (urban) { player.airWalls = (x, z, y, nx, nz, r) => urban.vuela(x, z, y, nx, nz, r); player.roofAt = (x, z) => urban.techo(x, z); }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
+  const npcs = new Npcs({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, urban, audio });
+  scene.add(npcs.group);
   const setAnimal = (id) => {
     const a = ANIMALS[id] || ANIMALS.colocolo;
     if (!models[a.id]) { models[a.id] = makeModel(a.id); scene.add(models[a.id].root); }
@@ -350,6 +353,7 @@ vec3 CustomToneMapping(vec3 color) {
     cat.shade.value += (shadows.at(player.x, player.z) - cat.shade.value) * (1 - Math.exp(-dt * 8));
     city.update(camera, env.elevation);
     if (infra) infra.update(camera);
+    if (started) npcs.update(player, camera);
     if (urban) urban.update(camera, env.elevation);
     if (teselas) teselas.update(player, camera, dt, env.elevation);
     speedfx.update(camera, player.vx, player.vy, player.vz, started && !fp ? player.rush : player.rush * 0.6, dt, player.kick);
@@ -421,7 +425,7 @@ vec3 CustomToneMapping(vec3 color) {
     }
   };
   renderer.setAnimationLoop(frame);
-  window.__juego = { urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, roadside, hitos, speedfx, zones, carve, carveState, infra, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
+  window.__juego = { npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, roadside, hitos, speedfx, zones, carve, carveState, infra, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
 
   $('#intro').classList.add('ready'); $('#bar').hidden = true; $('#status').textContent = '';
   $('#start').hidden = false; $('#animals').hidden = false;
