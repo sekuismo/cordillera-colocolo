@@ -22,7 +22,7 @@ const TRANSITABLE = [0, 1, 1, 1, 1, 0, 1, 0]; // capas que cuentan como vía pú
 
 const VERT = /* glsl */ `
 attribute vec4 aA; // u y v en metros (muro), largo del paño, alto del edificio
-attribute vec4 aB; // tipo de superficie, semilla, estilo, paño: 0 a patio, 1 a la calle, 2 medianero
+attribute vec4 aB; // tipo de superficie, semilla, estilo, paño: 0 a patio, 1 a la calle, 2 + altura del vecino (m) si es medianero
 uniform float uLogF;
 varying vec3 vRel, vN, vW;
 varying vec4 vA, vB;
@@ -117,7 +117,7 @@ void main() {
     col *= 0.94 + 0.12 * n1.w;
   } else if (tipo < 11.5) {  // muro
     float u = vA.x, v = vA.y, L = vA.z, H = vA.w, est = vB.z, pano = vB.w;
-    float calle = step(0.5, pano) * step(pano, 1.5), medianero = step(1.5, pano);
+    float calle = step(0.5, pano) * step(pano, 1.5), medianero = step(1.5, pano) * step(v, pano - 2.0);
     float pb = est > 1.5 ? 0.0 : calle * min(3.9, H * 0.7);        // planta baja comercial
     float nf = max(1.0, floor((H - pb) / (est > 1.5 ? 4.8 : 3.05) + 0.35)), alto = (H - pb) / nf;
     float mod_ = est > 1.5 ? 3.6 : 2.3 + 1.9 * h1(seed * 17.0), nm = max(1.0, floor(L / mod_ + 0.5)), an = L / nm;
@@ -216,7 +216,7 @@ export class Urban {
     Object.assign(this, { x0, z0, x1, z1, W: x1 - x0, H: z1 - z0, hf, alza: data.solera, group: new THREE.Group() });
     const U = data.u, pts = (r) => { const o = []; for (let i = 0; i < r.length; i += 2) o.push([r[i] / U, r[i + 1] / U]); return o; };
     this.nx = Math.ceil(this.W / R); this.nz = Math.ceil(this.H / R);
-    this.capa = new Uint8Array(this.nx * this.nz); this.edif = new Uint16Array(this.nx * this.nz);
+    this.capa = new Uint8Array(this.nx * this.nz);
     this.sat = { uSat: { value: null }, uSatA: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uSatB: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] } };
 
     // --- rejillas: qué capa y qué edificio hay en cada medio metro
@@ -226,8 +226,12 @@ export class Urban {
     this.b.forEach((b, i) => {
       let lo = Infinity, s = 0, n = 0; for (const [x, z] of b.rings[0]) { const y = this.cota(x, z); lo = Math.min(lo, y); s += y; n++; }
       b.piso = lo; b.techo = s / n + b.alto + this.alza; b.seed = ((i * 0.61803399) % 1) * 0.98 + 0.01;
-      this._rellena(b.rings, this.edif, i + 1);
     });
+    // Donde dos huellas se pisan manda la más alta, que es la que se ve: así nadie queda parado en el techo bajo, dentro de la otra.
+    // La rejilla de edificios es más grande que la de capas: cubre también lo que las huellas del borde se salen del rectángulo.
+    this.asoma = 0; for (const b of this.b) for (const [x, z] of b.rings[0]) this.asoma = Math.max(this.asoma, -x, -z, x - this.W, z - this.H); // m
+    this.em = Math.ceil(this.asoma / R) + 1; this.enx = this.nx + 2 * this.em; this.edif = new Uint16Array(this.enx * (this.nz + 2 * this.em));
+    this.b.map((b, i) => i).sort((p, q) => this.b[p].techo - this.b[q].techo || p - q).forEach((i) => this._rellena(this.b[i].rings, this.edif, i + 1, this.em));
     this.cima = this.b.reduce((m, b) => Math.max(m, b.techo), -Infinity);
     this.segs = new Map(); // muros por celda de 8 m, para chocar y para colgar letreros
 
@@ -260,13 +264,14 @@ export class Urban {
 
   // ---------- consultas (coordenadas del mundo, salvo las que empiezan con _) ----------
   dentro(x, z) { return x > this.x0 && z > this.z0 && x < this.x1 && z < this.z1; }
+  _alcance(lx, lz) { const m = this.asoma; return lx > -m && lz > -m && lx < this.W + m && lz < this.H + m; } // hasta donde llegan los muros
   cota(lx, lz) { return this.hf.base(lx + this.x0, lz + this.z0); }
   _celda(lx, lz) { const i = Math.floor(lx / R), j = Math.floor(lz / R); return i < 0 || j < 0 || i >= this.nx || j >= this.nz ? -1 : j * this.nx + i; }
   _capa(lx, lz) { const k = this._celda(lx, lz); return k < 0 ? 0 : this.capa[k]; }
-  _edif(lx, lz) { const k = this._celda(lx, lz); return k < 0 ? 0 : this.edif[k]; }
+  _edif(lx, lz) { const m = this.em, i = Math.floor(lx / R) + m, j = Math.floor(lz / R) + m; return i < 0 || j < 0 || i >= this.enx || j >= this.nz + 2 * m ? 0 : this.edif[j * this.enx + i]; }
   suelo(x, z) { const c = this._capa(x - this.x0, z - this.z0); return this.hf.base(x, z) + (c === 1 ? 0 : c === 5 ? this.alza - 0.05 : this.alza); }
   edificioEn(x, z) { const e = this._edif(x - this.x0, z - this.z0); return e ? this.b[e - 1] : null; }
-  techo(x, z) { const b = this.dentro(x, z) && this.edificioEn(x, z); return b ? b.techo : -Infinity; } // se puede andar por los techos
+  techo(x, z) { const b = this.edificioEn(x, z); return b ? b.techo : -Infinity; } // se puede andar por los techos
   via(x, z) { const c = this._capa(x - this.x0, z - this.z0); return c === 1 || c === 3; }
   libre(x, z, r = 0.6) { // ¿cabe un árbol o un poste? (ni edificio ni calzada)
     const lx = x - this.x0, lz = z - this.z0;
@@ -290,10 +295,10 @@ export class Urban {
     return { x: px, z: pz, y: this.suelo(px + s.nx, pz + s.nz) + 3.35, yaw: Math.atan2(s.nx, s.nz) };
   }
   collide(x, z, y, r = 0.38) {
-    if (!this.dentro(x, z)) return [x, z];
-    let lx = x - this.x0, lz = z - this.z0;
+    let lx = x - this.x0, lz = z - this.z0; if (!this._alcance(lx, lz)) return [x, z];
     for (let k = 0; k < 3; k++) {
-      const e = this._edif(lx, lz), w = this._cerca(lx, lz, e ? 14 : r, (s) => y < this.b[s.e].techo - 0.9 && (!e || s.e === e - 1)); if (!w) break;
+      let e = this._edif(lx, lz); if (e && y >= this.b[e - 1].techo - 0.9) e = 0; // parado en un techo: cuentan los muros de los vecinos más altos
+      const w = this._cerca(lx, lz, e ? 14 : r, (s) => y < this.b[s.e].techo - 0.9 && (!e || s.e === e - 1)); if (!w) break;
       const din = e || (lx - w.x) * w.nx + (lz - w.z) * w.nz < 0;
       if (din) { if (y > this.b[w.s.e].techo - 0.9) break; lx = w.x + w.nx * (r + 0.01); lz = w.z + w.nz * (r + 0.01); }
       else { const d = Math.max(w.d, 1e-4); lx = w.x + ((lx - w.x) / d) * (r + 0.001); lz = w.z + ((lz - w.z) / d) * (r + 0.001); }
@@ -301,16 +306,16 @@ export class Urban {
     return [lx + this.x0, lz + this.z0];
   }
   // Vuelo de (x, z) a (qx, qz) a la altura y. Va de a 40 cm, menos que el radio, para no saltarse un muro ni a 180 m/s.
-  // Devuelve null si no toca nada; si no, hasta dónde llega y la normal del muro. Fuera del rectángulo no interviene.
+  // Devuelve null si no toca nada; si no, hasta dónde llega y la normal del muro. Fuera del rectángulo (y de los edificios que asoman de él) no interviene.
   vuela(x, z, y, qx, qz, r = 0.8) {
-    if (y > this.cima || Math.max(x, qx) < this.x0 || Math.min(x, qx) > this.x1 || Math.max(z, qz) < this.z0 || Math.min(z, qz) > this.z1) return null;
+    const m = this.asoma; if (y > this.cima || Math.max(x, qx) < this.x0 - m || Math.min(x, qx) > this.x1 + m || Math.max(z, qz) < this.z0 - m || Math.min(z, qz) > this.z1 + m) return null;
     const alto = (e) => e && y < this.b[e - 1].techo - 0.9, muro = (s) => y < this.b[s.e].techo - 0.9;
     const mal = (x, z) => { if (alto(this._edif(x, z))) return true; const w = this._cerca(x, z, 0.4, muro); return !!w && (x - w.x) * w.nx + (z - w.z) * w.nz < -0.01; }; // la rejilla es de medio metro: el muro exacto manda
     const n = Math.max(1, Math.ceil(Math.hypot(qx - x, qz - z) / 0.4)), dx = (qx - x) / n, dz = (qz - z) / n;
     let lx = x - this.x0, lz = z - this.z0, hit = null;
     for (let i = 0; i < n; i++) {
       const px = lx, pz = lz; lx += dx; lz += dz;
-      for (let k = 0; k < 4 && this.dentro(lx + this.x0, lz + this.z0); k++) {
+      for (let k = 0; k < 4 && this._alcance(lx, lz); k++) {
         const e = this._edif(lx, lz), w = this._cerca(lx, lz, alto(e) ? 14 : r, muro); if (!w) break;
         const s = w.s, t = (lx - s.ax) * s.dx + (lz - s.az) * s.dz, lado = (lx - w.x) * w.nx + (lz - w.z) * w.nz;
         const din = t > 0 && t < s.L ? lado < 0 : alto(e), d = Math.max(w.d, 1e-4); // en una esquina la normal no dice de qué lado se está
@@ -337,9 +342,9 @@ export class Urban {
   }
   // Si hay un edificio entre el animal y la cámara, la acerca hasta quedar delante del muro.
   despeja(camera, x, y, z) {
-    const c = camera.position, dx = c.x - x, dy = c.y - y, dz = c.z - z, L = Math.hypot(dx, dy, dz); if (L < 0.3 || L > 120 || !this.dentro(x, z)) return;
+    const c = camera.position, dx = c.x - x, dy = c.y - y, dz = c.z - z, L = Math.hypot(dx, dy, dz); if (L < 0.3 || L > 120 || !this._alcance(x - this.x0, z - this.z0)) return;
     for (let d = 0.3; d <= L; d += 0.25) {
-      const t = d / L, b = this.dentro(x + dx * t, z + dz * t) && this.edificioEn(x + dx * t, z + dz * t);
+      const t = d / L, b = this.edificioEn(x + dx * t, z + dz * t);
       if (b && y + dy * t < b.techo + 0.2) { const k = Math.max(0.12, (d - 0.45) / L); c.set(x + dx * k, y + dy * k, z + dz * k); break; }
     }
     const s = this.collide(c.x, c.z, c.y, 0.45); c.x = s[0]; c.z = s[1]; camera.updateMatrixWorld(); // la rejilla es de medio metro: aquí se separa del muro exacto
@@ -359,13 +364,14 @@ export class Urban {
   setSat(s) { this.sat.uSat.value = s.tex; this.sat.uSatA.value = s.A; this.sat.uSatB.value = s.B; }
 
   // ---------- armado ----------
-  _rellena(rings, grid, id) { // barrido par-impar por el centro de cada celda
+  _rellena(rings, grid, id, m = 0) { // barrido par-impar por el centro de cada celda; m: celdas de margen de la rejilla a cada lado
+    const nx = this.nx + 2 * m;
     let a = Infinity, b = -Infinity; for (const [, z] of rings[0]) { a = Math.min(a, z); b = Math.max(b, z); }
-    for (let j = Math.max(0, Math.floor(a / R)); j <= Math.min(this.nz - 1, Math.floor(b / R)); j++) {
+    for (let j = Math.max(-m, Math.floor(a / R)); j <= Math.min(this.nz + m - 1, Math.floor(b / R)); j++) {
       const z = (j + 0.5) * R, xs = [];
       for (const r of rings) for (let i = 0, k = r.length - 1; i < r.length; k = i++) { const [xa, za] = r[k], [xb, zb] = r[i]; if (za > z !== zb > z) xs.push(xa + ((z - za) / (zb - za)) * (xb - xa)); }
       xs.sort((p, q) => p - q);
-      for (let k = 0; k + 1 < xs.length; k += 2) for (let i = Math.max(0, Math.ceil(xs[k] / R - 0.5)), e = Math.min(this.nx - 1, Math.floor(xs[k + 1] / R - 0.5)); i <= e; i++) grid[j * this.nx + i] = id;
+      for (let k = 0; k + 1 < xs.length; k += 2) for (let i = Math.max(-m, Math.ceil(xs[k] / R - 0.5)), e = Math.min(this.nx + m - 1, Math.floor(xs[k + 1] / R - 0.5)); i <= e; i++) grid[(j + m) * nx + i + m] = id;
     }
   }
   _tapa(m, rings, y, tipo, seed) { // polígono horizontal (con hoyos); y(x, z) da la cota
@@ -406,18 +412,31 @@ export class Urban {
         for (let i = 0; i < r.length; i++) {
           const [ax, az] = r[i], [bx, bz] = r[(i + 1) % r.length], L = Math.hypot(bx - ax, bz - az); if (L < 0.05) continue;
           const dx = (bx - ax) / L, dz = (bz - az) / L, n = [dz, 0, -dx], mx = (ax + bx) / 2, mz = (az + bz) / 2;
-          // Hacia dónde mira el paño: otro edificio pegado (medianero, mientras no lo supere en altura), la vía pública o un patio.
-          const vec = this._edif(mx + n[0] * 0.9, mz + n[2] * 0.9);
-          let pano = 0;
-          if (vec && vec !== e + 1) pano = 2; else for (const d of [1.5, 3, 5]) if (TRANSITABLE[this._capa(mx + n[0] * d, mz + n[2] * d)]) { pano = 1; break; } else if (this._edif(mx + n[0] * d, mz + n[2] * d)) break;
+          // Hacia dónde mira el paño: otro edificio pegado (medianero, hasta la altura de ese vecino), la vía pública o un patio.
+          const vecino = (x, z) => { const v = this._edif(x + n[0] * 0.9, z + n[2] * 0.9); return v && v !== e + 1 ? v : 0; };
+          const mira = (x, z) => { for (const d of [1.5, 3, 5]) if (TRANSITABLE[this._capa(x + n[0] * d, z + n[2] * d)]) return 1; else if (this._edif(x + n[0] * d, z + n[2] * d)) break; return 0; };
+          const pano = vecino(mx, mz) ? 2 : mira(mx, mz);
           const s = { ax, az, dx, dz, L, nx: n[0], nz: n[2], e, pano };
           for (let t = 0, k0 = -1; t <= L + 4; t += 4) { const q = Math.min(t, L), k = Math.floor((az + dz * q) / 8) * 4096 + Math.floor((ax + dx * q) / 8); if (k !== k0) { const l = this.segs.get(k); if (l) l.push(s); else this.segs.set(k, [s]); k0 = k; } }
-          const piso = this.cota(mx, mz) + this.alza, v0 = base - piso, v1 = top - piso, y = [[ax, base, az, 0, v0], [bx, base, bz, L, v0], [bx, top, bz, L, v1], [ax, top, az, 0, v1]];
-          for (const j of [0, 2, 1, 0, 3, 2]) { const q = y[j]; m.v(q[0], q[1], q[2], n, q[3], q[4], L, H, 11, b.seed, b.estilo, pano); }
+          const piso = this.cota(mx, mz) + this.alza, v0 = base - piso, v1 = top - piso;
+          // Un medianero largo puede tocar a su vecino solo en una parte: se corta donde cambia lo que tiene al frente
+          // (vecinos que difieren en menos de 1 m cuentan como uno, para no gastar triángulos). Lo que
+          // asoma sobre el techo del vecino lleva ventanas, como un paño a patio (lo resuelve el shader con esa altura).
+          const tramos = []; // [desde, hasta, paño]
+          if (pano < 2) tramos.push([0, L, pano]);
+          else for (let k = 0, N = Math.max(1, Math.round(L / 2)), u0 = null; k < N; k++) {
+            const t = ((k + 0.5) * L) / N, x = ax + dx * t, z = az + dz * t, v = vecino(x, z), h = v ? Math.min(b.techo, this.b[v - 1].techo) : -1;
+            if (h === u0 || (h >= 0 && u0 >= 0 && Math.abs(h - u0) < 1)) tramos[tramos.length - 1][1] = ((k + 1) * L) / N;
+            else { tramos.push([(k * L) / N, ((k + 1) * L) / N, v ? 2 + Math.max(0, h === b.techo ? v1 : h - piso) : mira(x, z)]); u0 = h; }
+          }
+          for (const [t0, t1, vb] of tramos) {
+            const y = [[t0, base, v0], [t1, base, v0], [t1, top, v1], [t0, top, v1]];
+            for (const j of [0, 2, 1, 0, 3, 2]) { const [t, h, v] = y[j]; m.v(ax + dx * t, h, az + dz * t, n, t, v, L, H, 11, b.seed, b.estilo, vb); }
+          }
         }
       });
       this._tapa(m, b.rings, () => b.techo, 10, b.seed);
-      if (b.alto > 18) { // sala de máquinas y estanque sobre el techo
+      if (b.alto > 18 && b.estilo < 2) { // sala de máquinas y estanque sobre el techo (no en iglesias, palacios ni monumentos)
         let cx = 0, cz = 0; for (const [x, z] of b.rings[0]) { cx += x; cz += z; } cx /= b.rings[0].length; cz /= b.rings[0].length;
         const [p, q] = [b.rings[0][0], b.rings[0][1]], rot = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
         if ([[0, 0], [3, 3], [-3, 3], [3, -3], [-3, -3]].every(([i, j]) => this._edif(cx + i, cz + j) === e + 1)) m.caja(cx, b.techo, cz, 5.5, 3, 4, rot, [0.34, 0.33, 0.31]);

@@ -32,7 +32,7 @@ export class Player {
     this.heading = 0; this.level = 1; this.grounded = true; this.speed = 0; this.atEdge = false; this.odo = 0;
     this.camYaw = 0; this.camPitch = 0.13; this.camDist = 5.5; this.camY = 0; this.fov = 60; this.baseFov = 60;
     this.firstPerson = false; this.swimming = false; this.collide = null;
-    this.airWalls = null; this.roofAt = null; this.graze = 0; // edificios para el que vuela (ver urban.js), y segundos desde que rozó un muro
+    this.airWalls = null; this.roofAt = null; this.graze = 0; // muros por barrido, para el que vuela o va muy rápido (ver urban.js), y segundos desde que los rozó volando
     this.deck = null; this.onDeck = false; // deck(x, z): cota de la calzada si ahí hay un puente (ver infra.js)
     this.rush = 0; this.roll = 0; this.lag = 1; this._prevHeading = 0; this._turn = 0;
     this.normal = new THREE.Vector3(0, 1, 0);
@@ -76,7 +76,10 @@ export class Player {
   teleport(x, z, yaw = this.camYaw) {
     this.x = THREE.MathUtils.clamp(x, EDGE, this.max.x); this.z = THREE.MathUtils.clamp(z, EDGE, this.max.z);
     // Si ahí hay un edificio, se aparece en su techo y nunca adentro (vale también para reaparecer tras una caída).
-    const ground = this.hf.height(this.x, this.z), roof = this.roofAt ? this.roofAt(this.x, this.z) : -Infinity;
+    const techo = () => (this.roofAt ? this.roofAt(this.x, this.z) : -Infinity);
+    let ground = this.hf.height(this.x, this.z), roof = techo();
+    const c = this.airWalls && this.airWalls(this.x, this.z, Math.max(ground, roof), this.x, this.z, 0.5); // justo en el borde de un muro más alto: se separa
+    if (c) { this.x = c.x; this.z = c.z; ground = this.hf.height(this.x, this.z); roof = techo(); }
     this.y = this.camY = Math.max(ground, roof); this.onDeck = roof > ground; this.graze = 0;
     this.vx = this.vz = this.vy = 0; this.grounded = true; this.heading = this.camYaw = yaw;
     this.tumble = 0; this.spin = 0; this.slide = 0; this.airTime = 0; this.trickP = this.trickY = this._tp = this._ty = 0;
@@ -104,7 +107,7 @@ export class Player {
     this.offroad = level >= 3 && !flying && !this.free && !!this.road && !this.road(this.x, this.z);
     if (this.offroad) level = 2;
     const gear = SPEEDS[level];
-    const travel = level >= 3; // Turbo e Híper son marchas de viaje: sin choques, sin límite de pendiente y sin porrazos
+    const travel = level >= 3; // Turbo e Híper son marchas de viaje: sin choques (salvo los edificios del centro), sin límite de pendiente y sin porrazos
     const table = flying ? A.air : A.speeds, surge = this.surge > 0 && level < 3;
     if (this.boostT > 0) this.boostT -= dt; // el impulso que deja una pirueta bien aterrizada
     let top = table[level] * (this.swimming && level < 3 ? 0.45 : 1) * (surge ? 1.75 : 1) * (this.boostT > 0 && level < 3 ? 1.3 : 1);
@@ -156,18 +159,27 @@ export class Player {
       this.camYaw = lerpAngle(this.camYaw, this.heading, 1 - Math.exp(-dt * (0.9 + Math.abs(m.x) * 1.3)));
 
     let nx = this.x + this.vx * dt, nz = this.z + this.vz * dt;
+    // Contra un tronco, una roca o un muro: despacio, el animal resbala por el costado; rápido, el golpe lo bota.
+    // En marcha de viaje nunca lo bota: solo pierde lo que iba contra el muro. (ux, uz) es la normal, hacia afuera.
+    const golpe = (ux, uz) => {
+      const vn = -(this.vx * ux + this.vz * uz);
+      if (vn > A.crash && !travel && !tumbling) {
+        this.vx = (this.vx + ux * vn * 1.5) * 0.45; this.vz = (this.vz + uz * vn * 1.5) * 0.45; // rebota y pierde casi todo el impulso
+        this.tumble = this.tumbleDur = Math.min(1.9, 0.7 + (vn - A.crash) * 0.06); this.surge = 0; this.boostT = 0;
+        if (this.grounded) { this.vy = 3.2; this.grounded = false; }
+        this.emit('crash', vn);
+      } else if (vn > 0) { this.vx += ux * vn; this.vz += uz * vn; }
+    };
+    // Sin volar pero rápido: en un cuadro se avanza más que el grosor de un muro, así que el tramo entero se revisa contra
+    // los edificios. Vale para Turbo e Híper, para el frenazo al salirse de la calle y para el cóndor que cambia a felino en el aire.
+    const barre = this.airWalls && !flying && (travel || this.speed * dt > 0.38);
+    if (barre) {
+      const c = this.airWalls(this.x, this.z, this.y, nx, nz, 0.5);
+      if (c) { nx = c.x; nz = c.z; golpe(c.nx, c.nz); }
+    }
     if (this.collide && !travel && !flying) {
       const c = this.collide(nx, nz, this.y), px = c[0] - nx, pz = c[1] - nz, push = Math.hypot(px, pz);
-      if (push > 1e-4) {
-        // Contra un tronco, una roca o un muro: despacio, el animal resbala por el costado; rápido, el golpe lo bota.
-        const ux = px / push, uz = pz / push, vn = -(this.vx * ux + this.vz * uz);
-        if (vn > A.crash && !tumbling) {
-          this.vx = (this.vx + ux * vn * 1.5) * 0.45; this.vz = (this.vz + uz * vn * 1.5) * 0.45; // rebota y pierde casi todo el impulso
-          this.tumble = this.tumbleDur = Math.min(1.9, 0.7 + (vn - A.crash) * 0.06); this.surge = 0; this.boostT = 0;
-          if (this.grounded) { this.vy = 3.2; this.grounded = false; }
-          this.emit('crash', vn);
-        } else if (vn > 0) { this.vx += ux * vn; this.vz += uz * vn; }
-      }
+      if (push > 1e-4) golpe(px / push, pz / push);
       nx = c[0]; nz = c[1];
     }
     // Volando en la ciudad: los muros atajan a cualquier marcha, pero no botan. El cóndor vira y sigue a lo largo de la fachada.
@@ -188,7 +200,10 @@ export class Player {
     // Sobre un puente, la barrera ataja al gato: caminando no se sale por el costado (saltando, sí) y resbala a lo largo de ella.
     if (this.onDeck && this.grounded) {
       const off = (x, z) => this.deck(x, z) < this.y - 1.2 && hf.height(x, z) < this.y - 1.2;
-      if (off(nx, nz)) { if (!off(nx, this.z)) nz = this.z; else if (!off(this.x, nz)) nx = this.x; else { nx = this.x; nz = this.z; } }
+      if (off(nx, nz)) {
+        if (!off(nx, this.z)) nz = this.z; else if (!off(this.x, nz)) nx = this.x; else { nx = this.x; nz = this.z; }
+        const c = barre && this.airWalls(this.x, this.z, this.y, nx, nz, 0.5); if (c) { nx = c.x; nz = c.z; } // el punto corregido tampoco puede caer dentro de un muro
+      }
     }
     this.x = THREE.MathUtils.clamp(nx, EDGE, this.max.x); this.z = THREE.MathUtils.clamp(nz, EDGE, this.max.z);
     this.atEdge = this.x !== nx || this.z !== nz;
@@ -246,6 +261,7 @@ export class Player {
         this.vy = (follow - this.y) / Math.max(dt, 1e-3); this.y = follow; this.grounded = true; this.flap = 0;
       } else {
         this.y = ny;
+        const c = this.airWalls && this.airWalls(this.x, this.z, ny, this.x, this.z, 0.38); if (c) { this.x = c.x; this.z = c.z; } // al caer junto a un techo, el muro empieza recién ahora
         // Las patas alcanzan el suelo unos centímetros más abajo: recién pasado eso el animal está de verdad en el aire.
         if (wasG && ny - follow > 0.1 * this.size + 0.05) this.grounded = false;
       }

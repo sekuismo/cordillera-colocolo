@@ -173,7 +173,7 @@ vec3 CustomToneMapping(vec3 color) {
   player.road = (x, z) => { if (urban && urban.dentro(x, z)) return urban.via(x, z); const s = props.streets.nearest(x, z, 16); return !!s && s.d < s.hw + 4.5; };
   if (infra) { labels.add(infra.labels); }
   player.deck = (x, z) => Math.max(infra ? infra.deckAt(x, z) : -Infinity, urban ? urban.techo(x, z) : -Infinity);
-  if (urban) { player.airWalls = (x, z, y, nx, nz) => urban.vuela(x, z, y, nx, nz); player.roofAt = (x, z) => urban.techo(x, z); }
+  if (urban) { player.airWalls = (x, z, y, nx, nz, r) => urban.vuela(x, z, y, nx, nz, r); player.roofAt = (x, z) => urban.techo(x, z); }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
   const setAnimal = (id) => {

@@ -115,6 +115,28 @@ for b in bld:
 print(len(E_), 'edificios', fuente, f'{time.time() - t0:.0f} s')
 B = union([poly(b['rings']) for b in E_])
 
+# --- Monumentos con sus partes (building:part de OSM). Cada parte con altura es un volumen; el resto del contorno sigue como
+# cuerpo bajo. Una parte SIN altura no se inventa: queda a la altura del volumen que la contiene (en la Catedral, el
+# cimborrio y la linterna sobre la nave, y el corredor norte y poniente). Los techos son planos, a la altura total de OSM.
+# El suelo se recorta con B, que es la huella entera de antes. El cuerpo conserva su lugar en la lista y lo demás va al final:
+# la semilla de color de cada edificio sale de su posición.
+PARTES = {'Catedral Metropolitana de Santiago de Chile': (1153267171, 1153267172, 1153267173, 1153267174, 1153267175, 1153267176, 1153267177, 1153267178),
+  'Teatro Municipal de Santiago': (1473256199, 1473256200, 1473256201, 1473256202, 1473256203, 1473256204)}
+osm = {e['id']: e for e in edif if 'building:part' in e.get('tags', {})}
+grilla = lambda g: q(f'SELECT ST_AsWKB(ST_ReducePrecision(ST_CollectionExtract(ST_GeomFromWKB(?), 3), {1 / U}))', g) # la de 5 cm del archivo
+for nom, ids in PARTES.items():
+    i, = [k for k, b in enumerate(E_) if b['nom'] == nom]; cuerpo = E_[i]; todo = grilla(poly(cuerpo['rings'])); usado = None; vol = []; sin = []
+    for e in sorted((osm[k] for k in ids), key=lambda e: (-(num(e['tags'].get('height')) or 0), e['id'])): # si dos se pisan, manda la más alta
+        h = num(e['tags'].get('height'))
+        if not h: sin.append(e['id']); continue
+        g = op('ST_Intersection', grilla(geom(e)), todo)
+        if usado: g = op('ST_Difference', g, usado)
+        g = grilla(g); usado = union([usado, g]); vol += [(h, p) for p in polys(g) if area(poly(p)) > 0.5]
+    resto = sorted((p for p in polys(grilla(op('ST_Difference', todo, usado))) if area(poly(p)) > 0.5), key=lambda p: -area(poly(p)))
+    nuevos = [dict(cuerpo, rings=p, alto=h, fuente='real', area=area(poly(p))) for h, p in [(cuerpo['alto'], p) for p in resto] + vol]
+    E_[i] = nuevos[0]; E_ += nuevos[1:]
+    print(f"{nom}: {len(resto)} cuerpo(s) de {cuerpo['alto']} m y {len(vol)} partes de {sorted(h for h, _ in vol)} m; sin altura en OSM: {sin}; huella {area(todo):.1f} m2, volúmenes {sum(b['area'] for b in nuevos):.1f} m2")
+
 # --- Capas del suelo. La calzada se une y se cierra 4 m: así las esquinas quedan con su radio de giro.
 R = union([buf_line(r['g'], r['w'] / 2, 'CAP_ROUND') for r in roads if r['h'] != 'living_street'])
 R = buf(buf(R, 4), -4)
