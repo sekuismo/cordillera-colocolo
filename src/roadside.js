@@ -81,7 +81,7 @@ export class Roadside {
       const src = this.src.get(key);
       if (!src) { this.cells.set(key, { x0: i * CELL, z0: j * CELL, objects: [] }); continue; }
       const g = src.mesh.geometry;
-      this.job = { key, x0: i * CELL, z0: j * CELL, seg: g.attributes.iSeg.array, wc: g.attributes.iWC.array, n: g.instanceCount, i: 0, pos: [], nrm: [], col: [], line: [], rails: 0, poles: 0 };
+      this.job = { key, x0: i * CELL, z0: j * CELL, seg: g.attributes.iSeg.array, wc: g.attributes.iWC.array, pis: g.attributes.iPis.array, n: g.instanceCount, i: 0, pos: [], nrm: [], col: [], line: [], rails: 0, poles: 0 };
       return;
     }
   }
@@ -106,7 +106,8 @@ export class Roadside {
       if (len < 2) continue;
       if (this.hf.urban && this.hf.urban.dentro(x0 + dx / 2, z0 + dz / 2)) continue; // en el centro no hay postes ni defensas
       const tx = dx / len, tz = dz / len, nx = -tz, nz = tx, yaw = Math.atan2(-tz, tx);
-      if (hw >= 3.2) {
+      const f = J.pis[i], teniaBorde = Math.floor(f / 256) % 2 === 1, sinDefensas = Math.floor(f / 1024) % 2 === 1;
+      if (teniaBorde || (hw >= 3.2 && !sinDefensas)) {
         // --- defensas camineras: donde, al lado de la berma, el terreno cae más de un par de metros
         for (let d = STEP / 2; d < len; d += STEP) for (const s of [-1, 1]) {
           const px = x0 + tx * d, pz = z0 + tz * d, ex = px + nx * s * (hw + 1.0), ez = pz + nz * s * (hw + 1.0);
@@ -116,7 +117,7 @@ export class Roadside {
           this._box(J, ex - J.x0, he + 0.32, ez - J.z0, 0.1, 0.72, 0.12, yaw, STEEL);          // su poste
           J.rails++;
         }
-      } else if (this.cls(x0 + dx / 2, z0 + dz / 2) === 5) {
+      } else if (f < 2048 && this.cls(x0 + dx / 2, z0 + dz / 2) === 5) {
         // --- postes con tendido en las calles: uno cada 38 m, siempre al mismo lado; el cable cuelga un poco entre ellos
         const a0 = x0 * tx + z0 * tz, k0 = Math.ceil(a0 / POLE), k1 = Math.floor((a0 + len) / POLE);
         for (let k = k0; k <= k1; k++) {

@@ -91,7 +91,9 @@ function decodeLines(buf) {
   const s = () => { const z = u(); return z % 2 ? -(z + 1) / 2 : z / 2; };
   const classes = {};
   for (const c of header.classes) {
-    const types = new Uint16Array(c.count), offsets = new Uint32Array(c.count + 1);
+    const types = new Uint16Array(c.count), sigue = new Uint8Array(c.count), offsets = new Uint32Array(c.count + 1);
+    // Trozos de una misma vía partida por cambios de ancho (cabecera, opcional): 1 = continúa la anterior; 3 = en un vértice nuevo.
+    let j = 0; for (const v of c.sigue || []) { j += v >> 2; sigue[j] = v & 3; }
     const chunks = [];
     let total = 0;
     for (let k = 0; k < c.count; k++) {
@@ -104,7 +106,7 @@ function decodeLines(buf) {
     offsets[c.count] = total;
     const coords = new Float32Array(total * 2);
     let p = 0; for (const ch of chunks) { coords.set(ch, p); p += ch.length; }
-    classes[c.name] = { types, offsets, coords };
+    classes[c.name] = { types, offsets, coords, sigue };
   }
   return classes;
 }

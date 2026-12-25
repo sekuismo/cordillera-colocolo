@@ -85,6 +85,9 @@ export async function loadAll(manifest, quality, onProgress) {
   ]);
   for (const s of await streetsP) Object.assign(lines, s); // calles menores: mismas estructuras, otras clases
   worker.terminate();
+  // Pistas declaradas en OSM de las vías de más de 10 m (opcional). Va por índice de polilínea: si los binarios cambian, se ignora.
+  const pistas = await fetch(new URL('pistas.json', base)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  for (const [n, p] of Object.entries(pistas || {})) if (lines[n] && lines[n].types.length === p.n) lines[n].pistas = p.v;
   // Cobertura de suelo: 1 byte por texel, gzip. Decide qué vegetación crece en cada punto.
   const lres = await fetch(new URL(tier.land, base));
   if (!lres.ok) throw new Error(`${tier.land}: HTTP ${lres.status}`);

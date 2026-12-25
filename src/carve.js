@@ -125,12 +125,33 @@ export class Carve {
     let v = 0, s = 0;
     CLASSES.forEach((name, kind) => {
       const c = lines[name]; if (!c) return;
-      for (let k = 0; k < c.types.length; k++) {
-        const a = c.offsets[k], b = c.offsets[k + 1], hw = c.types[k] / 20, n = b - a;
-        P.set(c.coords.subarray(a * 2, b * 2), v * 2);
-        H.set(self._profile(c.coords.subarray(a * 2, b * 2), n, kind, hw), v);
-        for (let i = 0; i < n - 1; i++, s++) { segV[s] = v + i; segK[s] = kind; segPlat[s] = hw + PARAM[kind].shoulder; }
-        v += n;
+      for (let k = 0, e = 1; k < c.types.length; k = e) {
+        // Una vía partida por cambios de ancho se perfila entera: partir el perfil dejaba escalones en el terreno.
+        for (e = k + 1; e < c.types.length && c.sigue && c.sigue[e]; e++);
+        const cadena = new Float32Array((c.offsets[e] - c.offsets[k] - (e - k - 1)) * 2), desde = [];
+        let m = 0;
+        for (let j = k; j < e; j++) {
+          const i0 = c.offsets[j] + (j > k ? 1 : 0); desde.push(j > k ? m - 1 : 0);
+          cadena.set(c.coords.subarray(i0 * 2, c.offsets[j + 1] * 2), m * 2); m += c.offsets[j + 1] - i0;
+        }
+        const h = self._profile(cadena, m, kind, c.types[k] / 20);
+        if (e > k + 1) {
+          const q = cadena, sv = new Float64Array(m), corte = new Uint8Array(m);
+          for (let i = 1; i < m; i++) sv[i] = sv[i - 1] + Math.hypot(q[i * 2] - q[i * 2 - 2], q[i * 2 + 1] - q[i * 2 - 1]);
+          for (let j = 1; j < desde.length; j++) if (c.sigue[k + j] & 2) corte[desde[j]] = 1;
+          for (let i = 1, a = 0; i < m; i++) {
+            if (corte[i]) continue;
+            for (let t = a + 1; t < i; t++) h[t] = h[a] + (h[i] - h[a]) * ((sv[t] - sv[a]) / (sv[i] - sv[a] || 1));
+            a = i;
+          }
+        }
+        for (let j = k; j < e; j++) {
+          const a = c.offsets[j], b = c.offsets[j + 1], hw = c.types[j] / 20, n = b - a;
+          P.set(c.coords.subarray(a * 2, b * 2), v * 2);
+          H.set(h.subarray(desde[j - k], desde[j - k] + n), v);
+          for (let i = 0; i < n - 1; i++, s++) { segV[s] = v + i; segK[s] = kind; segPlat[s] = hw + PARAM[kind].shoulder; }
+          v += n;
+        }
       }
     });
     const ix = blockIndex(ns, nx, nz, (i, r) => {
