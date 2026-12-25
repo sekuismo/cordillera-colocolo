@@ -8,6 +8,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createOSMStream } from 'osm-pbf-parser-node';
 import { RAW, DATA, CORE, M_PER_DEG_LAT, M_PER_DEG_LON } from './config.mjs';
+import { corregirNombre } from './nombres_calles.mjs';
 
 const ZONE = 4096;
 const CLASS = { motorway: 0, trunk: 0, primary: 0, secondary: 0, tertiary: 1, residential: 2, living_street: 2, unclassified: 2, pedestrian: 2, service: 2, track: 2 };
@@ -26,12 +27,13 @@ for await (const it of createOSMStream(file, { withTags: { node: [], way: ['high
     ids[n] = it.id; xy[n * 2] = it.lat; xy[n * 2 + 1] = it.lon; n++;
   } else if (it.type === 'way') {
     if (!sorted) throw new Error('el PBF no viene ordenado por id: la búsqueda binaria no sirve');
-    const cls = CLASS[it.tags?.highway], name = it.tags?.name;
-    if (cls === undefined || !name) continue;
+    const cls = CLASS[it.tags?.highway], osm = it.tags?.name;
+    if (cls === undefined || !osm) continue;
     // Polilínea en metros del mundo, partida por zona: cada zona se queda con los tramos que la pisan.
     const pts = [];
     for (const ref of it.refs) { const k = find(ref); if (k >= 0) pts.push((xy[k * 2 + 1] - CORE.west) * M_PER_DEG_LON, (CORE.north - xy[k * 2]) * M_PER_DEG_LAT); }
     if (pts.length < 4) continue;
+    const name = corregirNombre(osm, pts); if (!name) continue;
     const touched = new Set();
     for (let i = 0; i < pts.length; i += 2) touched.add(Math.floor(pts[i] / ZONE) + '_' + Math.floor(pts[i + 1] / ZONE));
     for (const key of touched) {
