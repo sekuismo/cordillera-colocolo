@@ -55,9 +55,9 @@
  "map": "mapa.webp",
  "bytes": {
   "core_xl.webp": 8039394,
-  "core_hi.dem": 7637552,
+  "core_hi.dem": 7592497,
   "core_hi.webp": 2819386,
-  "core_lo.dem": 2460297,
+  "core_lo.dem": 2449818,
   "core_lo.webp": 917546,
   "ctx.dem": 1044460,
   "ctx.webp": 748538,

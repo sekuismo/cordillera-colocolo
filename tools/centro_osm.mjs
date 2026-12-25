@@ -1,6 +1,7 @@
 // Piloto del centro: baja de Overpass las vías, edificios, áreas y mobiliario del rectángulo → raw/centro/{vias,edif,areas}.json,
 // y decodifica el relieve del juego → raw/dem_hi.u16 (build_centro.py lo usa para corregir el suelo).
 // Uso: node tools/centro_osm.mjs [carpeta de salida]
+import { original } from './suelo_original.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -26,7 +27,9 @@ for (const [n, q] of Object.entries(Q)) {
   if (!ok) throw new Error(`no se pudo bajar ${n}`);
 }
 
-const b = zlib.gunzipSync(await fs.readFile(path.join(DATA, 'core_hi.dem'))), dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+// Si el DEM está horneado (hornear_suelo.mjs), el piloto se ajusta sobre el original, no sobre el suelo ya rebajado.
+const origen = (await original(DATA, path.resolve(DATA, '..', 'raw', 'dem_original'), 'core_hi.dem')).buf; // falla si está horneado y no hay original
+const b = zlib.gunzipSync(origen), dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
 const w = dv.getUint32(4, true), h = dv.getUint32(8, true), q = new Uint16Array(w * h); let o = 16;
 for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) { // mismo formato que decodeDem en src/worker.js
   let z = b[o++];

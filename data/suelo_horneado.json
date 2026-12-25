@@ -1,0 +1,17 @@
+{
+ "delta": "4f4d46ebb7cca310447cdde91eaa2e77f05cdf927c60f16efd0a1c244c4c5f71",
+ "files": {
+  "core_hi.dem": {
+   "original": "cba542ec2dbb3e7bfb2ac592942ed1a71bbc3aafa09f4124c8fadafcf1a54d0f",
+   "horneado": "5ddbaa88d87b47e6b906bba32518755025c252c9344e1d1b1f7919a1643f7016"
+  },
+  "core_lo.dem": {
+   "original": "59a1e5a574e666d7502fa1c48b79418f2f1e769532cf009e54d30ce8b0bc5c13",
+   "horneado": "cb56c1f8b9403ded23568af612ef16d5b45107c7cf293e83c5108ce962e67151"
+  },
+  "senderos.json": {
+   "original": "2d60722a0bbe304f145a168d353702ca8755ba461ae1804203eeeddaedd8d570",
+   "horneado": "2d60722a0bbe304f145a168d353702ca8755ba461ae1804203eeeddaedd8d570"
+  }
+ }
+}
