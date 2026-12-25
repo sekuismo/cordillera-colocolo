@@ -40,7 +40,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-25g';
+const VERSION = '2026-12-25h';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -334,6 +334,7 @@ vec3 CustomToneMapping(vec3 color) {
     snd.animal = player.animal.id; snd.speed = player.speed; snd.grounded = player.grounded; snd.flying = player.flying; snd.flap = player.flap; snd.swimming = player.swimming;
     snd.altitude = player.y; snd.snow = player.y > env.snowLine + 120; snd.water = water; snd.storm = env.storm; snd.rain = env.storm > 0.3 && !env.snowingHere ? env.storm : 0;
     snd.night = city.uniforms.uNight.value; snd.rush = player.rush; snd.menu = !started; snd.slide = player.slide;
+    snd.city = !!(urban && urban.dentro(player.x, player.z));
     audio.update(dt, snd);
     env.update(camera, t, dt);
     // Las sombras del relieve se recalculan (en un worker) solo cuando el sol se movió.

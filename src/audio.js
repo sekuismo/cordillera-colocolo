@@ -1,4 +1,4 @@
-// Todo el sonido del juego, generado por código con Web Audio (sin archivos): música de raíz andina (quena, zampoña,
+// El sonido del juego. Casi todo se genera por código con Web Audio: música de raíz andina (quena, zampoña,
 // charango, bombo y chajchas sintetizados), ambiente (viento, río, lluvia, truenos, pájaros, grillos), pasos y efectos.
 //
 // La música no suena siempre. Llega por PIEZAS, como en Minecraft: una pieza dura de uno a tres minutos, se va, y queda
@@ -7,6 +7,19 @@
 // (quena sola, con charango, con bombo suave, o el conjunto completo) y volumen. Lo que hace el animal solo la matiza.
 // Dentro de una pieza la música es generativa pero "compuesta": frases de 4 compases en forma AABB en 2/4.
 // Nada suena hasta start(), que debe venir de un gesto.
+//
+// Además hay dos piezas grabadas (data/musica). Entran de vez en cuando en el lugar de una pieza generada, nunca en la
+// portada ni dos seguidas, y se descargan recién cuando les toca. Si la descarga falla, suena una generada.
+
+const GRABADAS = {
+  plomo: new URL('../data/musica/camino_al_plomo.mp3', import.meta.url),       // cerro y vuelo
+  alameda: new URL('../data/musica/neon_en_la_alameda.mp3', import.meta.url),  // ciudad
+};
+const GRAB_PROB = 0.35;      // de cada pieza nueva, ya en juego
+const GRAB_NIVEL = 0.35;     // ganancia frente al volumen de música
+const GRAB_ENTRADA = 8;      // s de subida al empezar: que no asuste sobre el silencio
+const GRAB_ESPERA = 12;      // s: si la descarga tarda más, se genera una pieza
+const CON_VOZ = 0.35;        // la música baja a esto mientras habla un personaje
 
 const PENT = [0, 3, 5, 7, 10];   // pentatónica menor: La Do Re Mi Sol (en semitonos desde la tónica)
 let ROOT = 220;                  // Hz del grado 0; cada pieza elige su tono
@@ -67,7 +80,7 @@ export class GameAudio {
     let s = (this.seed = (Date.now() ^ 0x9e3779b9) >>> 0);
     this.rnd = () => { let t = (s = (s + 0x6d2b79f5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     // estado del juego ya saneado (se reescribe en cada update, sin crear objetos) y nivel 0..1 de cada capa de la música
-    this.q = { animal: 'colocolo', slide: 0, speed: 0, grounded: true, flying: false, swimming: false, snow: false, menu: false, alt: 800, water: 0, storm: 0, rain: 0, night: 0, rush: 0 };
+    this.q = { animal: 'colocolo', slide: 0, speed: 0, grounded: true, flying: false, swimming: false, snow: false, menu: false, city: false, alt: 800, water: 0, storm: 0, rain: 0, night: 0, rush: 0 };
     this.lv = { quena: 1, zamp: 0, char: 0, full: 0, perc: 0, fly: 0 };
     this.bpm = 96; this.duck = 1; this.sparse = 0; this.nv = 0;
     // piezas: la que suena (null = silencio), cuándo parte la próxima, su entrada/salida suave y la actividad reciente del jugador
@@ -80,8 +93,10 @@ export class GameAudio {
     this.tFree = 0; this.freeLeft = 0; this.freeLen = 0; this.freeDeg = 8; this.fm = new Int8Array(8);
     this.ks = [];   // caché de cuerdas Karplus-Strong, por grado
     this.ksf = new Map();   // ídem por frecuencia, para la pieza de ambiente (cuerdas más largas y graves, tipo guitarra)
+    // grabadas: la que suena, la última decodificada, las que fallaron y hasta cuándo habla un personaje
+    this.son = null; this.cache = null; this.fallidas = new Set(); this.ultima = null; this.fueGrabada = false; this.vozHasta = 0;
     this.tCtl = 0; this.tBird = 0; this.tThunder = 0; this.tFlap = 0; this.pFlap = 0; this.stepPh = 0.6; this.stepAlt = false;
-    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => this._gate());
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { this._gate(); this._pausaGrabada(document.hidden); });
   }
 
   get ready() { return !!this.ctx && !this.broken && this.ctx.state === 'running'; }
@@ -111,6 +126,11 @@ export class GameAudio {
   }
   setMuted(m) { this.muted = !!m; this._gate(); }
 
+  // Un personaje empieza a hablar (segundos que durará) o se calla (0): la música le hace lugar.
+  voz(seg) {
+    if (!this.ctx || this.broken) return;
+    this.vozHasta = seg > 0 && !this.muted && this.vol.sfx > 0 ? this.ctx.currentTime + seg : 0;
+  }
   // El maestro es la única compuerta: silencio si está muteado o si la pestaña no se ve (la agenda igual se detiene sola).
   _gate() {
     if (!this.master || this.broken) return;
@@ -125,7 +145,9 @@ export class GameAudio {
       const t = this.ctx.currentTime, o = this.vol;
       this.sfxVol.gain.setTargetAtTime(o.sfx, t, 0.05); this.ambVol.gain.setTargetAtTime(o.sfx * 0.9, t, 0.05);
       const mv = o.music * this.duck * 0.9 * this.pk * (this.piece ? this.piece.level : 1);
-      this.musicVol.gain.setTargetAtTime(mv, t, 0.05); this.percVol.gain.setTargetAtTime(mv, t, 0.05);
+      const vz = t < this.vozHasta ? CON_VOZ : 1;
+      this.musicVol.gain.setTargetAtTime(mv * vz, t, 0.05); this.percVol.gain.setTargetAtTime(mv * vz, t, 0.05);
+      this.grabVol.gain.setTargetAtTime(o.music * this.duck * this.pk * GRAB_NIVEL * vz, t, 0.05);
     } catch (e) { /* ídem */ }
     this._gate();
   }
@@ -161,6 +183,7 @@ export class GameAudio {
 
     // buses. La percusión va aparte para darle poca reverb; efectos y ambiente comparten el volumen "sfx".
     this.musicVol = G(0, this.master); this.percVol = G(0, this.master);
+    this.grabVol = G(0, this.master);   // las grabadas van directo: ya traen su sala
     this.revSend = G(0.5, conv); this.echoSend = G(0.12, dly); this.musicVol.connect(this.revSend); this.musicVol.connect(this.echoSend);
     this.percVol.connect(G(0.16, conv));
     this.sfxVol = G(this.vol.sfx, this.master); this.sfxVol.connect(G(0.2, conv));
@@ -242,7 +265,7 @@ export class GameAudio {
     dt = dt > 0 ? (dt < 0.1 ? dt : 0.1) : 0;   // un cuadro eterno (pestaña que vuelve) no debe soltar pasos de golpe
     q.animal = s.animal === 'puma' || s.animal === 'condor' ? s.animal : 'colocolo';
     q.speed = Math.min(400, Math.max(0, num(s.speed, 0))); q.alt = num(s.altitude, 800);
-    q.grounded = s.grounded !== false; q.flying = !!s.flying; q.swimming = !!s.swimming; q.snow = !!s.snow; q.menu = !!s.menu;
+    q.grounded = s.grounded !== false; q.flying = !!s.flying; q.swimming = !!s.swimming; q.snow = !!s.snow; q.menu = !!s.menu; q.city = !!s.city;
     q.slide = clamp01(s.slide); q.water = clamp01(s.water); q.storm = clamp01(s.storm); q.rain = clamp01(s.rain); q.night = clamp01(s.night); q.rush = clamp01(s.rush);
 
     // --- pasos: una fase que avanza con la cadencia; cada vez que da la vuelta suena una pisada. La cadencia crece con la
@@ -297,11 +320,13 @@ export class GameAudio {
     this.sparse = clamp01(high * 0.7 + q.night * 0.4 + (P ? P.thin : 0)); // 0..1: cuánto se ralea la música (altura, noche y el carácter de la pieza)
     this.duck = (1 - 0.6 * q.storm) * (1 - 0.3 * q.night);     // con tormenta la música cede ante el viento y la lluvia
     // el volumen de la pieza respira: sube y baja muy lento, además de su entrada y su salida
-    const swell = P ? 1 + 0.22 * Math.sin((now / P.swT) * 6.283 + P.swP) : 1;
+    const swell = P && P.tex !== 5 ? 1 + 0.22 * Math.sin((now / P.swT) * 6.283 + P.swP) : 1;
     const calm = 1 - lv.char, mv = this.vol.music * this.duck * 0.9 * this.pk * (P ? P.level : 1) * swell;
     this.bQuena.gain.setTargetAtTime(lv.quena, now, 0.25); this.bZamp.gain.setTargetAtTime(lv.zamp * 0.9, now, 0.25);
     this.bChar.gain.setTargetAtTime(lv.char * 0.6, now, 0.25); this.bPerc.gain.setTargetAtTime(lv.perc * (0.75 + 0.2 * q.rush), now, 0.25);
-    this.musicVol.gain.setTargetAtTime(mv, now, 0.6); this.percVol.gain.setTargetAtTime(mv, now, 0.6);
+    const vz = now < this.vozHasta ? CON_VOZ : 1, tv = vz < 1 ? 0.15 : 0.6;     // baja rápido para la voz, vuelve despacio
+    this.musicVol.gain.setTargetAtTime(mv * vz, now, tv); this.percVol.gain.setTargetAtTime(mv * vz, now, tv);
+    this.grabVol.gain.setTargetAtTime(this.vol.music * this.duck * this.pk * GRAB_NIVEL * vz, now, tv);
     // más espacio cuando la música está sola y arriba en la montaña
     this.revSend.gain.setTargetAtTime(0.3 + 0.3 * high + 0.3 * calm, now, 0.8);
     this.echoSend.gain.setTargetAtTime(0.07 + 0.28 * high + 0.1 * calm, now, 0.8);
@@ -347,6 +372,8 @@ export class GameAudio {
   _seq(now) {
     // si update dejó de llamarse (pestaña oculta, tirón largo) la agenda quedó en el pasado: se retoma desde ahora,
     // sin tocar de golpe todo lo que no sonó
+    if (this.son && this.son.P !== this.piece) this._callarGrabada();
+    if (this.piece && this.piece.tex === 5) { this.tStep = 0; this._grabada(now); return; }
     if (!this.piece || (this.piece.out && this.pk < 0.03)) { this.tStep = 0; return; }   // entre piezas no se agenda nada
     if (this.piece.tex === 4) { this._ambient(now); return; }                             // sin compás: va a su propio paso
     if (this.tStep < now - 0.03) this.tStep = now + 0.05;
@@ -434,8 +461,15 @@ export class GameAudio {
 
   // Pieza nueva: sortea modo, tono, tempo, instrumentos y volumen. Lo que hace el animal inclina la balanza
   // (corriendo es más probable el conjunto completo; de noche y en la altura, la quena sola), pero no decide.
-  _newPiece(now) {
-    const r = this.rnd, q = this.q, x = r(), y = r();
+  _newPiece(now, soloGenerada) {
+    const r = this.rnd, q = this.q;
+    if (!soloGenerada && !q.menu && !this.fueGrabada && !this.muted && this.vol.music > 0 && typeof fetch === 'function' && r() < GRAB_PROB) {
+      let id = q.city ? 'alameda' : q.flying || q.alt > 1800 ? 'plomo' : this.ultima === 'plomo' ? 'alameda' : 'plomo';
+      if (this.fallidas.has(id)) id = id === 'plomo' ? 'alameda' : 'plomo';
+      if (!this.fallidas.has(id)) return this._newGrabada(now, id);
+    }
+    this.fueGrabada = false;
+    const x = r(), y = r();
     const mode = x < 0.5 ? 0 : x < 0.8 ? 1 : 2;                 // 0 menor · 1 mayor · 2 bimodal
     // texturas: 0 quena sola y libre · 1 con arpegio de charango · 2 con zampoña y bombo suave · 3 huayno completo
     //           4 ambiente: acordes arpegiados lentos con una voz encima (más de la mitad de las piezas)
@@ -458,6 +492,59 @@ export class GameAudio {
     this.step = 0; this.bar = 0; this.tStep = now + 0.4; this.tFree = 0; this.freeLeft = 0; this.gridMel = false;
     this._compose(true);
     return P;
+  }
+  // Pieza grabada: ocupa el lugar de una generada (misma entrada, salida y silencio posterior). La descarga parte aquí.
+  _newGrabada(now, id) {
+    const P = (this.piece = { id, mode: 0, tex: 5, bpm: 90, level: 1, thin: 0, end: Infinity, out: false, swT: 60, swP: 0, buf: null, falla: false, limite: now + GRAB_ESPERA });
+    this.pieces++; this.fueGrabada = true; this.ultima = id; this.gridMel = false;
+    if (this.cache && this.cache.id === id) { P.buf = this.cache.buf; return P; }
+    const falla = (e) => { P.falla = true; this.fallidas.add(id); console.warn('[audio] música grabada no disponible:', id, e); };
+    try {
+      fetch(GRABADAS[id]).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then((b) => this.ctx.decodeAudioData(b)).then((buf) => { this.cache = { id, buf }; P.buf = buf; }).catch(falla);   // solo se guarda la última
+    } catch (e) { falla(e); }
+    return P;
+  }
+  _grabada(now) {
+    const P = this.piece;
+    if (this.son || P.out) return;
+    if (P.falla || (!P.buf && now > P.limite)) { this.piece = null; this.pk = 0; this._newPiece(now, true); return; }
+    if (!P.buf || (typeof document !== 'undefined' && document.hidden)) return;
+    this.son = { P, pos: 0, src: null, env: null, t0: 0 };
+    this._tocaGrabada(now + 0.05, GRAB_ENTRADA);
+  }
+  // Parte (o retoma) desde this.son.pos, con entrada suave y bajada en los últimos segundos.
+  _tocaGrabada(t, entrada) {
+    const s = this.son, c = this.ctx, buf = s.P.buf, queda = buf.duration - s.pos;
+    if (queda < 1) { s.P.end = t; return; }
+    const src = c.createBufferSource(), env = c.createGain(), baja = Math.min(3, queda / 2);
+    src.buffer = buf; src.connect(env); env.connect(this.grabVol);
+    env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(1, t + Math.min(entrada, queda / 3));
+    env.gain.setValueAtTime(1, t + queda - baja); env.gain.linearRampToValueAtTime(0, t + queda);
+    src.onended = () => { src.disconnect(); env.disconnect(); };
+    src.start(t, s.pos); s.src = src; s.env = env; s.t0 = t; s.P.end = t + queda;
+  }
+  _cortaGrabada(seg) {
+    const s = this.son;
+    if (!s || !s.src) return;
+    const t = this.ctx.currentTime;
+    try { const g = s.env.gain; if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t); else { const v = g.value; g.cancelScheduledValues(t); g.setValueAtTime(v, t); } g.setTargetAtTime(0, t, seg / 4); s.src.stop(t + seg); } catch (e) { /* ya había terminado */ }
+    s.src = null;
+  }
+  _callarGrabada() { this._cortaGrabada(0.6); this.son = null; }
+  // Pestaña oculta: la grabada se detiene donde va y sigue desde ahí al volver.
+  _pausaGrabada(oculta) {
+    const s = this.son;
+    if (!s || !this.ctx || this.broken) return;
+    try {
+      if (oculta) { if (s.src) { s.pos += Math.max(0, this.ctx.currentTime - s.t0); this._cortaGrabada(0.2); s.P.end = Infinity; } }
+      else if (!s.src) this._tocaGrabada(this.ctx.currentTime + 0.05, 0.6);
+    } catch (e) { this._fail(e); }
+  }
+  // Para probar desde la consola: __juego.audio.tocar('plomo') o tocar('alameda')
+  tocar(id) {
+    if (!this.ready || !GRABADAS[id]) return false;
+    this._callarGrabada(); this.fallidas.delete(id); this.pk = 0; this._newGrabada(this.ctx.currentTime, id); return true;
   }
   // Pieza de ambiente: un "compás" de varios segundos por acorde. Suena el bajo, sube el arpegio a su paso, y a
   // veces queda una nota de color arriba (el Si sobre La menor) o entra una frase corta. Hay compases que callan.
