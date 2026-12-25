@@ -1,7 +1,7 @@
 # Piloto "Santiago a nivel de calle": arma data/urban/centro.json con el suelo corregido, la calzada según sus pistas,
 # veredas, paseos, áreas verdes, demarcación, mobiliario y edificios con su huella completa y su altura.
 # Antes: python tools/centro_datos.py · python tools/centro_alturas.py · node tools/centro_osm.mjs
-import json, math, pathlib, struct, time, zlib, gzip
+import collections, json, math, pathlib, re, struct, time, zlib, gzip
 import duckdb, numpy as np
 from PIL import Image, ImageDraw
 root = pathlib.Path(__file__).resolve().parent.parent; raw = root / 'raw' / 'centro'
@@ -84,11 +84,11 @@ def google(ring):
     s = HG[l[1]:u[1], l[0]:u[0]][np.array(m) > 0]
     return float(np.median(s)) if s.size > 12 else None
 bld = []
-for g, h, f, cls, sub, nom, src in con.execute(f"SELECT g, height, num_floors, class, subtype, nombre, src FROM '{(raw / 'overture.parquet').as_posix()}'").fetchall():
+for g, h, f, cls, sub, nom, src, rid in con.execute(f"SELECT g, height, num_floors, class, subtype, nombre, src, rid FROM '{(raw / 'overture.parquet').as_posix()}'").fetchall():
     if cls in ('roof', 'bridge_structure', 'bridge', 'carport', 'canopy'): continue
     j = json.loads(g)
     for p in ([j['coordinates']] if j['type'] == 'Polygon' else j['coordinates']):
-        rings = [[XY(*c[:2]) for c in r] for r in p]; bld.append(dict(rings=rings, h=h, f=f, cls=cls, sub=sub, nom=nom, src=src, med=google(rings[0])))
+        rings = [[XY(*c[:2]) for c in r] for r in p]; bld.append(dict(rings=rings, h=h, f=f, cls=cls, sub=sub, nom=nom, src=src, rid=rid, med=google(rings[0])))
 # Calibración: las alturas de Google salen infladas; se ajustan con los edificios que sí tienen pisos o altura conocidos.
 known = [(b['h'] or b['f'] * 3.1, b['med']) for b in bld if (b['h'] or b['f']) and b['med']]
 K = np.array(known)
@@ -137,6 +137,133 @@ for nom, ids in PARTES.items():
     E_[i] = nuevos[0]; E_ += nuevos[1:]
     print(f"{nom}: {len(resto)} cuerpo(s) de {cuerpo['alto']} m y {len(vol)} partes de {sorted(h for h, _ in vol)} m; sin altura en OSM: {sin}; huella {area(todo):.1f} m2, volúmenes {sum(b['area'] for b in nuevos):.1f} m2")
 
+# --- Tipología de fachada (1 a 8) por reglas, con lo que ya traen OSM y Overture: sirven igual fuera del centro.
+# 1 templo · 2 palacio o fachada continua republicana, baja · 3 beaux arts con mansarda · 4 portal con arcada · 5 institucional
+# de piedra · 6 moderno de ventana corrida · 7 bloque moderno en retícula · 8 torre de muro cortina.
+# Es una DEDUCCIÓN: solo lo que está en FOTO (más abajo) se comparó con una fotografía, y es lo único que lleva v=1 en el archivo.
+TPL = ('iglesia', 'catedral', 'basílica', 'templo', 'parroquia', 'capilla', 'convento')
+NOBLE = MONU + ('universidad de chile', 'club de la', 'biblioteca', 'casa de ', 'posada', 'archivo')
+SOBRIO = ('ministerio', 'banco', 'tesorería', 'contraloría', 'intendencia', 'gobierno', 'seguro', 'subsecretaría', 'servicio', 'instituto', 'superintendencia', 'juzgado', 'caja de', 'bolsa', 'dirección')
+COMERCIO = ('galería', 'galeria', 'mall', 'centro comercial', 'pasaje', 'paseo', 'hites', 'falabella', 'ripley', 'parís', 'supermercado')
+TAG = {(e['type'][0], e['id']): e.get('tags', {}) for e in edif}
+def osm_tags(b):
+    m = re.match(r'([wr])(\d+)', b.get('rid') or ''); return TAG.get((m[1], int(m[2])), {}) if m else {}
+def tipologia(b):
+    n, c, h, t = (b['nom'] or '').lower(), b['cls'] or '', b['alto'], osm_tags(b)
+    an = int(t['start_date'][:4]) if t.get('start_date', '')[:4].isdigit() else None
+    x, z = np.mean(b['rings'][0], 0); azar = (int(x * 20) * 73856093 ^ int(z * 20) * 19349663) % 100   # fijo por lugar, no por orden en la lista
+    if c in ('church', 'cathedral', 'chapel') or n.startswith(TPL): return 1
+    if t.get('roof:shape') == 'mansard': return 3
+    if n.startswith('portal ') and h < 30: return 4
+    if any(k in n for k in NOBLE) and h < 24: return 2
+    if an and an < 1931 and 14 <= h <= 30: return 3 if an > 1889 and h < 24 else 5
+    if any(k in n for k in SOBRIO) and h >= 12: return 5
+    if any(k in n for k in COMERCIO) or c in ('commercial', 'retail', 'supermarket') and h < 16: return 7
+    if h > 48 and c in ('office', 'commercial', '') and not (an and an < 1975): return 8
+    if h < 16: return 2
+    if an and 1927 < an < 1953 or h < 28 and azar < 30: return 6
+    return 7
+
+# --- Lo contrastado con fotos abiertas (investigacion/fachadas). Colores aproximados: la luz de cada foto los cambia. Claves:
+# T tipología · c muro · s segundo color (zócalo, antepecho) · m molduras · k carpintería · q planta baja · alto, mg altura y margen (m)
+# estimados por foto · b alto de la planta baja · p pisos sobre ella · P planta baja (0 muro, 1 locales, 2 arcada, 3 institucional,
+# 4 placa) · o módulo (m) · w [ancho, desde, hasta] del vano · a arcos (1 planta baja, 2 pisos, 4 último) · i pilastras · z zócalo (m)
+# u balaustrada · j pisos de ático · l balcones · n antepecho · x postigos cerrados · g puertas [cuántas, separación, medio ancho, alto]
+# f hacia dónde mira el frente · h cubierta [clase, alto, eje o retiro] · t color de techo (con R, de teja) · r remates.
+FOTO = {
+  'Catedral Metropolitana de Santiago de Chile': dict(T=1, c='B7AE9C', s='55575A', m='C6BEAD', z=1.8, f='E', g=[1, 1, 2.9, 10.5]),
+  'Parroquia del Sagrario': dict(T=1, c='B9B19F', s='5C6065', m='C6BEAD', z=2.6, u=1, f='E', o=7.5, w=[.17, .42, .66], g=[1, 0, 1.5, 5], r=[['F', .5, 10, 2.4]]),
+  'Palacio Arzobispal de Santiago': dict(T=2, c='E0CFC0', s='4E5052', m='F0ECE4', k='B98A55', q='4E5052', b=4.6, p=1, P=1, o=3.4, w=[.46, .10, .74], a=2, i=.16, u=1, x=.7),
+  'Edificio Plaza de Armas': dict(T=8, c='8FA099', m='2A302E', q='58595B', b=7, P=4, o=1.9),
+  'Correo Central': dict(T=3, c='CFC9BC', s='8E8B84', m='DDD8CC', k='4A4038', b=5.8, p=1, P=0, o=4.5, w=[.34, .16, .68], a=1, z=.8, l=1, f='S', g=[1, 0, 2.8, 13.2], h=['m', 4.2, 1.9], t='565C68', r=[['M', .5, 13.8, 5.4], ['F', .5, 6, 2.2, 2.6]]),
+  'Palacio de la Real Audiencia de Santiago': dict(T=2, c='D3A54F', s='5E3F37', m='DEB868', k='4A3A2A', b=5.4, p=1, P=0, o=5.2, w=[.29, .16, .62], z=1.3, l=1, u=1, i=.1, f='S'),
+  'Ilustre Municipalidad de Santiago': dict(T=2, c='D6D0C0', s='54585C', m='E2DDD0', b=6, p=2, P=3, o=4.1, w=[.34, .16, .74], a=1, z=1.4, f='S', g=[3, 4.4, 1.6, 5.6], r=[['F', .5, 17, 3]]),
+  'Portal Fernandez Concha': dict(T=4, c='B0996D', s='B0A694', m='BDA87E', k='3A6650', q='B0A694', b=4.6, p=4, P=2, o=4.6, w=[.30, .14, .78], j=1, l=1, u=1, x=.4, f='N'),
+  'Casa Matriz Banco de Chile': dict(T=5, c='958C7F', s='6E6A64', m='A39B8D', k='3E4143', b=6.2, p=3, P=3, o=4.6, w=[.46, .16, .80], a=1, i=.2, z=1.2, j=1, u=1),
+  'EuroCentro': dict(T=8, c='6B695A', m='1E1F21', q='1E1F21', b=4.6, P=1, o=1.6),
+  'Edificio Ariztía': dict(T=5, c='CBC1AC', s='8B8577', m='D8CFBB', b=7.4, p=12, P=3, o=3.4, w=[.40, .22, .78], z=1, j=1),
+  'Edificio Ahumada Once': dict(T=7, c='B5AFA4', s='7D878C', m='A8A398', b=4.4, p=10, P=1, o=3.3, w=[.92, .36, .92], n=1),
+  'Edificio Santiago Centro': dict(T=8, c='56626E', m='A8A79F', q='2C2E30', b=10, P=4, o=1.7),
+  'Palacio Subercaseaux': dict(T=3, c='DCDAD2', s='C9C6BD', m='E6E4DC', k='5A6570', b=5.4, p=1, P=0, o=3.9, w=[.40, .10, .78], a=3, l=1, h=['m', 4.4, 1.9], t='5D656D'),
+  'Mall Vivo Imperio': dict(T=7, c='D6D4CE', s='2B2D2F', m='B8B6B0', k='2B2D2F', q='2B2D2F', b=6.5, p=6, P=1, o=3.2, w=[.42, .10, .86], x=.25),
+  'Ripley Huérfanos': dict(T=7, c='C8B493', s='5E6B75', m='D2C2A4', q='25272A', b=5, p=10, P=1, o=2.1, w=[.72, .40, .94], n=1, i=.14),
+  'Edificio Oberpaur': dict(T=6, c='B5B1A1', s='9C988A', m='C2BEAF', q='232527', b=4.2, p=5, P=1, w=[1, .34, .74]),
+  'Banco de Crédito e Inversiones': dict(T=5, c='CFC9BC', s='3A3C3E', m='D8D3C7', q='CFC9BC', b=7, p=6, P=1, o=3, w=[.52, .02, .98], j=1, n=1, i=.1),
+  'Edificio de la ex Caja de Crédito Hipotecario': dict(T=2, alto=17, mg=2, c='9C9183', s='7C776F', m='A89E90', k='8A6238', b=6.6, p=2, P=3, o=4.4, w=[.44, .14, .76], a=3, z=1.9, i=.12, u=1, r=[['F', .5, 7, 3.2]]),
+  'Palacio de La Moneda': dict(T=2, alto=19.4, mg=3, c='DDD9CF', s='C8C4BA', m='E6E3DA', k='4A4038', b=5, p=2, P=0, o=7, w=[.33, .07, .62], z=.6, l=1, u=1, i=.2, f='NS', g=[1, 0, 1.7, 5.2], r=[['F', .5, 13, 2.4]]),
+  'Edificio del Seguro Obrero': dict(T=5, c='978E80', s='7E776B', m='A39A8B', b=8.5, p=11, P=3, o=3.6, w=[.50, .30, .82], i=.14, j=1, z=1),
+  'Gobierno Regional Metropolitano de Santiago': dict(T=3, c='A5937A', s='857862', m='B3A288', b=4.6, p=2, P=3, o=4, w=[.42, .12, .80], a=3, l=1, z=1, h=['m', 3.4, 1.7], t='5A6460', r=[['C', 3.7, 5, '7C9A88', 489.6, 915.6]]),
+  'Ministerio de Obras Públicas': dict(T=5, c='DCD3BE', s='B5AE9E', m='E4DCCA', b=6.4, p=9, P=3, o=3.6, w=[.48, .26, .80], a=1, z=2, j=1),
+  'Casa Matriz Banco del Estado de Chile': dict(T=7, c='C07A56', s='A96A4B', m='DDD8CC', q='8A8478', b=4.4, p=10, P=3, o=3.6, w=[.46, .30, .78], j=2, y=1),
+  'Club de La Unión': dict(T=2, alto=20, mg=2, c='A1978A', s='85807A', m='AFA598', k='4E565A', b=5.6, p=3, P=3, o=4.4, w=[.34, .14, .80], a=3, z=1.2, i=.14, j=1, u=1, x=.4),
+  'Casa Central Universidad de Chile': dict(T=2, c='DDB25A', s='B9B0A0', m='EDE5D2', k='3F3A34', b=7, p=1, P=0, o=4.6, w=[.34, .14, .66], a=1, z=.9, u=1, i=.12, f='N', g=[1, 0, 1.6, 5.6], r=[['F', .5, 12, 3.6], ['F', .07, 10, 3.2], ['F', .93, 10, 3.2]]),
+  'Ministerio de Vivienda y Urbanismo': dict(T=6, c='E2DBCB', s='D2CBBB', m='EAE4D6', q='4E4942', b=4, p=6, P=1, o=4.2, w=[.62, .36, .76]),
+  'Iglesia de San Francisco': dict(T=1, alto=10, mg=2, c='8E403C', s='7A3532', m='CFC8BB', z=1.2, o=11, w=[.16, .42, .72], h=['g', 6, 'EO'], t='R9A6A50'),
+  'Convento San Francisco': dict(T=1, t='R9A6A50'),
+  'Museo de Santiago - Casa Colorada': dict(T=2, c='B75A49', s='7D6A5C', m='E8E3D8', k='7A5A3C', q='86715F', b=2.7, p=1, P=0, o=4.4, w=[.28, .12, .78], a=2, l=1, f='N', g=[1, 0, 1.4, 2.5], h=['m', 1.8, 4.2], t='R7E5544', r=[['F', .5, 6, 1.9]]),
+  'Edificio Presidente Philips': dict(T=7, alto=50, mg=6, c='8F8B83', s='5C6168', m='85827B', q='2C2D2E', b=9, p=15, P=4, o=3, w=[1, .42, .98], n=1),
+  # sin nombre en OSM: un punto (m, desde la esquina del rectángulo) que cae dentro
+  (815, 370): dict(T=4, alto=24, mg=2, c='A08D6A', s='B3A78B', m='AC9B78', k='D8D4C8', q='B3A78B', b=6.8, p=5, P=2, o=4.2, w=[.32, .16, .80], j=1, l=1, u=1, f='O'),
+  (822, 440): dict(T=4, alto=24, mg=2, c='A08D6A', s='B3A78B', m='AC9B78', k='D8D4C8', q='B3A78B', b=6.8, p=5, P=2, o=4.2, w=[.32, .16, .80], j=1, l=1, u=1, f='O'),
+  (690, 735): dict(T=4, c='B8A382', s='2F3236', m='C4B192', q='BCA888', b=5.8, p=4, P=2, o=4.4, w=[.34, .12, .80], j=1, l=1, u=1, z=1.4),
+}
+
+def dentro_de(p, r):
+    c = False
+    for (xa, za), (xb, zb) in zip(r, r[1:] + r[:1]):
+        if (za > p[1]) != (zb > p[1]) and p[0] < xa + (p[1] - za) / (zb - za) * (xb - xa): c = not c
+    return c
+for b in E_: b['tipo'] = tipologia(b); b['F'] = dict(P=0) if b['tipo'] == 2 and any(k in (b['nom'] or '').lower() for k in NOBLE) else None
+puestos = 0
+for clave, F in FOTO.items():
+    l = [b for b in E_ if (dentro_de(clave, [tuple(p[:2]) for p in b['rings'][0]]) if isinstance(clave, tuple) else ' '.join((b['nom'] or '').split()) == clave)]
+    assert l, f'sin edificio para {clave}'
+    for b in l:
+        F2 = {k: v for k, v in F.items() if k not in ('T', 'alto')}; b['tipo'] = F['T']; b['F'] = dict(v=1, **F2); puestos += 1
+        if 'alto' in F: b['alto'], b['fuente'] = F['alto'], 'foto'
+uno = lambda nom: next(b for b in E_ if b['nom'] == nom)
+def volumen(nom, ring, alto, **F): # cuerpo que se levanta dentro de otro (torres): en cada punto manda el más alto
+    b = uno(nom); E_.append(dict(b, rings=[ring], alto=alto, fuente='foto', area=area(poly([ring])), tipo=F.pop('T', b['tipo']), F=dict(v=1, **{k: b['F'][k] for k in ('c', 's', 'm', 't') if k in b['F']} | F)))
+def caja(cx, cz, ux, uz, a, d): return [(cx + i * a * ux - j * d * uz, cz + i * a * uz + j * d * ux) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+octo = lambda cx, cz, r: [(cx + r * math.cos(math.pi * (k + .5) / 4), cz + r * math.sin(math.pi * (k + .5) / 4)) for k in range(8)]
+# Catedral: OSM da el alto total de las torres (44,25 m) y de las cubiertas; dónde se angosta cada torre sale de la foto (± 2 m).
+nom = 'Catedral Metropolitana de Santiago de Chile'
+for b in [b for b in E_ if b['nom'] == nom][1:]:
+    b['F'] = {k: v for k, v in b['F'].items() if k not in ('f', 'g') or 22 < b['alto'] < 40}
+    if b['alto'] > 40:
+        x, z = np.mean(b['rings'][0][:4], 0); b['alto'] = 33; b['F'] |= dict(d=22, o=9, w=[.26, .12, .62], a=2, p=1, u=0)
+        volumen(nom, octo(float(x), float(z), 3.1), 39.6, d=33, o=2.4, w=[.42, .12, .80], a=2, p=1, z=0, r=[['C', 3, 4.6, 'A9A79C']])
+    elif b['alto'] > 22: b['alto'] = 13.75; b['F'] |= dict(h=['a', 9.15, 'EO'], r=[['F', .5, 12, 3]])
+    else: b['alto'] = 13.75; b['F'] |= dict(h=['g', 7, 'EO'])
+# Real Audiencia: OSM da 30 m a la torre del reloj; los tres cuerpos que se angostan salen de la foto (± 1 m).
+nom = 'Palacio de la Real Audiencia de Santiago'; ux, uz = .9925, -.122
+volumen(nom, caja(727.3, 354.4, ux, uz, 5.2, 3.3), 18, b=5.4, p=2, P=0, o=10.4, w=[.24, .16, .62], i=0, f='S', g=[1, 0, 1.7, 5.4], r=[['F', .5, 9, 2]])
+volumen(nom, caja(727, 352.4, ux, uz, 3.1, 3.1), 25, d=18, b=0, p=1, P=0, o=9, w=[.3, .12, .66], a=2, z=0, l=1, u=1)
+volumen(nom, caja(727, 352.4, ux, uz, 2.1, 2.1), 28.8, d=25, b=0, p=1, P=0, o=9, w=[0, 0, 0], z=0, r=[['O', 1.9, 1.1], ['C', 1.6, 1.2, 'C79A48']])
+# San Francisco: nave a dos aguas, torre de cuatro cuerpos en la esquina norponiente y linterna sobre la cumbrera. Todo por foto
+# (alto total 43 ± 4 m): la base roja es igual a la nave y de ahí hacia arriba es gris piedra.
+nom = 'Iglesia de San Francisco'; g = dict(c='A8A294', s='A8A294', m='BDB7AA', b=0, P=0, z=0)
+nx, nz = .985, -.172; X, Z = 980.4 + 4.6 * nx + 4.6 * .172, 1037.2 - 4.6 * .172 + 4.6 * .985
+volumen(nom, caja(X, Z, nx, nz, 4.7, 4.7), 14, o=30, w=[.03, .5, .6], z=1.2)
+volumen(nom, caja(X, Z, nx, nz, 3.9, 3.9), 24.5, d=14, p=1, o=9, w=[.28, .22, .74], a=2, i=.12, **g)
+volumen(nom, caja(X, Z, nx, nz, 2.9, 2.9), 30.4, d=24.5, p=1, o=9, w=[0, 0, 0], i=.1, r=[['O', 2.9, 1.5], ['P', 3.9, 3.2, '7C7C5C']], **g)
+volumen(nom, octo(X, Z, 1.7), 37, d=33, p=1, o=1.3, w=[.46, .15, .8], a=2, r=[['P', 1.7, 6, '6A6862']], **g)
+volumen(nom, octo(1029, 1046.8, 2.9), 21.6, d=16.2, p=1, o=2.2, w=[.55, .12, .82], a=2, r=[['C', 3, 2.7, '9A9C9A']], **g)
+# La Moneda: cuerpo central de tres pisos y, en los costados, alas de dos (foto de la fachada norte: 12,6 m de frente cada una).
+# Alturas por foto, ± 3 m: balaustrada de las alas a 15,5 m y del centro a 20,5 (la proporción entre ambas, 1,32, es más firme); con el
+# frontón y los copones el centro llega a unos 23. Que el ala siga por todo el costado es deducción: las fotos solo muestran las esquinas.
+nom = 'Palacio de La Moneda'; b = uno(nom); todo = grilla(poly(b['rings'])); (ax, az), (bx, bz) = (372.85, 933.05), (386.95, 1039.95); L = math.hypot(bx - ax, bz - az)
+tx, tz = (bx - ax) / L, (bz - az) / L; alas = []
+for d0, d1 in ((-5, 12.6), (88.8, 107)): alas.append(poly([[(ax + tx * s + tz * d, az + tz * s - tx * d) for s, d in ((-20, d0), (L + 20, d0), (L + 20, d1), (-20, d1))]]))
+centro = sorted(polys(grilla(op('ST_Difference', todo, union(alas)))), key=lambda p: -area(poly(p)))
+b['rings'], b['area'] = centro[0], area(poly(centro[0]))
+for p in centro[1:]:
+    if area(poly(p)) > 1: E_.append(dict(b, rings=p, area=area(poly(p))))
+for a in alas:
+    for p in polys(grilla(op('ST_Intersection', todo, a))):
+        if area(poly(p)) > 1: E_.append(dict(b, rings=p, alto=14.4, fuente='foto', area=area(poly(p)), F={k: v for k, v in b['F'].items() if k not in ('g', 'r', 'f')} | dict(p=1, mg=3, w=[.33, .04, .46])))
+print('tipologías', dict(sorted(collections.Counter(b['tipo'] for b in E_).items())), '·', puestos, 'volúmenes contrastados con foto;', len(E_), 'en total')
+
 # --- Capas del suelo. La calzada se une y se cierra 4 m: así las esquinas quedan con su radio de giro.
 R = union([buf_line(r['g'], r['w'] / 2, 'CAP_ROUND') for r in roads if r['h'] != 'living_street'])
 R = buf(buf(R, 4), -4)
@@ -168,11 +295,25 @@ def toma(g):  # reparte el suelo libre por prioridad, sin traslapes
 capa = {'calzada': R, 'agua': toma(union(water)), 'verde': toma(union(grass)), 'paseo': toma(P), 'servicio': toma(SV)}
 capa['vereda'] = toma(buf(R, 6)); capa['interior'] = libre
 print({k: round(area(g)) for k, g in capa.items()}, f'{time.time() - t0:.0f} s')
+# Ahumada y Huérfanos llevan pastelones burdeos con franjas claras en diagonal (se ve en las fotos; en Estado, solo en su cruce con
+# Huérfanos): esos paseos van aparte, con la dirección de la calle. La plaza queda con su baldosa gris.
+FRANJAS = ('Ahumada', 'Huérfanos'); franja = {}; plazas = union([poly([p['g']]) if 'g' in p else p['poly'] for p in peda if 'poly' in p or len(p['g']) > 3])
+for n in FRANJAS:
+    l = [p['g'] for p in ped if p['t'].get('name') == n]; (ax, az), (bx, bz) = min(l[0][0], l[0][-1]), max(l[0][0], l[0][-1])
+    franja[n] = (round(math.atan2(bz - az, bx - ax), 3), op('ST_Intersection', op('ST_Difference', union([buf_line(g, 13) for g in l]), plazas), union([capa['paseo'], capa['vereda'], capa['interior']])))
+    for k in ('paseo', 'vereda', 'interior'): capa[k] = op('ST_Difference', capa[k], franja[n][1])
+# El dibujo llega hasta las fachadas y, donde topa con una vereda o la calzada, termina en una guarda lisa de medio metro.
+otra = buf(union([capa['vereda'], capa['interior'], capa['calzada']]), .5)
+for n, (eje, g) in franja.items(): capa['paseo'] = union([capa['paseo'], op('ST_Intersection', g, otra)]); franja[n] = (eje, op('ST_Difference', g, otra))
+# Quiosco: sin nombre, de un piso, de menos de 40 m2 y en medio de una explanada. Es solo mostrador bajo un letrero liso; color deducido.
+for b in E_:
+    if not b['nom'] and b['alto'] < 5 and b['area'] < 40 and any(dentro_de(np.mean(b['rings'][0], 0), p[0]) for p in polys(plazas)):
+        b['tipo'], b['F'] = 2, dict(P=1, l=0, u=0, c='5F655E'); print('quiosco', np.mean(b['rings'][0], 0).round(), b['alto'], round(b['area']))
 # Se corta en celdas de 48 m para que cada trozo siga la pendiente del suelo; bajo los edificios no se dibuja nada.
 # Cada trozo se lleva aquí a la grilla de 5 cm del archivo: redondear después, vértice a vértice, cruzaba anillos.
 CELDA = 48; suelo = {}
 Bi = buf(B, -0.4)
-for k, g in capa.items():
+for k, g in [*capa.items(), *((n, g) for n, (_, g) in franja.items())]:
     g = op('ST_Difference', g, Bi)
     r = con.execute(f"""WITH p AS (SELECT (unnest(ST_Dump(ST_CollectionExtract(ST_GeomFromWKB(?), 3)))).geom g),
       c AS (SELECT i.range i, j.range j FROM range({W // CELDA + 1}) i, range({H // CELDA + 1}) j),
@@ -185,6 +326,8 @@ for k, g in capa.items():
         j = json.loads(s)
         if j.get('coordinates'): out += [j['coordinates']] if j['type'] == 'Polygon' else j['coordinates']
     suelo[k] = out
+ejes = [0] * len(suelo['paseo'])     # por cada polígono de paseo, la dirección de la calle si lleva franjas; 0 si no
+for n in FRANJAS: suelo['paseo'] += suelo[n]; ejes += [franja[n][0]] * len(suelo.pop(n))
 print('trozos', {k: len(v) for k, v in suelo.items()}, f'{time.time() - t0:.0f} s')
 
 # --- Demarcación: líneas de pista (cortadas en los cruces), pasos de cebra y líneas de detención
@@ -246,15 +389,11 @@ fuera = np.hypot(np.maximum(np.maximum(-gx, gx - W), 0), np.maximum(np.maximum(-
 print(f'suelo: k={k[6]:.2f}, cota {S.min():.0f}–{S.max():.0f} m; el DEM quedaba en promedio {np.mean((Y - S)[fuera == 0]):.1f} m sobre el suelo, máx {np.max((Y - S)[fuera == 0]):.1f}')
 
 ent = lambda r: [int(round(c * U)) for p in (r[:-1] if tuple(r[0]) == tuple(r[-1]) else r) for c in p[:2]]
-def estilo(b):
-    n, c, h, a = (b['nom'] or '').lower(), b['cls'] or '', b['alto'], b['area']
-    if c in ('church', 'cathedral', 'chapel') or n.startswith(('iglesia', 'catedral', 'basílica', 'templo', 'parroquia', 'capilla')): return 3
-    if any(s in n for s in MONU) and h < 30: return 2
-    return 1 if h > 48 and c in ('office', 'commercial', '') else 0
-out = dict(rect=[X0, Z0, X1, Z1], u=U, solera=0.15,
+out = dict(formato=2, rect=[X0, Z0, X1, Z1], u=U, # formato 2: `tipo` va de 1 a 8; sin este campo, urban.js lee los códigos anteriores (0 a 3)
+  solera=0.15,
   suelo=dict(x=(i0 + .5) * tx, z=(j0 + .5) * tz, dx=tx, dz=tz, nx=i1 - i0, nz=j1 - j0, cota=[round(float(c), 2) for c in S.ravel()], peso=[round(float(c), 3) for c in wS.ravel()]),
-  edificios=[[round(b['alto'], 1), estilo(b), {'real': 0, 'estimada': 1, 'supuesta': 2}[b['fuente']], b['nom'] or '', [ent(r) for r in b['rings']]] for b in E_],
-  capas={k: [[ent(r) for r in p] for p in v] for k, v in suelo.items()},
+  edificios=[[round(b['alto'], 1), b['tipo'], {'real': 0, 'estimada': 1, 'supuesta': 2, 'foto': 3}[b['fuente']], b['nom'] or '', [ent(r) for r in b['rings']]] + ([b['F']] if b['F'] else []) for b in E_],
+  capas={k: [[ent(r) for r in p] for p in v] for k, v in suelo.items()}, paseo_eje=ejes,
   soleras=[ent(r + [r[0]]) for p in polys(op('ST_Difference', R, Bi)) for r in p],
   marcas=[[int(round(x * U)), int(round(z * U)), round(math.atan2(b, a), 3), int(round(l * U)), int(round(an * U)), k] for x, z, a, b, l, an, k in marcas],
   **{k: [int(round(c * U)) for p in v for c in p] for k, v in mob.items()})
