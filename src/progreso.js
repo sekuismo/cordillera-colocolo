@@ -58,8 +58,8 @@ export class Progress {
   }
   // Viaje por el mapa: solo a lo que ya se conoce (lugares descubiertos, cumbres hechas, secretos) y a los poblados,
   // que tienen camino. Devuelve el destino permitido más cercano al punto tocado, o null.
-  travelTarget(x, z) {
-    let best = null, bd = 1600;
+  travelTarget(x, z, r = 1600) {
+    let best = null, bd = r;
     const tryIt = (px, pz, name) => { const d = Math.hypot(px - x, pz - z); if (d < bd) { bd = d; best = { x: px, z: pz, name }; } };
     for (const it of this.labels.items) if (!it.far && it.group === 'localidades' && it.rank <= 2) tryIt(it.x, it.z, it.name);
     for (const l of this.ui.lugares) if (this.ui.seen.has(l.id)) tryIt(l.x, l.z, l.n);

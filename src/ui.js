@@ -22,11 +22,14 @@ export class UI {
     // --- paneles
     document.querySelectorAll('#menu button').forEach((b) => b.addEventListener('click', () => this.toggle(b.dataset.panel)));
     document.querySelectorAll('.panel .close').forEach((b) => b.addEventListener('click', () => this.toggle(null)));
-    addEventListener('keydown', (e) => { if (e.code === 'Escape') { this.toggle(null); this.closeCard(); } });
+    addEventListener('keydown', (e) => { if (e.code === 'Escape') { document.activeElement?.blur(); this.photo(false); this.toggle(null); this.closeCard(); } });
+    // Con el foco en una casilla o un deslizador, el juego ignora las teclas. Si se usó con el mouse o el dedo, se suelta al
+    // terminar; quien navega con Tab (clic sin puntero: detail 0) conserva el foco.
+    addEventListener('click', (e) => { if (e.detail > 0 && e.target.closest?.('.panel')) setTimeout(() => { if (document.activeElement?.tagName === 'INPUT') document.activeElement.blur(); }, 0); });
     input.on('KeyM', () => this.toggle('mapa'));
     input.on('KeyH', () => this.toggle('ayuda'));
     input.on('PadB', () => { this.toggle(null); this.closeCard(); });
-    input.on('KeyP', () => { if (document.body.classList.toggle('photo')) this.toggle(null); });
+    input.on('KeyP', () => this.photo(!document.body.classList.contains('photo')));
     input.on('GearUp', () => this.setLevel(Math.min(SPEEDS.length - 1, player.level + 1)));
     input.on('GearDown', () => this.setLevel(Math.max(0, player.level - 1)));
     input.on('PadOn', () => this.toast('Control conectado: revisa los botones en la ayuda (Start)', 3600));
@@ -145,16 +148,16 @@ export class UI {
       // En modo montaña solo se viaja a lo conocido: el toque se ajusta al destino permitido más cercano, si hay uno.
       let name = null;
       if (!this.saved.libre) {
-        const t = this.progress && this.progress.travelTarget(this.target.x, this.target.z);
+        const t = this.progress && this.progress.travelTarget(this.target.x, this.target.z, Math.max(1600, (22 / r.width) * manifest.core.sizeX)); // al menos 22 px alrededor del toque: antes, en un teléfono, eran 4
         if (!t) { this.target = null; $('#map-go').hidden = true; $('#map-hint').textContent = 'Ahí no has estado: solo puedes viajar a lugares que ya conoces o a un pueblo.'; this.drawBig(); return; }
-        this.target = { x: t.x, z: t.z }; name = t.name;
+        this.target = { x: t.x, z: t.z, name: t.name }; name = t.name;
       }
       const near = labels.nearest(this.target.x, this.target.z);
       const km = Math.hypot(this.target.x - player.x, this.target.z - player.z) / 1000;
       $('#map-hint').textContent = `${name || (near ? near.name : 'Punto en la cordillera')} · a ${km.toFixed(km < 10 ? 1 : 0)} km`;
       $('#map-go').hidden = false; this.drawBig();
     });
-    $('#map-go').addEventListener('click', () => { if (this.target) this.travel(this.target.x, this.target.z); });
+    $('#map-go').addEventListener('click', () => { if (this.target) this.travel(this.target.x, this.target.z, this.target.name); });
 
     // --- brújula
     const tape = $('#compass-tape'), names = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
@@ -205,6 +208,12 @@ export class UI {
     if (open) this.audio.play('ui');
     if (open && open.id === 'panel-mapa') { this.target = null; $('#map-go').hidden = true; $('#map-hint').textContent = this.saved.libre ? 'Toca cualquier punto del mapa para viajar ahí.' : 'Toca un lugar que ya conozcas, o un pueblo, para viajar ahí.'; this.drawBig(); }
     if (open && open.id === 'panel-guia') this.refreshProgress();
+  }
+  // Modo foto: esconde toda la interfaz. Al entrar dice por un momento cómo salir.
+  photo(on) {
+    document.body.classList.toggle('photo', on); if (on) this.toggle(null);
+    const c = $('#foto-salir'); c.textContent = on ? 'Modo foto: vuelve con P o Escape' : ''; c.hidden = !on;
+    clearTimeout(this._tf); if (on) this._tf = setTimeout(() => { c.hidden = true; }, 2600);
   }
   toast(text, ms = 2200) {
     const t = $('#toast'); t.textContent = text; t.classList.add('on');
@@ -411,13 +420,28 @@ export class UI {
       for (let k = 0; k < b.types.length; k++) for (let i = b.offsets[k]; i < b.offsets[k + 1]; i++) i === b.offsets[k] ? g.moveTo(X(b.coords[i * 2]), Z(b.coords[i * 2 + 1])) : g.lineTo(X(b.coords[i * 2]), Z(b.coords[i * 2 + 1]));
       g.strokeStyle = 'rgba(255,90,70,.9)'; g.lineWidth = 2.5; g.setLineDash([9, 6]); g.stroke(); g.setLineDash([]);
     }
-    g.font = '600 17px system-ui, sans-serif'; g.textBaseline = 'middle';
+    const u = W / (cv.clientWidth || W); // unidades del lienzo por píxel de pantalla: los textos se leen igual en un teléfono
+    g.textBaseline = 'middle';
     for (const l of this.lugares) {
       g.beginPath(); g.arc(X(l.x), Z(l.z), 6, 0, 7); g.fillStyle = this.seen.has(l.id) ? '#e8b25c' : 'rgba(255,255,255,.92)'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#1c1407'; g.stroke();
     }
-    for (const [t, x, z] of [['CHILE', 0.3, 0.06], ['ARGENTINA', 0.86, 0.5], ['Santiago', 0.12, 0.3]]) {
-      g.fillStyle = 'rgba(255,255,255,.8)'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 4; g.textAlign = 'center';
-      g.strokeText(t, x * W, z * H); g.fillText(t, x * W, z * H);
+    // Nombres, de lo más a lo menos importante; el que se encima con otro no se escribe. Los lugares por descubrir van sin nombre.
+    const puestos = [], rotulo = (t, x, y, px, color, dy = 0) => {
+      g.font = `600 ${(px * u).toFixed(1)}px system-ui, sans-serif`;
+      const w = g.measureText(t).width / 2 + 3 * u, h = px * 0.75 * u, cx = Math.min(W - w, Math.max(w, x)), cy = Math.min(H - h, Math.max(h, y + dy * u));
+      for (const [a, b, c, d] of puestos) if (Math.abs(a - cx) < w + c && Math.abs(b - cy) < h + d) return false;
+      puestos.push([cx, cy, w, h]); g.textAlign = 'center'; g.lineWidth = 3 * u; g.strokeStyle = 'rgba(0,0,0,.75)'; g.fillStyle = color;
+      g.strokeText(t, cx, cy); g.fillText(t, cx, cy); return true;
+    };
+    puestos.push([X(p.x), Z(p.z), 9 * u, 9 * u]); // la flecha del jugador
+    const meta = this.nextPlace;
+    if (meta) { g.beginPath(); g.arc(X(meta.x), Z(meta.z), 9 * u, 0, 7); g.strokeStyle = '#e8b25c'; g.lineWidth = 2.5 * u; g.stroke(); rotulo(meta.n, X(meta.x), Z(meta.z), 12, '#f3c969', 17); }
+    rotulo('CHILE', 0.3 * W, 0.06 * H, 11, 'rgba(255,255,255,.8)'); rotulo('ARGENTINA', 0.86 * W, 0.5 * H, 11, 'rgba(255,255,255,.8)');
+    for (const l of this.lugares) if (this.seen.has(l.id)) rotulo(l.n, X(l.x), Z(l.z), 11, '#f3c969', 13);
+    const peso = (it) => (['San José de Maipo', 'Providencia', 'Ñuñoa', 'La Florida', 'Puente Alto'].includes(it.name) ? 0.5 : it.rank); // las comunas del recorrido principal, antes que las demás
+    this.pueblos ??= this.labels.items.filter((it) => !it.far && it.group === 'localidades' && it.rank <= 2 && it.x > 0 && it.z > 0 && it.x < m.core.sizeX && it.z < m.core.sizeZ).sort((a, b2) => peso(a) - peso(b2));
+    for (const it of this.pueblos) if (!this.lugares.some((l) => l.n === it.name && this.seen.has(l.id)) && (rotulo(it.name, X(it.x), Z(it.z), it.rank ? 11 : 12.5, '#cdeaf3', -11) || (peso(it) <= 1 && rotulo(it.name, X(it.x), Z(it.z), 11, '#cdeaf3', 12)))) {
+      const s = 3.5 * u; g.fillStyle = '#9fd8ea'; g.strokeStyle = '#1c1407'; g.lineWidth = u; g.fillRect(X(it.x) - s, Z(it.z) - s, 2 * s, 2 * s); g.strokeRect(X(it.x) - s, Z(it.z) - s, 2 * s, 2 * s);
     }
     if (this.target) {
       const x = X(this.target.x), y = Z(this.target.z);
