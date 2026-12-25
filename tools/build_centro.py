@@ -168,6 +168,8 @@ def tipologia(b):
 # T tipología · c muro · s segundo color (zócalo, antepecho) · m molduras · k carpintería · q planta baja · alto, mg altura y margen (m)
 # estimados por foto · b alto de la planta baja · p pisos sobre ella · P planta baja (0 muro, 1 locales, 2 arcada, 3 institucional,
 # 4 placa) · o módulo (m) · w [ancho, desde, hasta] del vano · a arcos (1 planta baja, 2 pisos, 4 último) · i pilastras · z zócalo (m)
+# r: F frontón · M techo o tímpano curvo · C cúpula · P aguja · O reloj · K columnas o pilastras del frente (si parten a menos de 2,5 m llevan pedestal hasta el suelo) · A columnas en cada vértice ·
+# G cornisa alrededor · D cuerpo con ventanas sobre el techo.
 # u balaustrada · j pisos de ático · l balcones · n antepecho · x postigos cerrados · g puertas [cuántas, separación, medio ancho, alto]
 # f hacia dónde mira el frente · h cubierta [clase, alto, eje o retiro] · t color de techo (con R, de teja) · r remates.
 FOTO = {
@@ -175,7 +177,8 @@ FOTO = {
   'Parroquia del Sagrario': dict(T=1, c='B9B19F', s='5C6065', m='C6BEAD', z=2.6, u=1, f='E', o=7.5, w=[.17, .42, .66], g=[1, 0, 1.5, 5], r=[['F', .5, 10, 2.4]]),
   'Palacio Arzobispal de Santiago': dict(T=2, c='E0CFC0', s='4E5052', m='F0ECE4', k='B98A55', q='4E5052', b=4.6, p=1, P=1, o=3.4, w=[.46, .10, .74], a=2, i=.16, u=1, x=.7),
   'Edificio Plaza de Armas': dict(T=8, c='8FA099', m='2A302E', q='58595B', b=7, P=4, o=1.9),
-  'Correo Central': dict(T=3, c='CFC9BC', s='8E8B84', m='DDD8CC', k='4A4038', b=5.8, p=1, P=0, o=4.5, w=[.34, .16, .68], a=1, z=.8, l=1, f='S', g=[1, 0, 2.8, 13.2], h=['m', 4.2, 1.9], t='565C68', r=[['M', .5, 13.8, 5.4], ['F', .5, 6, 2.2, 2.6]]),
+  'Correo Central': dict(T=3, alto=11.5, mg=1.5, c='DEDACF', s='8E8B84', m='E8E4DA', k='4A4038', b=5.2, p=1, P=0, o=4.5, w=[.30, .20, .64], a=1, z=1.2, l=1, f='S', g=[1, 0, 2.2, 8.9], h=['m', 5.1, 1.9], t='565C68',
+    r=[['M', .5, 13.4, 6.2], ['D', .5, 5.8, 3.9, .1, .25, 3, 3], ['F', .5, 6.6, 1.7, 4], ['D', .5, 7.2, 1.1, 5.9, -1.4, 1.2], ['K', .5, [-2.8, 2.8], 1.2, 9.3, .42, .6], ['K', .5, [-7.4, -3.7, 3.7, 7.4], 0, 10.4, .33, .1, 4]]),
   'Palacio de la Real Audiencia de Santiago': dict(T=2, c='D3A54F', s='5E3F37', m='DEB868', k='4A3A2A', b=5.4, p=1, P=0, o=5.2, w=[.29, .16, .62], z=1.3, l=1, u=1, i=.1, f='S'),
   'Ilustre Municipalidad de Santiago': dict(T=2, c='D6D0C0', s='54585C', m='E2DDD0', b=6, p=2, P=3, o=4.1, w=[.34, .16, .74], a=1, z=1.4, f='S', g=[3, 4.4, 1.6, 5.6], r=[['F', .5, 17, 3]]),
   'Portal Fernandez Concha': dict(T=4, c='B0996D', s='B0A694', m='BDA87E', k='3A6650', q='B0A694', b=4.6, p=4, P=2, o=4.6, w=[.30, .14, .78], j=1, l=1, u=1, x=.4, f='N'),
@@ -225,16 +228,28 @@ uno = lambda nom: next(b for b in E_ if b['nom'] == nom)
 def volumen(nom, ring, alto, **F): # cuerpo que se levanta dentro de otro (torres): en cada punto manda el más alto
     b = uno(nom); E_.append(dict(b, rings=[ring], alto=alto, fuente='foto', area=area(poly([ring])), tipo=F.pop('T', b['tipo']), F=dict(v=1, **{k: b['F'][k] for k in ('c', 's', 'm', 't') if k in b['F']} | F)))
 def caja(cx, cz, ux, uz, a, d): return [(cx + i * a * ux - j * d * uz, cz + i * a * uz + j * d * ux) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+def ochavo(cx, cz, ux, uz, a, k): # cuadrado de medio lado a con las esquinas cortadas k metros
+    return [(cx + i * ux - j * uz, cz + i * uz + j * ux) for i, j in ((-a + k, -a), (a - k, -a), (a, -a + k), (a, a - k), (a - k, a), (-a + k, a), (-a, a - k), (-a, -a + k))]
 octo = lambda cx, cz, r: [(cx + r * math.cos(math.pi * (k + .5) / 4), cz + r * math.sin(math.pi * (k + .5) / 4)) for k in range(8)]
-# Catedral: OSM da el alto total de las torres (44,25 m) y de las cubiertas; dónde se angosta cada torre sale de la foto (± 2 m).
+# Catedral: OSM da el alto total de las torres (44,25 m, con la cruz) y de las cubiertas. Lo demás sale de la foto de frente, con su escala
+# puesta por la separación de las torres en OSM (19,6 m): cornisa del frente a 18,6 m (OSM decía 13,75), pedestal de cada torre hasta
+# 25,2, basa redonda, cuerpo de campanas ochavado con columnas hasta 34,4, tambor redondo, cúpula y linterna. Margen ± 1,5 m.
 nom = 'Catedral Metropolitana de Santiago de Chile'
 for b in [b for b in E_ if b['nom'] == nom][1:]:
     b['F'] = {k: v for k, v in b['F'].items() if k not in ('f', 'g') or 22 < b['alto'] < 40}
     if b['alto'] > 40:
-        x, z = np.mean(b['rings'][0][:4], 0); b['alto'] = 33; b['F'] |= dict(d=22, o=9, w=[.26, .12, .62], a=2, p=1, u=0)
-        volumen(nom, octo(float(x), float(z), 3.1), 39.6, d=33, o=2.4, w=[.42, .12, .80], a=2, p=1, z=0, r=[['C', 3, 4.6, 'A9A79C']])
-    elif b['alto'] > 22: b['alto'] = 13.75; b['F'] |= dict(h=['a', 9.15, 'EO'], r=[['F', .5, 12, 3]])
+        r = np.array(b['rings'][0][:-1] if tuple(b['rings'][0][0]) == tuple(b['rings'][0][-1]) else b['rings'][0]); x, z = map(float, (r.min(0) + r.max(0)) / 2); b['alto'], b['fuente'] = 25.2, 'foto'; b['F'] |= dict(d=18.6, o=9, w=[0, 0, 0], p=1, u=0, z=0)
+        liso = dict(o=9, w=[0, 0, 0], p=1, z=0)
+        volumen(nom, octo(x, z, 4.7), 27.2, d=25.2, **liso)
+        volumen(nom, ochavo(x, z, .9903, -.139, 3.55, 1.75), 34.4, d=27.2, o=3.5, w=[.50, .16, .70], a=2, p=1, z=0, r=[['A', .34, 28.2, 32.6], ['G', 32.6, 34.4, .75]])
+        volumen(nom, octo(x, z, 2.35), 39.2, d=34.4, o=1.8, w=[.46, .18, .70], a=2, p=1, z=0, r=[['A', .2, 35.4, 38.2], ['G', 38.2, 39.2, .5], ['C', 2, 1.8, 'C9C7BE']])
+        volumen(nom, octo(x, z, .85), 42.5, d=40.7, o=.65, w=[.5, .2, .8], a=2, p=1, z=0, r=[['P', 1, .5, 'A9A79C'], ['P', .22, 1.75, '3A3A38']])
+    elif b['alto'] > 22: b['alto'] = 13.75; b['F'] |= dict(h=['a', 9.15, 'EO'])
     else: b['alto'] = 13.75; b['F'] |= dict(h=['g', 7, 'EO'])
+# El frente: de una esquina a la otra, 30 cm delante de la huella para que mande sobre ella.
+uno(nom)['F'].pop('g'); (ax, az), (bx, bz), fx, fz = (666.45, 415.2), (662.2, 380.5), .9926, -.1216
+volumen(nom, [(ax + .3 * fx, az + .3 * fz), (bx + .3 * fx, bz + .3 * fz), (bx - 5 * fx, bz - 5 * fz), (ax - 5 * fx, az - 5 * fz)], 18.6, z=1.8, o=40, w=[0, 0, 0], p=1, u=0, f='E', g=[3, 12.4, 3.1, 14.2],
+  r=[['M', .5, 11.6, 9, 0, -1.2, 'B7AE9C'], ['F', .5, 18, 4.4], ['K', .5, [-16.6, -7.3, -4.9, 4.9, 7.3, 16.6], 1.8, 16.6, .75, .05, 4], ['G', 17.3, 18.6, .5]])
 # Real Audiencia: OSM da 30 m a la torre del reloj; los tres cuerpos que se angostan salen de la foto (± 1 m).
 nom = 'Palacio de la Real Audiencia de Santiago'; ux, uz = .9925, -.122
 volumen(nom, caja(727.3, 354.4, ux, uz, 5.2, 3.3), 18, b=5.4, p=2, P=0, o=10.4, w=[.24, .16, .62], i=0, f='S', g=[1, 0, 1.7, 5.4], r=[['F', .5, 9, 2]])

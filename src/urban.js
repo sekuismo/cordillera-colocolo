@@ -94,11 +94,11 @@ void main() {
     vec2 p = xz / 0.4;
     col = vec3(0.195, 0.190, 0.180) * (1.0 + 0.16 * mancha) * (0.95 + 0.10 * h2(floor(p)) * (1.0 - smoothstep(0.2, 0.8, fwidth(p.x))));
     col *= 1.0 - 0.32 * junta(p, 0.03);
-  } else if (tipo < 3.5) {   // paseo: baldosa gris; en Ahumada y Huérfanos, burdeos con franjas claras en zigzag
+  } else if (tipo < 3.5) {   // paseo: baldosa gris; en Ahumada y Huérfanos, gris pardo con franjas claras en zigzag
     float ca = cos(seed), sa = sin(seed); vec2 q = vec2(xz.x * ca + xz.y * sa, xz.y * ca - xz.x * sa), p = (seed == 0.0 ? xz : q) / 0.6, b = abs(fract(xz / 6.0) - 0.5);
     float franja = max(smoothstep(0.44, 0.45, b.x), smoothstep(0.44, 0.45, b.y)) * (1.0 - smoothstep(60.0, 260.0, dist));
     vec3 base = mix(vec3(0.098, 0.096, 0.095), vec3(0.066, 0.063, 0.062), franja * 0.75);
-    if (seed != 0.0) { float t = (q.x + abs(fract(q.y / 14.0) - 0.5) * 13.0) / 5.2, ft = fwidth(t), z = abs(fract(t) - 0.5); base = mix(vec3(0.058, 0.044, 0.046), vec3(0.135, 0.134, 0.131), mix(smoothstep(0.31 - ft, 0.31 + ft, z), 0.38, smoothstep(0.4, 1.2, ft))); }
+    if (seed != 0.0) { float t = (q.x + abs(fract(q.y / 14.0) - 0.5) * 13.0) / 5.2, ft = fwidth(t), z = abs(fract(t) - 0.5); base = mix(vec3(0.0505, 0.0475, 0.0475), vec3(0.132, 0.131, 0.128), mix(smoothstep(0.31 - ft, 0.31 + ft, z), 0.38, smoothstep(0.4, 1.2, ft))); }
     col = base * (1.0 + 0.14 * mancha) * (0.93 + 0.14 * h2(floor(p)) * (1.0 - smoothstep(0.2, 0.8, fwidth(p.x))));
     col *= 1.0 - 0.30 * junta(p, 0.02);
   } else if (tipo < 4.5) {   // pasto regado
@@ -180,6 +180,9 @@ void main() {
           if (bajo > 0.5) { y0 = max(0.24 * pb, f6.z + 0.5); y1 = 0.80 * pb;
             if (modo > 2.5) { hw = max(hw, 0.24 * an); y0 = modo > 3.5 ? 0.3 : max(f6.z * 0.7, 0.4); y1 = 0.84 * pb; rec = 0.45; if (modo > 3.5) hw = 0.44 * an; float j = abs(fract(v / 0.62) - 0.5); col *= 1.0 - 0.20 * smoothstep(0.44, 0.48, j) * (1.0 - smoothstep(0.05, 0.25, mp)); } }
           if (corrido > 0.5) hw = an;
+          if (f5.y < 0.01) hw = -9.0;                                                                         // sin vanos: tampoco marcos
+          if (f8.x > 0.5 && frente > 0.5 && L > 2.0 * f8.z + 2.4 && v - y + y0 < f8.w + 0.3) {                // una puerta alta se come la ventana que cruza
+            float c = u - x - 0.5 * L; c -= (clamp(floor(c / f8.y + 0.5 * f8.x), 0.0, f8.x - 1.0) - 0.5 * (f8.x - 1.0)) * f8.y; if (abs(c) < f8.z + 0.5 * hw) hw = -9.0; }
           y1 = max(y1, y0 + hw * arco + 0.1);
           float d = hueco(vec2(x, y), hw, y0, y1, arco), in_ = f5.y < 0.01 ? 0.0 : lleno(d, mp), prom = clamp(min(1.0, 2.0 * hw / an) * (y1 - y0) / ah, 0.0, 1.0) * step(0.01, f5.y);
           // pilastras y antepechos
@@ -199,9 +202,10 @@ void main() {
             float fe = mix(step(0.62, fract(x / 0.13)), 0.38, smoothstep(0.03, 0.12, mp)) * faja(y, y0 - 0.02, y0 + 0.85, mp); fe = max(fe, faja(y, y0 + 0.82, y0 + 0.92, mp)); col = mix(col, vec3(0.022, 0.022, 0.024), fe * bx * (1.0 - lejos)); }
         }
         // puertas y pórticos del frente
+        float portal = 0.0;
         if (f8.x > 0.5 && frente > 0.5 && L > 2.0 * f8.z + 2.4) {
           float c = u - 0.5 * L, i = clamp(floor(c / f8.y + 0.5 * f8.x), 0.0, f8.x - 1.0) - 0.5 * (f8.x - 1.0), px = c - i * f8.y; vec2 p = vec2(px, v), q = p + par * 0.9;
-          float d = hueco(p, f8.z, -1.0, f8.w, 1.0), in_ = lleno(d, mp), d2 = hueco(q, f8.z, -1.0, f8.w, 1.0); if (d < 0.9) { col = mix(col, mold * 1.08, lleno(d - 0.45, mp)); lit *= 1.0 - in_; }
+          float d = hueco(p, f8.z, -1.0, f8.w, 1.0), in_ = lleno(d, mp), d2 = hueco(q, f8.z, -1.0, f8.w, 1.0); if (d < 0.9) { col = mix(col, mold * 1.08, lleno(d - 0.45, mp)); lit *= 1.0 - in_; } portal = in_;
           vec3 hoja = f3.rgb * 0.45 * (0.8 + 0.2 * step(0.08, abs(q.x)));
           if (f8.z > 2.5) { float d3 = hueco(q, f8.z * 0.46, -1.0, f8.w * 0.52, 1.0); hoja = mix(muro * 0.62, hoja, lleno(d3, mp)); hoja = mix(hoja, mold * 0.75, lleno(abs(d3 - 0.2) - 0.18, mp)); } // portada dentro de un nicho grande
           col = mix(col, mix(muro * 0.6, hoja, lleno(d2, mp)), in_);
@@ -212,6 +216,7 @@ void main() {
           float g = f7.z, c1 = pb > 1.0 ? faja(v, pb - 0.1, pb + g * 0.7, mp) : 0.0, s1 = pb > 1.0 ? faja(v, pb - 0.1 - g, pb - 0.1, mp) : 0.0, ya = pb + (nf - f7.x) * alto;
           if (f7.x > 0.5) { c1 = max(c1, faja(v, ya - g * 0.4, ya + g, mp)); s1 = max(s1, faja(v, ya - g * 1.6, ya - g * 0.4, mp)); }
           c1 = max(c1, faja(v, H - g, H + 0.02, mp)); s1 = max(s1, faja(v, H - g * 2.2, H - g, mp));
+          c1 *= 1.0 - portal; s1 *= 1.0 - portal;                                                              // la moldura no cruza el vano de la puerta
           col *= 1.0 - 0.38 * s1 * (1.0 - smoothstep(0.3, 1.5, mp)); col = mix(col, mold * 1.12, c1 * 0.9);
           if (clase > 5.5 && bajo < 0.5) col = mix(col, col * (clase > 6.5 ? 0.84 : 1.10), (1.0 - smoothstep(0.0, 0.11 + mp, min(y, alto - y))) * (1.0 - lejos));
         }
@@ -374,6 +379,12 @@ export class Urban {
   _celda(lx, lz) { const i = Math.floor(lx / R), j = Math.floor(lz / R); return i < 0 || j < 0 || i >= this.nx || j >= this.nz ? -1 : j * this.nx + i; }
   _capa(lx, lz) { const k = this._celda(lx, lz); return k < 0 ? 0 : this.capa[k]; }
   _edif(lx, lz) { const m = this.em, i = Math.floor(lx / R) + m, j = Math.floor(lz / R) + m; return i < 0 || j < 0 || i >= this.enx || j >= this.nz + 2 * m ? 0 : this.edif[j * this.enx + i]; }
+  // Las piletas no se pisan: a ras de suelo, el punto seco más cercano (null si ahí no hay agua).
+  seco(x, z, y = -Infinity) {
+    const lx = x - this.x0, lz = z - this.z0; if (this._capa(lx, lz) !== 5 || y > this.suelo(x, z) + 1.2) return null;
+    for (let d = 0.25; d < 24; d += 0.25) for (let a = 0; a < 24; a++) { const px = lx + Math.cos(a * 0.2618) * d, pz = lz + Math.sin(a * 0.2618) * d, c = this._capa(px, pz); if (c && c !== 5 && !this._edif(px, pz)) return [px + this.x0, pz + this.z0]; }
+    return null;
+  }
   suelo(x, z) { const c = this._capa(x - this.x0, z - this.z0); return this.hf.base(x, z) + (c === 1 ? 0 : c === 5 ? this.alza - 0.05 : this.alza); }
   edificioEn(x, z) { const e = this._edif(x - this.x0, z - this.z0); return e ? this.b[e - 1] : null; }
   techo(x, z) { const b = this.edificioEn(x, z); return b ? this._techo(b, x - this.x0, z - this.z0) : -Infinity; } // se puede andar por los techos
@@ -599,6 +610,24 @@ export class Urban {
   }
   // Remates vistos en las fotos: F frontón [dónde (0 a 1 de la fachada), ancho, alto, sobre el alero], M mansarda curva del centro, C cúpula
   // y P aguja [radio, alto, color, x, z], O esferas de reloj en las cuatro caras [bajo el techo, radio].
+  // Columna de `lados` caras (4: pilastra, delgada contra el muro) entre dos cotas, con basa y capitel más anchos.
+  // Con `pie`, un pedestal macizo la lleva desde esa cota (bajo el suelo, por la pendiente) hasta su basa.
+  _columna(m, x, z, y0, y1, r, lados, giro, c, pie = null) {
+    const liso = lados === 0; if (liso) lados = 4;
+    const caja4 = lados === 4, a0 = giro + (caja4 ? Math.PI / 4 : 0), rr = caja4 ? r * 1.41 : r, h = Math.min(0.45, (y1 - y0) * 0.08), fino = caja4 && !liso ? Math.min(1, 0.22 / r) : 1;
+    const tramo = (ya, yb, k) => { const p = (i, q) => { const a = (i / lados) * 6.28319 + a0 - giro, s = Math.sin(a) * rr * k, o = Math.cos(a) * rr * k * fino; return [x + Math.cos(giro) * s + Math.sin(giro) * o, q, z - Math.sin(giro) * s + Math.cos(giro) * o]; };
+      for (let i = 0; i < lados; i++) { const am = a0 + ((i + 0.5) / lados) * 6.28319; this._cara(m, [p(i, ya), p(i + 1, ya), p(i + 1, yb), p(i, yb)], [Math.sin(am), 0, Math.cos(am)], c); } };
+    if (liso) return tramo(y0, y1, 1);
+    if (pie !== null && !caja4) { this._columna(m, x, z, pie, y0 + 0.02, r * 1.32, 0, giro, c); this._cara(m, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [x + (Math.cos(giro) * i + Math.sin(giro) * j) * r * 1.32, y0 + 0.02, z + (Math.cos(giro) * j - Math.sin(giro) * i) * r * 1.32]), [0, 1, 0], c); }
+    else if (pie !== null) tramo(pie, y0, 1.25);
+    tramo(y0, y0 + h, 1.25); tramo(y0 + h, y1 - h, 0.94); tramo(y1 - h, y1, 1.3);
+  }
+  // Faja que sobresale alrededor de un cuerpo, con su cara de abajo y la de arriba.
+  _cornisa(m, b, y0, y1, sale, c) {
+    const r = this._retira(b.rings[0], 0, 0), o = this._retira(b.rings[0], 0, -sale), N = o.length;
+    for (let i = 0; i < N; i++) { const j = (i + 1) % N, A = o[i], B = o[j], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, n = [(B[1] - A[1]) / L, 0, -(B[0] - A[0]) / L], p = (q, y) => [q[0], y, q[1]];
+      this._cara(m, [p(A, y0), p(B, y0), p(B, y1), p(A, y1)], n, c); this._cara(m, [p(A, y0), p(B, y0), p(r[j], y0), p(r[i], y0)], [0, -1, 0], c); this._cara(m, [p(A, y1), p(B, y1), p(r[j], y1), p(r[i], y1)], [0, 1, 0], c); }
+  }
   _remates(m, b, F, mejor) {
     const c = tono(F.c || 'B8B1A2'), cm = tono(F.m || F.c || 'C6BEAD'), y = b.techo, [cx, cz] = this._centro(b);
     for (const R of F.r || []) {
@@ -610,17 +639,26 @@ export class Urban {
         const r = b.rings[0]; r.forEach((p, i) => { const q = r[(i + 1) % r.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [(q[1] - p[1]) / L, 0, -(q[0] - p[0]) / L], M = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], t = [-n[2], n[0]];
           for (const [rr, d, col] of [[R[2] + 0.18, 0.10, [0.05, 0.05, 0.05]], [R[2], 0.16, [0.42, 0.41, 0.38]]]) this._cara(m, Array.from({ length: 10 }, (_, k) => { const a = (k / 10) * 6.28319; return [M[0] + n[0] * d + t[0] * Math.cos(a) * rr, y - R[1] + Math.sin(a) * rr, M[1] + n[2] * d + t[1] * Math.cos(a) * rr]; }), n, col);
           for (const [w, h, a] of [[0.05, 0.75, 0.5], [0.05, 0.55, 2.2]]) { const ca = Math.cos(a), sa = Math.sin(a), P = (i, j) => { const s = i * w * R[2] * -sa + j * h * R[2] * ca, v = i * w * R[2] * ca + j * h * R[2] * sa; return [M[0] + n[0] * 0.2 + t[0] * s, y - R[1] + v, M[1] + n[2] * 0.2 + t[1] * s]; }; this._cara(m, [P(-1, 0), P(1, 0), P(1, 1), P(-1, 1)], n, [0.03, 0.03, 0.03]); } });
+      } else if (R[0] === 'G') this._cornisa(m, b, y - b.alto + R[1], y - b.alto + R[2], R[3], cm);
+      else if (R[0] === 'A') { // una columna en cada vértice del cuerpo: torres
+        const [, r, a, z] = R, o = this._retira(b.rings[0], 0, -r * 0.55); for (const [px, pz] of o) this._columna(m, px, pz, y - b.alto + a, y - b.alto + z, r, 6, 0, cm);
       } else for (const g of mejor) {
         if (!g) continue; const [k, t, w, h, dy = 0] = R, d = t * g.c.L; let P = null, a = 0; // el punto de la fachada a esa distancia
         for (const i of g.c.l) { const p = g.r[i], q = g.r[(i + 1) % g.r.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 1.3) continue; if (d <= a + L + 1e-6) { P = [p[0] + ((q[0] - p[0]) * (d - a)) / L, p[1] + ((q[1] - p[1]) * (d - a)) / L]; break; } a += L; } if (!P) continue;
         const n = g.n, tx = [-n[2], n[0]], T = (s, v, o) => [P[0] + tx[0] * s + n[0] * o, y + dy + v, P[1] + tx[1] * s + n[2] * o], s = Math.hypot(h, w / 2);
-        if (k === 'F') { // tímpano entre cornisas, con fondo hacia el techo
+        if (k === 'K') { // columnas o pilastras a plomo del frente: [K, dónde, [corrimientos], desde, hasta, radio, cuánto salen, lados]
+          const [, , , y0, y1, r, sale = 0.5, lados = 8] = R; for (const s of w) { const q = T(s, 0, sale); this._columna(m, q[0], q[2], y - b.alto + y0, y - b.alto + y1, r, lados, Math.atan2(n[0], n[2]), cm, y0 < 2.5 ? y - b.alto - 1.5 : null); }
+        } else if (k === 'D') { // cuerpo sobre el techo: [D, dónde, ancho, alto, dy, cuánto sale, fondo, vanos]
+          const [, , , , , sale = 0.1, fondo = 2, vanos = 0] = R, c4 = (s, o) => [[s, 0, o], [s, h, o]], [A, B, C, E] = [c4(-w / 2, sale), c4(w / 2, sale), c4(w / 2, sale - fondo), c4(-w / 2, sale - fondo)], P4 = (p, q) => [T(...p[0]), T(...q[0]), T(...q[1]), T(...p[1])], lado = [tx[0], 0, tx[1]];
+          this._cara(m, P4(A, B), n, c); this._cara(m, P4(B, C), lado, c); this._cara(m, P4(C, E), n.map((v) => -v), c); this._cara(m, P4(E, A), lado.map((v) => -v), c); this._cara(m, [A, B, C, E].map((p) => T(...p[1])), [0, 1, 0], cm);
+          for (let i = 0; i < vanos; i++) { const s0 = ((i + 0.5) / vanos - 0.5) * w * 0.86, a = (w * 0.86) / vanos * 0.33, v1 = h * 0.62, arco = (f, o) => [T(s0 - a * f, h * 0.14, o), T(s0 + a * f, h * 0.14, o), ...[0, 0.8, 1.57, 2.34, 3.14].map((g_) => T(s0 + Math.cos(g_) * a * f, v1 + Math.sin(g_) * a * f, o))]; this._cara(m, arco(1.3, sale + 0.04), n, cm); this._cara(m, arco(1, sale + 0.08), n, [0.05, 0.06, 0.075]); }
+        } else if (k === 'F') { // tímpano entre cornisas, con fondo hacia el techo
           this._cara(m, [T(-w / 2, 0, 0.12), T(w / 2, 0, 0.12), T(0, h, 0.12)], n, c);
           for (const sg of [-1, 1]) { const nn = [(tx[0] * sg * h) / s, w / 2 / s, (tx[1] * sg * h) / s], e = 0.5; this._cara(m, [T((sg * w) / 2, 0, 0.45), T(0, h, 0.45), T(0, h - e, 0.45), T(sg * (w / 2 - (e * w) / 2 / h), 0, 0.45)], n, cm); this._cara(m, [T((sg * w) / 2, 0, 0.45), T(0, h, 0.45), T(0, h, -2.4), T((sg * w) / 2, 0, -2.4)], nn, cm); }
           this._cara(m, [T(-w / 2, 0, -2.4), T(w / 2, 0, -2.4), T(0, h, -2.4)], n.map((v) => -v), c); this._cara(m, [T(-w / 2, -0.35, 0.45), T(w / 2, -0.35, 0.45), T(w / 2, 0.12, 0.45), T(-w / 2, 0.12, 0.45)], n, cm);
-        } else { const ct = tono(F.t || '565C68'), N = 8, q = (i) => { const a = (i / N) * Math.PI; return [-Math.cos(a) * (w / 2), Math.sin(a) ** 0.6 * h]; }; // medio cañón de pizarra al centro del techo
-          this._cara(m, Array.from({ length: N + 1 }, (_, i) => T(q(i)[0], q(i)[1], 0.05)), n, ct); // a plomo del muro: tapa enteras las lucarnas que quedan detrás
-          for (let i = 0; i < N; i++) { const [a, b0] = [q(i), q(i + 1)], l = Math.hypot(b0[0] - a[0], b0[1] - a[1]), nv = [-(b0[1] - a[1]) / l, (b0[0] - a[0]) / l]; this._cara(m, [T(a[0], a[1], 0.05), T(b0[0], b0[1], 0.05), T(b0[0], b0[1], -8), T(a[0], a[1], -8)], [tx[0] * nv[0], nv[1], tx[1] * nv[0]], ct); }
+        } else { const o0 = R[5] ?? 0.05, ct = tono(R[6] || F.t || '565C68'), N = 8, q = (i) => { const a = (i / N) * Math.PI; return [-Math.cos(a) * (w / 2), Math.sin(a) ** 0.6 * h]; }; // medio cañón de pizarra al centro del techo
+          this._cara(m, Array.from({ length: N + 1 }, (_, i) => T(q(i)[0], q(i)[1], o0)), n, ct); // a plomo del muro: tapa enteras las lucarnas que quedan detrás
+          for (let i = 0; i < N; i++) { const [a, b0] = [q(i), q(i + 1)], l = Math.hypot(b0[0] - a[0], b0[1] - a[1]), nv = [-(b0[1] - a[1]) / l, (b0[0] - a[0]) / l]; this._cara(m, [T(a[0], a[1], o0), T(b0[0], b0[1], o0), T(b0[0], b0[1], -8), T(a[0], a[1], -8)], [tx[0] * nv[0], nv[1], tx[1] * nv[0]], ct); }
           this._cara(m, Array.from({ length: N + 1 }, (_, i) => T(q(i)[0], q(i)[1], -8)), n.map((v) => -v), ct); }
       }
     }
@@ -697,10 +735,12 @@ export class UrbanSet {
   edificioEn(x, z) { let m = null; for (const u of this.zonas) { const b = u.edificioEn(x, z); if (b && (!m || b.techo > m.techo)) m = b; } return m; }
   techo(x, z) { let m = -Infinity; for (const u of this.zonas) m = Math.max(m, u.techo(x, z)); return m; }
   libre(x, z, r) { return this.zonas.every((u) => u.libre(x, z, r)); }
-  collide(x, z, y, r) { let p = [x, z]; for (const u of this.zonas) p = u.collide(p[0], p[1], y, r); return p; }
+  collide(x, z, y, r) { let p = [x, z]; for (const u of this.zonas) p = u.collide(p[0], p[1], y, r); return (r === undefined && this.seco(p[0], p[1], y)) || p; } // sin radio es el jugador; la cámara sí pasa sobre el agua
+  seco(x, z, y) { const u = this._en(x, z); return u && u.seco(x, z, y); }
   vuela(x, z, y, qx, qz, r) { // cada zona corrige el destino que dejó la anterior: así cuentan los muros de dos zonas en un mismo tramo
     let hit = null;
     for (const u of this.zonas) { const h = u.vuela(x, z, y, qx, qz, r); if (h) { hit = h; qx = h.x; qz = h.z; } }
+    const s = x === qx && z === qz && this.seco(x, z, y); if (s) hit = { x: s[0], z: s[1], nx: 0, nz: 0 }; // aparecer o caer en una pileta: a la orilla
     return hit;
   }
   tapa(ax, ay, az, bx, by, bz) { return this.zonas.some((u) => u.tapa(ax, ay, az, bx, by, bz)); }
