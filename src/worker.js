@@ -117,7 +117,7 @@ self.onmessage = async (e) => {
       const d = decodeDem(buf), { q, w, h } = d; let step = d.step;
       // Pasos de 12,5 cm en vez de 50: en una ciudad casi plana, los escalones del DEM se notarían. Caben: 65.535 / 8 = 8.191 m.
       if (step === 0.5) { step = 0.125; for (let k = 0; k < q.length; k++) q[k] *= 4; }
-      if (e.data.suelo) parcheSuelo(q, w, h, step, e.data.texelX, e.data.texelZ, e.data.suelo);
+      for (const p of [].concat(e.data.suelo)) if (p) parcheSuelo(q, w, h, step, e.data.texelX, e.data.texelZ, p); // una o varias zonas; la que no trae suelo se omite
       const normals = buildNormals(q, w, h, step, e.data.texelX, e.data.texelZ);
       const mm = buildMinMax(q, w, h);
       postMessage({ id, result: { q, w, h, step, normals, ...mm } },

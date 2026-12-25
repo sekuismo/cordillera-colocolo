@@ -486,3 +486,41 @@ export class Urban {
     for (const m of this.trozos) { const g = m.geometry.boundingSphere, d = Math.hypot(this.x0 + g.center.x - c.x, this.y0 + g.center.y - c.y, this.z0 + g.center.z - c.z) - g.radius; m.material = this.mats[d < CERCA ? 0 : 1]; }
   }
 }
+
+// Varias zonas detrás de la misma interfaz que una sola: main, heightfield, props, signs, city y player no distinguen.
+// Los rectángulos no deben pisarse (lo que asoma de sus edificios sí puede llegar a la zona vecina).
+export class UrbanSet {
+  constructor({ data, ...comun }) {
+    this.zonas = data.map((d) => new Urban({ data: d, ...comun }));
+    this.group = new THREE.Group();
+    for (const a of this.zonas) {
+      this.group.add(a.group);
+      if (this.zonas.some((b) => b !== a && a.x0 < b.x1 && b.x0 < a.x1 && a.z0 < b.z1 && b.z0 < a.z1)) console.warn('[urban] zonas urbanas superpuestas', a.x0, a.z0);
+    }
+  }
+  get tris() { return this.zonas.reduce((s, u) => s + u.tris, 0); }
+  get trozos() { return this.zonas.flatMap((u) => u.trozos); }
+  _en(x, z) { for (const u of this.zonas) if (u.dentro(x, z)) return u; return null; }
+  dentro(x, z) { return this._en(x, z) !== null; }
+  suelo(x, z) { return (this._en(x, z) || this.zonas[0]).suelo(x, z); } // fuera de todas, cualquiera responde igual
+  via(x, z) { const u = this._en(x, z); return u !== null && u.via(x, z); }
+  fachada(x, z, ancho) { // la zona que contiene el punto; fuera de todas, el muro que asome de alguna
+    const u = this._en(x, z); if (u) return u.fachada(x, z, ancho);
+    for (const v of this.zonas) { const f = v.fachada(x, z, ancho); if (f) return f; }
+    return null;
+  }
+  edificioEn(x, z) { let m = null; for (const u of this.zonas) { const b = u.edificioEn(x, z); if (b && (!m || b.techo > m.techo)) m = b; } return m; }
+  techo(x, z) { let m = -Infinity; for (const u of this.zonas) m = Math.max(m, u.techo(x, z)); return m; }
+  libre(x, z, r) { return this.zonas.every((u) => u.libre(x, z, r)); }
+  collide(x, z, y, r) { let p = [x, z]; for (const u of this.zonas) p = u.collide(p[0], p[1], y, r); return p; }
+  vuela(x, z, y, qx, qz, r) { // cada zona corrige el destino que dejó la anterior: así cuentan los muros de dos zonas en un mismo tramo
+    let hit = null;
+    for (const u of this.zonas) { const h = u.vuela(x, z, y, qx, qz, r); if (h) { hit = h; qx = h.x; qz = h.z; } }
+    return hit;
+  }
+  tapa(ax, ay, az, bx, by, bz) { return this.zonas.some((u) => u.tapa(ax, ay, az, bx, by, bz)); }
+  despeja(camera, x, y, z) { for (const u of this.zonas) u.despeja(camera, x, y, z); }
+  filtraZona(d) { return this.zonas.reduce((r, u) => u.filtraZona(r), d); }
+  setSat(s) { for (const u of this.zonas) u.setSat(s); }
+  update(camera, elevation) { for (const u of this.zonas) u.update(camera, elevation); }
+}

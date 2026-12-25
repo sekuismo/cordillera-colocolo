@@ -31,7 +31,7 @@ import { Signs } from './signs.js';
 import { Roadside } from './roadside.js';
 import { PuebloHitos } from './hitos_pueblo.js';
 import { Relevados, EDIFICIOS } from './pueblos.js';
-import { Urban, DROP } from './urban.js';
+import { UrbanSet, DROP } from './urban.js';
 import { ESRI_KEY } from './config.js';
 
 const $ = (s) => document.querySelector(s);
@@ -77,7 +77,7 @@ vec3 CustomToneMapping(vec3 color) {
 
   const noise = makeNoise();
   const hf = new Heightfield(manifest, data.core, data.ctx, noise);
-  const urbanFlat = data.urban ? { x0: data.urban.rect[0], z0: data.urban.rect[1], x1: data.urban.rect[2], z1: data.urban.rect[3], drop: DROP } : null;
+  const urbanFlat = data.urban ? data.urban.map(({ rect: [x0, z0, x1, z1] }) => ({ x0, z0, x1, z1, drop: DROP })) : null;
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const tex = {
     coreDem: demTexture(data.core), ctxDem: demTexture(data.ctx),
@@ -100,8 +100,8 @@ vec3 CustomToneMapping(vec3 color) {
   let shadowDirty = false, shadowAt = 0;
   env.onSunChange = () => { shadowDirty = true; };
   shadows.start(env.uniforms.uSunDir.value);
-  // Santiago a nivel de calle (por ahora, el centro): manda sobre el terreno, las casas y las torres dentro de su rectángulo.
-  const urban = data.urban ? new Urban({ data: data.urban, hf, manifest, env: env.uniforms, noise: tex.noise, coreAlb: tex.coreAlb }) : null;
+  // Santiago a nivel de calle (por ahora, el centro): manda sobre el terreno, las casas y las torres dentro de sus rectángulos.
+  const urban = data.urban ? new UrbanSet({ data: data.urban, hf, manifest, env: env.uniforms, noise: tex.noise, coreAlb: tex.coreAlb }) : null;
   hf.urban = urban;
   const overlay = new Overlay(quality);
   overlay.setLines(data.lines);

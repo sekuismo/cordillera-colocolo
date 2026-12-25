@@ -424,7 +424,7 @@ export class Props {
     const G = 100, W = (this.uw = Math.ceil(this.m.core.sizeX / G)), H = Math.ceil(this.m.core.sizeZ / G);
     // Dos grillas: pueblos chicos (se confía en el nodo OSM, porque WorldCover no siempre los marca como urbanos) y
     // ciudades/barrios (solo deciden dónde van los edificios altos; la mancha urbana misma viene de la cobertura).
-    const small = (this.urban = new Uint8Array(W * H)), big = (this.urbanBig = new Uint8Array(W * H));
+    const small = (this.urbanSmall = new Uint8Array(W * H)), big = (this.urbanBig = new Uint8Array(W * H));
     for (const [, k, x, z] of labels.items) {
       const cfg = URBAN[labels.kinds[k]]; if (!cfg) continue;
       const [R, peak] = cfg, r = Math.ceil(R / G), ci = Math.floor(x / G), cj = Math.floor(z / G), u = R > 1000 ? big : small;
@@ -434,7 +434,7 @@ export class Props {
       }
     }
   }
-  _urbanAt(x, z, big) { return ((big ? this.urbanBig : this.urban)[Math.floor(z / 100) * this.uw + Math.floor(x / 100)] || 0) / 255; }
+  _urbanAt(x, z, big) { return ((big ? this.urbanBig : this.urbanSmall)[Math.floor(z / 100) * this.uw + Math.floor(x / 100)] || 0) / 255; }
 
   // ---------- Árboles y edificios reales (zones.js) ----------
   // Donde hay datos por zonas, los árboles (tipos 3 y 6) y las casas (5) dejan de inventarse: cada árbol detectado en

@@ -70,11 +70,14 @@ export async function loadAll(manifest, quality, onProgress) {
     return createImageBitmap(new Blob(chunks, { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   };
 
-  // Zona urbana a nivel de calle (opcional). Trae el suelo corregido, que tiene que entrar al decodificar el DEM.
-  const urban = manifest.urban ? await fetch(new URL(manifest.urban, base)).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
+  // Zonas urbanas a nivel de calle (opcionales; manifest.urban es un archivo o una lista). Traen el suelo corregido, que
+  // tiene que entrar al decodificar el DEM. La que no carga se omite.
+  const zonas = await Promise.all([].concat(manifest.urban || []).map((f) => fetch(new URL(f, base)).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
+  const urban = zonas.some(Boolean) ? zonas.filter(Boolean) : null;
+  for (const u of urban || []) if (!u.suelo) console.warn('[urban] zona sin suelo corregido: queda sobre el relieve original', u.rect);
   const streetsP = Promise.all(streets.map((f) => viaWorker('lines', f)));
   const [core, ctx, lines, coreImg, ctxImg, labels] = await Promise.all([
-    viaWorker('dem', tier.dem, { texelX: manifest.core.sizeX / tier.w, texelZ: manifest.core.sizeZ / tier.h, suelo: urban && urban.suelo }),
+    viaWorker('dem', tier.dem, { texelX: manifest.core.sizeX / tier.w, texelZ: manifest.core.sizeZ / tier.h, suelo: urban && urban.map((u) => u.suelo) }),
     viaWorker('dem', manifest.ctx.dem, { texelX: manifest.ctx.sizeX / manifest.ctx.demSize.w, texelZ: manifest.ctx.sizeZ / manifest.ctx.demSize.h }),
     viaWorker('lines', manifest.lines),
     image(coreImgFile), image(manifest.ctx.img),

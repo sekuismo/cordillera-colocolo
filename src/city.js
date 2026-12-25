@@ -114,6 +114,14 @@ export class City {
       this.towers.push(x, z, Math.max(L, W) * 0.6);
     }
 
+    // Dónde hay torres, en cajas de a lo más 8 km: con un solo punto de referencia se escondían las de otras ciudades (Rancagua).
+    const cajas = new Map();
+    for (let i = 0; i < this.towers.length; i += 3) {
+      const x = this.towers[i], z = this.towers[i + 1], k = Math.floor(x / 8000) * 4096 + Math.floor(z / 8000), c = cajas.get(k);
+      if (!c) cajas.set(k, [x, z, x, z]); else { c[0] = Math.min(c[0], x); c[1] = Math.min(c[1], z); c[2] = Math.max(c[2], x); c[3] = Math.max(c[3], z); }
+    }
+    this.cajas = [...cajas.values()];
+
     // --- hitos, a escala real
     const at = (id) => { const h = HITOS.find((k) => k.id === id), x = X(h.lon), z = Z(h.lat); return [x - ax, ground(x, z), z - az, h, x, z]; };
     let [x, y, z, h] = at('costanera'); // torre de vidrio que se afina: 300 m, la más alta de Sudamérica
@@ -146,7 +154,10 @@ export class City {
     this.uniforms.uAnchorRel.value.set(this.ax - camera.position.x, -camera.position.y, this.az - camera.position.z);
     this.uniforms.uCamY.value = camera.position.y;
     this.uniforms.uNight.value = Math.min(1, Math.max(0, (9 - sunElevation) / 11));
-    // A más de 60 km las torres son subpíxel: no vale la pena mandarlas a la GPU.
-    this.mesh.visible = Math.hypot(camera.position.x - this.ax, camera.position.z - this.az) < 60000;
+    // A más de 60 km las torres son subpíxel: no vale la pena mandarlas a la GPU. La malla es una sola, así que se dibuja
+    // si la cámara está a menos de eso del centro de Santiago (donde están los hitos) o de cualquier grupo de torres.
+    const { x, z } = camera.position;
+    this.mesh.visible = Math.hypot(x - this.ax, z - this.az) < 60000
+      || this.cajas.some(([x0, z0, x1, z1]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)) < 60000);
   }
 }
