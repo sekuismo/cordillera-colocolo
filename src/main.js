@@ -174,6 +174,7 @@ vec3 CustomToneMapping(vec3 color) {
   player.collide = (x, z, y) => { const c = props.collide(x, z); return urban ? urban.collide(c[0], c[1], y) : c; };
   // ¿Hay camino de vehículos bajo las patas? (calles, rutas y huellas; los senderos no cuentan.) Turbo e Híper dependen de esto.
   player.road = (x, z) => { if (urban && urban.dentro(x, z)) return urban.via(x, z); const s = props.streets.nearest(x, z, 16); return !!s && s.d < s.hw + 4.5; };
+  roadside.calles(props.streets, props, data.skyline); // para que los postes no caigan en la calzada ni en un edificio
   if (infra) { labels.add(infra.labels); }
   player.deck = (x, z) => Math.max(infra ? infra.deckAt(x, z) : -Infinity, urban ? urban.techo(x, z) : -Infinity);
   if (urban) { player.airWalls = (x, z, y, nx, nz, r) => urban.vuela(x, z, y, nx, nz, r); player.roofAt = (x, z) => urban.techo(x, z); }

@@ -67,6 +67,7 @@ export class Roadside {
     this.mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
     this.lineMat = new THREE.ShaderMaterial({ uniforms: env, vertexShader: LINE_VERT, fragmentShader: LINE_FRAG, transparent: true, depthWrite: false });
     this.stats = { rails: 0, poles: 0 };
+    this.zonas = new Set((manifest.zones && manifest.zones.bin) || []);
   }
   update(camera) {
     const cx = camera.position.x, cz = camera.position.z;
@@ -77,11 +78,12 @@ export class Roadside {
     }
     const i0 = Math.floor((cx - BUILD) / CELL), i1 = Math.floor((cx + BUILD) / CELL), j0 = Math.floor((cz - BUILD) / CELL), j1 = Math.floor((cz + BUILD) / CELL);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const key = i + ',' + j; if (this.cells.has(key)) continue;
+      const key = i + ',' + j, antes = this.cells.get(key);
+      if (antes && !(antes.espera && !this._faltanCasas(antes.x0, antes.z0))) continue;
       const src = this.src.get(key);
       if (!src) { this.cells.set(key, { x0: i * CELL, z0: j * CELL, objects: [] }); continue; }
       const g = src.mesh.geometry;
-      this.job = { key, x0: i * CELL, z0: j * CELL, seg: g.attributes.iSeg.array, wc: g.attributes.iWC.array, pis: g.attributes.iPis.array, n: g.instanceCount, i: 0, pos: [], nrm: [], col: [], line: [], rails: 0, poles: 0 };
+      this.job = { key, x0: i * CELL, z0: j * CELL, seg: g.attributes.iSeg.array, wc: g.attributes.iWC.array, pis: g.attributes.iPis.array, n: g.instanceCount, i: 0, pos: [], nrm: [], col: [], line: [], rails: 0, poles: 0, espera: this._faltanCasas(i * CELL, j * CELL) };
       return;
     }
   }
@@ -101,7 +103,7 @@ export class Roadside {
     const t0 = performance.now(), hf = this.hf;
     while (J.i < J.n) {
       const i = J.i++, hw = J.wc[i * 2], ch = J.wc[i * 2 + 1];
-      if (ch > 0.5 || hw < 1.8) continue; // solo calzadas (no huellas, ríos ni senderos)
+      if (ch > 0.5 || hw < 1.5 || (hw < 1.8 && Math.floor(J.pis[i] / 256) % 2 === 1)) continue; // solo calzadas (no huellas, ríos ni senderos); los pasajes, sin defensas
       const x0 = J.seg[i * 4], z0 = J.seg[i * 4 + 1], dx = J.seg[i * 4 + 2] - x0, dz = J.seg[i * 4 + 3] - z0, len = Math.hypot(dx, dz);
       if (len < 2) continue;
       if (this.hf.urban && this.hf.urban.dentro(x0 + dx / 2, z0 + dz / 2)) continue; // en el centro no hay postes ni defensas
@@ -121,7 +123,11 @@ export class Roadside {
         // --- postes con tendido en las calles: uno cada 38 m, siempre al mismo lado; el cable cuelga un poco entre ellos
         const a0 = x0 * tx + z0 * tz, k0 = Math.ceil(a0 / POLE), k1 = Math.floor((a0 + len) / POLE);
         for (let k = k0; k <= k1; k++) {
-          const d = k * POLE - a0, px = x0 + tx * d + nx * (hw + 1.3), pz = z0 + tz * d + nz * (hw + 1.3), y = hf.height(px, pz, true);
+          const d = k * POLE - a0;
+          let lado = hw + 1.3; // distancia al eje, con signo: positivo es el lado de siempre
+          // En un pasaje angosto ese punto puede caer en otra calzada o dentro de una casa: se busca uno libre o no hay poste.
+          if (hw < 1.8) { J.angostos = (J.angostos || 0) + 1; lado = this._sitio(x0 + tx * d, z0 + tz * d, nx, nz, hw); if (!lado) continue; }
+          const px = x0 + tx * d + nx * lado, pz = z0 + tz * d + nz * lado, y = hf.height(px, pz, true);
           const conc = ((k * 7 + Math.round(a0)) & 3) === 0;
           this._box(J, px - J.x0, y + 4.1, pz - J.z0, 0.2, 8.4, 0.2, yaw, conc ? CONC : WOOD);
           this._box(J, px - J.x0, y + 7.7, pz - J.z0, 0.1, 0.1, 1.9, yaw, conc ? CONC : WOOD);
@@ -136,8 +142,42 @@ export class Roadside {
     }
     return true;
   }
+  // Con qué comprobar el sitio de un poste: las calzadas (streets), las casas (props) y los edificios altos (skyline).
+  calles(streets, props, skyline) {
+    this.idx = streets; this.props = props; this.torres = new Map();
+    for (const [x, z, L, W, a] of skyline || []) {
+      const t = [x, z, L / 2, W / 2, Math.cos(-a / 1000), Math.sin(-a / 1000)], r = Math.hypot(L, W) / 2 + 1;
+      for (let i = Math.floor((x - r) / 64); i <= Math.floor((x + r) / 64); i++) for (let j = Math.floor((z - r) / 64); j <= Math.floor((z + r) / 64); j++) {
+        const k = i * 65536 + j, l = this.torres.get(k); if (l) l.push(t); else this.torres.set(k, [t]);
+      }
+    }
+  }
+  _libre(x, z) {
+    if (!this.idx) return true;
+    if (this.idx.pisa(x, z, 0.25) || this.props.buildingNear(x, z, 0.35, 170)) return false; // 170 m: hay galpones de más de 300 m
+    for (const [tx, tz, hl, hw, co, si] of this.torres.get(Math.floor(x / 64) * 65536 + Math.floor(z / 64)) || []) {
+      const ox = x - tx, oz = z - tz;
+      if (Math.abs(co * ox - si * oz) < hl + 0.35 && Math.abs(si * ox + co * oz) < hw + 0.35) return false;
+    }
+    return true;
+  }
+  // Primer sitio libre para el poste de un pasaje: en su lado, al frente, y los mismos dos pegados a la calzada. 0 si no hay.
+  _sitio(x, z, nx, nz, hw) {
+    for (const o of [hw + 1.3, -(hw + 1.3), hw + 0.6, -(hw + 0.6)]) if (this._libre(x + nx * o, z + nz * o)) return o;
+    return 0;
+  }
+  // Zonas con casas cerca de la celda (sus tramos pueden asomarse 200 m) que todavía no se procesan.
+  _faltanCasas(x0, z0) {
+    const p = this.props; if (!p || !p.zoneCells) return false;
+    const S = p.zoneSize;
+    for (let i = Math.floor((x0 - 250) / S); i <= Math.floor((x0 + CELL + 250) / S); i++)
+      for (let j = Math.floor((z0 - 250) / S); j <= Math.floor((z0 + CELL + 250) / S); j++) if (this.zonas.has(i + '_' + j) && !p.zoneCells.has(i + '_' + j)) return true;
+    return false;
+  }
   _finish(J) {
-    const c = { x0: J.x0, z0: J.z0, objects: [] };
+    const viejo = this.cells.get(J.key); // una celda rehecha con las casas ya cargadas reemplaza a la anterior
+    if (viejo) { for (const o of viejo.objects) { this.group.remove(o); o.geometry.dispose(); } this.stats.rails -= viejo.rails; this.stats.poles -= viejo.poles; }
+    const c = { x0: J.x0, z0: J.z0, objects: [], rails: J.rails, poles: J.poles, espera: J.espera && !!J.angostos };
     const place = (o) => { o.position.set(J.x0, 0, J.z0); o.updateMatrixWorld(); o.matrixAutoUpdate = false; o.frustumCulled = false; this.group.add(o); c.objects.push(o); };
     if (J.pos.length) {
       const g = new THREE.BufferGeometry();

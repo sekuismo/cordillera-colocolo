@@ -878,9 +878,10 @@ export class Props {
   }
 
   // Edificio real más cercano a (x, z), midiendo hasta su muro: { x, z, rot, L, W, floors } o null. Para apoyar carteles.
-  buildingNear(x, z, max) {
+  // alcance: hasta dónde buscar centros de edificios; los muy grandes tienen el muro lejos de su centro.
+  buildingNear(x, z, max, alcance = max + 40) {
     if (!this.real) return null;
-    const C = this.types[5].cell, m = this.real[5], n = Math.ceil((max + 40) / C);
+    const C = this.types[5].cell, m = this.real[5], n = Math.ceil(alcance / C);
     let best = null, bd = max;
     for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) {
       const l = m.get((Math.floor(x / C) + dx) * 65536 + Math.floor(z / C) + dz); if (!l) continue;

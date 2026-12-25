@@ -37,6 +37,22 @@ export class StreetIndex {
     this.cache.set(key, g);
     return g;
   }
+  // ¿(x, z) cae sobre la calzada de alguna vía, o a menos de `margen` metros de su borde?
+  pisa(x, z, margen = 0) {
+    const cx = Math.floor(x / SUB), cz = Math.floor(z / SUB);
+    for (let bz = Math.floor((z - 270) / CELL); bz <= Math.floor((z + 270) / CELL); bz++) for (let bx = Math.floor((x - 270) / CELL); bx <= Math.floor((x + 270) / CELL); bx++) {
+      const g = this._grid(bx, bz); if (!g) continue;
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        const list = g.map.get((cx + dx) * 65536 + cz + dz); if (!list) continue;
+        for (const i of list) {
+          const x0 = g.seg[i * 4], z0 = g.seg[i * 4 + 1], ex = g.seg[i * 4 + 2] - x0, ez = g.seg[i * 4 + 3] - z0, len2 = ex * ex + ez * ez || 1e-6;
+          const t = Math.max(0, Math.min(1, ((x - x0) * ex + (z - z0) * ez) / len2));
+          if (Math.hypot(x - x0 - ex * t, z - z0 - ez * t) < g.wc[i * 2] + margen) return true;
+        }
+      }
+    }
+    return false;
+  }
   // Calle más cercana a (x, z) dentro de `max` metros (max ≤ 64), o null. Devuelve distancia al eje,
   // la normal desde la calle hacia el punto, la tangente y el semiancho. El objeto devuelto se reutiliza.
   nearest(x, z, max) {
