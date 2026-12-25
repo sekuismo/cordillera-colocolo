@@ -9,6 +9,38 @@
 <title>Cordillera · Un colocolo en los Andes de Santiago</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1216'/%3E%3Cpath d='M3 25 12 10l5 7 4-5 8 13z' fill='%23e8b25c'/%3E%3Cpath d='m12 10 2.6 3.6-2.6 1.6-2-1.8z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="./css/style.css">
+<style>
+/* Ajustes de interfaz. Van después de css/style.css y mandan sobre él. */
+#card-text { white-space: pre-line; } /* la bienvenida va en líneas separadas */
+/* Avisos: enteros, en más de una línea si hace falta, y nunca detrás de una ficha; el desafío del mirador va más abajo. Los paneles (5) sí los tapan. */
+#hud > #toast { z-index: 4; white-space: normal; width: max-content; max-width: min(92vw, 640px); text-align: center; line-height: 1.35; border-radius: 18px; }
+#hud > #quiz { top: calc(100px + var(--sat)); z-index: 30; }
+@media (max-width: 820px), (max-height: 500px) and (orientation: landscape) { body.quiz #card { display: none; } } /* vuelve al terminar el desafío */
+@media (max-height: 500px) and (orientation: landscape) { #hud > #quiz { left: calc(12px + var(--sal)); top: calc(104px + var(--sat)); width: 290px; transform: none; } } /* la mira queda libre */
+/* Pantallas táctiles: todo lo que se toca mide al menos 44 px. */
+@media (pointer: coarse) {
+  #menu { gap: 4px; } #menu button { min-width: 44px; min-height: 44px; padding: 8px 7px; }
+  #speed-levels button { min-height: 44px; min-width: 44px; }
+  #card-close, .panel .close { width: 44px; height: 44px; margin: -10px -12px -6px 0; }
+  #guia-list button { min-width: 44px; min-height: 44px; } .seg button, .wide-btn, .panel label, #quiz button { min-height: 44px; }
+}
+/* Vertical: brújula bajo el menú, no encima del recuadro del lugar; la ficha parte donde ese recuadro termina. */
+@media (pointer: coarse) and (max-width: 820px) and (orientation: portrait) {
+  #place { max-width: calc(100vw - 244px); }
+  #compass { left: auto; right: calc(12px + var(--sar)); margin: 0; top: calc(66px + var(--sat)); }
+  #toast { top: calc(118px + var(--sat)); } #card { top: calc(118px + var(--sat)); }
+  #toast.on ~ #card { top: calc(178px + var(--sat)); } #hud > #quiz { top: calc(178px + var(--sat)); }
+  #jump { bottom: calc(112px + var(--sab)); } #ability { bottom: calc(121px + var(--sab)); } #down { bottom: calc(188px + var(--sab)); } #mini { bottom: calc(190px + var(--sab)); }
+  .panel { top: calc(64px + var(--sat)); max-height: calc(100dvh - 76px - var(--sat) - var(--sab)); }
+}
+/* Horizontal: vuelve la meta (antes no se mostraba) en lugar del clima, y los botones dejan de pisar el recuadro de las marchas. */
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+  #place-next { display: block !important; } #place-next:empty, #place-clima { display: none !important; }
+  #mini { top: calc(62px + var(--sat)); } .panel { top: calc(60px + var(--sat)); max-height: calc(100dvh - 68px - var(--sat) - var(--sab)); }
+  #card { left: 27%; right: 27%; max-height: 42dvh; } #toast.on ~ #card { top: calc(92px + var(--sat)); }
+  #jump { bottom: calc(98px + var(--sab)); } #ability { bottom: calc(104px + var(--sab)); } #down { bottom: calc(164px + var(--sab)); }
+}
+</style>
 <!-- Sin esto los módulos se piden en cadena, de a uno por nivel de import: varios segundos de espera sin hacer nada. -->
 <link rel="modulepreload" href="./vendor/three.module.min.js">
 <link rel="modulepreload" href="./src/main.js">
@@ -75,7 +107,7 @@
     <div id="quiz-tag"></div>
     <div id="quiz-q"></div>
     <p id="quiz-hint"></p>
-    <div class="row"><button id="quiz-mark">Marcar (F)</button><button id="quiz-skip">Saltar</button></div>
+    <div class="row"><button id="quiz-mark">Marcar (F)</button><button id="quiz-skip">Salir del desafío</button></div>
   </div>
   <div id="crosshair"></div>
   <div id="quiz-flash" hidden></div>

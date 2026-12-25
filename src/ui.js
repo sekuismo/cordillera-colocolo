@@ -208,7 +208,7 @@ export class UI {
   }
   toast(text, ms = 2200) {
     const t = $('#toast'); t.textContent = text; t.classList.add('on');
-    clearTimeout(this._tt); this._tt = setTimeout(() => t.classList.remove('on'), ms);
+    clearTimeout(this._tt); this._tt = setTimeout(() => t.classList.remove('on'), Math.max(ms, 1200 + text.length * 55)); // tiempo para leerlo
   }
   // Pirueta bien aterrizada: nombre, puntos y combo (encadenar otra antes de 8 s multiplica).
   trick({ flips, halves, air }) {
@@ -254,18 +254,37 @@ export class UI {
   // --- fichas
   showCard(c, now = false) {
     if (!now && (!this.info || this.card)) { if (this.info && this.queue.length < 3) this.queue.push(c); return; }
-    this.card = c;
+    this.card = c; this.cardAge = 0; this.bienvenida = false;
     $('#card-tag').textContent = c.tag; $('#card-title').textContent = c.title; $('#card-text').textContent = c.text; $('#card-foot').textContent = c.foot || '';
     const el = $('#card'); el.hidden = true; void el.offsetWidth; el.hidden = false;
     this.cardTimer = 9 + c.text.length * 0.055; // tiempo de lectura proporcional al texto
   }
-  closeCard() { this.card = null; $('#card').hidden = true; this.cardTimer = 0; }
+  // Un hallazgo no borra una ficha recién abierta: espera su turno, a lo más 8 segundos.
+  relevar(c) {
+    this.queue.length = 0;
+    if (!this.card || this.cardAge >= 8) return this.showCard(c, true);
+    this.queue.push(c); this.cardTimer = Math.min(this.cardTimer, 8 - this.cardAge);
+  }
+  closeCard() { this.bienvenida = false; this.card = null; $('#card').hidden = true; this.cardTimer = 0; }
   refreshGuide() {
     for (const l of this.lugares) l.li.classList.toggle('seen', this.seen.has(l.id));
     $('#guia-count').textContent = `${this.seen.size}/${this.lugares.length}`;
   }
+  // Qué tiene en la mano quien juega: decide qué botones nombran los textos.
+  get mando() { return this.input.pads > 0 ? 'control' : matchMedia('(pointer: coarse)').matches ? 'tactil' : 'teclado'; }
   intro() {
     const a = this.player.animal; this.started = true;
+    // Primera partida: cómo moverse y qué hacer. Los hallazgos del punto de partida esperan a que esta ficha se cierre.
+    if (!this.saved.bienvenida && !this.seen.size) {
+      const k = this.mando, vuela = !!a.fly;
+      const mover = { teclado: 'Muévete con W A S D o las flechas. Arrastra el mouse para mirar.', tactil: 'Mueve el pulgar en el lado izquierdo de la pantalla para caminar. Arrastra en el derecho para mirar.', control: 'Muévete con el stick izquierdo y mira con el derecho.' }[k];
+      const boton = { teclado: 'Espacio', tactil: 'Saltar', control: 'A' }[k], hab = { teclado: 'Q', tactil: `el botón ${a.ability.n}`, control: 'X' }[k], bajar = { teclado: 'C', tactil: 'Bajar', control: 'B' }[k];
+      const saltar = vuela ? `Despega con ${boton} y mantenlo apretado para subir; con ${bajar} bajas.` : `Salta con ${k === 'tactil' ? 'el botón Saltar' : boton}.`;
+      const meta = a.id === 'colocolo' ? `Aprieta ${hab} y una columna de luz te muestra el próximo lugar por descubrir.` : 'Arriba a la izquierda dice cuál es el próximo lugar por descubrir y hacia dónde queda.';
+      this.showCard({ tag: 'Primeros pasos', title: `Eres un ${a.n.toLowerCase()}`, text: `${mover}\n${saltar}\n${meta}`, foot: 'El resto de los controles está en «?».' }, true);
+      this.bienvenida = true; this.saved.bienvenida = true; this.save();
+      return;
+    }
     this.showCard({ tag: a.sci, title: `Eres un ${a.n.toLowerCase()}`, text: a.d, foot: 'Cambia de animal con T o en Ajustes, donde también se apagan estas fichas.' }, true);
   }
 
@@ -286,7 +305,10 @@ export class UI {
     const bearing = ((Math.atan2(Math.sin(p.camYaw), -Math.cos(p.camYaw)) * 180) / Math.PI + 360) % 360;
     this.tape.style.transform = `translateX(${(this.tape.parentElement.clientWidth / 2 - (bearing + 180) * 2).toFixed(1)}px)`;
 
-    if (this.card && this.cardTimer > 0 && (this.cardTimer -= dt) <= 0) this.closeCard();
+    // En pantallas chicas el desafío del mirador esconde la ficha: mientras tanto no se le pasa el tiempo.
+    const tapada = this.card && document.body.classList.contains('quiz') && !$('#card').clientHeight;
+    if (this.card && !tapada) this.cardAge += dt;
+    if (this.card && !tapada && this.cardTimer > 0 && (this.cardTimer -= dt) <= 0) this.closeCard();
     if (!this.card && this.queue.length) this.showCard(this.queue.shift(), true);
 
     if ((this.hudTick -= dt) <= 0) {

@@ -83,8 +83,9 @@ export class Progress {
       if (Math.hypot(it.x - p.x, it.z - p.z) < 90 && p.y > this.hf.base(it.x, it.z) - 30) this.summit(it);
     }
     // --- secretos: de lejos, una pista; al llegar, se revela
-    const now = performance.now();
-    for (const s of this.secretos) {
+    // Recién aparecido no se encuentra nada: primero la bienvenida y unos pasos (el punto de partida cae dentro de un secreto).
+    const now = performance.now(), quieto = this.ui.bienvenida || p.odo < 60;
+    if (!quieto) for (const s of this.secretos) {
       if (this.found.has(s.id)) continue;
       const d = Math.hypot(s.x - p.x, s.z - p.z);
       if (d < s.r && p.speed < 45) { this.discover(s); continue; }
@@ -127,8 +128,7 @@ export class Progress {
   }
   discover(s) {
     this.found.add(s.id); this.dirty = true; this.reveal(s.x, s.z, 2500);
-    this.ui.queue.length = 0;
-    this.ui.showCard({ tag: `Secreto ${this.found.size} de ${this.secretos.length} · ${s.cat}`, title: s.n, text: s.d, foot: 'Nadie te lo había mostrado: lo encontraste tú. Queda en tu bitácora (Guía).' }, true);
+    this.ui.relevar({ tag: `Secreto ${this.found.size} de ${this.secretos.length} · ${s.cat}`, title: s.n, text: s.d, foot: 'Nadie te lo había mostrado: lo encontraste tú. Queda en tu bitácora (Guía).' });
     this.audio.play('summit'); this.save(); this.ui.refreshProgress();
   }
   death() { this.data.muertes++; this.dirty = true; this.ascent = 0; this.tAsc = performance.now(); }

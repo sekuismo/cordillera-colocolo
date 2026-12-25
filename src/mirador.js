@@ -47,7 +47,8 @@ export class Mirador {
     const q = this.q, t = q.targets[q.i], d = Math.hypot(t.x - q.from.x, t.z - q.from.z);
     $('#quiz-tag').textContent = `Desafío del mirador · ${q.i + 1} de ${q.targets.length}`;
     $('#quiz-q').textContent = `¿Dónde está ${conArticulo(t.name)}?`;
-    $('#quiz-hint').textContent = `${fmt(t.ele)} m, a ${fmt(d / 1000)} km. Gira la cámara hasta tenerlo en la mira y marca con F.`;
+    $('#quiz-hint').textContent = `${fmt(t.ele)} m, a ${fmt(d / 1000)} km. Gira la cámara hasta tenerlo en la mira y ${{ teclado: 'marca con F', tactil: 'toca Marcar', control: 'marca apretando el stick izquierdo' }[this.ui.mando]}.`;
+    $('#quiz-mark').textContent = this.ui.mando === 'teclado' ? 'Marcar (F)' : 'Marcar';
   }
   // Error horizontal (grados) entre hacia dónde mira la cámara y la cumbre buscada.
   _error(t) {
@@ -59,6 +60,7 @@ export class Mirador {
   }
   mark() {
     const q = this.q; if (!q) return false;
+    this.ui.input.auto = false; // en el control, el botón de marcar es también el del avance automático: que no eche a andar cumbre abajo
     const t = q.targets[q.i], e = this._error(t);
     const pts = e <= FULL ? 100 : Math.max(0, Math.round(100 * (1 - (e - FULL) / (ZERO - FULL))));
     q.pts += pts;
