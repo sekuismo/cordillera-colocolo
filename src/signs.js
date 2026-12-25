@@ -24,11 +24,13 @@ attribute vec4 iPR;   // posición relativa al ancla (xyz) y giro en Y
 attribute vec3 iSC;   // ancho, alto (m) y casilla del lienzo
 uniform vec3 uCamRel;
 varying vec2 vUv;
+varying float vPlaca; // 1: placa baja, con el texto por los dos lados
 varying vec3 vRel, vN;
 void main() {
   float c = cos(iPR.w), s = sin(iPR.w), x = position.x * iSC.x;
   vec3 wp = vec3(c * x, position.y * iSC.y, -s * x) + iPR.xyz;
   vN = vec3(s, 0.0, c); vRel = wp - uCamRel;
+  vPlaca = step(iSC.y, 0.4);
   vUv = (vec2(mod(iSC.z, ${COLS}.0), floor(iSC.z / ${COLS}.0)) + vec2(uv.x, 1.0 - uv.y)) / vec2(${COLS}.0, ${ROWS}.0);
   gl_Position = logDepth(projectionMatrix * modelViewMatrix * vec4(wp, 1.0));
 }`;
@@ -37,10 +39,16 @@ ${ATMOS_GLSL}
 uniform sampler2D tMap;
 uniform float uCamY;
 varying vec2 vUv;
+varying float vPlaca;
 varying vec3 vRel, vN;
 void main() {
-  vec3 col = texture2D(tMap, vUv).rgb, N = normalize(vN);
-  if (!gl_FrontFacing) { col = vec3(0.10); N = -N; } // por detrás, la plancha: nunca el texto al revés
+  vec2 q = vUv;
+  if (vPlaca > 0.5) {
+    if (length(vRel) < 0.9) discard; // con la cámara encima no tapa la vista
+    if (!gl_FrontFacing) q.x = (2.0 * floor(q.x * ${COLS}.0) + 1.0) / ${COLS}.0 - q.x; // el reverso también se lee
+  }
+  vec3 col = texture2D(tMap, q).rgb, N = normalize(vN);
+  if (!gl_FrontFacing) { if (vPlaca < 0.5) col = vec3(0.10); N = -N; } // por detrás, la plancha: nunca el texto al revés
   vec3 c = col * (uSunColor * max(dot(N, uSunDir), 0.0) * 0.7 + uAmbient * 1.2);
   c = applyFog(c, uCamY, vRel, length(vRel));
   gl_FragColor = vec4(c, 1.0);
@@ -48,6 +56,7 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+const VECINO = [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6], [4.2, 4.2], [4.2, -4.2], [-4.2, 4.2], [-4.2, -4.2]]; // un letrero con edificio encima o a 6 m no es placa de plaza
 export class Signs {
   constructor({ env, hf, props }) {
     this.hf = hf; this.props = props; this.index = null; this.zones = new Map(); this.extra = []; // extra: carteles puestos a mano (pueblos.js)
@@ -128,6 +137,11 @@ export class Signs {
           x = b.x - ux * (depth + 0.14) - uz * side; z = b.z - uz * (depth + 0.14) + ux * side; y = Math.min(b.floors * 2.9 - 0.25, 2.75);
         } else { x = s.x - ux * Math.max(0, road.d - road.hw - 1.4); z = s.z - uz * Math.max(0, road.d - road.hw - 1.4); }
       } else if (b) { yaw = b.rot; y = 2.75; }
+      else if (U && U.dentro(s.x, s.z) && !VECINO.some(([i, k]) => U.edificioEn(s.x + i, s.z + k))) { // en plena plaza, sin fachada, edificio ni calle cerca: placa baja apoyada en el suelo, no un tablero en el aire que tape el cielo
+        const w1 = Math.min(w, 1), o = (U.seco && U.seco(s.x, s.z)) || [s.x, s.z];
+        P[n * 4] = o[0] - ax; P[n * 4 + 1] = U.suelo(o[0], o[1]) + w1 / 8 + 0.04; P[n * 4 + 2] = o[1] - az; P[n * 4 + 3] = 0;
+        S[n * 3] = w1; S[n * 3 + 1] = w1 / 4; S[n * 3 + 2] = n; n++; continue;
+      }
       P[n * 4] = x - ax; P[n * 4 + 1] = this.hf.height(x, z, true) + y; P[n * 4 + 2] = z - az; P[n * 4 + 3] = yaw;
       S[n * 3] = w; S[n * 3 + 1] = hgt; S[n * 3 + 2] = n; n++;
     }
