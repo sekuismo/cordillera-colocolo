@@ -170,7 +170,7 @@ def tipologia(b):
 # 4 placa) · o módulo (m) · w [ancho, desde, hasta] del vano · a arcos (1 planta baja, 2 pisos, 4 último) · i pilastras · z zócalo (m)
 # r: F frontón · M techo o tímpano curvo · C cúpula · P aguja · O reloj · K columnas o pilastras del frente (si parten a menos de 2,5 m llevan pedestal hasta el suelo) · A columnas en cada vértice ·
 # G cornisa alrededor · D cuerpo con ventanas sobre el techo.
-# u balaustrada · j pisos de ático · l balcones · n antepecho · x postigos cerrados · g puertas [cuántas, separación, medio ancho, alto]
+# e letrero [alto, cuánto sale] cuando hay pórtico · u balaustrada · j pisos de ático · l balcones · n antepecho · x postigos cerrados · g puertas [cuántas, separación, medio ancho, alto]
 # f hacia dónde mira el frente · h cubierta [clase, alto, eje o retiro] · t color de techo (con R, de teja) · r remates.
 FOTO = {
   'Catedral Metropolitana de Santiago de Chile': dict(T=1, c='B7AE9C', s='55575A', m='C6BEAD', z=1.8, f='E', g=[1, 1, 2.9, 10.5]),
@@ -182,7 +182,9 @@ FOTO = {
   'Palacio de la Real Audiencia de Santiago': dict(T=2, c='D3A54F', s='5E3F37', m='DEB868', k='4A3A2A', b=5.4, p=1, P=0, o=5.2, w=[.29, .16, .62], z=1.3, l=1, u=1, i=.1, f='S'),
   'Ilustre Municipalidad de Santiago': dict(T=2, c='D6D0C0', s='54585C', m='E2DDD0', b=6, p=2, P=3, o=4.1, w=[.34, .16, .74], a=1, z=1.4, f='S', g=[3, 4.4, 1.6, 5.6], r=[['F', .5, 17, 3]]),
   'Portal Fernandez Concha': dict(T=4, c='B0996D', s='B0A694', m='BDA87E', k='3A6650', q='B0A694', b=4.6, p=4, P=2, o=4.6, w=[.30, .14, .78], j=1, l=1, u=1, x=.4, f='N'),
-  'Casa Matriz Banco de Chile': dict(T=5, c='958C7F', s='6E6A64', m='A39B8D', k='3E4143', b=6.2, p=3, P=3, o=4.6, w=[.46, .16, .80], a=1, i=.2, z=1.2, j=1, u=1),
+  # altura contada en la foto (± 3 m): bajo de 7,2 m, orden gigante de dos pisos y ático. El pórtico va al centro del frente a Ahumada (deducido).
+  'Casa Matriz Banco de Chile': dict(T=5, alto=22.5, mg=3, c='A39A8C', s='6E6A64', m='AFA799', k='3E4143', b=7.2, p=3, P=3, o=3.9, w=[.44, .16, .80], a=1, i=.12, z=1.2, j=1, u=1, f='O', g=[3, 3.9, 1.2, 5.2],
+    r=[['K', .5, [-7.3, -5.85, -1.95, 1.95, 5.85, 7.3], 8.1, 16.6, .5, .42], ['K', .5, [-5.85, -1.95, 1.95, 5.85], .3, 6.1, .42, .55], ['D', .5, 14, .8, -16.4, 1.05, 1.1], ['D', .5, 14, .95, -15.6, 1.05, .3], ['G', 16.6, 17.4, .65]], e=[6.4, 1.15]),
   'EuroCentro': dict(T=8, c='6B695A', m='1E1F21', q='1E1F21', b=4.6, P=1, o=1.6),
   'Edificio Ariztía': dict(T=5, c='CBC1AC', s='8B8577', m='D8CFBB', b=7.4, p=12, P=3, o=3.4, w=[.40, .22, .78], z=1, j=1),
   'Edificio Ahumada Once': dict(T=7, c='B5AFA4', s='7D878C', m='A8A398', b=4.4, p=10, P=1, o=3.3, w=[.92, .36, .92], n=1),
@@ -193,7 +195,7 @@ FOTO = {
   'Edificio Oberpaur': dict(T=6, c='B5B1A1', s='9C988A', m='C2BEAF', q='232527', b=4.2, p=5, P=1, w=[1, .34, .74]),
   'Banco de Crédito e Inversiones': dict(T=5, c='CFC9BC', s='3A3C3E', m='D8D3C7', q='CFC9BC', b=7, p=6, P=1, o=3, w=[.52, .02, .98], j=1, n=1, i=.1),
   'Edificio de la ex Caja de Crédito Hipotecario': dict(T=2, alto=17, mg=2, c='9C9183', s='7C776F', m='A89E90', k='8A6238', b=6.6, p=2, P=3, o=4.4, w=[.44, .14, .76], a=3, z=1.9, i=.12, u=1, r=[['F', .5, 7, 3.2]]),
-  'Palacio de La Moneda': dict(T=2, alto=19.4, mg=3, c='DDD9CF', s='C8C4BA', m='E6E3DA', k='4A4038', b=5, p=2, P=0, o=7, w=[.33, .07, .62], z=.6, l=1, u=1, i=.2, f='NS', g=[1, 0, 1.7, 5.2], r=[['F', .5, 13, 2.4]]),
+  'Palacio de La Moneda': dict(T=2, alto=19.4, mg=3, c='DDD9CF', s='C8C4BA', m='E6E3DA', k='4A4038', b=5, p=2, P=0, o=5, w=[.30, .07, .62], z=.6, l=1, u=1, i=.2),
   'Edificio del Seguro Obrero': dict(T=5, c='978E80', s='7E776B', m='A39A8B', b=8.5, p=11, P=3, o=3.6, w=[.50, .30, .82], i=.14, j=1, z=1),
   'Gobierno Regional Metropolitano de Santiago': dict(T=3, c='A5937A', s='857862', m='B3A288', b=4.6, p=2, P=3, o=4, w=[.42, .12, .80], a=3, l=1, z=1, h=['m', 3.4, 1.7], t='5A6460', r=[['C', 3.7, 5, '7C9A88', 489.6, 915.6]]),
   'Ministerio de Obras Públicas': dict(T=5, c='DCD3BE', s='B5AE9E', m='E4DCCA', b=6.4, p=9, P=3, o=3.6, w=[.48, .26, .80], a=1, z=2, j=1),
@@ -264,19 +266,26 @@ volumen(nom, caja(X, Z, nx, nz, 3.9, 3.9), 24.5, d=14, p=1, o=9, w=[.28, .22, .7
 volumen(nom, caja(X, Z, nx, nz, 2.9, 2.9), 30.4, d=24.5, p=1, o=9, w=[0, 0, 0], i=.1, r=[['O', 2.9, 1.5], ['P', 3.9, 3.2, '7C7C5C']], **g)
 volumen(nom, octo(X, Z, 1.7), 37, d=33, p=1, o=1.3, w=[.46, .15, .8], a=2, r=[['P', 1.7, 6, '6A6862']], **g)
 volumen(nom, octo(1029, 1046.8, 2.9), 21.6, d=16.2, p=1, o=2.2, w=[.55, .12, .82], a=2, r=[['C', 3, 2.7, '9A9C9A']], **g)
-# La Moneda: cuerpo central de tres pisos y, en los costados, alas de dos (foto de la fachada norte: 12,6 m de frente cada una).
-# Alturas por foto, ± 3 m: balaustrada de las alas a 15,5 m y del centro a 20,5 (la proporción entre ambas, 1,32, es más firme); con el
-# frontón y los copones el centro llega a unos 23. Que el ala siga por todo el costado es deducción: las fotos solo muestran las esquinas.
+# La Moneda. Norte (foto desde la Plaza de la Constitución): dos pisos con balaustrada y, solo al centro, un cuerpo de tres pisos de unos
+# 26 m con columnas pareadas; coincide con el resalte de la huella en OSM. Sur (fotos desde la Plaza de la Ciudadanía): tres pisos con dos alas
+# bajas de 12,6 m en las esquinas. Alturas por foto, ± 3 m: 15,5 m las partes bajas y 20,5 las altas, con balaustrada. Que lo alto del
+# sur tenga el fondo de una crujía y el cuerpo norte 17 m es deducción: detrás de las alas del norte no asoma nada en la foto.
 nom = 'Palacio de La Moneda'; b = uno(nom); todo = grilla(poly(b['rings'])); (ax, az), (bx, bz) = (372.85, 933.05), (386.95, 1039.95); L = math.hypot(bx - ax, bz - az)
-tx, tz = (bx - ax) / L, (bz - az) / L; alas = []
-for d0, d1 in ((-5, 12.6), (88.8, 107)): alas.append(poly([[(ax + tx * s + tz * d, az + tz * s - tx * d) for s, d in ((-20, d0), (L + 20, d0), (L + 20, d1), (-20, d1))]]))
-centro = sorted(polys(grilla(op('ST_Difference', todo, union(alas)))), key=lambda p: -area(poly(p)))
-b['rings'], b['area'] = centro[0], area(poly(centro[0]))
-for p in centro[1:]:
-    if area(poly(p)) > 1: E_.append(dict(b, rings=p, area=area(poly(p))))
-for a in alas:
-    for p in polys(grilla(op('ST_Intersection', todo, a))):
-        if area(poly(p)) > 1: E_.append(dict(b, rings=p, alto=14.4, fuente='foto', area=area(poly(p)), F={k: v for k, v in b['F'].items() if k not in ('g', 'r', 'f')} | dict(p=1, mg=3, w=[.33, .04, .46])))
+tx, tz = (bx - ax) / L, (bz - az) / L; liso = {k: v for k, v in b['F'].items() if k not in ('g', 'r', 'f')}
+faja = lambda s0, s1, d0, d1: poly([[(ax + tx * s + tz * d, az + tz * s - tx * d) for s, d in ((s0, d0), (s1, d0), (s1, d1), (s0, d1))]])
+sd = lambda p: ((p[0] - ax) * tx + (p[1] - az) * tz, (p[0] - ax) * tz - (p[1] - az) * tx)
+SUR = max(sd(p)[0] for r in b['rings'][1:] for p in r) + .3; M = [sd(p)[1] for p in ((435.1, 921.6), (410.6, 924.9))]; D0, D1 = min(M), max(M); DM = (D0 + D1) / 2
+COP = lambda alto, l: ['K', .5, l, alto + .9, alto + 2.9, .24, -.25, 6] # copones sobre los pedestales
+pareadas = lambda l, y0, y1, r, sale, lados: ['K', .5, sorted([-v for v in l] + list(l)), y0, y1, r, sale, lados]
+partes = [(faja(-20, 17, D0, D1), 19.4, liso | dict(f='N', o=7.8, g=[1, 0, 2, 7.6], r=[['F', .5, 11.6, 2.3, -.8], pareadas([3.5, 5, 10.6, 11.9], 0, 9.8, .5, .4, 8), pareadas([3.5, 5, 10.6, 11.9], 12.2, 18, .45, .06, 4), COP(19.4, [-11.9, -10.6, -5, 5, 10.6, 11.9])])),
+  (faja(SUR, L + 20, 12.6, 88.8), 19.4, liso | dict(f='S', e=[9.1, .95], g=[1, 0, 1.75, 6.6], r=[['F', .5, 10.8, 2.4], pareadas([3, 4.2], 0, 8.6, .45, .4, 8), pareadas([3, 4.2], 10.4, 18, .42, .06, 4), COP(19.4, [-34, -29, -24, -19, -14, -9, -4.2, -3, 3, 4.2, 9, 14, 19, 24, 29, 34])]))]
+alta = union([p[0] for p in partes])
+for d0, d1 in ((-20, DM), (DM, 140)): partes.append((op('ST_Difference', faja(-20, L + 20, d0, d1), alta), 14.4, liso | dict(p=1, mg=3, f='N', o=6.5, w=[.24, .06, .50], r=[COP(14.4, [-13, -6.5, 0, 6.5, 13])])))
+piezas = []
+for zona, alto, F in partes:
+    for p in sorted(polys(grilla(op('ST_Intersection', todo, zona))), key=lambda p: -area(poly(p))):
+        if area(poly(p)) > 1: piezas.append(dict(b, rings=p, alto=alto, fuente='foto', area=area(poly(p)), F=F if area(poly(p)) > 200 else {k: v for k, v in F.items() if k not in ('g', 'r', 'f')}))
+E_[next(i for i, e in enumerate(E_) if e is b)] = piezas[0]; E_ += piezas[1:] # en su mismo lugar: el orden decide los colores al azar de los demás
 print('tipologías', dict(sorted(collections.Counter(b['tipo'] for b in E_).items())), '·', puestos, 'volúmenes contrastados con foto;', len(E_), 'en total')
 
 # --- Capas del suelo. La calzada se une y se cierra 4 m: así las esquinas quedan con su radio de giro.
