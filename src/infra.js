@@ -152,6 +152,15 @@ const BRIDGE_STYLES = [
   { lat: -33.59537, lon: -70.37326, girder: true },                                   // ex puente ferroviario del río Colorado
 ];
 
+// Andariveles por tipo: alto del cable, brazo, separación entre postes, asiento cada tantos metros, lados y casetas (m).
+const CABINA = [70, 18, 14], ASIENTO = [22, 24, 28], DOS = [1, -1], LIFTS = [
+  { alto: 13, brazo: 2.9, vano: 110, poste: 0.45, cada: 45, lados: DOS, caseta: [9, 5, 6.5] },   // cabinas
+  { alto: 9.5, brazo: 2.4, vano: 80, poste: 0.32, cada: 20, lados: DOS, caseta: [5, 3.2, 5.5] }, // sillas
+  { alto: 6.5, brazo: 1.2, vano: 65, portico: true, cada: 16, lados: DOS, caseta: [1.6, 1.4, 2.8] }, // arrastre: percha, ancla
+  { alto: 1, brazo: 0, vano: 60, cada: 0, lados: [1] },                                          // cuerda baja, cinta: solo el cable
+  { alto: 9, brazo: 2.4, vano: 90, poste: 0.3, cada: 0, lados: DOS, caseta: [3, 2.5, 4] },        // montacargas
+  { alto: 4, brazo: 0, vano: 1e9, poste: 0.15, cada: 0, lados: [1] },                              // tirolesa: un solo vano
+];
 const unpack = (flat) => { const p = new Float64Array(flat.length); for (let i = 0; i < flat.length; i++) p[i] = flat[i] / 10; return p; };
 const cellKey = (x, z, size) => Math.floor(x / size) * 8192 + Math.floor(z / size);
 
@@ -195,7 +204,7 @@ export class Infra {
       }
     }
     for (const flat of data.pipes) { const p = unpack(flat); feat(p[0], p[1]).pipes.push(p); }
-    for (const flat of data.lifts) { const p = unpack(flat); feat(p[0], p[1]).lifts.push(p); }
+    data.lifts.forEach((flat, i) => { const p = unpack(flat); [p.tipo, p.plazas] = (data.liftKinds && data.liftKinds[i]) || [1, 2]; feat(p[0], p[1]).lifts.push(p); });
     this.labels = data.labels.map(([name, note, kind, x, z, rank]) => ({ name, note, kind, group: 'vias', x, z, rank, lift: kind === 'puente' ? 9 : 5 }));
   }
 
@@ -363,20 +372,41 @@ export class Infra {
   }
 
   // Andarivel: pilones en T cada ~75 m, dos cables y una caseta en cada extremo.
+  // Andariveles según su tipo en OpenStreetMap (infra.json, liftKinds): cabina, silla, arrastre, cuerda baja, montacargas.
+  // Alto de los postes, separación y asientos o cabinas son los usuales de cada tipo; las plazas vienen de OSM.
   _lift(M, p) {
-    const hf = this.hf, HM = 9, masts = [];
+    const hf = this.hf, T = LIFTS[p.tipo] || LIFTS[1], HM = T.alto, B = T.brazo, masts = [];
     for (let i = 0; i < p.length - 2; i += 2) {
-      const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], d = Math.hypot(dx, dz), k = Math.max(1, Math.round(d / 75));
+      const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], d = Math.hypot(dx, dz), k = Math.max(1, Math.round(d / T.vano));
       for (let j = i === 0 ? 0 : 1; j <= k; j++) { const x = p[i] + (dx * j) / k, z = p[i + 1] + (dz * j) / k; masts.push({ x, z, y: hf.height(x, z, true), tx: dx / d, tz: dz / d }); }
     }
+    let falta = T.cada / 2; // metros hasta el próximo asiento
     masts.forEach((m, i) => {
-      const end = i === 0 || i === masts.length - 1;
-      if (end) M.box(m.x, m.y - 1, m.z, m.tx, m.tz, 5, 3.2, 5.5, [96, 92, 86]);
-      M.box(m.x, m.y - 1, m.z, m.tx, m.tz, 0.3, 0.3, HM + 1, MAST); M.box(m.x, m.y + HM - 0.4, m.z, m.tx, m.tz, 0.25, 2.6, 0.4, MAST);
+      const end = i === 0 || i === masts.length - 1, at = (s, h) => [m.x - m.tz * s, m.y + h, m.z + m.tx * s];
+      if (end && T.caseta) M.box(m.x, m.y - 1, m.z, m.tx, m.tz, T.caseta[0], T.caseta[1], T.caseta[2], [96, 92, 86]);
+      if (T.portico) { // arrastre: pórtico de celosía con las patas abiertas
+        for (const s of [1, -1]) M.ribbon(at(s * 2.6, -1), at(s * 1.6, HM), 0.22, [m.tx, 0, m.tz], MAST);
+        M.ribbon(at(-1.9, HM - 0.2), at(1.9, HM - 0.2), 0.3, [m.tx, 0, m.tz], MAST); M.line(at(-1.7, HM - 1), at(1.7, HM - 1), 1500);
+      } else if (HM > 1) { M.box(m.x, m.y - 1, m.z, m.tx, m.tz, T.poste, T.poste, HM + 1, MAST); M.box(m.x, m.y + HM - 0.4, m.z, m.tx, m.tz, 0.25, B + 0.2, 0.4, MAST); }
       const n = masts[i + 1]; if (!n) return;
-      const span = Math.hypot(n.x - m.x, n.z - m.z);
-      for (const side of [1, -1]) M.wire([m.x - m.tz * side * 2.4, m.y + HM - 0.5, m.z + m.tx * side * 2.4], [n.x - n.tz * side * 2.4, n.y + HM - 0.5, n.z + n.tx * side * 2.4], span * 0.015, 3200, 4);
+      const span = Math.hypot(n.x - m.x, n.z - m.z), sag = span * 0.015, ux = (n.x - m.x) / span, uz = (n.z - m.z) / span;
+      for (const side of T.lados) M.wire([m.x - m.tz * side * B, m.y + HM - 0.5, m.z + m.tx * side * B], [n.x - n.tz * side * B, n.y + HM - 0.5, n.z + n.tx * side * B], sag, 3200, 4);
+      if (!T.cada) return;
+      for (; falta < span; falta += T.cada) {
+        const t = falta / span, cy = m.y + (n.y - m.y) * t + HM - 0.5 - 4 * sag * t * (1 - t);
+        for (const side of T.lados) { const cx = m.x + ux * falta - uz * side * B, cz = m.z + uz * falta + ux * side * B; this._asiento(M, p, cx, cy, cz, ux * side, uz * side); }
+      }
+      falta -= span;
     });
+  }
+  // Un asiento, cabina o percha colgando del cable en (x, y, z); (ux, uz) es hacia donde avanza.
+  _asiento(M, p, x, y, z, ux, uz) {
+    const P = (a, h, s) => [x + ux * a - uz * s, y + h, z + uz * a + ux * s];
+    if (p.tipo === 0) { M.line(P(0, 0, 0), P(0, -1.6, 0), 1200); M.box(x, y - 3.8, z, ux, uz, 0.95, 0.85, 2.2, CABINA); return; }
+    if (p.tipo === 2) { M.line(P(0, 0, 0), P(-0.6, -2.6, 0), 500); return; }
+    const w = 0.28 * p.plazas;
+    M.line(P(0, 0, 0), P(0, -1.9, 0), 900);
+    M.quad(P(0.5, -2.7, -w), P(0.5, -2.7, w), P(0, -2.75, w), P(0, -2.75, -w), ASIENTO); M.quad(P(0, -2.75, -w), P(0, -2.75, w), P(-0.15, -1.9, w), P(-0.15, -1.9, -w), ASIENTO);
   }
 
   _build(key, f) {
