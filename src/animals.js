@@ -14,6 +14,7 @@
 //   stam:   aguante. run: gasto por segundo a la carrera; climb: gasto por metro subido; rec: lo que recupera por segundo
 //           quieto; flap/glide (cóndor): gasto aleteando y recuperación planeando. En altura todo cuesta más.
 //   crash:  velocidad (m/s) contra un árbol, una roca o una casa desde la que el choque lo bota.
+//   ala:    distancia (m) que el cóndor guarda de los muros al volar, para no meter la punta del ala.
 //   ability: habilidad especial (tecla Q). cd: segundos de recarga; dur: cuánto dura el efecto.
 export const ANIMALS = {
   colocolo: {
@@ -36,7 +37,7 @@ export const ANIMALS = {
     id: 'condor', n: 'Cóndor andino', corto: 'Cóndor', sci: 'Vultur gryphus', lema: 'El dueño del cielo',
     stats: ['Vuela: aletear cansa, planear descansa', 'Sube gratis con el viento de las laderas; baja con C', 'Térmica: una corriente te eleva cientos de metros'],
     d: 'El ave voladora más grande del mundo: más de tres metros de punta a punta de las alas y hasta 15 kg. Casi no aletea; sube en las corrientes de aire caliente y en el viento que remonta las laderas, y así recorre cientos de kilómetros en un día buscando carroña. Está en el escudo de Chile y su población es vulnerable. Con él despegas con Saltar, subes manteniéndolo apretado, bajas con C y usas la térmica (Q) para ganar altura.',
-    scale: 1.0, speeds: [1.2, 2.6, 5, 60, 180], air: [11, 18, 30, 44, 58], jump: 6.5, airJumps: 0, camDist: 5.6, fly: true,
+    scale: 1.0, speeds: [1.2, 2.6, 5, 60, 180], air: [11, 18, 30, 44, 58], jump: 6.5, airJumps: 0, camDist: 5.6, fly: true, ala: 1.7,
     climb: 0.78, slip: 1.0, hard: 14, crash: 7, lethal: 25, stam: { run: 0.03, climb: 1 / 70, rec: 0.06, flap: 0.05, glide: 0.035 },
     ability: { n: 'Térmica', d: 'Una corriente ascendente te sube durante cinco segundos', cd: 16, dur: 5 },
   },

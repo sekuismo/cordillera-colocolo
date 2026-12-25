@@ -36,6 +36,9 @@ export class Player {
     this.deck = null; this.onDeck = false; // deck(x, z): cota de la calzada si ahí hay un puente (ver infra.js)
     this.rush = 0; this.roll = 0; this.lag = 1; this._prevHeading = 0; this._turn = 0;
     this.normal = new THREE.Vector3(0, 1, 0);
+    // El modelo recibe la normal en cada cuadro; por ahí mismo puede preguntar la altura del suelo bajo cada pata.
+    this.normal.suelo = (x, z) => { const g = this.hf.height(x, z), d = this.deck ? this.deck(x, z) : -Infinity; return d > g && this.y > d - 1.3 ? d : g; };
+    this._pide = 0; this._borde = 0;        // margen del salto: segundos que se recuerda el botón antes de tocar suelo, y que aún vale tras dejar un borde
     this._t = new THREE.Vector3(); this._n = new THREE.Vector3();
     this.animal = ANIMALS.colocolo; this.size = this.animal.scale; this.camDist = this.animal.camDist;
     this.flying = false; this.flap = 0; this.airJumps = 0;
@@ -185,7 +188,7 @@ export class Player {
     // Volando en la ciudad: los muros atajan a cualquier marcha, pero no botan. El cóndor vira y sigue a lo largo de la fachada.
     if (this.graze > 0) this.graze -= dt;
     if (flying && this.airWalls) {
-      const c = this.airWalls(this.x, this.z, this.y, nx, nz);
+      const c = this.airWalls(this.x, this.z, this.y, nx, nz, A.ala);
       if (c) {
         // En un rincón sin salida pierde el impulso (si no, quedaría aleteando en el lugar como si avanzara).
         if (Math.hypot(c.x - this.x, c.z - this.z) < 0.3 * this.speed * dt) { const k = Math.exp(-dt * 8); this.vx *= k; this.vz *= k; }
@@ -227,9 +230,13 @@ export class Player {
       const mean = (ground + hf.height(this.x - ux * L * 0.5, this.z - uz * L * 0.5) + hf.height(this.x + ux * L * 0.5, this.z + uz * L * 0.5) + hf.height(this.x + ux * L, this.z + uz * L)) / 4;
       floor = ground + Math.max(0, mean - ground) * fast;
     }
-    if (io.jump && !tumbling && !(this.dead > 0)) {
+    // Margen del salto: el botón apretado hasta 0,12 s antes de caer salta al tocar suelo, y recién pasado un borde todavía sirve.
+    this._pide = io.jump ? 0.12 : this._pide - dt; this._borde = this.grounded ? 0.1 : this._borde - dt;
+    const pisa = this.grounded || (this._borde > 0 && !A.fly), salta = io.jump || (this._pide > 0 && this.grounded && !A.fly);
+    if (salta && !tumbling && !(this.dead > 0)) {
+      if (pisa || (this.airJumps > 0 && !A.fly)) this._pide = 0;
       if (!this.free) this.stamina = Math.max(0, this.stamina - 0.025);
-      if (this.grounded) { this.vy = A.jump * (this.exhausted ? 0.6 : 1) + Math.max(0, this.vy) * 0.25; this.grounded = false; this.airJumps = A.airJumps; this.emit('jump'); } // subiendo una ladera se salta un poco más
+      if (pisa) { this._borde = 0; this.vy = A.jump * (this.exhausted ? 0.6 : 1) + Math.max(0, this.vy) * 0.25; this.grounded = false; this.airJumps = A.airJumps; this.emit('jump'); } // subiendo una ladera se salta un poco más
       else if (this.airJumps > 0 && !A.fly) { this.airJumps--; this.vy = A.jump * 0.92; this.emit('jump2'); } // el segundo salto del colocolo
     }
     if (A.fly && !this.grounded) {
@@ -243,7 +250,7 @@ export class Player {
       const want = (flapping ? 7.5 : 0) - (input.descend ? 15 : 0) - 0.9 - sink + ridge + (this.thermal > 0 ? 17 : 0);
       this.vy += (want - this.vy) * (1 - Math.exp(-dt * 2.2));
       this.y = Math.min(CEILING, this.y + this.vy * dt);
-      this.flap = flapping || this.thermal > 0 ? 1 : stall > 0.5 ? 0.7 : 0;
+      this.flap = flapping ? 1 : stall > 0.5 && !(this.thermal > 0) ? 0.7 : 0; // en la térmica sube con las alas quietas, como los de verdad
       if (this.y <= ground) {
         this.y = ground;
         if (input.jumpHeld || this.thermal > 0) this.vy = Math.max(this.vy, 0); // sigue queriendo volar: roza el suelo y continúa
@@ -287,7 +294,7 @@ export class Player {
       this._safeT = 2; this.safe.push(this.x, this.z, this.heading); if (this.safe.length > 15) this.safe.splice(0, 3);
     }
     if (this.dead > 0 && (this.dead -= dt) <= 0) this.respawn();
-    if (this.onDeck) this.normal.set(0, 1, 0); else hf.normal(this.x, this.z, this.normal, 0.45);
+    if (this.onDeck) this.normal.set(0, 1, 0); else hf.normal(this.x, this.z, this.normal, 0.45 * Math.max(1, this.size));
 
     // --- cámara
     this.camY += (this.y - this.camY) * (1 - Math.exp(-dt * 14));
