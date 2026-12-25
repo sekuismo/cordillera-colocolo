@@ -21,7 +21,41 @@ const TYPES = [
   { key: 'alto', cell: 6, range: 520, per: 1, max: 5000, lod: 120 },  // árboles columnares o cónicos
   { key: 'vid', cell: 9, range: 190, per: 3, max: 6000 },    // hileras de parra
   { key: 'reja', cell: 15, range: 170, per: 0, max: 5000 },  // cierres de antejardín: solo salen de los edificios reales (ver _step)
+  { key: 'palma', cell: 26, range: 560, per: 0, max: 1500 },  // palmeras: solo donde el dato dice que hay una (ver _step)
 ];
+// Sobre esta altitud del terreno (m s. n. m.) no se dibuja ningún árbol de los datos; los inventados ya se acaban a
+// los 2.300. Los datos no se tocan: con Infinity vuelven a verse.
+const TOPE_ARBOLES = 2600;
+// Especies (data/arboles_formas.json): cada forma con dato se vuelve [tipo de malla, variante] y sus parámetros van en
+// tablas al shader. Las variantes 0, 1, 2 y 4 de las copas son las del paisaje (espino, esclerófilo, peumo, caduco).
+const MAXC = 16, MAXP = 8;
+function tablas(formas) {
+  const v3 = (n) => Array.from({ length: n }, () => new THREE.Vector3()), v4 = (n, ...d) => Array.from({ length: n }, () => new THREE.Vector4(...d));
+  const u = { uCopa: { value: v4(MAXC, 1, 1, 1, 0) }, uHoja: { value: v4(MAXC, 0.27, 0, 0, 0) }, uVerdeA: { value: v3(MAXC) }, uVerdeB: { value: v3(MAXC) }, uOtono: { value: v3(MAXC) },
+    uPalma: { value: v4(MAXP, 1, 1, 5, 0) }, uCorteza: { value: v3(MAXP) }, uPalmaA: { value: v3(MAXP) }, uPalmaB: { value: v3(MAXP) } };
+  let copa = 5, palma = 0;
+  const altos = new Map(); // 'tipo:variante' → [alto mínimo, alto máximo] en metros
+  const especies = (formas || []).map((f) => {
+    const e = elige(f);
+    if (e && f.alto) altos.set(e[0] + ':' + e[1], f.alto);
+    return e;
+  });
+  function elige(f) {
+    if (f.kind !== undefined) return [f.tipo === 'cono' ? 6 : 3, f.kind];
+    if (f.tipo === 'palma' && palma < MAXP) {
+      u.uPalma.value[palma].set(f.tronco, f.corona, f.anillos, 0); u.uCorteza.value[palma].fromArray(f.corteza);
+      u.uPalmaA.value[palma].fromArray(f.verde[0]); u.uPalmaB.value[palma].fromArray(f.verde[1]);
+      return [9, palma++];
+    }
+    if (f.tipo === 'copa' && copa < MAXC) {
+      u.uCopa.value[copa].set(f.ancho[0], f.ancho[1], f.aplana, f.caduco ? 1 : 0); u.uHoja.value[copa].set(f.huecos ?? 0.27, f.parches ? 1 : 0, 0, 0);
+      u.uVerdeA.value[copa].fromArray(f.verde[0]); u.uVerdeB.value[copa].fromArray(f.verde[1]); u.uOtono.value[copa].fromArray(f.otono || f.verde[0]);
+      return [3, copa++];
+    }
+    return null; // tipo desconocido o tabla llena: ese árbol queda como uno sin especie
+  }
+  return { uniforms: u, especies, altos };
+}
 // Radio (m) y densidad máxima de construcciones alrededor de cada localidad OSM, según su tipo.
 const URBAN = { ciudad: [4500, 1], pueblo: [950, 0.85], barrio: [1500, 0.8], villa: [430, 0.7], caserio: [150, 0.5] };
 
@@ -34,6 +68,20 @@ uniform vec2 uAnchor, uCoreSize;
 uniform float uTime, uRange;
 uniform vec3 uLeaf; // x: hoja en los caducos (0 = invierno), y: color de otoño, z: floración
 uniform sampler2D uCoreAlb, uShadow;
+#if TYPE == 3
+uniform vec4 uCopa[16]; // x, y: ancho abajo y arriba; z: aplanado vertical; w: caduca (tabla de especies, desde la 5)
+varying float vDentro;  // 1: la cámara está metida en la copa de este árbol
+#endif
+#if TYPE == 9
+uniform vec4 uPalma[8]; // x: grosor del tronco, y: tamaño de la corona, z: anillos por metro
+#endif
+#if TYPE == 3 || TYPE == 9
+attribute vec4 aC;    // hojas: x, y = esquina o coordenada en la hoja; z = medio ancho de la mata; w = su tono (< 0: corazón de la copa)
+varying vec4 vCard;
+#endif
+#if TYPE == 9
+varying float vVeta;
+#endif
 #if TYPE == 5
 uniform highp sampler2DArray uSat; // imagen de alta resolución (sat.js): de ahí sale el color real de cada techo
 uniform vec4 uSatA[3];
@@ -62,9 +110,18 @@ void main() {
     p *= iSV.x * fade * vec3(1.0, sy, 1.0);
   #elif TYPE == 3
     // 0 espino (copa ancha y aplanada) · 1 quillay/litre · 2 peumo · 4 árbol urbano caduco
+    // De 5 en adelante: especies con dato (data/arboles_formas.json)
     vec3 shape = kind < 0.5 ? vec3(1.25, 0.82, 1.25) : vec3(1.0, 0.9 + fract(iSV.y * 5.7) * 0.35, 1.0);
+    vec4 esp = uCopa[int(kind)];
+    float deciduo = kind > 4.5 ? esp.w : step(3.5, kind);
+    if (crown > 0.5) { // cada especie deforma la misma copa sin mover su punta: la altura del árbol no cambia
+      float t = clamp((p.y - 0.9) / 1.75, 0.0, 1.0);
+      p.xz *= kind > 4.5 ? mix(esp.x, esp.y, t) : kind > 3.5 ? 0.96 : 1.0;
+      if (kind < 2.5) p.y = 2.65 - (2.65 - p.y) * 1.18;     // nativos: la copa baja casi hasta el suelo
+      else if (kind > 4.5) p.y = 2.65 - (2.65 - p.y) * esp.z;
+    }
     p.xz += uv.y * sway;
-    p.xz *= mix(1.0, 0.6, crown * step(3.5, kind) * (1.0 - uLeaf.x)); // sin hojas queda solo el ramaje
+    p.xz *= mix(1.0, 0.6, crown * deciduo * (1.0 - uLeaf.x)); // sin hojas queda solo el ramaje
     p *= iSV.x * fade * shape;
   #elif TYPE == 5
     if (iSV.x < 0.0) { // edificio real (zones.js): el rectángulo de su huella, con sus pisos (o un estimado)
@@ -91,6 +148,10 @@ void main() {
     p *= fade * vec3(1.0, mix(0.62, 1.0, uLeaf.x), 1.0); // podada en invierno
   #elif TYPE == 8
     p *= fade * vec3(iSV.x, 1.75, 1.0); fl = p.xy; // cierre: iSV.x metros de largo, 1,75 m de alto
+  #elif TYPE == 9
+    p.xz *= uv.x < 0.5 ? uPalma[int(kind)].x : uPalma[int(kind)].y;
+    p.xz += uv.x > 0.5 ? aC.y * aC.y * sway * 2.0 : vec2(0.0);
+    p *= iSV.x * fade;
   #else
     p *= iSV.x * fade * vec3(1.0, 0.85 + fract(iSV.y * 5.7) * 0.4, 1.0);
   #endif
@@ -98,6 +159,23 @@ void main() {
   p = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
   vN = vec3(c * normal.x + s * normal.z, normal.y, -s * normal.x + c * normal.z);
   vec3 wp = p + iPR.xyz;
+  #if TYPE == 3 || TYPE == 9
+    vCard = aC;
+  #endif
+  #if TYPE == 3
+    float ancha = iSV.x * (kind < 0.5 ? 1.25 : kind > 4.5 ? max(uCopa[int(kind)].x, uCopa[int(kind)].y) : 1.0);
+    vec3 dc = uCamRel - iPR.xyz - vec3(0.0, 1.8 * iSV.x, 0.0);
+    vDentro = 1.0 - smoothstep(1.0, 1.35, length(vec3(dc.x / (1.35 * ancha), dc.y / (1.1 * iSV.x), dc.z / (1.35 * ancha))));
+  #endif
+  #if TYPE == 9
+    vVeta = uPalma[int(kind)].z;
+  #endif
+  #if TYPE == 3
+    if (aC.z > 0.0) { // mata de hojas: un cuadrado que siempre mira a la cámara (se recorta en el fragment shader)
+      vec3 dir = normalize(wp - uCamRel), rt = normalize(vec3(-dir.z, 0.0, dir.x) + vec3(1e-5, 0.0, 0.0)), upc = cross(rt, dir);
+      wp += (rt * aC.x + upc * aC.y) * aC.z * iSV.x * fade * mix(1.0, mix(0.3, 1.0, uLeaf.x), deciduo);
+    }
+  #endif
   vRel = wp - uCamRel; vUv = uv; vVar = iSV.y;
   #if TYPE == 8
     vUv = fl; // metros a lo largo y altura
@@ -122,6 +200,21 @@ uniform float uCamY, uNear;
 varying vec3 vRel, vN, vGround;
 varying vec2 vUv;
 varying float vVar, vShade, vAlong;
+#if TYPE == 3 || TYPE == 9
+varying vec4 vCard;
+#endif
+#if TYPE == 3
+uniform vec4 uHoja[16]; // x: huecos entre las hojas, y: corteza a parches
+uniform vec4 uCopa[16];
+uniform vec3 uVerdeA[16], uVerdeB[16], uOtono[16];
+#endif
+#if TYPE == 3
+varying float vDentro;
+#endif
+#if TYPE == 9
+uniform vec3 uCorteza[8], uPalmaA[8], uPalmaB[8];
+varying float vVeta;
+#endif
 #if TYPE == 5
 varying vec4 vRoof;
 #endif
@@ -140,12 +233,17 @@ void main() {
   // ~2 m se deshace en un tramado en vez de tapar toda la pantalla.
   // Arbustos y copas, además, se deshacen en todo el tramo entre la cámara y el animal (uNear): nunca lo tapan.
   float dcam = length(vRel);
-  #if TYPE == 2 || TYPE == 3 || TYPE == 6
+  #if TYPE == 2 || TYPE == 3 || TYPE == 6 || TYPE == 9
     float nearD = max(2.3, uNear);
   #else
     float nearD = 2.3;
   #endif
-  if (dcam < nearD && (dcam - 0.5) / (nearD - 0.5) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+  float near0 = 0.5;
+  #if TYPE == 3
+    if (vUv.x >= 0.5) { near0 = mix(near0, 4.5, vDentro); nearD = mix(nearD, max(nearD, 8.0), vDentro); } // dentro de una copa se abre antes: no tapa la pantalla
+  #endif
+  float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  if (dcam < nearD && (dcam - near0) / (nearD - near0) < dither) discard;
   vec3 N = normalize(vN);
   if (!gl_FrontFacing) N = -N;
   vec3 col; float wrap = 0.0;
@@ -174,12 +272,39 @@ void main() {
     vec3 leaf = kind < 0.5 ? mix(vec3(0.075, 0.088, 0.042), vec3(0.115, 0.125, 0.06), v)  // espino: verde grisáceo, copa rala
       : kind < 1.5 ? mix(vec3(0.036, 0.058, 0.023), vec3(0.075, 0.095, 0.04), v)           // quillay y litre
       : kind < 2.5 ? mix(vec3(0.022, 0.043, 0.018), vec3(0.045, 0.07, 0.03), v)            // peumo: el más oscuro, en quebradas
-      : decid;                                                                              // árbol urbano
-    // Manchones de follaje: aclaran, oscurecen y tuercen la normal, para que la copa no se lea como una bola lisa.
-    float clump = vnoise(wp * 1.4 + v * 17.0);
-    col = vUv.x < 0.5 ? vec3(0.055, 0.04, 0.028) * (0.7 + 0.6 * speck) : leaf * (0.5 + 1.0 * speck) * (0.5 + 0.6 * vUv.y) * (0.62 + 0.76 * clump);
-    wrap = vUv.x < 0.5 ? 0.0 : 0.5;
-    if (vUv.x >= 0.5) N = normalize(N + vec3(clump - 0.5, 0.25, speck - 0.5) * 0.9);
+      : decid;                                                                              // árbol urbano sin especie conocida
+    float huecos = kind < 0.5 ? 0.42 : 0.27, parches = 0.0;
+    if (kind > 4.5) { // con especie conocida: su verde y, si es caduca, su invierno y su otoño
+      int e = int(kind);
+      vec3 green = mix(uVerdeA[e], uVerdeB[e], v);
+      leaf = mix(green, mix(mix(vec3(0.075, 0.062, 0.05), green, uLeaf.x), uOtono[e], uLeaf.y * 0.85), uCopa[e].w);
+      huecos = uHoja[e].x; parches = uHoja[e].y;
+    }
+    if (vUv.x < 0.5) {
+      col = vec3(0.075, 0.055, 0.038) * (0.7 + 0.6 * speck);
+      if (parches > 0.5) col = mix(vec3(0.16, 0.14, 0.09), vec3(0.34, 0.31, 0.22), smoothstep(0.42, 0.56, vnoise(wp * vec3(5.0, 2.4, 5.0)))); // corteza a parches del plátano
+    } else {
+      // Recorte de hojas. Los huecos se cierran con la distancia: de lejos centellearían, y así el paso a la malla liviana no se nota.
+      float lejos = smoothstep(35.0, 115.0, dcam), tono = 1.0;
+      if (vCard.z > 0.0) {
+        vec2 q = vCard.xy;
+        float n = vnoise(vec3(q * 4.2, vCard.w * 37.0)), n2 = vnoise(vec3(q * 11.0, vCard.w * 91.0));
+        float borde = dot(q, q) + (n - 0.5) * 1.5 + (n2 - 0.5) * 0.7 * (1.0 - lejos);
+        if (borde > 0.82 + 0.08 * lejos) discard;
+        if (n2 < mix(huecos, 0.0, lejos)) discard; // el espino es ralo
+        tono = (0.74 + 0.5 * fract(vCard.w * 7.13)) * (0.82 + 0.36 * n2) * (0.9 + 0.2 * (q.y + 1.0) * 0.5);
+      } else if (vCard.w < 0.0) {
+        tono = 0.55; // corazón de la copa, en sombra
+      } else { // malla liviana: orilla deshilachada
+        float n = vnoise(wp * 2.3);
+        if (abs(dot(N, vRel)) / dcam < (n - 0.3) * 0.9) discard;
+        tono = 0.62 + 0.76 * n;
+      }
+      float clump = vnoise(wp * 1.4 + v * 17.0);
+      col = leaf * tono * (0.75 + 0.5 * speck) * (0.45 + 0.7 * vUv.y) * (0.75 + 0.5 * clump);
+      N = normalize(vN + vec3(clump - 0.5, 0.3, speck - 0.5) * 0.8); // las matas se iluminan como un volumen, las mire quien las mire
+    }
+    wrap = vUv.x < 0.5 ? 0.0 : 0.6;
   #elif TYPE == 4    // quisco: cactus columnar con costillas
     float rib = 0.72 + 0.28 * abs(sin(vUv.x * 37.7));
     col = vec3(0.075, 0.12, 0.06) * rib * (0.8 + 0.4 * v); wrap = 0.25;
@@ -245,6 +370,19 @@ void main() {
     vec3 bark = kind > 1.5 && kind < 2.5 ? vec3(0.22, 0.20, 0.17) : vec3(0.06, 0.045, 0.032);
     col = vUv.x < 0.5 ? bark * (0.7 + 0.6 * speck) : leaf * (0.5 + 1.0 * speck) * (0.5 + 0.6 * vUv.y);
     wrap = vUv.x < 0.5 ? 0.0 : 0.5;
+  #elif TYPE == 9    // palmeras
+    int e = int(kind);
+    if (vUv.x < 0.5) { // tronco anillado
+      float aro = 0.82 + 0.18 * step(0.45, fract(wp.y * vVeta)) * (1.0 - smoothstep(30.0, 70.0, dcam));
+      col = uCorteza[e] * aro * (0.75 + 0.5 * speck);
+    } else { // hoja pinnada: folíolos recortados a cada lado del raquis
+      float lejos = smoothstep(30.0, 100.0, dcam), x = abs(vCard.x), y = vCard.y;
+      float diente = fract(y * 29.0 - x * 3.0 + vnoise(wp * 3.0) * 0.6);
+      if ((x > 0.14 && diente > mix(0.70, 1.0, lejos)) || x > 1.0 - 0.3 * step(0.45, diente)) discard; // y la orilla dentada
+      vec3 g = mix(uPalmaA[e], uPalmaB[e], v);
+      col = mix(g * (0.75 + 0.35 * y) * (0.85 + 0.3 * speck) * (0.8 + 0.4 * fract(vCard.w * 7.13)), vec3(0.12, 0.13, 0.05), 1.0 - smoothstep(0.04, 0.09, x)); // raquis
+      N = normalize(N + vec3(0.0, 0.5, 0.0)); wrap = 0.7;
+    }
   #else              // parra en espaldera
     vec3 vine = mix(mix(vec3(0.09, 0.07, 0.05), mix(vec3(0.04, 0.10, 0.02), vec3(0.08, 0.15, 0.035), v), uLeaf.x), vec3(0.33, 0.14, 0.03), uLeaf.y * 0.9);
     col = mix(vec3(0.07, 0.055, 0.04), vine, smoothstep(0.25, 0.5, vUv.y)) * (0.55 + 0.9 * speck); wrap = 0.5;
@@ -278,18 +416,20 @@ function blob(detail, jitter, seed, squash = 1, smooth = false) {
   return g;
 }
 function merge(parts) { // [{geo, part}] → una geometría indexada; uv.x = parte, uv.y = altura normalizada
-  const pos = [], nrm = [], uv = [], index = [], seen = new Map();
+  const pos = [], nrm = [], uv = [], index = [], seen = new Map(), cards = [];
+  const conC = parts.some((q) => q.geo.attributes.aC || q.core);
   let top = 0;
   for (const { geo } of parts) { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) top = Math.max(top, p.getY(i)); }
-  for (const { geo, part, ang } of parts) {
-    const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, n = g.attributes.normal;
+  for (const { geo, part, ang, core } of parts) {
+    const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, n = g.attributes.normal, a = g.attributes.aC;
     for (let i = 0; i < p.count; i++) {
       const v = [p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), ang ? Math.atan2(p.getZ(i) - ang[1], p.getX(i) - ang[0]) / (Math.PI * 2) + 0.5 : part, p.getY(i) / top];
       // Vértices idénticos (posición, normal y uv) se comparten: una copa de normales suaves baja de 240 a 42 vértices,
       // y el vertex shader, que es donde se va el tiempo de la vegetación, corre casi 6 veces menos.
-      const key = v.map((x) => Math.round(x * 2000)).join(',');
+      const c = a ? [a.getX(i), a.getY(i), a.getZ(i), a.getW(i)] : [0, 0, 0, core ? -1 : 0];
+      const key = v.concat(c).map((x) => Math.round(x * 2000)).join(',');
       let k = seen.get(key);
-      if (k === undefined) { k = pos.length / 3; seen.set(key, k); pos.push(v[0], v[1], v[2]); nrm.push(v[3], v[4], v[5]); uv.push(v[6], v[7]); }
+      if (k === undefined) { k = pos.length / 3; seen.set(key, k); pos.push(v[0], v[1], v[2]); nrm.push(v[3], v[4], v[5]); uv.push(v[6], v[7]); cards.push(...c); }
       index.push(k);
     }
   }
@@ -297,8 +437,44 @@ function merge(parts) { // [{geo, part}] → una geometría indexada; uv.x = par
   out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   out.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
   out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  if (conC) out.setAttribute('aC', new THREE.Float32BufferAttribute(cards, 4));
   out.setIndex(index);
   return out;
+}
+// Copa de árbol: matas de hojas repartidas por un elipsoide. Cada mata son dos triángulos con los cuatro vértices en su
+// centro; el vertex shader los abre de cara a la cámara. Con 48 matas, el árbol cuesta menos triángulos que con las bolas.
+function matas(n, cy, rx, ry, half) {
+  const pos = [], nrm = [], ac = [], idx = [];
+  for (let i = 0; i < n; i++) {
+    const y = 1 - (2 * (i + 0.5)) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996, f = (i * 0.61803399) % 1, k = 0.62 + 0.38 * Math.sqrt((i * 0.7548777) % 1);
+    const d = [Math.cos(a) * r, y, Math.sin(a) * r], h = half * (0.82 + 0.36 * ((i * 0.5698403) % 1));
+    for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(d[0] * rx * k, cy + d[1] * ry * k, d[2] * rx * k); nrm.push(...d); ac.push(u, v, h, f); }
+    idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.setAttribute('aC', new THREE.Float32BufferAttribute(ac, 4)); g.setIndex(idx);
+  return g;
+}
+// Palmera: tronco y una corona de hojas arqueadas, cada una una tira de tres tramos. Punta a 2,65, como los demás árboles.
+function palma() {
+  const trunk = new THREE.CylinderGeometry(0.085, 0.11, 2.05, 7, 1, true); trunk.translate(0, 0.93, 0);
+  const bulbo = new THREE.CylinderGeometry(0.15, 0.085, 0.22, 7, 1, true); bulbo.translate(0, 2.02, 0);
+  const pos = [], nrm = [], ac = [], idx = [], N = 24;
+  for (let i = 0; i < N; i++) {
+    const a = i * 2.39996, el = [1.2, 0.8, 0.4, 0.05][i % 4] + ((i * 0.618) % 1) * 0.2, L = 1.18 + 0.22 * ((i * 0.754) % 1), dx = Math.cos(a), dz = Math.sin(a), base = pos.length / 3;
+    for (let s = 0; s <= 3; s++) {
+      const t = s / 3, rad = L * t * Math.cos(el * (1 - 0.35 * t)), y = 2.1 + L * (t * Math.sin(el) * 0.62 - t * t * 0.42), w = [0.08, 0.27, 0.22, 0.02][s];
+      for (const side of [-1, 1]) { pos.push(dx * rad - dz * w * side, y - w * 0.3, dz * rad + dx * w * side); nrm.push(dx * 0.35, 0.9, dz * 0.35); ac.push(side, t, 0, i / N); }
+      if (s < 3) { const q = base + s * 2; idx.push(q, q + 1, q + 3, q, q + 3, q + 2); }
+    }
+  }
+  let top = 0; for (let i = 1; i < pos.length; i += 3) top = Math.max(top, pos[i]);
+  for (let i = 1; i < pos.length; i += 3) if (pos[i] > 2.1) pos[i] = 2.1 + (pos[i] - 2.1) * (0.55 / (top - 2.1));
+  const f = new THREE.BufferGeometry();
+  f.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); f.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  f.setAttribute('aC', new THREE.Float32BufferAttribute(ac, 4)); f.setIndex(idx);
+  return merge([{ geo: trunk, part: 0 }, { geo: bulbo, part: 0 }, { geo: f, part: 1 }]);
 }
 function geometries() {
   // Champa de coirón: abanico de hojas triangulares.
@@ -318,10 +494,10 @@ function geometries() {
   const rock = blob(1, 0.42, 1.7); rock.translate(0, 0.35, 0);
   const bush = blob(1, 0.5, 4.2, 0.72, true); bush.translate(0, 0.5, 0);
   const trunk = new THREE.CylinderGeometry(0.07, 0.13, 1.5, 6, 1, true); trunk.translate(0, 0.6, 0);
-  // Copa en tres masas que parten bajo: con una sola bola arriba de un tronco largo, el árbol parece chupete.
-  const crownA = blob(1, 0.5, 9.1, 0.85, true); crownA.scale(1.1, 1.0, 1.1); crownA.translate(0, 1.72, 0);
-  const crownB = blob(1, 0.4, 2.3, 0.7, true); crownB.scale(0.8, 0.8, 0.8); crownB.translate(0.75, 1.3, 0.3);
-  const crownC = blob(0, 0.4, 6.7, 0.75, true); crownC.scale(0.72, 0.72, 0.72); crownC.translate(-0.6, 1.2, -0.5);
+  // Tres ramas que entran en la copa: se ven entre las hojas y son lo que queda en invierno.
+  const ramas = [0, 1, 2].map((i) => { const g = new THREE.CylinderGeometry(0.018, 0.055, 0.75, 3, 1, true); g.translate(0, 0.37, 0); g.rotateZ(0.62); g.rotateY(i * 2.094 + 0.4); g.translate(0, 1.05 + i * 0.1, 0); return { geo: g, part: 0 }; });
+  const corazon = blob(0, 0.35, 9.1, 0.8, true); corazon.scale(0.62, 0.62, 0.62); corazon.translate(0, 1.82, 0);
+  const hojas = matas(48, 1.8, 0.98, 0.64, 0.37);
   // Casa: caja + techo a dos aguas (prisma triangular).
   const walls = new THREE.BoxGeometry(7, 3.2, 5.4); walls.translate(0, 1.1, 0);
   const rp = [-3.8, 2.7, -3.0, 3.8, 2.7, -3.0, -3.8, 2.7, 3.0, 3.8, 2.7, 3.0, -3.8, 4.1, 0, 3.8, 4.1, 0];
@@ -339,7 +515,8 @@ function geometries() {
     pasto: merge([{ geo: pasto, part: 0 }]),
     roca: merge([{ geo: rock, part: 0 }]),
     arbusto: merge([{ geo: bush, part: 1 }]),
-    arbol: merge([{ geo: trunk, part: 0 }, { geo: crownA, part: 1 }, { geo: crownB, part: 1 }, { geo: crownC, part: 1 }]),
+    arbol: merge([{ geo: trunk, part: 0 }, ...ramas, { geo: corazon, part: 1, core: true }, { geo: hojas, part: 1 }]),
+    palma: palma(),
     quisco: merge([{ geo: col(0.17, 2.4, 0, -0.2, 0), ang: [0, 0] }, { geo: col(0.13, 1.3, 0.42, 0.5, 0.05), ang: [0.42, 0.05] }, { geo: col(0.12, 0.9, -0.3, 0.9, -0.22), ang: [-0.3, -0.22] }]),
     casa: merge([{ geo: walls, part: 0 }, { geo: roofGeo, part: 1 }]),
     reja: merge([{ geo: fence, part: 0 }]),
@@ -347,7 +524,7 @@ function geometries() {
     // Versiones livianas para lejos: icosaedro sin subdividir (20 caras) y tronco de 4 lados. A más de 100 m no se nota.
     rocaFar: merge([{ geo: far(blob(0, 0.42, 1.7), 0, 0.35, 0), part: 0 }]),
     arbustoFar: merge([{ geo: far(blob(0, 0.5, 4.2, 0.72, true), 0, 0.5, 0), part: 1 }]),
-    arbolFar: merge([{ geo: far(new THREE.CylinderGeometry(0.07, 0.13, 1.5, 4, 1, true), 0, 0.6, 0), part: 0 }, { geo: far(blob(0, 0.45, 9.1, 0.8, true), 0.2, 1.75, 0.1, 1.3, 1.1, 1.3), part: 1 }]),
+    arbolFar: merge([{ geo: far(new THREE.CylinderGeometry(0.07, 0.13, 1.5, 4, 1, true), 0, 0.6, 0), part: 0 }, { geo: far(blob(0, 0.45, 9.1, 0.8, true), 0, 1.79, 0, 1.12, 1.02, 1.12), part: 1 }]),
     altoFar: merge([{ geo: far(new THREE.CylinderGeometry(0.06, 0.11, 1.4, 4, 1, true), 0, 0.6, 0), part: 0 }, { geo: far(blob(0, 0.28, 5.5, 1, true), 0, 2.9, 0, 0.62, 2.0, 0.62), part: 1 }]),
     vid: merge([{ geo: vineRow, part: 1 }]),
   };
@@ -355,6 +532,16 @@ function geometries() {
 
 const hash2 = (ix, iz, k) => { let h = Math.imul(ix, 374761393) ^ Math.imul(iz, 668265263) ^ Math.imul(k + 1, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// ¿Cae (x, z) en alguna caja [x0, z0, x1, z1] o franja { puntos, ancho } de la zona?
+function enZona(Z, x, z) {
+  for (const [x0, z0, x1, z1] of Z.cajas) if (x >= x0 && x < x1 && z >= z0 && z < z1) return true;
+  for (const { puntos: p, ancho } of Z.lineas) for (let i = 0; i + 1 < p.length; i++) {
+    const dx = p[i + 1][0] - p[i][0], dz = p[i + 1][1] - p[i][1], t = Math.min(1, Math.max(0, ((x - p[i][0]) * dx + (z - p[i][1]) * dz) / (dx * dx + dz * dz)));
+    if (Math.hypot(x - p[i][0] - dx * t, z - p[i][1] - dz * t) < ancho) return true;
+  }
+  return false;
+}
 
 // Índice espacial de los ríos (tramos por celda): a qué distancia está el eje del río más cercano y su semiancho.
 export class RiverIndex {
@@ -384,7 +571,7 @@ export class RiverIndex {
 }
 
 export class Props {
-  constructor({ hf, manifest, env, coreAlb, land, amount, labels, shadowTex, streets }) {
+  constructor({ hf, manifest, env, coreAlb, land, amount, labels, shadowTex, streets, formas, reglas }) {
     this._c = [0, 0]; this.streets = streets; this.river = null; this.urban = null; this.relevados = null; this.zoneVersion = 0; // relevados: edificios descritos a mano (pueblos.js) // RiverIndex: para sembrar bolones en el lecho
     this.nearU = { value: 2.3 }; // distancia cámara–animal: la vegetación más cerca que eso se hace transparente
     this.satU = { uSat: { value: null }, uSatA: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uSatB: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] } };
@@ -393,13 +580,15 @@ export class Props {
     this.group = new THREE.Group();
     const geos = geometries(), nrm = new THREE.Vector3();
     this._n = nrm;
+    const tabla = tablas(formas); this.especies = tabla.especies; this.altos = tabla.altos;
+    this.reglas = reglas || null; this.porForma = new Map((formas || []).map((f, i) => [f.id, tabla.especies[i]])); this.urbF = new Map();
     this.types = TYPES.map((t, i) => {
       const range = t.range * (0.6 + 0.4 * amount), max = Math.ceil(t.max * amount);
-      const uniforms = { ...env, ...this.satU, uNear: this.nearU, uCamRel: { value: new THREE.Vector3() }, uAnchor: { value: new THREE.Vector2() }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uRange: { value: range }, uCoreAlb: { value: coreAlb }, uShadow: { value: shadowTex }, uCamY: { value: 0 } };
-      const material = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, defines: { TYPE: i }, side: i === 0 ? THREE.DoubleSide : THREE.FrontSide });
+      const uniforms = { ...env, ...this.satU, ...tabla.uniforms, uNear: this.nearU, uCamRel: { value: new THREE.Vector3() }, uAnchor: { value: new THREE.Vector2() }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uRange: { value: range }, uCoreAlb: { value: coreAlb }, uShadow: { value: shadowTex }, uCamY: { value: 0 } };
+      const material = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, defines: { TYPE: i }, side: i === 0 || t.key === 'palma' ? THREE.DoubleSide : THREE.FrontSide });
       const level = (geo) => { // un nivel de detalle = una malla instanciada con sus propios búferes
         const g = new THREE.InstancedBufferGeometry();
-        for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, geo.attributes[k]);
+        for (const k of ['position', 'normal', 'uv', 'aC']) if (geo.attributes[k]) g.setAttribute(k, geo.attributes[k]);
         g.setIndex(geo.index);
         const iPR = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4), iSV = new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2);
         iPR.setUsage(THREE.DynamicDrawUsage); iSV.setUsage(THREE.DynamicDrawUsage);
@@ -440,7 +629,7 @@ export class Props {
   // Donde hay datos por zonas, los árboles (tipos 3 y 6) y las casas (5) dejan de inventarse: cada árbol detectado en
   // la altura de dosel y cada huella de edificio se pone en su lugar. Qué especie es cada árbol sigue saliendo de la
   // cobertura de suelo, la altitud y la exposición, pero ahora con su altura real.
-  useZones() { this.real = { 3: new Map(), 5: new Map(), 6: new Map(), 8: new Map() }; this.zoneCells = new Map(); this.jobs = []; }
+  useZones() { this.real = { 3: new Map(), 5: new Map(), 6: new Map(), 8: new Map(), 9: new Map() }; this.zoneCells = new Map(); this.jobs = []; }
   // Una zona trae decenas de miles de árboles y edificios: se clasifican de a poco (≈3 ms por cuadro) para no dar tirones.
   addZone(key, data) { this.jobs.push({ key, data, t: 0, b: 0, put: [] }); }
   _work(budget) {
@@ -461,17 +650,24 @@ export class Props {
     for (let n = job.t; n < tEnd; n += 4) {
       const x = T[n], z = T[n + 1], h = T[n + 2], r = hash2(Math.round(x * 4), Math.round(z * 4), 11), v = hash2(Math.round(z * 4), Math.round(x * 4), 12);
       if (h < 8 && r > A) continue; // calidad liviana: la mitad de los árboles bajos
+      if (hf.base(x, z) > TOPE_ARBOLES) continue; // sobre esa cota el dosel satelital confunde roca y nieve con árboles
       const c = this._cls(x, z), alt = hf.base(x, z), south = (hf.slope2(x, z), hf._s[1]);
       let ti = 3, kind = 1;
       if (c === 13) { ti = 6; kind = alt > 1400 ? 3 : 2; }                                                         // plantación: eucalipto o pino
       else if (c === 4 || c === 10 || c === 11) { if (h >= 9) { ti = 6; kind = 0; } else kind = 4; }                // álamos en el campo
-      else if (c === 5 || c === 12) { if (h >= 13) { ti = 6; kind = r < 0.5 ? 2 : 0; } else kind = c === 12 && r < 0.4 ? 1 : 4; } // ciudad
+      else if (c === 5 || c === 12) kind = c === 12 && r < 0.4 ? 1 : 4;                                             // ciudad: la altura no dice la especie
       else if (c === 8 || c === 9) { if (h >= 8) { ti = 6; kind = 0; } else kind = 4; }                             // sauces y álamos junto al agua
       else if (alt > 1050 && alt < 2300 && south > 0.12 && h >= 6 && r < 0.5) { ti = 6; kind = 1; }                // ciprés de la cordillera
       else if (h >= 15 && alt < 1200) { ti = 6; kind = 2; }                                                        // eucaliptos sueltos
       else kind = alt < 1100 && h < 6 && south <= 0.1 ? 0 : south > 0.1 ? 2 : 1;                                   // espino, peumo, quillay
+      const regla = this.reglas && this._regla(x, z, c, alt, h);
+      if (regla) [ti, kind] = regla;
+      const esp = T[n + 3] < 0 && this.especies[-T[n + 3] - 1]; // especie que dice OpenStreetMap (urban.js); manda sobre lo supuesto
+      if (esp && this._cabe(esp, h)) [ti, kind] = esp;
+      // La altura es la medida y no se toca: si la forma elegida no llega a ese alto, el árbol es de otra que sí.
+      if (!this._cabe([ti, kind], h, true)) [ti, kind] = this._alta(h, c === 5 || c === 12, hash2(Math.round(x * 4), Math.round(z * 4), 33)) || [ti, kind];
       const vk = v * 0.999 + kind, f = (vk * 5.7) % 1;
-      const sc = ti === 6 ? h / (4.9 * (0.9 + f * 0.25)) : h / (2.65 * (kind === 0 ? 0.76 : 0.9 + f * 0.35));
+      const sc = ti === 9 ? h / 2.65 : ti === 6 ? h / (4.9 * (0.9 + f * 0.25)) : h / (2.65 * (kind === 0 ? 0.76 : 0.9 + f * 0.35));
       push(ti, x, z, r * 6.283, Math.max(0.4, sc), vk);
     }
     job.t = tEnd; if (tEnd < T.length) return false;
@@ -506,6 +702,47 @@ export class Props {
     }
     job.b = bEnd; return bEnd >= B.length;
   }
+  // Recorrido vitrina (data/arboles_reglas.json): [tipo, variante] o null si vale la regla general de arriba.
+  // Es una deducción por zona: acierta en la mezcla, no en cada árbol.
+  _cabe([ti, kind], h, soloTope) {
+    const a = this.altos.get(ti + ':' + kind);
+    return !a || (h <= a[1] && (soloTope || h >= a[0]));
+  }
+  // Un árbol demasiado alto para su forma: copa alta y angosta hasta 22 m (caduca en la ciudad, siempreverde en el
+  // campo); sobre eso, álamo o eucalipto, que son los que de verdad llegan.
+  _alta(h, ciudad, s) {
+    const id = h <= 22 ? (ciudad ? 'caduco_alto' : 'perenne_alto') : ciudad && h <= 28 && s < 0.5 ? 'columna' : 'eucalipto';
+    return this.porForma.get(id) || null;
+  }
+  _regla(x, z, c, alt, h) {
+    const R = this.reglas, ciudad = c === 5 || c === 12, natural = c === 1 || c === 2 || c === 3 || c === 6;
+    if (!(ciudad || natural) || !enZona(R.plaza, x, z)) return null;
+    const hf = this.hf, pend = Math.sqrt(hf.slope2(x, z)), sur = pend > 0.08 ? hf._s[1] / pend : 0;
+    // Plazas y veredas que la cobertura llama bosque: planas y rodeadas de ciudad, se tratan como ciudad.
+    if (natural && pend <= 0.15 && this._urbano(x, z) > 0.35) return [3, 4];
+    if (!enZona(R.silvestre, x, z) || (ciudad && pend <= 0.15)) return null; // en la ciudad, solo los cerros
+    if (ciudad) { // cerro dentro de la ciudad: además, algo de aromo y otras exóticas siempreverdes, y de coníferas (supuesto)
+      const ex = hash2(Math.round(x * 4), Math.round(z * 4), 32);
+      if (ex < 0.18) return this.porForma.get(ex < 0.12 ? 'siempreverde_urbano' : 'conifera_cono') || null;
+    }
+    let b = 0; while (b < R.bandas.length - 2 && alt >= R.bandas[b + 1]) b++;
+    const tpi = alt - (hf.base(x - 370, z) + hf.base(x + 370, z) + hf.base(x, z - 370) + hf.base(x, z + 370)) / 4;
+    const e = sur < -0.35 ? 0 : sur > 0.35 ? 2 : 1, t = tpi < -15 ? 0 : tpi > 15 ? 2 : 1;
+    let total = 0; const peso = R.arboles.map((a) => { const w = h >= a.alto[0] && h <= a.alto[1] ? a.n * a.alt[b] * a.exp[e] * a.rel[t] : 0; total += w; return w; });
+    let u = hash2(Math.round(x * 4), Math.round(z * 4), 31) * total, i = 0;
+    while (i < peso.length - 1 && u >= peso[i]) u -= peso[i++];
+    // Ninguna nativa de la tabla admite ese alto a esa altitud: esclerófilo redondo (y si es más alto, _alta).
+    return this.porForma.get(total ? R.arboles[i].forma : 'esclerofilo_redondo') || null;
+  }
+  _urbano(x, z) { // fracción de ciudad en ~500 × 500 m, guardada por cuadro de 100 m
+    const k = Math.floor(x / 100) * 65536 + Math.floor(z / 100); let f = this.urbF.get(k);
+    if (f === undefined) {
+      const cx = (Math.floor(x / 100) + 0.5) * 100, cz = (Math.floor(z / 100) + 0.5) * 100; let n = 0;
+      for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if (this._cls(cx + i * 80, cz + j * 80) === 5) n++;
+      this.urbF.set(k, (f = n / 49));
+    }
+    return f;
+  }
   dropZone(key) {
     for (const j of this.jobs) if (j.key === key) for (let k = 0; k < j.put.length; k += 2) this.real[j.put[k]].delete(j.put[k + 1]);
     this.jobs = this.jobs.filter((j) => j.key !== key);
@@ -515,7 +752,7 @@ export class Props {
   }
   _invalidate(x0, z0) { // las celdas ya armadas sobre la zona se rehacen con los datos reales
     const S = this.zoneSize;
-    for (const ti of [3, 5, 6, 8]) {
+    for (const ti of [3, 5, 6, 8, 9]) {
       const t = this.types[ti], C = t.cell;
       for (const k of [...t.cache.keys()]) { const cx = Math.floor(k / 65536) * C, cz = (k % 65536) * C; if (cx + C > x0 && cx < x0 + S && cz + C > z0 && cz < z0 + S) t.cache.delete(k); }
       t.cx = NaN;
@@ -535,7 +772,7 @@ export class Props {
   }
 
   _cell(t, ti, ix, iz) {
-    if (this.real && (ti === 3 || ti === 5 || ti === 6 || ti === 8)) return this._realCell(ti, ix, iz);
+    if (this.real && (ti === 3 || ti === 5 || ti === 6 || ti === 8 || ti === 9)) return this._realCell(ti, ix, iz);
     const hf = this.hf, out = [], C = t.cell;
     for (let k = 0; k < t.per; k++) {
       const h0 = hash2(ix, iz, k * 5 + ti * 101), h1 = hash2(ix, iz, k * 5 + 1 + ti * 101);
@@ -650,7 +887,7 @@ export class Props {
   // Usa las mismas celdas ya generadas para dibujar; devuelve la posición corregida.
   collide(x, z) {
     let nx = x, nz = z;
-    for (const ti of [1, 3, 4, 5, 6]) {
+    for (const ti of [1, 3, 4, 5, 6, 9]) {
       const t = this.types[ti], cx = Math.floor(nx / t.cell), cz = Math.floor(nz / t.cell);
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
         const c = t.cache.get((cx + dx) * 65536 + (cz + dz)); if (!c) continue;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cargarEspecies } from './arboles.js';
 import { pickQuality, pickAntialias, loadAll, demTexture, normalTexture, albedoTexture, landTexture } from './data.js';
 import { Heightfield, makeNoise, noiseTexture } from './heightfield.js';
 import { Environment, FAR } from './env.js';
@@ -38,7 +39,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-25a';
+const VERSION = '2026-12-25b';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -72,6 +73,7 @@ vec3 CustomToneMapping(vec3 color) {
 
   const manifest = await (await fetch(new URL('../data/manifest.json', import.meta.url))).json();
   const data = await loadAll(manifest, quality, (p) => { $('#bar i').style.width = (p * 100).toFixed(1) + '%'; $('#status').textContent = `Cargando relieve e imagen satelital… ${(p * 100) | 0}%`; });
+  const especies = await cargarEspecies(manifest); // qué especie es cada árbol, donde hay dato
   $('#status').textContent = 'Levantando la cordillera…';
   await new Promise((r) => setTimeout(r, 40)); // deja pintar el estado antes del trabajo pesado (sin rAF: no corre con la pestaña oculta)
 
@@ -112,10 +114,10 @@ vec3 CustomToneMapping(vec3 color) {
   const models = {};
   const makeModel = (id) => (id === 'condor' ? new Condor(env.uniforms, { scale: ANIMALS.condor.scale }) : new Cat(env.uniforms, { puma: id === 'puma', scale: ANIMALS[id].scale }));
   let cat = null; // el modelo del animal en juego
-  const props = new Props({ hf, manifest, env: env.uniforms, coreAlb: tex.coreAlb, land: data.land, streets: new StreetIndex(overlay), amount: quality.props, labels: data.labels, shadowTex: shadows.tex });
+  const props = new Props({ hf, manifest, env: env.uniforms, coreAlb: tex.coreAlb, land: data.land, streets: new StreetIndex(overlay), amount: quality.props, labels: data.labels, shadowTex: shadows.tex, formas: especies.formas, reglas: especies.reglas });
   if (zones && zones.hasBin.size) {
     props.useZones(); props.zoneSize = zones.size;
-    zones.onBin = (key, d) => props.addZone(key, urban ? urban.filtraZona(d) : d); zones.onDrop = (key, d) => props.dropZone(key, d);
+    zones.onBin = (key, d) => props.addZone(key, especies.marcar(urban ? urban.filtraZona(d) : d)); zones.onDrop = (key, d) => props.dropZone(key, d);
   }
   if (data.lines.river) props.river = new RiverIndex(data.lines.river);
   props.urban = urban;
