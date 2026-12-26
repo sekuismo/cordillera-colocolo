@@ -86,8 +86,8 @@ varying float vDentro;  // 1: la cámara está metida en la copa de este árbol
 #if TYPE == 9
 uniform vec4 uPalma[8]; // x: grosor del tronco, y: tamaño de la corona, z: anillos por metro
 #endif
-#if TYPE == 3 || TYPE == 9
-attribute vec4 aC;    // hojas: x, y = esquina o coordenada en la hoja; z = medio ancho de la mata; w = su tono (< 0: corazón de la copa)
+#if TYPE == 3 || TYPE == 6 || TYPE == 9
+attribute vec4 aC;    // hojas: x, y = esquina o coordenada en la hoja; z = medio ancho de la mata; w = su tono (< 0: corazón de la copa; 2 = fuste del álamo rural)
 varying vec4 vCard;
 #endif
 #if TYPE == 9
@@ -173,8 +173,13 @@ void main() {
     // 0 álamo de campo · 1 ciprés · 2 eucalipto · 3 pino · 4 álamo rural (zona con "alamos")
     float rural = step(3.5, kind) * step(kind, 4.5);
     float cone = step(0.5, kind) * step(kind, 1.5) + step(2.5, kind) * step(kind, 3.5);
-    float width = kind < 0.5 ? 0.42 * mix(0.7, 1.0, uLeaf.x) : kind < 1.5 ? 0.7 : kind < 2.5 ? 0.85 : rural > 0.5 ? mix(0.70, 1.02, fract(iSV.y * 11.3)) : 1.0;
-    p.xz *= mix(1.0, width * mix(1.0, mix(1.5, 0.12, smoothstep(0.25, 1.0, uv.y)), cone), crown);
+    float width = kind < 0.5 ? 0.42 * mix(0.7, 1.0, uLeaf.x) : kind < 1.5 ? 0.7 : kind < 2.5 ? 0.85 : rural > 0.5 ? mix(0.55, 0.82, fract(iSV.y * 11.3)) : 1.0;
+    float card = step(0.001, aC.z), pieA = step(1.5, aC.w);
+    float aFar = smoothstep(48.0, 78.0, length(iPR.xyz - uCamRel));
+    if (rural < 0.5 && (card > 0.5 || pieA > 0.5)) { p = vec3(0.0); fade = 0.0; }
+    else if (rural > 0.5 && card < 0.5 && pieA < 0.5 && crown < 0.5 && aFar < 0.97) { p = vec3(0.0); fade = 0.0; } // poste gordo: solo de cerca lo reemplaza el fuste delgado
+    else if (rural > 0.5 && card < 0.5 && pieA < 0.5 && crown > 0.5) { p *= aFar; if (aFar < 0.08) { p = vec3(0.0); fade = 0.0; } } // blob solo al pasar a la malla lejana
+    p.xz *= mix(1.0, width * mix(1.0, mix(1.5, 0.12, smoothstep(0.25, 1.0, uv.y)), cone), crown * (1.0 - card));
     p.xz += uv.y * sway * 2.0;
     p *= iSV.x * fade * vec3(1.0, 0.9 + fract(iSV.y * 5.7) * 0.25, 1.0);
   #elif TYPE == 7
@@ -206,7 +211,7 @@ void main() {
   p = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
   vN = vec3(c * normal.x + s * normal.z, normal.y, -s * normal.x + c * normal.z);
   vec3 wp = p + iPR.xyz;
-  #if TYPE == 3 || TYPE == 9
+  #if TYPE == 3 || TYPE == 6 || TYPE == 9
     vCard = aC;
   #endif
   #if TYPE == 3
@@ -221,6 +226,13 @@ void main() {
     if (aC.z > 0.0) { // mata de hojas: un cuadrado que siempre mira a la cámara (se recorta en el fragment shader)
       vec3 dir = normalize(wp - uCamRel), rt = normalize(vec3(-dir.z, 0.0, dir.x) + vec3(1e-5, 0.0, 0.0)), upc = cross(rt, dir);
       wp += (rt * aC.x + upc * aC.y) * aC.z * step(0.15, fract(aC.w * 7.31 + iSV.y * 3.7)) * iSV.x * fade * (0.5 + 0.5 * anchura) * mix(1.0, mix(0.3, 1.0, uLeaf.x), deciduo);
+    }
+  #endif
+  #if TYPE == 6
+    if (aC.z > 0.0) {
+      vec3 dir = normalize(wp - uCamRel), rt = normalize(vec3(-dir.z, 0.0, dir.x) + vec3(1e-5, 0.0, 0.0)), upc = cross(rt, dir);
+      float aFar = smoothstep(48.0, 78.0, length(iPR.xyz - uCamRel));
+      wp += (rt * aC.x + upc * aC.y) * aC.z * iSV.x * fade * (1.0 - aFar);
     }
   #endif
   vRel = wp - uCamRel; vUv = uv; vVar = iSV.y;
@@ -240,6 +252,9 @@ void main() {
       if (max(q.x, q.y) < 3.4) { vec4 s = textureLod(uSat, vec3((uSatA[i].xy + dt) / 8.0, float(i)), i == 0 ? 3.0 : 1.0); if (s.a > 0.9) vRoof = vec4(s.rgb / s.a, 1.0); }
     }
   #endif
+  #if TYPE == 6
+    if (fade < 0.001) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  #endif
   gl_Position = logDepth(projectionMatrix * modelViewMatrix * vec4(wp, 1.0));
 }`;
 
@@ -251,7 +266,7 @@ varying vec3 vRel, vN, vGround;
 varying vec2 vUv;
 flat varying float vVar; // semilla de la instancia: sin interpolar, o el hash de puertas y ventanas sale distinto en cada píxel (NVIDIA)
 varying float vShade, vAlong;
-#if TYPE == 3 || TYPE == 9
+#if TYPE == 3 || TYPE == 6 || TYPE == 9
 varying vec4 vCard;
 #endif
 #if TYPE == 3
@@ -476,9 +491,20 @@ void main() {
       : kind < 2.5 ? mix(vec3(0.04, 0.062, 0.05), vec3(0.075, 0.10, 0.08), v)
       : kind < 3.5 ? mix(vec3(0.016, 0.035, 0.016), vec3(0.035, 0.06, 0.026), v)
       : alamo;                                                                            // álamo rural: oliva, no fosforescente
-    vec3 bark = kind > 1.5 && kind < 2.5 ? vec3(0.22, 0.20, 0.17) : vec3(0.06, 0.045, 0.032);
-    col = vUv.x < 0.5 ? bark * (0.7 + 0.6 * speck) : leaf * (0.5 + 1.0 * speck) * (0.5 + 0.6 * vUv.y);
-    wrap = vUv.x < 0.5 ? 0.0 : 0.5;
+    vec3 bark = kind > 3.5 ? vec3(0.34, 0.33, 0.31) : kind > 1.5 && kind < 2.5 ? vec3(0.22, 0.20, 0.17) : vec3(0.06, 0.045, 0.032);
+    if (vCard.z > 0.0) {
+      float lejos = smoothstep(35.0, 80.0, dcam);
+      vec2 q = vCard.xy;
+      float n = vnoise(vec3(q * 5.6, vCard.w * 37.0)), n2 = vnoise(vec3(q * 14.0, vCard.w * 91.0));
+      float borde = dot(q, q) + (n - 0.5) * 1.4 + (n2 - 0.5) * 0.65 * (1.0 - lejos);
+      if (borde > 0.80 + 0.12 * lejos) discard;
+      if (n2 < mix(0.22, 0.0, lejos)) discard;
+      col = leaf * (0.70 + 0.5 * fract(vCard.w * 7.13)) * (0.8 + 0.4 * n2) * (0.55 + 0.7 * speck);
+      wrap = 0.55;
+    } else {
+      col = vUv.x < 0.5 ? bark * (0.7 + 0.6 * speck) : leaf * (0.5 + 1.0 * speck) * (0.5 + 0.6 * vUv.y);
+      wrap = vUv.x < 0.5 ? 0.0 : 0.5;
+    }
   #elif TYPE == 9    // palmeras
     int e = int(kind);
     if (vUv.x < 0.5) { // tronco anillado
@@ -535,7 +561,7 @@ function merge(parts) { // [{geo, part}] → una geometría indexada; uv.x = par
       const v = [p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), ang ? Math.atan2(p.getZ(i) - ang[1], p.getX(i) - ang[0]) / (Math.PI * 2) + 0.5 : part, p.getY(i) / top];
       // Vértices idénticos (posición, normal y uv) se comparten: una copa de normales suaves baja de 240 a 42 vértices,
       // y el vertex shader, que es donde se va el tiempo de la vegetación, corre casi 6 veces menos.
-      const c = a ? [a.getX(i), a.getY(i), a.getZ(i), a.getW(i)] : [0, 0, 0, core ? -1 : 0];
+      const c = a ? [a.getX(i), a.getY(i), a.getZ(i), a.getW(i)] : [0, 0, 0, core === 2 ? 2 : core ? -1 : 0];
       const key = v.concat(c).map((x) => Math.round(x * 2000)).join(',');
       let k = seen.get(key);
       if (k === undefined) { k = pos.length / 3; seen.set(key, k); pos.push(v[0], v[1], v[2]); nrm.push(v[3], v[4], v[5]); uv.push(v[6], v[7]); cards.push(...c); }
@@ -567,6 +593,26 @@ function matas(n, cy, rx, ry, half) {
 }
 // Copa de árbol de calle: las mismas matas, agrupadas en ramos separados, para que la silueta sea irregular y se vea cielo entre ellos.
 const RAMOS = [[0.04, 2.3, -0.06], [0.6, 1.98, 0.18], [-0.56, 2.04, 0.26], [0.14, 1.9, -0.64], [-0.34, 1.62, -0.3], [0.36, 1.58, 0.5]];
+function alamoHojas(n) { // columna de matas recortadas: huecos de cielo, más angosta arriba, desde ~1 m
+  const pos = [], nrm = [], ac = [], idx = [];
+  let m = 0;
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n, y = 0.42 + t * 4.12, rad = (0.50 * (1.0 - t * t) + 0.12) * (0.72 + 0.4 * ((i * 0.61803399) % 1));
+    const a = i * 2.39996, x = Math.cos(a) * rad, z = Math.sin(a) * rad, h = 0.20 + 0.11 * ((i * 0.5698403) % 1), f = (i * 0.7548777) % 1;
+    for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(x, y, z); nrm.push(x, 0.15, z); ac.push(u, v, h, f); }
+    const b = m * 4; idx.push(b, b + 1, b + 2, b, b + 2, b + 3); m++;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.setAttribute('aC', new THREE.Float32BufferAttribute(ac, 4)); g.setIndex(idx);
+  return g;
+}
+function marcaAC(geo, w) {
+  const n = geo.attributes.position.count, a = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) a[i * 4 + 3] = w;
+  geo.setAttribute('aC', new THREE.BufferAttribute(a, 4));
+  return geo;
+}
 function ramos(n, half) {
   const g = matas(n, 0, 1, 1, half), p = g.attributes.position, m = n / RAMOS.length;
   for (let i = 0; i < n; i++) {
@@ -627,6 +673,13 @@ function geometries() {
   // Árbol alto: tronco + copa alargada. En el vertex shader se vuelve columna (álamo) o cono (ciprés, pino).
   const tallTrunk = new THREE.CylinderGeometry(0.06, 0.11, 1.4, 6, 1, true); tallTrunk.translate(0, 0.6, 0);
   const tallCrown = blob(1, 0.28, 5.5, 1, true); tallCrown.scale(0.62, 2.0, 0.62); tallCrown.translate(0, 2.9, 0);
+  const aTrunk = new THREE.CylinderGeometry(0.034, 0.050, 4.7, 5, 1, true); aTrunk.translate(0, 2.22, 0);
+  const aRamas = [0, 1, 2, 3, 4].map((i) => {
+    const g = new THREE.CylinderGeometry(0.009, 0.020, 1.45, 3, 1, true);
+    g.translate(0, 0.68, 0); g.rotateZ(0.10); g.rotateY(i * 1.256 + 0.18); g.translate(0, 0.92 + i * 0.50, 0);
+    return { geo: g, part: 0, core: 2 };
+  });
+  const aHojas = alamoHojas(32);
   const vineRow = new THREE.BoxGeometry(0.6, 1.5, 9); vineRow.translate(0, 0.75, 0);
   const far = (g, x, y, z, sx = 1, sy = 1, sz = 1) => { g.scale(sx, sy, sz); g.translate(x, y, z); return g; };
   const col = (r, h, x, y, z) => { const g = new THREE.CapsuleGeometry(r, h, 3, 9); g.translate(x, y + h / 2 + r * 0.3, z); return g; };
@@ -639,7 +692,7 @@ function geometries() {
     quisco: merge([{ geo: col(0.17, 2.4, 0, -0.2, 0), ang: [0, 0] }, { geo: col(0.13, 1.3, 0.42, 0.5, 0.05), ang: [0.42, 0.05] }, { geo: col(0.12, 0.9, -0.3, 0.9, -0.22), ang: [-0.3, -0.22] }]),
     casa: merge([{ geo: walls, part: 0 }, { geo: roofGeo, part: 1 }]),
     reja: merge([{ geo: fence, part: 0 }]),
-    alto: merge([{ geo: tallTrunk, part: 0 }, { geo: tallCrown, part: 1 }]),
+    alto: merge([{ geo: tallTrunk, part: 0 }, { geo: tallCrown, part: 1 }, { geo: aTrunk, part: 0, core: 2 }, ...aRamas, { geo: aHojas, part: 1 }]),
     // Versiones livianas para lejos: icosaedro sin subdividir (20 caras) y tronco de 4 lados. A más de 100 m no se nota.
     rocaFar: merge([{ geo: far(blob(0, 0.42, 1.7), 0, 0.35, 0), part: 0 }]),
     arbustoFar: merge([{ geo: far(blob(0, 0.5, 4.2, 0.72, true), 0, 0.5, 0), part: 1 }]),
@@ -1017,20 +1070,29 @@ export class Props {
       y -= ti === 5 ? 0.5 : 0.15;
       // árboles a la franja y cierres detrás de la vereda (el filtro de arriba se decide con el sitio original)
       const m = ti !== 5 && this.veredas ? this.veredas.mover(ti, x, z) : null;
-      if (m && (m[0] !== x || m[1] !== z)) out.push(m[0], hf.height(m[0], m[1], true) - 0.15, m[1], l[k + 2], l[k + 3], l[k + 4]);
+      let px = m ? m[0] : x, pz = m ? m[1] : z;
+      if (ti === 6 && Math.floor(l[k + 4]) === 4) { const q = this._apartaCalle(px, pz); px = q[0]; pz = q[1]; }
+      if (px !== x || pz !== z) out.push(px, hf.height(px, pz, true) - 0.15, pz, l[k + 2], l[k + 3], l[k + 4]);
       else out.push(x, y, z, l[k + 2], l[k + 3], l[k + 4]);
     }
     if (ti === 6) this._siembraAlamos(ix, iz, out);
     return new Float32Array(out);
   }
 
+  _apartaCalle(x, z) {
+    if (!this.streets) return [x, z];
+    const st = this.streets.nearest(x, z, 18);
+    if (st && st.d < st.hw + 3) { const k = st.hw + 3.05 - st.d; return [x + st.nx * k, z + st.nz * k]; }
+    return [x, z];
+  }
   _sitioAlamo(x, z, out) {
     const ru = zonaRural(x, z);
     if (!ru || !ru.alamos) return false;
     if (this.piso && this.piso.pisado(x, z)) return false;
     if (this.hf.base(x, z) > 2600) return false;
     const c = this._cls(x, z); if (c === 8 || c === 14) return false;
-    if (this.streets) { const st = this.streets.nearest(x, z, 12); if (st && st.d < st.hw + 1.6) return false; }
+    [x, z] = this._apartaCalle(x, z);
+    if (this.streets) { const st = this.streets.nearest(x, z, 12); if (st && st.d < st.hw + 3) return false; }
     if (this.river) { const rv = this.river.near(x, z); if (rv && rv.d < rv.hw + 4) return false; }
     if (this.canal) { const cn = this.canal.near(x, z); if (cn && cn.d < cn.hw + 4) return false; }
     if (this.buildingNear && this.buildingNear(x, z, 2.2)) return false;
@@ -1055,6 +1117,7 @@ export class Props {
     return y;
   }
   _plantaAlamo(push, x, z, ve, ru) {
+    [x, z] = this._apartaCalle(x, z);
     if (!this._sitioAlamo(x, z, null)) return;
     const a0 = ru.alamos.alto_m[0], a1 = ru.alamos.alto_m[1], f = (ve * 5.7) % 1;
     const sc = (a0 + ve * (a1 - a0)) / (4.9 * (0.9 + f * 0.25));
@@ -1063,7 +1126,7 @@ export class Props {
   _bordeAlamo(x, z) {
     const casa = this.buildingNear && this.buildingNear(x, z, 16);
     const st = this.streets && this.streets.nearest(x, z, 20);
-    const orilla = st && st.d > st.hw + 1.8 && st.d < st.hw + 14;
+    const orilla = st && st.d > st.hw + 3 && st.d < st.hw + 14;
     const rv = this.river && this.river.near(x, z);
     const agua = rv && rv.d > rv.hw + 4 && rv.d < rv.hw + 16;
     const cn = this.canal && this.canal.near(x, z);
@@ -1080,7 +1143,8 @@ export class Props {
     if (hash2(ix, iz, 77) > ru.alamos.densidad) return;
     const g = ru.alamos.grupo || [1, 1], nG = g[0] + Math.floor(hash2(ix, iz, 81) * (g[1] - g[0] + 1));
     for (let e = 0; e < nG; e++) {
-      const x = cx + (hash2(ix, iz, 82 + e) - 0.5) * C * 0.86, z = cz + (hash2(ix, iz, 92 + e) - 0.5) * C * 0.86;
+      let x = cx + (hash2(ix, iz, 82 + e) - 0.5) * C * 0.86, z = cz + (hash2(ix, iz, 92 + e) - 0.5) * C * 0.86;
+      [x, z] = this._apartaCalle(x, z);
       const y = this._sitioAlamo(x, z, out); if (y === false) continue;
       const ve = hash2(ix, iz, 70 + e), a0 = ru.alamos.alto_m[0], a1 = ru.alamos.alto_m[1], f = (ve * 5.7) % 1;
       const sc = (a0 + ve * (a1 - a0)) / (4.9 * (0.9 + f * 0.25));
