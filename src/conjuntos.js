@@ -317,6 +317,9 @@ function casa_pareada(T, C) {
     const [w, h] = forma === 'vertical' ? [0.8, 1.25] : forma === 'grande' ? [1.8, 1.2] : [1.5, 1.0], c = M * (V.centro ?? 0.5);
     plano(m, s + dir * 0.02, dir, c - w / 2 - 0.08, c + w / 2 + 0.08, y - 0.08, y + h + 0.08, C.marco || C.blanco);
     plano(m, s + dir * 0.035, dir, c - w / 2, c + w / 2, y, y + h, C.ventana, 1);
+    if (V.division > 1) { // montante vertical: solo si el tipo lo pide; Puente Alto no lo trae
+      for (let i = 1; i < V.division; i++) { const x = c - w / 2 + (w * i) / V.division; plano(m, s + dir * 0.045, dir, x - 0.03, x + 0.03, y, y + h, C.marco || C.blanco); }
+    }
     if (V.reja && dir < 0) { m.dibujo = 1; plano(m, s + dir * 0.07, dir, c - w / 2 - 0.04, c + w / 2 + 0.04, y - 0.04, y + h + 0.04, C.reja); m.dibujo = 0; }
   };
   const aguas = (m, t0, t1) => { // dos aguas de plancha ondulada
@@ -334,7 +337,8 @@ function casa_pareada(T, C) {
     ventana(m, sF, -1, hp + (V.forma === 'vertical' ? 0.75 : 0.9), V.forma);
     ventana(m, -sF, 1, hp + 0.9, 'apaisada');
     plano(m, sF - 0.02, -1, M * 0.18, M * 0.18 + 0.85, 0, 2.0, C.puerta || C.madera); // planta baja simple: casi siempre la tapa el cierre
-    plano(m, sF - 0.02, -1, M * 0.55, M * 0.55 + 1.2, 0.9, 2.0, C.ventana, 1);
+    if (V.division > 1) ventana(m, sF, -1, 0.9, V.forma);
+    else plano(m, sF - 0.02, -1, M * 0.55, M * 0.55 + 1.2, 0.9, 2.0, C.ventana, 1);
     return m.geometria();
   };
   piezas.cuerpo = cuerpo(PINTA(), 6);
