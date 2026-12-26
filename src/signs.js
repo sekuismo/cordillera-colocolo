@@ -1,6 +1,6 @@
 // Carteles: el nombre real de cada local, servicio o lugar (OpenStreetMap, data/zones/pois/, armado por
 // tools/build_pois.mjs), puesto como letrero en la fachada del edificio donde está y mirando a su calle. Si ahí no
-// hay edificio cargado, queda como letrero en un poste al borde de la vereda.
+// hay edificio cargado, va en un poste al borde de la vereda (nunca en la calzada ni en el agua) y se lee por los dos lados.
 // Todos los carteles cercanos se pintan en un solo lienzo (una casilla por cartel) y se dibujan con una sola malla
 // instanciada: cuesta una textura y una llamada de dibujo.
 import * as THREE from 'three';
@@ -25,15 +25,39 @@ attribute vec4 iPR;   // posición relativa al ancla (xyz) y giro en Y
 attribute vec3 iSC;   // ancho, alto (m) y casilla del lienzo
 uniform vec3 uCamRel;
 varying vec2 vUv;
-varying float vPlaca; // 1: placa baja, con el texto por los dos lados
+varying float vPlaca; // 1: placa baja o tablero de poste, con el texto por los dos lados
 varying vec3 vRel, vN;
 void main() {
   float c = cos(iPR.w), s = sin(iPR.w), x = position.x * iSC.x;
   vec3 wp = vec3(c * x, position.y * iSC.y, -s * x) + iPR.xyz;
   vN = vec3(s, 0.0, c); vRel = wp - uCamRel;
-  vPlaca = step(iSC.y, 0.4);
+  vPlaca = step(iSC.y, 0.46);
   vUv = (vec2(mod(iSC.z, ${COLS}.0), floor(iSC.z / ${COLS}.0)) + vec2(uv.x, 1.0 - uv.y)) / vec2(${COLS}.0, ${ROWS}.0);
   gl_Position = logDepth(projectionMatrix * modelViewMatrix * vec4(wp, 1.0));
+}`;
+// Postes de los carteles sin edificio: una caja por cartel, con la misma luz (el tablero es liso y va en gris).
+const VERT_P = /* glsl */ `
+${COMMON_VERT}
+attribute vec4 iPR;   // pie del poste relativo al ancla (xyz) y giro en Y
+attribute float iH;
+uniform vec3 uCamRel;
+varying vec3 vRel, vN;
+void main() {
+  float c = cos(iPR.w), s = sin(iPR.w);
+  vec3 p = position * vec3(0.07, iH, 0.07), wp = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z) + iPR.xyz;
+  vN = vec3(c * normal.x + s * normal.z, normal.y, -s * normal.x + c * normal.z); vRel = wp - uCamRel;
+  gl_Position = logDepth(projectionMatrix * modelViewMatrix * vec4(wp, 1.0));
+}`;
+const FRAG_P = /* glsl */ `
+${ATMOS_GLSL}
+uniform float uCamY;
+varying vec3 vRel, vN;
+void main() {
+  vec3 c = vec3(0.10, 0.10, 0.11) * (uSunColor * max(dot(normalize(vN), uSunDir), 0.0) * 0.7 + uAmbient * 1.2);
+  c = applyFog(c, uCamY, vRel, length(vRel));
+  gl_FragColor = vec4(c, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }`;
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
@@ -71,6 +95,12 @@ export class Signs {
     this.uniforms = { ...env, tMap: { value: this.tex }, uCamRel: { value: new THREE.Vector3() }, uCamY: { value: 0 } };
     this.mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }));
     this.mesh.frustumCulled = false; this.mesh.visible = false;
+    const gp = new THREE.InstancedBufferGeometry(), bx = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+    gp.setAttribute('position', bx.attributes.position); gp.setAttribute('normal', bx.attributes.normal); gp.setIndex(bx.index);
+    this.pPR = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4); this.pH = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1);
+    gp.setAttribute('iPR', this.pPR); gp.setAttribute('iH', this.pH); gp.instanceCount = 0;
+    this.postes = new THREE.Mesh(gp, new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: VERT_P, fragmentShader: FRAG_P }));
+    this.postes.frustumCulled = false; this.mesh.add(this.postes); // hijo del tablero: misma ancla y misma visibilidad
     this.tick = 0; this.sig = ''; this.zv = -1; this.labels = []; // labels: los mismos nombres, para quien quiera listarlos
     fetch(new URL('../data/zones/pois/index.json', import.meta.url)).then((r) => (r.ok ? r.json() : [])).then((l) => { this.index = new Set(l); }).catch(() => { this.index = new Set(); });
   }
@@ -103,12 +133,39 @@ export class Signs {
     this.sig = sig; this.zv = zv;
     this._build(near.map((o) => o.s), px, pz);
   }
+  // ¿Se puede plantar un poste aquí? Ni calzada, ni agua, ni dentro de un edificio.
+  _seco(x, z) {
+    const P = this.props, st = P.streets && P.streets.nearest(x, z, 30); if (st && st.d < st.hw + 0.5) return false;
+    const u = P.urban && P.urban._en(x, z); if (u && u._capa(x - u.x0, z - u.z0) === 5) return false; // pileta
+    if (P._cls(x, z) === 8) return false; // agua en la cobertura de suelo
+    const rv = P.river && P.river.near(x, z); if (rv && rv.d < rv.hw * 1.1 + 1) return false;
+    if (P.urban && (P.urban.dentro(x, z) ? !P.urban.libre(x, z, 0.3) : P.urban.edificioEn(x, z))) return false;
+    return !(P.buildingNear && P.buildingNear(x, z, 0.3));
+  }
+  // ¿Cabe el tablero entero, de punta a punta, sin meterse en un muro?
+  _holgado(x, z, yaw, w) {
+    const P = this.props, U = P.urban, c = Math.cos(yaw), s = Math.sin(yaw), casa = P.buildingNear && P.buildingNear(x, z, w / 2 + 0.2);
+    for (let t = -w / 2 - 0.1; t < w / 2 + 0.2; t += 0.2) for (const f of [-0.15, 0.15]) { const qx = x + c * t + s * f, qz = z - s * t + c * f; if ((U && U.edificioEn(qx, qz)) || (casa && P.buildingNear(qx, qz, 0.05))) return false; }
+    return true;
+  }
+  // Lugar sin edificio: al borde de la vereda de su calle, del lado en que está el lugar; si no hay calle cerca, ahí
+  // mismo. Devuelve { x, z, yaw } o null si no hay dónde (mejor sin cartel que uno en el aire).
+  _alBorde(s, puestos, w) {
+    const o = this.props.streets && this.props.streets.nearest(s.x, s.z, 40), st = o && { ...o }, cabe = (x, z, yaw) => !puestos.some((q) => Math.hypot(q.x - x, q.z - z) < 6) && this._seco(x, z) && this._holgado(x, z, yaw, w);
+    if (st) {
+      const { nx, nz, tx, tz, hw } = st, ex = s.x - st.px, ez = s.z - st.pz, yaw = Math.atan2(-nx, -nz);
+      for (let d = hw + 1.4; d < hw + 7; d += 0.9) for (const t of [0, 2.5, -2.5, 5, -5, 9, -9, 14, -14]) { const x = ex + nx * d + tx * t, z = ez + nz * d + tz * t; if (cabe(x, z, yaw)) return { x, z, yaw }; }
+      return null; // la vereda ya está llena de carteles (locales al interior de un centro comercial)
+    }
+    for (let d = 0; d < 26; d += 2) for (let a = 0; a < (d ? 12 : 1); a++) { const x = s.x + Math.cos(a * 0.5236) * d, z = s.z + Math.sin(a * 0.5236) * d; for (const yaw of [0, Math.PI / 2]) if (cabe(x, z, yaw)) return { x, z, yaw }; }
+    return null;
+  }
   _build(list, px, pz) {
     const g = this.g, P = this.iPR.array, S = this.iSC.array, streets = this.props.streets, used = new Map();
     this.mesh.position.set(Math.round(px), 0, Math.round(pz)); // ancla: los carteles van relativos a ella
     const ax = this.mesh.position.x, az = this.mesh.position.z;
     g.clearRect(0, 0, this.cv.width, this.cv.height);
-    let n = 0;
+    let n = 0, np = 0; const puestos = [];
     for (const s of list) {
       // --- tablero: color según el tipo, letra que se achica hasta caber
       const h = [...s.n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), st = STYLE[s.k] || STYLE[6], [bg, fg] = s.col || st[h % st.length];
@@ -141,17 +198,25 @@ export class Signs {
           const bk = Math.round(b.x * 2) + ',' + Math.round(b.z * 2), k = used.get(bk) || 0; used.set(bk, k + 1);
           const side = ((k + 1) >> 1) * (k & 1 ? -1 : 1) * (w + 0.35); // varios locales en el mismo edificio: uno al lado del otro
           x = b.x - ux * (depth + 0.14) - uz * side; z = b.z - uz * (depth + 0.14) + ux * side; y = Math.min(b.floors * 2.9 - 0.25, 2.75);
-        } else { x = s.x - ux * Math.max(0, road.d - road.hw - 1.4); z = s.z - uz * Math.max(0, road.d - road.hw - 1.4); }
+        }
       } else if (b) { yaw = b.rot; y = 2.75; }
       else if (U && U.dentro(s.x, s.z) && !VECINO.some(([i, k]) => U.edificioEn(s.x + i, s.z + k))) { // en plena plaza, sin fachada, edificio ni calle cerca: placa baja apoyada en el suelo, no un tablero en el aire que tape el cielo
         const w1 = Math.min(w, 1), o = (U.seco && U.seco(s.x, s.z)) || [s.x, s.z];
         P[n * 4] = o[0] - ax; P[n * 4 + 1] = U.suelo(o[0], o[1]) + w1 / 8 + 0.04; P[n * 4 + 2] = o[1] - az; P[n * 4 + 3] = 0;
         S[n * 3] = w1; S[n * 3 + 1] = w1 / 4; S[n * 3 + 2] = n; n++; continue;
       }
+      if (!b) { // sin fachada: poste y tablero encima
+        const w1 = Math.min(w, 1.8), q = this._alBorde(s, puestos, w1); if (!q) continue; // la casilla la ocupa el siguiente
+        puestos.push(q); const y0 = this.hf.height(q.x, q.z, true);
+        this.pPR.array.set([q.x - ax, y0 - 0.2, q.z - az, q.yaw], np * 4); this.pH.array[np++] = 2.25;
+        P[n * 4] = q.x - ax; P[n * 4 + 1] = y0 + 2.05 + w1 / 8; P[n * 4 + 2] = q.z - az; P[n * 4 + 3] = q.yaw;
+        S[n * 3] = w1; S[n * 3 + 1] = w1 / 4; S[n * 3 + 2] = n; n++; continue;
+      }
       P[n * 4] = x - ax; P[n * 4 + 1] = this.hf.height(x, z, true) + y; P[n * 4 + 2] = z - az; P[n * 4 + 3] = yaw;
       S[n * 3] = w; S[n * 3 + 1] = hgt; S[n * 3 + 2] = n; n++;
     }
     this.iPR.needsUpdate = this.iSC.needsUpdate = true; this.tex.needsUpdate = true;
+    this.pPR.needsUpdate = this.pH.needsUpdate = true; this.postes.geometry.instanceCount = np;
     this.mesh.geometry.instanceCount = n; this.mesh.visible = n > 0;
   }
 }

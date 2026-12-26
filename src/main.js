@@ -30,6 +30,7 @@ import { Carve, makeBase, CLASSES as CARVE_CLASSES } from './carve.js';
 import { Zones } from './zones.js';
 import { Sat } from './sat.js';
 import { StreetNames } from './streetnames.js';
+import { Letreros } from './letreros.js';
 import { Progress } from './progreso.js';
 import { Recorrido } from './recorrido.js';
 import { corregirCumbres } from './cumbres.js';
@@ -48,7 +49,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-25w';
+const VERSION = '2026-12-25x';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -152,6 +153,8 @@ vec3 CustomToneMapping(vec3 color) {
   scene.add(roadside.group);
   const hitos = new PuebloHitos({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest });
   scene.add(hitos.group);
+  const letreros = new Letreros({ env: env.uniforms, hf, props, renderer, liviano: quality.tier !== 'hi' }); // placas de calle y señales de tránsito
+  scene.add(letreros.group);
   const refugios = new Refugios({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest });
   scene.add(refugios.group); signs.refugios = refugios.list;
   const camera = new THREE.PerspectiveCamera(60, 1, 0.12, FAR);
@@ -414,6 +417,7 @@ vec3 CustomToneMapping(vec3 color) {
       streetNames.update(dt, player.x, player.z, Math.sin(player.camYaw), Math.cos(player.camYaw), player.speed);
       if ((labelTick -= dt) <= 0) { labelTick = 0.25; labels.refresh(camera); }
       labels.update(camera, lastW, lastH);
+      letreros.update(dt, player.x, player.z, camera);
       ui.update(dt, camera);
     }
     frames++; acc += dt;
@@ -457,6 +461,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego = { npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, roadside, hitos, refugios, speedfx, zones, carve, carveState, infra, paisaje, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
 
   $('#intro').classList.add('ready'); $('#bar').hidden = true; $('#status').textContent = '';
+  window.__juego.letreros = letreros;
   $('#start').hidden = false; $('#animals').hidden = false;
   $('#start').addEventListener('click', () => {
     started = true; $('#intro').classList.add('gone'); $('#hud').hidden = false; audio.start(); audio.play('discover', { gain: 0.6 });
