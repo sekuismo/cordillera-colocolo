@@ -9,6 +9,7 @@
 // Se ve igual desde la vereda que desde un cerro: es la misma malla, partida en trozos de ~150 m. Cerca, la profundidad se
 // escribe por píxel (un muro de 50 m pegado a la cámara no tolera la profundidad logarítmica por vértice); lejos, por vértice.
 import * as THREE from 'three';
+import { catedralFrente } from './catedral_frente.js';
 import { ATMOS_GLSL } from './shaders.js';
 
 const R = 0.5;          // m por celda de las rejillas de consulta (qué hay en cada punto)
@@ -401,6 +402,10 @@ export class Urban {
     const en = (x, z) => M[Math.min(ncz - 1, Math.max(0, Math.floor(z / TROZO))) * ncx + Math.min(ncx - 1, Math.max(0, Math.floor(x / TROZO)))];
     this._suelo(capas, data, en, U); this._edificios(en); this._mobiliario(data, en, U); this._obras(data.obras || [], en);
 
+    const frente = this.b.find((b) => b.nombre === 'Catedral Metropolitana de Santiago de Chile' && F_(b).g?.[0] === 3);
+    const detalle = frente ? new Malla() : null;
+    if (detalle) catedralFrente(detalle, frente.techo - frente.alto, tono);
+
     // --- sombras: rejilla de 2 m con el tope de la sombra (r) y la altura de lo construido (g)
     this.sx = Math.ceil(this.W / SR); this.sz = Math.ceil(this.H / SR); const ns = this.sx * this.sz;
     let y0 = Infinity; for (const b of this.b) y0 = Math.min(y0, b.piso);
@@ -421,6 +426,12 @@ export class Urban {
       for (let k = 1; k < m.p.length; k += 3) m.p[k] -= this.y0;
       const mesh = new THREE.Mesh(m.geo(), this.mats[1]); mesh.position.set(x0, this.y0, z0); mesh.updateMatrixWorld(); mesh.matrixAutoUpdate = false;
       this.tris += m.p.length / 9; this.group.add(mesh); this.trozos.push(mesh);
+    }
+    if (detalle) {
+      for (let k = 1; k < detalle.p.length; k += 3) detalle.p[k] -= this.y0;
+      this.catedral = new THREE.Mesh(detalle.geo(), this.mats[0]);
+      this.catedral.position.set(x0, this.y0, z0); this.catedral.updateMatrixWorld(); this.catedral.matrixAutoUpdate = false;
+      this.group.add(this.catedral); this.tris += detalle.p.length / 9;
     }
   }
 
@@ -838,6 +849,7 @@ export class Urban {
   update(camera, elevation) {
     const c = camera.position, lejos = Math.hypot(Math.max(this.x0 - c.x, 0, c.x - this.x1), Math.max(this.z0 - c.z, 0, c.z - this.z1));
     if (!(this.group.visible = lejos < 60000)) return;
+    if (this.catedral) this.catedral.visible = Math.hypot(c.x - this.x0 - 664.3, c.z - this.z0 - 397.85) < 600;
     this.uniforms.uNight.value = Math.min(1, Math.max(0, (9 - elevation) / 11));
     const s = this.env.uSunDir.value, now = performance.now();
     if (lejos < 9000 && this.sol.angleTo(s) > 0.012 && now - (this.tSol || -1e9) > 700) { this.sol.copy(s); this.tSol = now; this._sombras(s); }
