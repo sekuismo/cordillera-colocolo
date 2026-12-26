@@ -10,6 +10,7 @@
 // escribe por píxel (un muro de 50 m pegado a la cámara no tolera la profundidad logarítmica por vértice); lejos, por vértice.
 import * as THREE from 'three';
 import { catedralFrente } from './catedral_frente.js';
+import { correoFrente } from './correo_frente.js';
 import { ATMOS_GLSL } from './shaders.js';
 
 const R = 0.5;          // m por celda de las rejillas de consulta (qué hay en cada punto)
@@ -405,6 +406,8 @@ export class Urban {
     const frente = this.b.find((b) => b.nombre === 'Catedral Metropolitana de Santiago de Chile' && F_(b).g?.[0] === 3);
     const detalle = frente ? new Malla() : null;
     if (detalle) catedralFrente(detalle, frente.techo - frente.alto, tono);
+    const correo = this.b.find((b) => b.nombre === 'Correo Central');
+    if (detalle && correo) correoFrente(detalle, correo.techo - correo.alto, tono);
 
     // --- sombras: rejilla de 2 m con el tope de la sombra (r) y la altura de lo construido (g)
     this.sx = Math.ceil(this.W / SR); this.sz = Math.ceil(this.H / SR); const ns = this.sx * this.sz;
