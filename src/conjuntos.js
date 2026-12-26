@@ -311,7 +311,7 @@ function torreBandas(T, C) {
 const PINTA = (f = 1) => [-1, f, 0], TECHO = [-2, 1, 0];
 function casa_pareada(T, C) {
   const M = T.modulo, D = T.fondo, hp = T.alto_piso, H = 2 * hp, al = T.alero ?? 0.4, tp = Math.tan((T.pendiente * Math.PI) / 180);
-  const par = T.pareja === 2, yE = H - al * tp, yR = par ? H + M * tp : H + (D / 2) * tp, sF = -D / 2, V = T.ventana || {}, piezas = {}, nl = 1 / Math.hypot(1, tp);
+  const par = T.pareja === 2, calle = !!T.hastial_calle, yE = H - al * tp, yR = par ? H + M * tp : H + (D / 2) * tp, sF = -D / 2, V = T.ventana || {}, piezas = {}, nl = 1 / Math.hypot(1, tp);
   const plano = (m, s, dir, a, b, y0, y1, col, luz = 0) => m.quad([a, y0, s], [b, y0, s], [b, y1, s], [a, y1, s], [0, 0, dir], col, luz);
   const ventana = (m, s, dir, y, forma) => { // marco, vidrio y (si la ficha la vio) reja, sobre la cara s
     const [w, h] = forma === 'vertical' ? [0.8, 1.25] : forma === 'grande' ? [1.8, 1.2] : [1.5, 1.0];
@@ -373,6 +373,22 @@ function casa_pareada(T, C) {
     lj2.quad([0, yE, sF - al], [0, yE, -sF + al], [tm, yR, -sF + al], [tm, yR, sF - al], [-nl, nl, 0], TECHO);
     lj2.quad([W, yE, sF - al], [W, yE, -sF + al], [tm, yR, -sF + al], [tm, yR, sF - al], [nl, nl, 0], TECHO);
     piezas.lejos_par = lj2.geometria();
+  }
+  if (calle) { // un hastial por casa hacia la calle; faldones 0..M para que no se crucen con el vecino
+    const tm = M / 2, yC = H + tm * tp, nlc = 1 / Math.hypot(1, tp);
+    const tc = new Pieza(); tc.dibujo = 5;
+    tc.quad([0, H, sF - al], [0, H, -sF + al], [tm, yC, -sF + al], [tm, yC, sF - al], [-nlc, nlc, 0], TECHO);
+    tc.quad([M, H, sF - al], [M, H, -sF + al], [tm, yC, -sF + al], [tm, yC, sF - al], [nlc, nlc, 0], TECHO);
+    tc.dibujo = 0;
+    piezas.techo_calle = tc.geometria();
+    const hc = new Pieza();
+    hc.quad([0, H, sF - 0.01], [M, H, sF - 0.01], [tm, yC, sF - 0.01], [tm, yC, sF - 0.01], [0, 0, -1], PINTA(1.04));
+    hc.quad([0, H, -sF + 0.01], [M, H, -sF + 0.01], [tm, yC, -sF + 0.01], [tm, yC, sF - 0.01], [0, 0, 1], PINTA(1.04));
+    piezas.hastial_frente = hc.geometria();
+    const lj = new Pieza(); lj.dibujo = 7; lj.caja(0, M, 0, H, sF, -sF, PINTA(), { arriba: TECHO }); lj.dibujo = 0;
+    lj.quad([0, H, sF - al], [0, H, -sF + al], [tm, yC, -sF + al], [tm, yC, sF - al], [-nlc, nlc, 0], TECHO);
+    lj.quad([M, H, sF - al], [M, H, -sF + al], [tm, yC, -sF + al], [tm, yC, sF - al], [nlc, nlc, 0], TECHO);
+    piezas.lejos_calle = lj.geometria();
   }
   // hastial de la punta de la tira (hacia -t; la otra punta va espejada) con el alero del techo
   const h = new Pieza(); triangulo(h, -0.03, hastialCol, T.hastial === 'plancha' ? 4 : 0); aguas(h, -0.3, 0);
@@ -754,7 +770,11 @@ export class Conjuntos {
         let u6 = h(6), tec = C[techos[0][0]]; for (const [q, p] of techos) { if (u6 < p) { tec = C[q]; break; } u6 -= p; }
         if (k === 0) { c0 = col; r0 = tec; } c1 = col; r1 = tec;
         pon(lad ? 'cuerpo_ladrillo' : 'cuerpo', M4(ed, t0, 0, sC, ex, es), col);
-        if (T.pareja === 2) {
+        if (T.hastial_calle) {
+          pon('techo_calle', M4(ed, t0, 0, sC, ex, es), col, tec);
+          pon('hastial_frente', M4(ed, t0, 0, sC, ex, es), col, tec);
+          pon('lejos_calle', M4(ed, t0, 0, sC, ex, es), col, tec);
+        } else if (T.pareja === 2) {
           if (k % 2 === 0) {
             const w = k + 1 < n ? 2 : 1;
             pon('techo_par', M4(ed, t0, 0, sC, ex, es, w / 2), col, tec);
@@ -788,7 +808,7 @@ export class Conjuntos {
       const esq = azar(num, 7) < 0.5 ? 'esquina_pandereta' : 'esquina_reja', largoE = F + ante;
       if (ci) pon(esq, M4(ed, -l - ci, 0, sF - ante, 1, largoE), c0);
       if (cd) pon(esq, M4(ed, l + cd, 0, sF - ante, 1, largoE), c1);
-      if (T.pareja !== 2) {
+      if (T.pareja !== 2 && !T.hastial_calle) {
         pon('hastial', M4(ed, hl, 0, sC, 1, es), c0, r0); pon('hastial', M4(ed, hr, 0, sC, 1, es, -1), c1, r1);
         pon('lejos_hastial', M4(ed, hl, 0, sC, hr - hl, es), c0);
       }
