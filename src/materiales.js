@@ -7,10 +7,12 @@
 //   El muro no sale de la zona: es el tono visto en una foto de ese edificio o, si no hay, uno neutro (muro_color.js).
 //   m.tipo 'casa' | 'depto' | 'nave' · m.techo (material) · m.color (índice de M.colores) · m.tono (índice de PAREDES)
 import { tonoVisto, tonoNeutro } from './muro_color.js';
+import { casaRural, setZonasRurales } from './zonas_rurales.js';
 
 export async function cargarMateriales(base = new URL('../data/', import.meta.url)) {
   try {
-    const [j, b] = await Promise.all(['materiales.json', 'materiales.bin'].map((f) => fetch(new URL(f, base)).then((r) => { if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return r; })));
+    const [j, b, z] = await Promise.all(['materiales.json', 'materiales.bin', 'zonas_rurales.json'].map((f) => fetch(new URL(f, base)).then((r) => { if (!r.ok && f === 'zonas_rurales.json') return null; if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return r; })));
+    if (z) try { setZonasRurales(await z.json()); } catch (e) { console.warn('[zonas_rurales]', e); }
     return new Materiales(await j.json(), new Uint8Array(await new Response(b.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()));
   } catch (e) { console.warn('[materiales] sin datos:', e); return null; }
 }
@@ -29,6 +31,7 @@ export class Materiales {
     return { techo: [a & 15, a >> 4, b & 15, b >> 4], muro: [d & 15, d >> 4, e & 15, e >> 4], depto: c[k + 4 * n] * 10 };
   }
   en(x, z, { area = 0, pisos = 0, tono = -1 } = {}) {
+    const rural = casaRural(x, z, { tono }); if (rural) return rural;
     const R = this.r, q = this.celda(x, z), depto = pisos >= R.tipo.depto_pisos || !!(q && q.depto && area >= q.depto), tipo = depto ? 'depto' : area >= R.tipo.nave_m2 ? 'nave' : 'casa';
     const techo = saca(depto ? R.techo.depto : tipo === 'nave' ? R.techo.nave : q ? q.techo : R.techo.sin_dato, azar(x, z, 21)), color = saca(tipo === 'nave' ? R.color_nave : R.color_por_material[techo], azar(x, z, 22));
     if (tono < 0) tono = tonoVisto(x, z);

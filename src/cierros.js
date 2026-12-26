@@ -6,8 +6,8 @@
 export const MODULO = 2.6, RETIRO = 2.6; // m: módulo entre pilares; de la calzada a la línea de propiedad, pasada la berma (carve.js). Con veredas, mover() la lleva al fondo
 const UNE = 14, PUNTA = 1.6, LIBRE = 0.7, FONDO = 15; // m: hueco entre casas que se cierra; vuelta en la punta; antejardín mínimo y máximo
 // Dibujo de cada paño (props.js, TYPE 8): va en la parte entera de la semilla.
-const REJA = 0, MURO = 1, TABLA = 2, PORTON_REJA = 3, PORTON_PLANCHA = 4, PORTON_TABLA = 5, MURO_REJA = 6;
-const ESTILO = { reja: REJA, pandereta: MURO, muro: MURO, muro_reja: MURO_REJA, madera: TABLA }; // relevados a mano (pueblos.js) y vistos en foto (cierros_vistos.js)
+const REJA = 0, MURO = 1, TABLA = 2, PORTON_REJA = 3, PORTON_PLANCHA = 4, PORTON_TABLA = 5, MURO_REJA = 6, ALAMBRE = 7;
+const ESTILO = { reja: REJA, pandereta: MURO, muro: MURO, muro_reja: MURO_REJA, madera: TABLA, alambre: ALAMBRE }; // relevados a mano (pueblos.js), vistos en foto y zonas rurales
 const azar = (a, b, k) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(k + 1, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 // Lo observado en fotos libres de 20 cuadras (investigacion/fuentes_visuales/observado.csv, 135 cierros a la vista), por comuna:
@@ -20,7 +20,7 @@ const VISTO = [
   [20500, 61500, 5500, 11, 0, 9],   // Puente Alto
 ];
 const TODO = [0, 0, 0, 82, 20, 33], TABLAS = 0.04;
-export const alto = (v) => (v >= 1 && v < 2 ? 2.15 : 1.95) + 0.1 * ((v % 1) * 3.7 % 1); // m, igual que en el dibujo
+export const alto = (v) => (Math.floor(v) === 7 ? 1.12 : v >= 1 && v < 2 ? 2.15 : 1.95) + 0.1 * ((v % 1) * 3.7 % 1); // m, igual que en el dibujo; 7 es cerco de alambre bajo
 function mezcla(x, z, u) {
   if (u < TABLAS) return TABLA;
   const m = VISTO.find((q) => Math.hypot(x - q[0], z - q[1]) < q[2]) || TODO, k = (u - TABLAS) / (1 - TABLAS) * (m[3] + m[4] + m[5]);

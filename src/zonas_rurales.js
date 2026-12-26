@@ -1,0 +1,62 @@
+// Zonas rurales (data/zonas_rurales.json): contorno y opciones de cierre, techo, muro, álamos y suelo.
+// Lo leen el sorteo de materiales, el de cierros y el de árboles. No toca hitos ni edificios relevados a mano.
+const TECHO_ZINC = 1; // índice en materiales.json "materiales": teja, zinc, …
+let TAB = [];
+let MAPA = { techo_color: {}, muro_tono: {} };
+
+const azar = (x, z, k) => { let h = Math.imul(Math.round(x * 4), 374761393) ^ Math.imul(Math.round(z * 4), 668265263) ^ Math.imul(k, 1597334677); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const saca = (pesos, u) => {
+  const k = Object.keys(pesos); let t = 0; for (const n of k) t += pesos[n];
+  u *= t || 1; for (const n of k) { if (u < pesos[n]) return n; u -= pesos[n]; }
+  return k[k.length - 1];
+};
+function xz(lat, lon, o) { return [(lon - o.west) * o.mPerDegLon, (o.north - lat) * o.mPerDegLat]; }
+function enAnillo(an, x, z) {
+  let c = false;
+  for (let i = 0, j = an.length - 1; i < an.length; j = i++) {
+    const [ax, az] = an[i], [bx, bz] = an[j];
+    if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) c = !c;
+  }
+  return c;
+}
+function enContorno(C, x, z) {
+  for (const an of C.anillos) if (enAnillo(an, x, z)) return true;
+  for (const { puntos: p, ancho } of C.lineas) for (let i = 0; i + 1 < p.length; i++) {
+    const dx = p[i + 1][0] - p[i][0], dz = p[i + 1][1] - p[i][1], den = dx * dx + dz * dz || 1;
+    const t = Math.min(1, Math.max(0, ((x - p[i][0]) * dx + (z - p[i][1]) * dz) / den));
+    if (Math.hypot(x - p[i][0] - dx * t, z - p[i][1] - dz * t) < ancho) return true;
+  }
+  return false;
+}
+
+export function setZonasRurales(j) {
+  TAB = []; MAPA = { techo_color: j.techo_color || {}, muro_tono: j.muro_tono || {} };
+  const o = j.origen;
+  for (const z of j.zonas || []) {
+    const c = z.contorno || {}, anillos = [], lineas = [];
+    for (const an of c.anillos || []) anillos.push(an.map(([lat, lon]) => xz(lat, lon, o)));
+    for (const ln of c.lineas || []) lineas.push({ ancho: ln.ancho_m, puntos: ln.puntos.map(([lat, lon]) => xz(lat, lon, o)) });
+    TAB.push({ ...z, C: { anillos, lineas } });
+  }
+}
+
+export function zonaRural(x, z) {
+  for (const zona of TAB) if (enContorno(zona.C, x, z)) return zona;
+  return null;
+}
+
+export function cierreRural(x, z) {
+  const zona = zonaRural(x, z); if (!zona || !zona.cierre) return undefined;
+  const n = saca(zona.cierre, azar(x, z, 47));
+  return n === 'palo' ? 'madera' : n === 'alambre' ? 'alambre' : 'ninguno';
+}
+
+export function casaRural(x, z, { tono = -1 } = {}) {
+  const zona = zonaRural(x, z); if (!zona || !zona.casa) return null;
+  const techoNom = zona.techo ? saca(zona.techo, azar(x, z, 21)) : 'zinc_gris';
+  const muroNom = zona.muro ? saca(zona.muro, azar(x, z, 24)) : 'estuco';
+  const color = MAPA.techo_color[techoNom] ?? 2, muro = MAPA.muro_tono[muroNom] ?? 1;
+  return { tipo: 'casa', techo: TECHO_ZINC, color, tono: tono >= 0 ? tono : muro, tabla: muroNom !== 'estuco' && muroNom !== 'blanco' };
+}
+
+setZonasRurales(JSON.parse('{\n  "nota": "Zonas rurales con contorno y opciones de cierre, techo, muro, álamos y suelo. El código que hoy decide esos rasgos las lee; sirve para otras localidades. No se regeneran binarios. El pueblo de San José de Maipo no entra: está relevado a mano.",\n  "origen": {\n    "west": -70.8,\n    "north": -33.05,\n    "mPerDegLon": 92700,\n    "mPerDegLat": 110922\n  },\n  "techo_color": {\n    "zinc_gris": 2,\n    "zinc_verde": 5,\n    "zinc_celeste": 5,\n    "zinc_oxido": 3,\n    "zinc_rojo": 4\n  },\n  "muro_tono": {\n    "azul": 12,\n    "rojo": 8,\n    "celeste": 7,\n    "blanco": 0,\n    "madera": 14,\n    "estuco": 1\n  },\n  "zonas": [\n    {\n      "id": "el_volcan",\n      "casa": true,\n      "cierre": { "ninguno": 0.72, "palo": 0.18, "alambre": 0.1 },\n      "techo": { "zinc_gris": 0.7, "zinc_verde": 0.1, "zinc_celeste": 0.08, "zinc_oxido": 0.12 },\n      "muro": { "azul": 0.18, "rojo": 0.16, "celeste": 0.14, "blanco": 0.16, "madera": 0.14, "estuco": 0.22 },\n      "alamos": { "densidad": 0.22, "alto_m": [12, 20] },\n      "suelo": { "arbusto": 0.28 },\n      "contorno": {\n        "anillos": [[\n          [-33.808, -70.185],\n          [-33.808, -70.152],\n          [-33.822, -70.152],\n          [-33.822, -70.185]\n        ]]\n      }\n    },\n    {\n      "id": "banos_morales",\n      "casa": true,\n      "cierre": { "ninguno": 0.7, "palo": 0.2, "alambre": 0.1 },\n      "techo": { "zinc_gris": 0.62, "zinc_verde": 0.16, "zinc_celeste": 0.08, "zinc_oxido": 0.14 },\n      "muro": { "azul": 0.2, "rojo": 0.18, "celeste": 0.16, "blanco": 0.14, "madera": 0.12, "estuco": 0.2 },\n      "alamos": { "densidad": 0.42, "alto_m": [14, 22] },\n      "suelo": { "arbusto": 0.22 },\n      "contorno": {\n        "anillos": [[\n          [-33.818, -70.074],\n          [-33.818, -70.050],\n          [-33.832, -70.050],\n          [-33.832, -70.074]\n        ]]\n      }\n    },\n    {\n      "id": "ruta_lo_valdes",\n      "casa": true,\n      "cierre": { "ninguno": 0.55, "palo": 0.35, "alambre": 0.1 },\n      "techo": { "zinc_gris": 0.72, "zinc_verde": 0.08, "zinc_celeste": 0.06, "zinc_oxido": 0.14 },\n      "muro": { "azul": 0.12, "rojo": 0.12, "celeste": 0.1, "blanco": 0.18, "madera": 0.22, "estuco": 0.26 },\n      "alamos": { "densidad": 0.16, "alto_m": [10, 18] },\n      "suelo": { "arbusto": 0.3 },\n      "contorno": {\n        "lineas": [\n          {\n            "ancho_m": 320,\n            "puntos": [\n              [-33.8235, -70.065],\n              [-33.830, -70.058],\n              [-33.8364, -70.0512],\n              [-33.842, -70.046]\n            ]\n          }\n        ]\n      }\n    },\n    {\n      "id": "san_gabriel",\n      "casa": false,\n      "cierre": { "ninguno": 0.75, "palo": 0.18, "alambre": 0.07 },\n      "contorno": {\n        "anillos": [[\n          [-33.775, -70.254],\n          [-33.775, -70.226],\n          [-33.792, -70.226],\n          [-33.792, -70.254]\n        ]]\n      }\n    },\n    {\n      "id": "san_alfonso",\n      "casa": false,\n      "cierre": { "ninguno": 0.75, "palo": 0.18, "alambre": 0.07 },\n      "contorno": {\n        "anillos": [[\n          [-33.722, -70.318],\n          [-33.722, -70.292],\n          [-33.738, -70.292],\n          [-33.738, -70.318]\n        ]]\n      }\n    }\n  ]\n}\n'));

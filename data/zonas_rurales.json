@@ -1,0 +1,108 @@
+{
+  "nota": "Zonas rurales con contorno y opciones de cierre, techo, muro, álamos y suelo. El código que hoy decide esos rasgos las lee; sirve para otras localidades. No se regeneran binarios. El pueblo de San José de Maipo no entra: está relevado a mano.",
+  "origen": {
+    "west": -70.8,
+    "north": -33.05,
+    "mPerDegLon": 92700,
+    "mPerDegLat": 110922
+  },
+  "techo_color": {
+    "zinc_gris": 2,
+    "zinc_verde": 5,
+    "zinc_celeste": 5,
+    "zinc_oxido": 3,
+    "zinc_rojo": 4
+  },
+  "muro_tono": {
+    "azul": 12,
+    "rojo": 8,
+    "celeste": 7,
+    "blanco": 0,
+    "madera": 14,
+    "estuco": 1
+  },
+  "zonas": [
+    {
+      "id": "el_volcan",
+      "casa": true,
+      "cierre": { "ninguno": 0.72, "palo": 0.18, "alambre": 0.1 },
+      "techo": { "zinc_gris": 0.7, "zinc_verde": 0.1, "zinc_celeste": 0.08, "zinc_oxido": 0.12 },
+      "muro": { "azul": 0.18, "rojo": 0.16, "celeste": 0.14, "blanco": 0.16, "madera": 0.14, "estuco": 0.22 },
+      "alamos": { "densidad": 0.22, "alto_m": [12, 20] },
+      "suelo": { "arbusto": 0.28 },
+      "contorno": {
+        "anillos": [[
+          [-33.808, -70.185],
+          [-33.808, -70.152],
+          [-33.822, -70.152],
+          [-33.822, -70.185]
+        ]]
+      }
+    },
+    {
+      "id": "banos_morales",
+      "casa": true,
+      "cierre": { "ninguno": 0.7, "palo": 0.2, "alambre": 0.1 },
+      "techo": { "zinc_gris": 0.62, "zinc_verde": 0.16, "zinc_celeste": 0.08, "zinc_oxido": 0.14 },
+      "muro": { "azul": 0.2, "rojo": 0.18, "celeste": 0.16, "blanco": 0.14, "madera": 0.12, "estuco": 0.2 },
+      "alamos": { "densidad": 0.42, "alto_m": [14, 22] },
+      "suelo": { "arbusto": 0.22 },
+      "contorno": {
+        "anillos": [[
+          [-33.818, -70.074],
+          [-33.818, -70.050],
+          [-33.832, -70.050],
+          [-33.832, -70.074]
+        ]]
+      }
+    },
+    {
+      "id": "ruta_lo_valdes",
+      "casa": true,
+      "cierre": { "ninguno": 0.55, "palo": 0.35, "alambre": 0.1 },
+      "techo": { "zinc_gris": 0.72, "zinc_verde": 0.08, "zinc_celeste": 0.06, "zinc_oxido": 0.14 },
+      "muro": { "azul": 0.12, "rojo": 0.12, "celeste": 0.1, "blanco": 0.18, "madera": 0.22, "estuco": 0.26 },
+      "alamos": { "densidad": 0.16, "alto_m": [10, 18] },
+      "suelo": { "arbusto": 0.3 },
+      "contorno": {
+        "lineas": [
+          {
+            "ancho_m": 320,
+            "puntos": [
+              [-33.8235, -70.065],
+              [-33.830, -70.058],
+              [-33.8364, -70.0512],
+              [-33.842, -70.046]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "san_gabriel",
+      "casa": false,
+      "cierre": { "ninguno": 0.75, "palo": 0.18, "alambre": 0.07 },
+      "contorno": {
+        "anillos": [[
+          [-33.775, -70.254],
+          [-33.775, -70.226],
+          [-33.792, -70.226],
+          [-33.792, -70.254]
+        ]]
+      }
+    },
+    {
+      "id": "san_alfonso",
+      "casa": false,
+      "cierre": { "ninguno": 0.75, "palo": 0.18, "alambre": 0.07 },
+      "contorno": {
+        "anillos": [[
+          [-33.722, -70.318],
+          [-33.722, -70.292],
+          [-33.738, -70.292],
+          [-33.738, -70.318]
+        ]]
+      }
+    }
+  ]
+}

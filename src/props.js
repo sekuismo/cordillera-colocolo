@@ -15,6 +15,7 @@ import { casaDe, pegadas, TECHO_GLSL, CASAS_GLSL } from './casas_tipos.js';
 import { tonoVisto } from './muro_color.js';
 import { anotar, cuadra, choque, barre } from './cierros.js';
 import { cierroVisto } from './cierros_vistos.js';
+import { zonaRural, cierreRural } from './zonas_rurales.js';
 import { hilera } from './hileras.js';
 import { zocalo } from './zocalos.js';
 
@@ -375,6 +376,10 @@ void main() {
     vec3 roof = v < 0.45 ? vec3(0.30, 0.31, 0.32) : v < 0.7 ? vec3(0.25, 0.10, 0.065) : v < 0.88 ? vec3(0.21, 0.13, 0.09) : vec3(0.13, 0.13, 0.14);
     int mat = int(vMat + 0.5) - 1;
     if (mat >= 0) { wall = PAL[mat / 10]; roof = uTecho[mat % 10] * (0.88 + 0.24 * fract(v * 41.0)); } // con dato de la zona: su muro y su techo
+    if (mat >= 70) { // tabla pintada (zonas rurales: tono de PAREDES ≥ 7)
+      float junta = 1.0 - smoothstep(0.01, 0.035, min(fract(vAlong / 0.16), 1.0 - fract(vAlong / 0.16)) * 0.16);
+      wall *= 0.86 + 0.16 * (1.0 - junta) * (1.0 - smoothstep(0.04, 0.14, fwidth(vAlong)));
+    }
     if (vCod > 0.5) { // ladrillo y grafito, desde el suelo
       float tp = mod(vCod, 16.0), h = fract(v * 91.7);
       if (tp == 1.0 || tp == 8.0) wall = h < 0.4 ? vec3(0.29, 0.15, 0.09) : h < 0.7 ? vec3(0.26, 0.165, 0.13) : vec3(0.125, 0.08, 0.065); else if (tp == 6.0) wall = vec3(0.24, 0.215, 0.19);
@@ -421,16 +426,24 @@ void main() {
       if (mat < 0) roof = mix(roof, vRoof.rgb * 0.62, vRoof.a * 0.85);
     }
     col = vUv.x > 0.5 ? roof * (0.85 + 0.3 * speck) * rib : wc;
-  #elif TYPE == 8    // cierro del antejardín (cierros.js): 0 reja, 1 muro, 2 tablas; portones: 3 de reja, 4 de plancha, 5 de tablas; 6 muro bajo con reja
-    float al = vUv.x, hg = vUv.y, tono = fract(v * 7.31), alto = (kind > 0.5 && kind < 1.5 ? 2.15 : 1.95) + 0.1 * fract(v * 3.7);
+  #elif TYPE == 8    // cierro del antejardín (cierros.js): 0 reja, 1 muro, 2 tablas; portones: 3 de reja, 4 de plancha, 5 de tablas; 6 muro bajo con reja; 7 alambre bajo
+    float al = vUv.x, hg = vUv.y, tono = fract(v * 7.31), alto = (kind > 6.5 ? 1.12 : kind > 0.5 && kind < 1.5 ? 2.15 : 1.95) + 0.1 * fract(v * 3.7);
     float pil = step(abs(fract(al / 2.6 + 0.5) - 0.5) * 2.6, 0.13), fino = 1.0 - smoothstep(14.0, 45.0, dcam);
     vec3 muro = (tono < 0.3 ? vec3(0.33, 0.318, 0.29) : tono < 0.55 ? vec3(0.27, 0.262, 0.245) : tono < 0.75 ? vec3(0.36, 0.30, 0.215) : tono < 0.9 ? vec3(0.185, 0.095, 0.065) : vec3(0.21, 0.19, 0.165)) * (0.84 + 0.2 * speck + 0.1 * vnoise(wp * 0.9));
     muro *= 0.72 + 0.28 * smoothstep(0.0, 0.35, hg); // el pie, sucio de tierra
     vec3 fierro = tono < 0.70 ? vec3(0.013, 0.013, 0.014) : tono < 0.84 ? vec3(0.045, 0.047, 0.05) : tono < 0.91 ? vec3(0.022, 0.052, 0.034) : tono < 0.95 ? vec3(0.42, 0.42, 0.40) : vec3(0.085, 0.03, 0.022);
     vec3 madera = (tono < 0.5 ? vec3(0.13, 0.075, 0.042) : vec3(0.17, 0.125, 0.085)) * (0.7 + 0.6 * fract(sin(floor(al * 7.0) * 91.7 + v * 13.0) * 43758.5)) * (0.85 + 0.3 * speck);
     float px = max(length(vec2(dFdx(al), dFdy(al))), 1e-5), py = max(length(vec2(dFdx(hg), dFdy(hg))), 1e-5); // metros de paño por píxel
-    float zoc = kind > 5.5 ? 1.05 : 0.0, calado = 0.0; // 1: aquí solo hay barrotes
-    if (kind < 0.5 || kind > 5.5 || (kind > 2.5 && kind < 3.5)) {
+    float zoc = kind > 5.5 && kind < 6.5 ? 1.05 : 0.0, calado = 0.0; // 1: aquí solo hay barrotes
+    if (kind > 6.5 && kind < 7.5) {
+      if (hg > alto + 0.08 * pil) discard;
+      if (pil > 0.5) col = madera;
+      else {
+        float hilo = min(abs(hg - 0.28), min(abs(hg - 0.58), abs(hg - 0.88)));
+        if (hilo > max(0.016, py * 0.55)) discard;
+        col = fierro * 1.4;
+      }
+    } else if (kind < 0.5 || kind > 5.5 || (kind > 2.5 && kind < 3.5)) {
       float porton = step(2.5, kind) * step(kind, 3.5), zocalo = kind > 5.5 ? 1.05 : porton > 0.5 ? 0.06 : 0.12 + 0.35 * step(0.5, fract(v * 11.3)), sol = max(step(hg, zocalo), pil * (1.0 - porton));
       if (hg > alto + 0.12 * pil * (1.0 - porton)) discard;
       calado = 1.0 - sol; col = sol > 0.5 && (hg < zocalo || fract(v * 5.3) > 0.65) ? muro : fierro; // dos de cada tres con pilares de fierro
@@ -824,6 +837,8 @@ export class Props {
       else kind = alt < 1100 && h < 6 && south <= 0.1 ? 0 : south > 0.1 ? 2 : 1;                                   // espino, peumo, quillay
       const regla = this.reglas && this._regla(x, z, c, alt, h);
       if (regla) [ti, kind] = regla;
+      const ruAr = zonaRural(x, z);
+      if (ruAr && ruAr.alamos && alt <= 2600 && h >= 8 && !(T[n + 3] < 0)) { ti = 6; kind = 0; } // álamos altos entre casas: no pisa especie OSM ni hitos
       const esp = T[n + 3] < 0 && this.especies[-T[n + 3] - 1]; // especie que dice OpenStreetMap (urban.js); manda sobre lo supuesto
       if (esp && this._cabe(esp, h)) [ti, kind] = esp;
       // Árbol de ciudad sin especie conocida (casi todos): una mezcla de las comunes de vereda. Supuesto, no dato: en cada
@@ -848,6 +863,8 @@ export class Props {
       // Sin dato de pisos (casi todo lo que no es OSM): un piso. Solo en ciudad una parte de las casas medianas tiene dos.
       // Una huella grande no es un edificio alto: es un galpón, un colegio o varias casas pareadas fundidas en una.
       let floors = B[n + 5] || (area > 110 && area < 320 && r < 0.3 && this._cls(x, z) === 5 && hf.base(x, z) < 900 ? 2 : 1);
+      const zr = zonaRural(x, z);
+      if (zr && zr.casa && !B[n + 5]) floors = 1; // un piso salvo que el dato de la huella ya traiga dos
       // Edificio relevado a mano: sus pisos y el tono real de su muro. Los demás sortean entre los tonos comunes.
       const rv = this.relevados && this.relevados.at(x, z, L, W, -B[n + 4]);
       if (rv && rv.hito) continue; // los hitos (la iglesia) se construyen aparte, a mano: hitos_pueblo.js
@@ -864,7 +881,7 @@ export class Props {
       const li = this.canal ? this.canal.libra(x, z, -B[n + 4], L / 2, W / 2) : CERO; if (!li) continue; // encima de un cauce entre muros no hay casas
       push(5, x + li[0], z + li[1], -B[n + 4] - (vueltas + 200 * (tipoBajo(x, z, L, W, floors, !!rv) + 1)) * 2 * Math.PI, -(Math.min(3200, Math.round(L * 10)) * 1000 + Math.min(999, Math.round(W * 10))), Math.min(99, floors) + seed * 0.999);
       // Cierro del antejardín: se arma después, por cuadra, cuando ya están las casas de la zona (ver _cierra).
-      const cierre = (rv && rv.cierre) || cierroVisto(x, z);
+      const cierre = (rv && rv.cierre) || cierreRural(x, z) || cierroVisto(x, z);
       job.casas.push(x + li[0], z + li[1], -B[n + 4], L, W, cierre, !cierre && (floors > 4 || area > 2500));
     }
     job.b = bEnd; return bEnd >= B.length;
@@ -987,7 +1004,7 @@ export class Props {
       let x = (ix + 0.5 + (h0 - 0.5) * jit) * C, z = (iz + 0.5 + (h1 - 0.5) * jit) * C;
       if (x < 0 || z < 0 || x > this.m.core.sizeX || z > this.m.core.sizeZ) continue;
       if (this.urban && this.urban.dentro(x, z)) continue;      // la ciudad a nivel de calle trae lo suyo
-      if (ti <= 2 && this.piso && this.piso.pisado(x, z)) continue; // sobre un piso construido no hay matas ni piedras sueltas
+      if ((ti <= 2 || ti === 3 || ti === 6) && this.piso && this.piso.pisado(x, z)) continue; // sobre un piso construido no hay matas, piedras ni álamos
       const c = this._cls(x, z);
       if (c === 8 || c === 14) continue;                        // agua y glaciar: nada
       const r = hash2(ix, iz, k * 5 + 2 + ti * 101), v = hash2(ix, iz, k * 5 + 3 + ti * 101);
@@ -1019,6 +1036,7 @@ export class Props {
           else if (alt > 1900 + h1 * 350) { kind = 1; dens = Math.max(cover, c === 6 ? 0.3 : 0) * 0.8; scale = 0.35 + v * 0.5; }
           else { dens = cover * (1 - steep * 0.6); scale = 0.45 + v * 0.75; }
         }
+        const ruS = zonaRural(x, z); if (ruS && ruS.suelo) dens *= ruS.suelo.arbusto;
       } else if (ti === 3) {  // árboles de copa redonda
         const low = 1 - sm(1600, 2050, alt);
         if (c === 5 || c === 12) { // en la ciudad los árboles van en la vereda, no en la calzada
@@ -1033,6 +1051,7 @@ export class Props {
         else if (c === 12) { kind = v > 0.4 ? 4 : 1; dens = 0.55; scale = 1.7 + v * 1.6; }                                     // parques
         else if (c === 4) { kind = 4; dens = 0.015; scale = 1.8 + v; }
         dens *= (1 - steep * 0.8) * (1 - sm(2000, 2300, alt)); // sobre los 2.200 m ya no crecen árboles, ni plantados
+        const ruR = zonaRural(x, z); if (ruR && ruR.suelo) dens *= ruR.suelo.arbusto;
       } else if (ti === 4) {  // quiscos: laderas de solana, bajo los 1.900 m
         dens = c === 2 || c === 3 || c === 6 || c === 1 ? sm(0.12, 0.3, -south) * 0.75 * (1 - sm(1500, 1950, alt)) : 0; scale = 0.8 + v * 1.1;
       } else if (ti === 5) {  // construcciones: solo en terreno poco inclinado; en las ciudades siguen la cuadrícula de calles
@@ -1063,6 +1082,23 @@ export class Props {
         else if (c === 5) { kind = 2; dens = 0.004; scale = 3 + v * 1.5; }
         else if (c === 12) { kind = v > 0.5 ? 2 : 3; dens = 0.03; scale = 2.6 + v * 1.4; }
         dens *= (1 - steep * 0.7) * (1 - sm(2000, 2300, alt));
+        const ruA = zonaRural(x, z);
+        if (ruA && ruA.alamos && alt <= 2600 && c !== 8 && c !== 14) {
+          kind = 0;
+          const stA = this.streets && this.streets.nearest(x, z, 28);
+          const cnA = this.canal && this.canal.near(x, z);
+          const rvA = this.river && this.river.near(x, z);
+          if (rvA && rvA.d < rvA.hw + 4) dens = 0;
+          else if (stA && stA.d < stA.hw + 1.6) dens = 0;
+          else {
+            dens = ruA.alamos.densidad;
+            if (stA && stA.d < stA.hw + 14) { dens *= 1.7; x += stA.nx * (stA.hw + 5.5 - stA.d); z += stA.nz * (stA.hw + 5.5 - stA.d); }
+            else if (cnA && cnA.d < 18) dens *= 1.4;
+            else dens *= 0.65;
+            const a0 = ruA.alamos.alto_m[0], a1 = ruA.alamos.alto_m[1];
+            scale = (a0 + v * (a1 - a0)) / (4.9 * (0.9 + (v * 5.7 % 1) * 0.25));
+          }
+        }
       } else {                // viñas: hileras cada 3 m
         if (c !== 10) continue;
         x = (ix + (k + 0.5) / 3) * C; z = (iz + 0.5) * C; rot = 0; dens = 1.1 / Math.max(this.amount, 0.5);
