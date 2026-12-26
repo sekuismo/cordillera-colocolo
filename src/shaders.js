@@ -26,17 +26,21 @@ vec3 skyColor(vec3 d) {
   return c;
 }
 // Niebla exponencial con la altura (integral analítica a lo largo del rayo): el valle de Santiago
-// queda brumoso y la alta cordillera cristalina, como en la realidad.
-float fogAmount(float camY, vec3 rel, float dist) {
+// queda brumoso y la alta cordillera cristalina, como en la realidad. A la bruma (gris, pegada al valle) se suma el
+// aire limpio, que dispersa más el azul que el rojo (Rayleigh, 5,8 / 13,5 / 33,1 por millón de metros, con 8 km de
+// altura de escala): por eso la cordillera se ve azulada desde Santiago.
+const float RAYLEIGH = 1.0;
+vec3 airTransmit(float camY, vec3 rel, float dist) {
   const float H = 1700.0;
   float k = rel.y / H;
   float integral = exp(-camY / H) * (abs(k) < 1e-3 ? 1.0 : (1.0 - exp(-k)) / k);
-  return 1.0 - exp(-(uFogDensity * integral + 1.1e-6) * dist);
+  float air = exp(-(camY + 0.5 * rel.y) / 8000.0) * RAYLEIGH * mix(0.45, 1.0, smoothstep(0.07, 0.5, uSunDir.y));
+  return exp(-dist * (uFogDensity * integral + air * vec3(5.8e-6, 13.5e-6, 33.1e-6)));
 }
 vec3 applyFog(vec3 col, float camY, vec3 rel, float dist) {
   vec3 v = rel / dist;
   vec3 fc = uFogColor + uSunColor * 0.12 * pow(max(dot(v, uSunDir), 0.0), 8.0);
-  return mix(col, fc, fogAmount(camY, rel, dist));
+  return mix(fc, col, airTransmit(camY, rel, dist));
 }
 `;
 

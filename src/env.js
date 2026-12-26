@@ -8,11 +8,11 @@ const YEAR_SECONDS = 600; // un año completo cada 10 minutos cuando las estacio
 
 // Paleta por elevación solar (grados). Colores en RGB lineal.
 const KEYS = [
-  { e: -5, zen: [0.02, 0.035, 0.12], hor: [0.34, 0.2, 0.2], sun: [1.0, 0.4, 0.25], si: 0.25, amb: [0.15, 0.15, 0.24], fog: [0.2, 0.15, 0.18] },
-  { e: -1, zen: [0.05, 0.09, 0.28], hor: [0.74, 0.36, 0.22], sun: [1.0, 0.36, 0.18], si: 1.2, amb: [0.2, 0.19, 0.3], fog: [0.5, 0.32, 0.3] },
-  { e: 4, zen: [0.08, 0.16, 0.42], hor: [0.8, 0.54, 0.34], sun: [1.0, 0.56, 0.27], si: 2.5, amb: [0.26, 0.26, 0.37], fog: [0.72, 0.54, 0.42] },
-  { e: 13, zen: [0.09, 0.22, 0.55], hor: [0.56, 0.62, 0.73], sun: [1.0, 0.85, 0.65], si: 3.0, amb: [0.32, 0.38, 0.52], fog: [0.62, 0.66, 0.74] },
-  { e: 30, zen: [0.09, 0.24, 0.6], hor: [0.46, 0.62, 0.82], sun: [1.0, 0.95, 0.86], si: 3.3, amb: [0.34, 0.44, 0.62], fog: [0.56, 0.67, 0.82] },
+  { e: -5, zen: [0.02, 0.035, 0.12], hor: [0.34, 0.2, 0.2], sun: [1.0, 0.4, 0.25], si: 0.25, amb: [0.2, 0.2, 0.32], fog: [0.2, 0.15, 0.18] },
+  { e: -1, zen: [0.05, 0.09, 0.28], hor: [0.74, 0.36, 0.22], sun: [1.0, 0.36, 0.18], si: 1.2, amb: [0.27, 0.26, 0.4], fog: [0.5, 0.32, 0.3] },
+  { e: 4, zen: [0.08, 0.16, 0.42], hor: [0.8, 0.54, 0.34], sun: [1.0, 0.56, 0.27], si: 2.5, amb: [0.34, 0.34, 0.48], fog: [0.72, 0.54, 0.42] },
+  { e: 13, zen: [0.06, 0.18, 0.56], hor: [0.56, 0.62, 0.73], sun: [1.0, 0.85, 0.65], si: 3.0, amb: [0.42, 0.5, 0.68], fog: [0.62, 0.66, 0.74] },
+  { e: 30, zen: [0.045, 0.2, 0.66], hor: [0.46, 0.62, 0.82], sun: [1.0, 0.95, 0.86], si: 3.3, amb: [0.47, 0.59, 0.8], fog: [0.56, 0.67, 0.82] },
 ];
 export const SEASONS = ['Verano', 'Otoño', 'Invierno', 'Primavera'];
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -53,6 +53,7 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+const NIEVE_MES = [4350, 4500, 4500, 4200, 3100, 2200, 2000, 2050, 2250, 2700, 3500, 4150];
 export class Environment {
   constructor(noiseTex, amount = 1) {
     const v3 = () => ({ value: new THREE.Vector3() });
@@ -89,8 +90,8 @@ export class Environment {
   get winter() { return 0.5 - 0.5 * Math.cos(2 * Math.PI * (this.year - 0.08)); } // 0..1, máximo a fines de julio–agosto
   setHour(h) { this.hour = h; this.refresh(); }
   setYear(y) { this.year = ((y % 1) + 1) % 1; this.snowLine = this.baseSnowLine(); this.refresh(); }
-  // Línea de nieve "de fondo" de cada época: ~4.300 m a fines del verano, ~2.300 m en pleno invierno.
-  baseSnowLine() { return 4300 - 2000 * this.winter; }
+  // Línea de nieve a mediados de cada mes (m): punto intermedio, elegido a criterio, entre MODIS (MOD10A2, 2015-2024) y escenas despejadas de Sentinel-2.
+  baseSnowLine() { const L = NIEVE_MES, m = this.year * 12 + 11.5, i = Math.floor(m), f = m - i; return L[i % 12] * (1 - f) + L[(i + 1) % 12] * f; }
   temperature(alt) { // °C aproximados: ciclo anual + ciclo diario − 6,5 °C por cada 1.000 m (gradiente térmico)
     const day = Math.cos(((this.hour - 15) / 24) * 2 * Math.PI);
     return 17 + 8 * Math.cos(2 * Math.PI * (this.year - 0.04)) + 6 * day - 5 * this.storm - (6.5 * (alt - 550)) / 1000;

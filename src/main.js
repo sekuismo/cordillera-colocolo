@@ -50,7 +50,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-25zc';
+const VERSION = '2026-12-25zd';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -75,12 +75,12 @@ async function boot() {
   THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `
 vec3 CustomToneMapping(vec3 color) {
   vec3 c = AgXToneMapping(color);
-  c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.28);
+  c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.2);
   c = sqrt(max(c, 0.0));
-  c = mix(c, c * c * (3.0 - 2.0 * c), 0.42);
+  c = mix(c, c * c * (3.0 - 2.0 * c), 0.55);
   return clamp(c * c, 0.0, 1.0);
 }`);
-  renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 1.0;
+  renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 0.85;
   const quality = pickQuality(renderer.capabilities.maxTextureSize); quality.antialias = antialias;
 
   const manifest = await (await fetch(new URL('../data/manifest.json', import.meta.url))).json();
