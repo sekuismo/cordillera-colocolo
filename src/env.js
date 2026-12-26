@@ -138,7 +138,7 @@ export class Environment {
       this.storm += ((want ? 1 : 0) - this.storm) * (1 - Math.exp(-dt * 0.45));
       // Isoterma cero de la tormenta: más baja mientras más invierno. La nieve cae hasta ~300 m bajo ella.
       this.iso0 = 3900 - 1750 * w + (hash(slot * 3.7) - 0.5) * 700;
-      const fallLine = this.iso0 - 300, base = this.baseSnowLine();
+      const base = this.baseSnowLine(), fallLine = Math.min(this.iso0 - 300, base); // en invierno no llueve sobre la nieve de fondo
       if (this.storm > 0.35) { if (fallLine < this.snowLine) this.snowLine += (fallLine - this.snowLine) * (1 - Math.exp(-dt * 0.5 * this.storm)); } // nieva: la línea baja
       else this.snowLine += (base - this.snowLine) * (1 - Math.exp(-dt * (base > this.snowLine ? 0.035 : 0.3))); // se derrite lento
       this.refresh();
