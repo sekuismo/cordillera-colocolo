@@ -525,176 +525,341 @@ function ficha(F, C, ax, az, y0) {
 }
 
 export class Conjuntos {
-  static async carga({ hf, env, manifest }) {
+  static async carga({ hf, env }) {
     try {
       const url = (f) => new URL(`../data/conjuntos/${f}.json`, import.meta.url);
-      const nombres = await (await fetch(url('indice'))).json();
-      const villas = await Promise.all(nombres.map(async (n) => (await fetch(url(n))).json()));
-      return new Conjuntos({ hf, env, manifest, villas });
+      const crudo = await (await fetch(url('indice'))).json();
+      const indice = crudo.map((x) => (typeof x === 'string' ? { id: x, archivo: x } : { id: x.id, archivo: x.archivo || x.id, x0: x.x0, z0: x.z0, x1: x.x1, z1: x.z1, zonas: x.zonas || [], torres: x.torres || [] }));
+      const c = new Conjuntos({ hf, env, indice, url });
+      await Promise.all(indice.filter((m) => !m.zonas || !m.zonas.length).map((m) => c.baja(m.id)));
+      return c;
     } catch (e) { console.warn('[conjuntos] no se cargaron:', e); return null; }
   }
-  constructor({ hf, env, villas }) {
-    this.villas = villas; this.group = new THREE.Group(); this.group.name = 'conjuntos'; this.bloques = []; this.ed = []; this.lejos = [];
-    const X = villas.flatMap((v) => [...(v.edificios || []).map((e) => e.x), ...(v.casas || []).map((c) => c[0]), ...(v.fichas || []).map((f) => f.contorno[0][0])]), Z = villas.flatMap((v) => [...(v.edificios || []).map((e) => e.z), ...(v.casas || []).map((c) => c[1]), ...(v.fichas || []).map((f) => f.contorno[0][1])]);
-    this.ax = Math.round((Math.min(...X) + Math.max(...X)) / 2); this.az = Math.round((Math.min(...Z) + Math.max(...Z)) / 2);
-    this.group.position.set(this.ax, 0, this.az);
+  constructor({ hf, env, indice, url }) {
+    this.hf = hf; this.url = url; this.indice = indice;
+    this.villas = []; this.porId = new Map();
+    this.group = new THREE.Group(); this.group.name = 'conjuntos';
+    this.ax = 0; this.az = 0;
     this.uniforms = { ...env, uAnchorRel: { value: new THREE.Vector3() }, uCamY: { value: 0 }, uNight: { value: 0 } };
-    this.mallas = []; // { mesh, pieza: lista de [edificio, matriz local] }
-    const M4 = (e, t, y, s, sx = 1) => { // matriz de una pieza: (t, y, s) en el edificio, con su rumbo
-      const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo);
-      const m = new THREE.Matrix4().makeRotationY(Math.atan2(-uz, ux));
-      m.setPosition(e.x - this.ax + ux * t - uz * s, e.y0 + y, e.z - this.az + uz * t + ux * s);
-      return m.multiply(new THREE.Matrix4().makeScale(sx * e.ex, 1, e.es));
-    };
-    for (const [vi, v] of villas.entries()) {
-      if (v.casas) { this._casas(v, vi, hf); continue; }
-      if (v.fichas) { this._fichas(v, vi, hf); continue; }
-      const C = v.colores, cerca = v.cerca_m || 600, desde = this.ed.length;
-      const mat = new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, uVar: { value: v.variacion_ventanas ?? 0 } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
-      for (const [nombre, T] of Object.entries(v.tipos)) {
-        const piezas = FAMILIAS[T.familia](T, { ...C, ...(T.colores || {}) }), usos = Object.fromEntries(Object.keys(piezas).map((k) => [k, []]));
-        for (const e of v.edificios.filter((q) => q.tipo === nombre)) {
-          const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo), L = e.largo, W = e.ancho, l = L / 2, w = W / 2;
-          let y0 = Infinity; for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) y0 = Math.min(y0, hf.height(e.x + ux * l * i - uz * w * j, e.z + uz * l * i + ux * w * j));
-          const ed = { ...e, y0: y0 - 0.15, cerca, i: this.ed.length, hp: T.alto_piso, n: T.pisos, fam: T.familia === 'torre' ? 1 : 0 };
-          this.ed.push(ed);
-          let alto;
-          if (T.familia === 'block') {
-            ed.ex = 1; ed.es = W / T.ancho;
-            const esc = T.escalera ? T.escalera.largo : 0, t0 = -l + 0.35, t1 = l - esc - 0.35, N = Math.max(1, Math.round((t1 - t0) / T.modulo)), mod = (t1 - t0) / N;
-            ed.modulos = N;
-            for (let k = 0; k < N; k++) usos.modulo.push([ed, M4({ ...ed, ex: mod / T.modulo }, t0 + k * mod, 0, 0)]);
-            usos.testero.push([ed, M4(ed, t0, 0, 0)], [ed, M4(ed, t1, 0, 0, -1)]);
-            if (T.escalera) usos.escalera.push([ed, M4(ed, t1 + 0.35, 0, 0)]);
-            alto = T.pisos * T.alto_piso + 0.55;
-          } else {
-            ed.ex = L / T.largo; ed.es = W / T.ancho;
-            usos.base.push([ed, M4(ed, 0, 0, 0)]);
-            for (let k = 1; k < T.pisos; k++) usos.piso.push([ed, M4(ed, 0, k * T.alto_piso, 0)]);
-            usos.remate.push([ed, M4(ed, 0, 0, 0)]);
-            alto = T.pisos * T.alto_piso + 1.1;
-          }
-          ed.alto = alto;
-          // choque y techo: la huella completa, como las torres de city.js (Solidos)
-          this.bloques.push({ x: e.x, z: e.z, nt: [ux, uz], ns: [-uz, ux], S: w, vuelo: 0, izq: 0, der: 0, T: [[-l, ed.y0 + alto], [l, ed.y0 + alto]] });
-        }
-        for (const [k, lista] of Object.entries(usos)) {
-          if (!lista.length) continue;
-          const mesh = new THREE.InstancedMesh(piezas[k], mat, lista.length); mesh.frustumCulled = false; mesh.name = `${v.id}:${nombre}:${k}`;
-          lista.forEach(([, m], i) => mesh.setMatrixAt(i, m));
-          this.group.add(mesh); this.mallas.push({ mesh, lista });
-        }
-      }
-      // Lejos: una caja por edificio, del alto total, con los colores de su villa.
-      const eds = this.ed.slice(desde); if (!eds.length) continue;
-      const caja = new THREE.BoxGeometry(1, 1, 1); caja.translate(0, 0.5, 0); caja.deleteAttribute('uv');
-      caja.setAttribute('aPar', new THREE.InstancedBufferAttribute(new Float32Array(eds.length * 4), 4));
-      const col = (...k) => ({ value: new THREE.Color(...C[k.find((q) => C[q])]) });
-      const matL = new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, cBlanco: col('losa', 'blanco'), cPiedra: col('testero', 'piedra', 'muro'), cLadrillo: col('ladrillo', 'muro'), cVentana: col('ventana'), cTecho: col('techo') }, vertexShader: VERT_LEJOS, fragmentShader: FRAG_LEJOS });
-      const mesh = new THREE.InstancedMesh(caja, matL, eds.length); mesh.frustumCulled = false; mesh.name = `${v.id}:lejos`; mesh.count = 0;
-      this.group.add(mesh); this.lejos.push({ mesh, eds });
+    this.bloques = []; this.ed = []; this.lejos = []; this.mallas = [];
+    this.cerca = []; this.rejilla = new Map();
+    this._geo = new Map();
+    this._cola = []; this._ciudad = null; this._baseSolidos = null;
+    this._zonasVivas = new Set(); this._promesas = new Map();
+    this.tris = 0; this.trisFichas = 0; this._t = 0;
+    for (const m of indice) {
+      const ox = m.x0 != null ? (m.x0 + m.x1) / 2 : 0, oz = m.z0 != null ? (m.z0 + m.z1) / 2 : 0;
+      this.porId.set(m.id, { meta: m, data: null, estado: 'idle', ox, oz, eds: [], bloques: [], mallas: [], lejos: [], chunks: new Map() });
     }
-    this.cerca = new Uint8Array(this.ed.length).fill(2); this._t = 0;
-    this.tris = this.mallas.reduce((s, { mesh, lista, lejos }) => s + (lejos ? 0 : (mesh.geometry.attributes.position.count / 3) * lista.length), 0) + (this.trisFichas || 0);
-    this.rejilla = new Map(); // huellas por celda de 32 m, para en(): las casas son miles
+    this._cajasIndice();
+  }
+  // Cajas del índice (torres) hasta que baje el JSON: el skyline ya se vació, así no queda un hueco ni salen las dos a la vez.
+  _cajasIndice() {
+    const hf = this.hf, m = new THREE.Matrix4();
+    for (const rec of this.porId.values()) {
+      const T = rec.meta.torres || []; if (!T.length) continue;
+      const caja = new THREE.BoxGeometry(1, 1, 1); caja.translate(0, 0.5, 0); caja.deleteAttribute('uv');
+      caja.setAttribute('aPar', new THREE.InstancedBufferAttribute(new Float32Array(T.length * 4), 4));
+      const col = (r, g, b) => ({ value: new THREE.Color(r, g, b) });
+      const mat = new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, uAnchorRel: { value: new THREE.Vector3() }, cBlanco: col(0.55, 0.55, 0.52), cPiedra: col(0.42, 0.4, 0.36), cLadrillo: col(0.45, 0.38, 0.32), cVentana: col(0.22, 0.26, 0.3), cTecho: col(0.35, 0.35, 0.34) }, vertexShader: VERT_LEJOS, fragmentShader: FRAG_LEJOS });
+      const mesh = new THREE.InstancedMesh(caja, mat, T.length); mesh.frustumCulled = false; mesh.name = `${rec.meta.id}:indice`;
+      mesh.position.set(rec.ox, 0, rec.oz);
+      const par = caja.attributes.aPar;
+      T.forEach((t, i) => {
+        const x = t[0], z = t[1], alto = t[2] || 18, largo = t[3] || 14, ancho = t[4] || 12, rumbo = t[5] || 0;
+        const y0 = hf.height(x, z) - 0.15, ux = Math.cos(rumbo), uz = Math.sin(rumbo);
+        m.makeRotationY(Math.atan2(-uz, ux)); m.setPosition(x - rec.ox, y0, z - rec.oz); m.multiply(new THREE.Matrix4().makeScale(largo, alto, ancho));
+        mesh.setMatrixAt(i, m); par.setXYZW(i, 2.7, Math.max(1, Math.round(alto / 2.7)), 1, 0);
+      });
+      mesh.count = T.length; mesh.instanceMatrix.needsUpdate = true; par.needsUpdate = true;
+      this.group.add(mesh);
+      rec.placeholder = { mesh, geoPropia: true, matPropia: true };
+      rec.matPh = mat;
+    }
+  }
+  _ph(rec, on) { if (rec.placeholder) rec.placeholder.mesh.visible = on; }
+  enganchar(zones) {
+    if (!zones) return;
+    const prev = zones.preBin;
+    zones.preBin = async (key, d) => { if (prev) await prev(key, d); await this.asegura(key); };
+    const drop = zones.onDrop;
+    zones.onDrop = (key, d) => { this.zonaFuera(key); if (drop) drop(key, d); };
+  }
+  asegura(key) {
+    this._zonasVivas.add(key);
+    const jobs = [];
+    for (const m of this.indice) if ((m.zonas || []).includes(key)) jobs.push(this.baja(m.id));
+    return Promise.all(jobs);
+  }
+  baja(id) {
+    const rec = this.porId.get(id); if (!rec) return Promise.resolve();
+    if (rec.data) return Promise.resolve();
+    if (this._promesas.has(id)) return this._promesas.get(id);
+    const p = (async () => {
+      rec.estado = 'cargando';
+      const r = await fetch(this.url(rec.meta.archivo)).catch(() => null);
+      if (!r || !r.ok) { rec.estado = 'idle'; return; }
+      const v = await r.json();
+      const zs = rec.meta.zonas || [];
+      if (zs.length && !zs.some((z) => this._zonasVivas.has(z))) { rec.estado = 'idle'; return; } // la zona se soltó mientras bajaba
+      rec.data = v; rec.estado = 'listo';
+      if (!this.villas.includes(v)) this.villas.push(v);
+      this._ph(rec, false);
+      if (v.casas) this._preparaCasas(v, rec);
+      else if (v.fichas) this._fichas(v, rec);
+      else this._preparaEdificios(v, rec);
+      this._refrescaSolidos();
+    })().finally(() => this._promesas.delete(id));
+    this._promesas.set(id, p);
+    return p;
+  }
+  zonaFuera(key) {
+    this._zonasVivas.delete(key);
+    for (const rec of this.porId.values()) {
+      const zs = rec.meta.zonas || [];
+      if (!zs.length || !rec.data) continue;
+      if (zs.some((z) => this._zonasVivas.has(z))) continue;
+      this._soltar(rec);
+    }
+  }
+  _quita(item) {
+    if (!item?.mesh) return;
+    this.group.remove(item.mesh);
+    if (item.geoPropia) item.mesh.geometry.dispose();
+    if (item.matPropia) item.mesh.material.dispose();
+    item.mesh.dispose();
+  }
+  _soltar(rec) {
+    for (const m of rec.mallas) { this._quita(m); this.mallas = this.mallas.filter((q) => q !== m); }
+    for (const l of rec.lejos) { this._quita(l); this.lejos = this.lejos.filter((q) => q !== l); }
+    if (rec.matCasa) { rec.matCasa.dispose(); rec.matCasa = null; }
+    if (rec.matEd) { rec.matEd.dispose(); rec.matEd = null; }
+    if (rec.matL) { rec.matL.dispose(); rec.matL = null; }
+    rec.mallas = []; rec.lejos = []; rec.chunks = new Map();
+    const quitar = new Set(rec.eds);
+    this.ed = this.ed.filter((e) => !quitar.has(e));
+    const qb = new Set(rec.bloques);
+    this.bloques = this.bloques.filter((b) => !qb.has(b));
+    rec.eds = []; rec.bloques = [];
+    this.villas = this.villas.filter((v) => v !== rec.data);
+    rec.data = null; rec.estado = 'idle';
+    this._ph(rec, true);
+    this._rehazRejilla();
+    this._refrescaSolidos();
+  }
+  _rehazRejilla() {
+    this.rejilla = new Map();
     for (const e of this.ed) {
       const R = (e.largo + e.ancho) / 2 + 2;
       for (let i = Math.floor((e.x - R) / 32); i <= Math.floor((e.x + R) / 32); i++) for (let j = Math.floor((e.z - R) / 32); j <= Math.floor((e.z + R) / 32); j++) {
         const k = i * 65536 + j, l = this.rejilla.get(k); if (l) l.push(e); else this.rejilla.set(k, [e]);
       }
     }
+    this.cerca = this.ed.map(() => 2);
+    this.ed.forEach((e, i) => { e.i = i; });
   }
-  // Casas pareadas (familia casa_pareada): cada casa de cada tira con su color, su cierre y, en parte, una ampliación;
-  // todo sale del número del elemento, así que no cambia al recargar. Lejos, una pieza por tira.
-  _casas(v, vi, hf) {
-    const C = v.colores, cerca = v.cerca_m || 150, nombres = Object.keys(v.tipos);
-    const mat = new THREE.ShaderMaterial({ defines: { CASA: 1 }, uniforms: { ...this.uniforms, uVar: { value: v.variacion_ventanas ?? 0 } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
+  _ponRejilla(e) {
+    const R = (e.largo + e.ancho) / 2 + 2;
+    for (let i = Math.floor((e.x - R) / 32); i <= Math.floor((e.x + R) / 32); i++) for (let j = Math.floor((e.z - R) / 32); j <= Math.floor((e.z + R) / 32); j++) {
+      const k = i * 65536 + j, l = this.rejilla.get(k); if (l) l.push(e); else this.rejilla.set(k, [e]);
+    }
+  }
+  _refrescaSolidos() {
+    if (!this._ciudad || !this._baseSolidos) return;
+    this._ciudad.solidos = new Solidos([...this._baseSolidos, ...this.bloques]);
+  }
+  _ancla(rec, c) {
+    const x = rec.ox - c.x, y = -c.y, z = rec.oz - c.z;
+    for (const mat of [rec.matCasa, rec.matEd, rec.matL, rec.matPh]) if (mat?.uniforms?.uAnchorRel) mat.uniforms.uAnchorRel.value.set(x, y, z);
+  }
+  // Un material por villa y por variacion_ventanas: uAnchorRel es el origen de esa villa.
+  _matDe(v, rec, casa) {
+    const slot = casa ? 'matCasa' : 'matEd';
+    if (rec[slot]) return rec[slot];
+    const o = casa ? { defines: { CASA: 1 } } : {};
+    const mat = new THREE.ShaderMaterial({ ...o, uniforms: { ...this.uniforms, uVar: { value: v.variacion_ventanas ?? 0.25 }, uAnchorRel: { value: new THREE.Vector3() } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
+    rec[slot] = mat; return mat;
+  }
+  _geoCasa(T, C) {
+    const pintado = { ...C, ...(T.colores || {}) };
+    const k = JSON.stringify({ T, C: pintado });
+    if (this._geo.has(k)) return this._geo.get(k);
+    const g = casa_pareada(T, pintado);
+    this._geo.set(k, g); return g;
+  }
+  _geoFam(fam, T, C) {
+    const pintado = { ...C, ...(T.colores || {}) };
+    const k = JSON.stringify({ fam, T, C: pintado });
+    if (this._geo.has(k)) return this._geo.get(k);
+    const g = FAMILIAS[fam](T, pintado);
+    this._geo.set(k, g); return g;
+  }
+  _preparaCasas(v, rec) {
+    const C = v.colores, cerca = v.cerca_m || 150, nombres = Object.keys(v.tipos), hf = this.hf, CELDA = 250, ox = rec.ox, oz = rec.oz;
     const azar = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b + 1, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-    const piezas = nombres.map((n) => casa_pareada(v.tipos[n], { ...C, ...(v.tipos[n].colores || {}) })), usos = nombres.map(() => ({}));
-    const pon = (ti, k, ed, m, c, r = c) => (usos[ti][k] ||= []).push([ed, m, c, r]);
-    const techos = v.techos || [['techo', 1]];
     const M4 = (e, t, y, s, ex, es, sx = 1) => {
       const m = new THREE.Matrix4().makeRotationY(Math.atan2(-e.uz, e.ux));
-      m.setPosition(e.x - this.ax + e.ux * t - e.uz * s, e.y0 + y, e.z - this.az + e.uz * t + e.ux * s);
+      m.setPosition(e.x - ox + e.ux * t - e.uz * s, e.y0 + y, e.z - oz + e.uz * t + e.ux * s);
       return m.multiply(new THREE.Matrix4().makeScale(sx * ex, 1, es));
     };
     for (const [x, z, L, F, r, n, a10, ti, num, ei10 = 0, ed10 = 0, al10 = 0, , ci10 = 0, cd10 = 0] of v.casas) {
       const T = v.tipos[nombres[ti]], ux = Math.cos(r / 1000), uz = Math.sin(r / 1000), l = L / 2, f = F / 2, ante = a10 / 10, H = 2 * T.alto_piso, ei = ei10 / 10, ed2 = ed10 / 10;
-      const al = al10 / 10, ci = ci10 / 10, cd = cd10 / 10, hl = al < 0 ? -l - al : -l, hr = al > 0 ? l - al : l; // casas entre hl y hr; el resto, ampliación al costado
+      const al = al10 / 10, ci = ci10 / 10, cd = cd10 / 10, hl = al < 0 ? -l - al : -l, hr = al > 0 ? l - al : l;
       let y0 = Infinity; for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) y0 = Math.min(y0, hf.height(x + ux * l * i - uz * f * j, z + uz * l * i + ux * f * j));
-      const ed = { x, z, largo: L, ancho: F, rumbo: r / 1000, ux, uz, y0: y0 - 0.15, cerca, i: this.ed.length, villa: vi, alto: H };
-      this.ed.push(ed);
+      const ed = { x, z, largo: L, ancho: F, rumbo: r / 1000, ux, uz, y0: y0 - 0.15, cerca, i: this.ed.length, villa: v.id, alto: H };
+      this.ed.push(ed); rec.eds.push(ed); this.cerca.push(2); this._ponRejilla(ed);
+      const ck = Math.floor(x / CELDA) + '_' + Math.floor(z / CELDA);
+      const ch = rec.chunks.get(ck) || { id: ck, usos: {}, lejos: false, detalle: false, mallas: [] };
+      rec.chunks.set(ck, ch);
+      const pon = (k, m, c, r2 = c) => (ch.usos[ti + ':' + k] ||= []).push([ed, m, c, r2]);
       const D = Math.min(F, T.fondo), es = D / T.fondo, sC = -f + D / 2, sF = -f, mod = (hr - hl) / n, ex = mod / T.modulo, pal = T.colores_casa, am = T.ampliaciones || {};
+      const techos = v.techos || [['techo', 1]];
       let prev = -1, c0, c1, r0, r1, k0, k1;
       for (let k = 0; k < n; k++) {
         const h = (s) => azar(num * 16 + k, s), t0 = hl + k * mod;
-        let ci = Math.floor(h(1) * pal.length); if (ci === prev) ci = (ci + 1) % pal.length; prev = ci; // la vecina, de otro color
-        const lad = h(2) < (T.ladrillo_vista || 0), col = lad ? C.ladrillo : C[pal[ci]];
+        let coli = Math.floor(h(1) * pal.length); if (coli === prev) coli = (coli + 1) % pal.length; prev = coli;
+        const lad = h(2) < (T.ladrillo_vista || 0), col = lad ? C.ladrillo : C[pal[coli]];
         let u6 = h(6), tec = C[techos[0][0]]; for (const [q, p] of techos) { if (u6 < p) { tec = C[q]; break; } u6 -= p; }
         if (k === 0) { c0 = col; r0 = tec; } c1 = col; r1 = tec;
-        pon(ti, lad ? 'cuerpo_ladrillo' : 'cuerpo', ed, M4(ed, t0, 0, sC, ex, es), col);
-        pon(ti, 'techo', ed, M4(ed, t0, 0, sC, ex, es), col, tec);
-        pon(ti, 'lejos', ed, M4(ed, t0, 0, sC, mod, es), col, tec);
-        if (F - D > 1.5) pon(ti, 'atras', ed, M4(ed, t0, 0, sC + D / 2, ex, F - D), col);
+        pon(lad ? 'cuerpo_ladrillo' : 'cuerpo', M4(ed, t0, 0, sC, ex, es), col);
+        pon('techo', M4(ed, t0, 0, sC, ex, es), col, tec);
+        pon('lejos', M4(ed, t0, 0, sC, mod, es), col, tec);
+        if (F - D > 1.5) pon('atras', M4(ed, t0, 0, sC + D / 2, ex, F - D), col);
         let u = h(3), tipo = Object.keys(T.cierre)[0]; for (const [q, p] of Object.entries(T.cierre)) { if (u < p) { tipo = q; break; } u -= p; }
-        pon(ti, 'cierre_' + tipo, ed, M4(ed, t0, 0, sF - ante, ex, 1), col);
+        pon('cierre_' + tipo, M4(ed, t0, 0, sF - ante, ex, 1), col);
         if (k === 0) k0 = tipo; k1 = tipo;
-        pon(ti, 'lado', ed, M4(ed, t0, 0, sF, 1, ante), col);
+        pon('lado', M4(ed, t0, 0, sF, 1, ante), col);
         const w = h(4);
-        if (ante >= 2.2 && w < (am.anexo || 0)) pon(ti, 'anexo', ed, M4(ed, t0, 0, sF, ex, Math.min(3, ante - 0.6)), col);
-        else if (ante >= 1.5 && w < (am.anexo || 0) + (am.crecido || 0)) pon(ti, 'crecido', ed, M4(ed, t0, 0, sF, ex, Math.min(2.5, ante - 0.4)), col);
-        else if (h(5) < (T.cobertizo || 0)) pon(ti, 'cobertizo', ed, M4(ed, t0, 0, sF, ex, ante), col);
+        if (ante >= 2.2 && w < (am.anexo || 0)) pon('anexo', M4(ed, t0, 0, sF, ex, Math.min(3, ante - 0.6)), col);
+        else if (ante >= 1.5 && w < (am.anexo || 0) + (am.crecido || 0)) pon('crecido', M4(ed, t0, 0, sF, ex, Math.min(2.5, ante - 0.4)), col);
+        else if (h(5) < (T.cobertizo || 0)) pon('cobertizo', M4(ed, t0, 0, sF, ex, ante), col);
       }
-      pon(ti, 'lado', ed, M4(ed, hr, 0, sF, 1, ante), c1);
-      if (al) { // ampliación lateral con el color de la casa de esa punta, y el cierre sigue por delante
+      pon('lado', M4(ed, hr, 0, sF, 1, ante), c1);
+      if (al) {
         const ta = al > 0 ? hr : -l, ca = al > 0 ? c1 : c0, ka = al > 0 ? k1 : k0;
-        pon(ti, 'lateral', ed, M4(ed, ta, 0, sC, Math.abs(al), es), ca); pon(ti, 'cierre_' + ka, ed, M4(ed, ta, 0, sF - ante, Math.abs(al) / T.modulo, 1), ca);
-        if (al > 0) pon(ti, 'lado', ed, M4(ed, l, 0, sF, 1, ante), ca);
+        pon('lateral', M4(ed, ta, 0, sC, Math.abs(al), es), ca); pon('cierre_' + ka, M4(ed, ta, 0, sF - ante, Math.abs(al) / T.modulo, 1), ca);
+        if (al > 0) pon('lado', M4(ed, l, 0, sF, 1, ante), ca);
       }
       const ii = ei + ci, dd = ed2 + cd;
-      if (ii) pon(ti, 'cierre_' + k0, ed, M4(ed, -l - ii, 0, sF - ante, ii / T.modulo, 1), c0); // el cierre sigue hasta la tira vecina o dobla en la esquina
-      if (dd) pon(ti, 'cierre_' + k1, ed, M4(ed, l, 0, sF - ante, dd / T.modulo, 1), c1);
+      if (ii) pon('cierre_' + k0, M4(ed, -l - ii, 0, sF - ante, ii / T.modulo, 1), c0);
+      if (dd) pon('cierre_' + k1, M4(ed, l, 0, sF - ante, dd / T.modulo, 1), c1);
       const esq = azar(num, 7) < 0.5 ? 'esquina_pandereta' : 'esquina_reja', largoE = F + ante;
-      if (ci) pon(ti, esq, ed, M4(ed, -l - ci, 0, sF - ante, 1, largoE), c0);
-      if (cd) pon(ti, esq, ed, M4(ed, l + cd, 0, sF - ante, 1, largoE), c1);
-      pon(ti, 'hastial', ed, M4(ed, hl, 0, sC, 1, es), c0, r0); pon(ti, 'hastial', ed, M4(ed, hr, 0, sC, 1, es, -1), c1, r1);
-      pon(ti, 'lejos_hastial', ed, M4(ed, hl, 0, sC, hr - hl, es), c0); pon(ti, 'lejos_cierre', ed, M4(ed, -l - ii, 0, sF - ante, L + ii + dd, 1), c0);
-      // choque: la huella completa, el cierre y lo que dobla por el costado
+      if (ci) pon(esq, M4(ed, -l - ci, 0, sF - ante, 1, largoE), c0);
+      if (cd) pon(esq, M4(ed, l + cd, 0, sF - ante, 1, largoE), c1);
+      pon('hastial', M4(ed, hl, 0, sC, 1, es), c0, r0); pon('hastial', M4(ed, hr, 0, sC, 1, es, -1), c1, r1);
+      pon('lejos_hastial', M4(ed, hl, 0, sC, hr - hl, es), c0); pon('lejos_cierre', M4(ed, -l - ii, 0, sF - ante, L + ii + dd, 1), c0);
       const nt = [ux, uz], ns = [-uz, ux], sc = sF - ante;
-      this.bloques.push({ x, z, nt, ns, S: f, vuelo: 0, izq: 0, der: 0, T: [[-l, ed.y0 + H], [l, ed.y0 + H]] });
-      this.bloques.push({ x: x - uz * sc, z: z + ux * sc, nt, ns, S: 0.06, vuelo: 0, izq: 0, der: 0, T: [[-l - ii, ed.y0 + 2], [l + dd, ed.y0 + 2]] });
+      const b1 = { x, z, nt, ns, S: f, vuelo: 0, izq: 0, der: 0, T: [[-l, ed.y0 + H], [l, ed.y0 + H]] };
+      const b2 = { x: x - uz * sc, z: z + ux * sc, nt, ns, S: 0.06, vuelo: 0, izq: 0, der: 0, T: [[-l - ii, ed.y0 + 2], [l + dd, ed.y0 + 2]] };
+      this.bloques.push(b1, b2); rec.bloques.push(b1, b2);
       for (const [c, t] of [[ci, -l - ci], [cd, l + cd]]) if (c) {
         const sm = sc + largoE / 2;
-        this.bloques.push({ x: x + ux * t - uz * sm, z: z + uz * t + ux * sm, nt: ns, ns: [-ux, -uz], S: 0.06, vuelo: 0, izq: 0, der: 0, T: [[-largoE / 2, ed.y0 + 2], [largoE / 2, ed.y0 + 2]] });
+        const b = { x: x + ux * t - uz * sm, z: z + uz * t + ux * sm, nt: ns, ns: [-ux, -uz], S: 0.06, vuelo: 0, izq: 0, der: 0, T: [[-largoE / 2, ed.y0 + 2], [largoE / 2, ed.y0 + 2]] };
+        this.bloques.push(b); rec.bloques.push(b);
+      }
+      if (!ch.queued) { ch.queued = true; this._cola.push({ tipo: 'lejos', rec, ch, v }); }
+    }
+  }
+  _armaChunk(rec, ch, v, lejos) {
+    if (lejos ? ch.lejos : ch.detalle) return;
+    const nombres = Object.keys(v.tipos), C = v.colores, mat = this._matDe(v, rec, true);
+    const geos = nombres.map((n) => this._geoCasa(v.tipos[n], C));
+    const d = this._distChunk(ch);
+    for (const [clave, lista] of Object.entries(ch.usos)) {
+      const [tiS, k] = clave.split(':'), ti = +tiS;
+      if (lejos !== k.startsWith('lejos')) continue;
+      const g0 = geos[ti][k]; if (!g0 || !lista.length) continue;
+      const g = g0.clone();
+      const col = new THREE.InstancedBufferAttribute(new Float32Array(lista.length * 3), 3), tec = new THREE.InstancedBufferAttribute(new Float32Array(lista.length * 3), 3);
+      g.setAttribute('iCol', col); g.setAttribute('iTec', tec);
+      const mesh = new THREE.InstancedMesh(g, mat, lista.length); mesh.frustumCulled = false; mesh.name = `${v.id}:${ch.id}:${k}`; mesh.count = 0;
+      mesh.position.set(rec.ox, 0, rec.oz);
+      lista.forEach(([e, m, q, r], i) => { mesh.setMatrixAt(i, m); col.setXYZ(i, q[0], q[1], q[2]); tec.setXYZ(i, r[0], r[1], r[2]); });
+      mesh.count = lista.length; mesh.visible = lejos ? d >= 420 || !ch.detalle : d < 420; mesh.instanceMatrix.needsUpdate = true; col.needsUpdate = true; tec.needsUpdate = true;
+      this.group.add(mesh);
+      const item = { mesh, lista, col, tec, lejos: k.startsWith('lejos'), villa: v.id, rec, ch, geoPropia: true };
+      this.mallas.push(item); rec.mallas.push(item); ch.mallas.push(item);
+    }
+    if (lejos) ch.lejos = true; else { ch.detalle = true; for (const m of ch.mallas) m.mesh.visible = m.lejos ? d >= 420 : d < 420; }
+  }
+  _distChunk(ch) {
+    const [ix, iz] = ch.id.split('_').map(Number);
+    return Math.hypot((ix + 0.5) * 250 - (this._px ?? 0), (iz + 0.5) * 250 - (this._pz ?? 0));
+  }
+  _preparaEdificios(v, rec) {
+    const C = v.colores, cerca = v.cerca_m || 600, hf = this.hf, mat = this._matDe(v, rec, false), ox = rec.ox, oz = rec.oz;
+    const M4 = (e, t, y, s, sx = 1) => {
+      const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo);
+      const m = new THREE.Matrix4().makeRotationY(Math.atan2(-uz, ux));
+      m.setPosition(e.x - ox + ux * t - uz * s, e.y0 + y, e.z - oz + uz * t + ux * s);
+      return m.multiply(new THREE.Matrix4().makeScale(sx * e.ex, 1, e.es));
+    };
+    const desde = this.ed.length;
+    for (const [nombre, T] of Object.entries(v.tipos)) {
+      const piezas = this._geoFam(T.familia, T, C), usos = Object.fromEntries(Object.keys(piezas).map((k) => [k, []]));
+      for (const e of v.edificios.filter((q) => q.tipo === nombre)) {
+        const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo), L = e.largo, W = e.ancho, l = L / 2, w = W / 2;
+        let y0 = Infinity; for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) y0 = Math.min(y0, hf.height(e.x + ux * l * i - uz * w * j, e.z + uz * l * i + ux * w * j));
+        const ed = { ...e, y0: y0 - 0.15, cerca, i: this.ed.length, hp: T.alto_piso, n: T.pisos, fam: T.familia === 'torre' ? 1 : 0, villa: v.id };
+        this.ed.push(ed); rec.eds.push(ed); this.cerca.push(2); this._ponRejilla(ed);
+        let alto;
+        if (T.familia === 'block') {
+          ed.ex = 1; ed.es = W / T.ancho;
+          const esc = T.escalera ? T.escalera.largo : 0, t0 = -l + 0.35, t1 = l - esc - 0.35, N = Math.max(1, Math.round((t1 - t0) / T.modulo)), mod = (t1 - t0) / N;
+          ed.modulos = N;
+          for (let k = 0; k < N; k++) usos.modulo.push([ed, M4({ ...ed, ex: mod / T.modulo }, t0 + k * mod, 0, 0)]);
+          usos.testero.push([ed, M4(ed, t0, 0, 0)], [ed, M4(ed, t1, 0, 0, -1)]);
+          if (T.escalera) usos.escalera.push([ed, M4(ed, t1 + 0.35, 0, 0)]);
+          alto = T.pisos * T.alto_piso + 0.55;
+        } else {
+          ed.ex = L / T.largo; ed.es = W / T.ancho;
+          usos.base.push([ed, M4(ed, 0, 0, 0)]);
+          for (let k = 1; k < T.pisos; k++) usos.piso.push([ed, M4(ed, 0, k * T.alto_piso, 0)]);
+          usos.remate.push([ed, M4(ed, 0, 0, 0)]);
+          alto = T.pisos * T.alto_piso + 1.1;
+        }
+        ed.alto = alto;
+        const b = { x: e.x, z: e.z, nt: [ux, uz], ns: [-uz, ux], S: w, vuelo: 0, izq: 0, der: 0, T: [[-l, ed.y0 + alto], [l, ed.y0 + alto]] };
+        this.bloques.push(b); rec.bloques.push(b);
+      }
+      for (const [k, lista] of Object.entries(usos)) {
+        if (!lista.length) continue;
+        const mesh = new THREE.InstancedMesh(piezas[k], mat, lista.length); mesh.frustumCulled = false; mesh.name = `${v.id}:${nombre}:${k}`;
+        mesh.position.set(ox, 0, oz);
+        lista.forEach(([, m], i) => mesh.setMatrixAt(i, m)); mesh.count = lista.length;
+        this.group.add(mesh);
+        const item = { mesh, lista }; this.mallas.push(item); rec.mallas.push(item);
       }
     }
-    usos.forEach((u, ti) => {
-      for (const [k, lista] of Object.entries(u)) {
-        const g = piezas[ti][k], col = new THREE.InstancedBufferAttribute(new Float32Array(lista.length * 3), 3), tec = new THREE.InstancedBufferAttribute(new Float32Array(lista.length * 3), 3);
-        g.setAttribute('iCol', col); g.setAttribute('iTec', tec);
-        const mesh = new THREE.InstancedMesh(g, mat, lista.length); mesh.frustumCulled = false; mesh.name = `${v.id}:${nombres[ti]}:${k}`; mesh.count = 0;
-        this.group.add(mesh); this.mallas.push({ mesh, lista, col, tec, lejos: k.startsWith('lejos'), villa: vi });
-      }
-    });
+    const eds = this.ed.slice(desde); if (!eds.length) return;
+    const caja = new THREE.BoxGeometry(1, 1, 1); caja.translate(0, 0.5, 0); caja.deleteAttribute('uv');
+    caja.setAttribute('aPar', new THREE.InstancedBufferAttribute(new Float32Array(eds.length * 4), 4));
+    const col = (...k) => ({ value: new THREE.Color(...C[k.find((q) => C[q])]) });
+    const matL = new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, uAnchorRel: { value: new THREE.Vector3() }, cBlanco: col('losa', 'blanco'), cPiedra: col('testero', 'piedra', 'muro'), cLadrillo: col('ladrillo', 'muro'), cVentana: col('ventana'), cTecho: col('techo') }, vertexShader: VERT_LEJOS, fragmentShader: FRAG_LEJOS });
+    rec.matL = matL;
+    const mesh = new THREE.InstancedMesh(caja, matL, eds.length); mesh.frustumCulled = false; mesh.name = `${v.id}:lejos`; mesh.count = 0;
+    mesh.position.set(ox, 0, oz);
+    this.group.add(mesh);
+    const item = { mesh, eds, geoPropia: true, matPropia: false }; this.lejos.push(item); rec.lejos.push(item);
   }
-  // Edificios con ficha: una malla fija por edificio (siempre a la vista: son pocos y livianos), su contorno para en()
-  // y, para el choque y el techo, franjas de 3 m a lo largo del eje mayor con el ancho que el contorno tiene en cada una.
-  _fichas(v, vi, hf) {
-    const mat = new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, uVar: { value: v.variacion_ventanas ?? 0 } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
+  _fichas(v, rec) {
+    const hf = this.hf, mat = this._matDe(v, rec, false), ox = rec.ox, oz = rec.oz;
     for (const F of v.fichas) {
       const P = F.contorno, N = P.length; let y0 = Infinity, cx = 0, cz = 0;
       for (const [x, z] of P) { y0 = Math.min(y0, hf.height(x, z)); cx += x / N; cz += z / N; }
       y0 -= 0.15;
-      let L = 0, r = 0; for (let i = 0; i < N; i++) { const [a, b] = P[i], [c, d] = P[(i + 1) % N], l = Math.hypot(c - a, d - b); if (l > L) { L = l; r = Math.atan2(d - b, c - a); } } // eje mayor
+      let L = 0, r = 0; for (let i = 0; i < N; i++) { const [a, b] = P[i], [c, d] = P[(i + 1) % N], l = Math.hypot(c - a, d - b); if (l > L) { L = l; r = Math.atan2(d - b, c - a); } }
       const nt = [Math.cos(r), Math.sin(r)], ns = [-nt[1], nt[0]], T = P.map(([x, z]) => (x - cx) * nt[0] + (z - cz) * nt[1]), S = P.map(([x, z]) => (x - cx) * ns[0] + (z - cz) * ns[1]);
       const t0 = Math.min(...T), t1 = Math.max(...T), s0 = Math.min(...S), s1 = Math.max(...S), alto = F.pisos * F.alto_piso + (F.remate?.parapeto ?? 0.9);
-      const ed = { x: cx + nt[0] * (t0 + t1) / 2 + ns[0] * (s0 + s1) / 2, z: cz + nt[1] * (t0 + t1) / 2 + ns[1] * (s0 + s1) / 2, largo: t1 - t0, ancho: s1 - s0, rumbo: r, poly: P, y0, cerca: 1e9, i: this.ed.length, villa: vi, alto };
-      this.ed.push(ed);
-      const g = ficha(F, v.colores, this.ax, this.az, y0).geometria(), mesh = new THREE.InstancedMesh(g, mat, 1);
+      const ed = { x: cx + nt[0] * (t0 + t1) / 2 + ns[0] * (s0 + s1) / 2, z: cz + nt[1] * (t0 + t1) / 2 + ns[1] * (s0 + s1) / 2, largo: t1 - t0, ancho: s1 - s0, rumbo: r, poly: P, y0, cerca: 1e9, i: this.ed.length, villa: v.id, alto };
+      this.ed.push(ed); rec.eds.push(ed); this.cerca.push(2); this._ponRejilla(ed);
+      const g = ficha(F, v.colores, ox, oz, y0).geometria(), mesh = new THREE.InstancedMesh(g, mat, 1);
+      mesh.position.set(ox, 0, oz);
       mesh.setMatrixAt(0, new THREE.Matrix4()); mesh.frustumCulled = false; mesh.name = `${v.id}:${F.numero}`;
       this.group.add(mesh); this.trisFichas = (this.trisFichas || 0) + g.attributes.position.count / 3;
+      rec.mallas.push({ mesh, lista: [[ed, new THREE.Matrix4()]], geoPropia: true });
       const k = Math.max(1, Math.round((t1 - t0) / 3)), w = (t1 - t0) / k;
-      for (let j = 0; j < k; j++) { // ancho del contorno en cada franja: cortes del borde con la franja
+      for (let j = 0; j < k; j++) {
         const a = t0 + j * w, b = a + w; let lo = Infinity, hi = -Infinity;
         for (let i = 0; i < N; i++) {
           const ta = T[i], tb = T[(i + 1) % N], sa = S[i], sb = S[(i + 1) % N];
@@ -704,11 +869,11 @@ export class Conjuntos {
         }
         if (hi <= lo) continue;
         const tm = (a + b) / 2, sm = (lo + hi) / 2;
-        this.bloques.push({ x: cx + nt[0] * tm + ns[0] * sm, z: cz + nt[1] * tm + ns[1] * sm, nt, ns, S: (hi - lo) / 2, vuelo: 0, izq: 0, der: 0, T: [[-w / 2, y0 + alto], [w / 2, y0 + alto]] });
+        const bl = { x: cx + nt[0] * tm + ns[0] * sm, z: cz + nt[1] * tm + ns[1] * sm, nt, ns, S: (hi - lo) / 2, vuelo: 0, izq: 0, der: 0, T: [[-w / 2, y0 + alto], [w / 2, y0 + alto]] };
+        this.bloques.push(bl); rec.bloques.push(bl);
       }
     }
   }
-  // Dentro de una huella de conjunto (con margen m)
   en(x, z, m = 1) {
     for (const e of this.rejilla.get(Math.floor(x / 32) * 65536 + Math.floor(z / 32)) || []) {
       const dx = x - e.x, dz = z - e.z; if (dx * dx + dz * dz > (e.largo + e.ancho) ** 2) continue;
@@ -718,41 +883,71 @@ export class Conjuntos {
     }
     return false;
   }
-  // Saca de los datos de una zona las casas genéricas (y los árboles) que caen dentro de las huellas.
   filtra(d) {
-    if (!this.ed.some((e) => e.x > d.x0 - 100 && e.x < d.x0 + 4196 && e.z > d.z0 - 100 && e.z < d.z0 + 4196)) return d;
+    const toca = this.indice.some((m) => m.x0 == null || (m.x1 > d.x0 - 100 && m.x0 < d.x0 + 4196 && m.z1 > d.z0 - 100 && m.z0 < d.z0 + 4196));
+    if (!toca && !this.ed.some((e) => e.x > d.x0 - 100 && e.x < d.x0 + 4196 && e.z > d.z0 - 100 && e.z < d.z0 + 4196)) return d;
     const saca = (A, n, m, fuera = () => false) => { if (!A) return A; const o = []; for (let k = 0; k < A.length; k += n) if (!this.en(A[k], A[k + 1], m) && !fuera(A[k], A[k + 1])) for (let i = 0; i < n; i++) o.push(A[k + i]); return o.length === A.length ? A : new Float32Array(o); };
-    const despeje = this.villas.flatMap((v) => v.sin_arboles || []); // árboles que no están en la foto tomada desde ese mismo punto
+    const despeje = this.villas.flatMap((v) => v.sin_arboles || []);
     return { ...d, bld: saca(d.bld, 6, 1), trees: saca(d.trees, 4, 0.3, (x, z) => despeje.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < r * r)) };
   }
-  // Los edificios de 5 pisos o más de skyline.json que ya dibuja el conjunto.
-  sinTorres(skyline) { return (skyline || []).filter(([x, z]) => !this.en(x, z, 1)); }
-  // Suma sus cajas a las de la ciudad: mismo choque y mismos techos.
-  suma(city) { city.solidos = new Solidos([...city.solidos.b, ...this.bloques]); }
+  sinTorres(skyline) {
+    const T = this.indice.flatMap((m) => m.torres || []);
+    if (!T.length) return skyline || [];
+    return (skyline || []).filter(([x, z]) => !T.some((t) => Math.hypot(x - t[0], z - t[1]) < 3));
+  }
+  suma(city) { this._ciudad = city; this._baseSolidos = city.solidos.b; this._refrescaSolidos(); }
   update(camera, sunElevation) {
-    const c = camera.position;
-    this.uniforms.uAnchorRel.value.set(this.ax - c.x, -c.y, this.az - c.z);
+    const c = camera.position, t0 = performance.now();
+    this._px = c.x; this._pz = c.z;
     this.uniforms.uCamY.value = c.y;
     this.uniforms.uNight.value = Math.min(1, Math.max(0, (9 - sunElevation) / 11));
-    if (Math.abs(c.x - (this._cx ?? 1e9)) + Math.abs(c.z - this._cz) + Math.abs(c.y - this._cy) < 15) return;
-    this._cx = c.x; this._cz = c.z; this._cy = c.y;
-    const cambia = new Set();
-    for (const e of this.ed) { const k = Math.hypot(e.x - c.x, e.z - c.z, (e.y0 - c.y) * 0.5) < e.cerca ? 1 : 0; if (k !== this.cerca[e.i]) { this.cerca[e.i] = k; cambia.add(e.villa ?? -1); } }
-    if (!cambia.size) return;
-    for (const { mesh, lista, col, tec, lejos, villa } of this.mallas) { // cerca: las piezas; lejos: la caja (o la pieza lejana de las casas)
-      if (villa !== undefined && !cambia.has(villa)) continue;
-      let n = 0; for (const [e, m, q, r] of lista) if (lejos ? !this.cerca[e.i] : this.cerca[e.i]) { mesh.setMatrixAt(n, m); if (col) { col.setXYZ(n, q[0], q[1], q[2]); tec.setXYZ(n, r[0], r[1], r[2]); } n++; }
-      mesh.count = n; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true; if (col) { col.needsUpdate = true; tec.needsUpdate = true; }
+    for (const rec of this.porId.values()) this._ancla(rec, c);
+    while (this._cola.length && performance.now() - t0 < 4) {
+      const q = this._cola.shift();
+      if (q.tipo === 'lejos' && q.rec.chunks.get(q.ch.id) === q.ch) this._armaChunk(q.rec, q.ch, q.v, true);
     }
-    if (!cambia.has(-1)) return;
-    const m = new THREE.Matrix4();
+    for (const rec of this.porId.values()) {
+      if (!rec.data || !rec.data.casas || performance.now() - t0 >= 4) continue;
+      for (const ch of rec.chunks.values()) {
+        const d = this._distChunk(ch);
+        if (d < 900 && !ch.lejos) this._armaChunk(rec, ch, rec.data, true);
+        if (d < 420 && !ch.detalle) this._armaChunk(rec, ch, rec.data, false);
+        if (d > 900 && ch.detalle) this._sueltaDetalle(rec, ch);
+        if (performance.now() - t0 >= 4) break;
+      }
+    }
+    if (Math.abs(c.x - (this._cx ?? 1e9)) + Math.abs(c.z - (this._cz ?? 0)) + Math.abs(c.y - (this._cy ?? 0)) < 15) return;
+    this._cx = c.x; this._cz = c.z; this._cy = c.y;
+    for (const rec of this.porId.values()) {
+      if (!rec.data?.casas) continue;
+      for (const ch of rec.chunks.values()) {
+        const d = this._distChunk(ch);
+        for (const m of ch.mallas) m.mesh.visible = m.lejos ? d >= 420 || !ch.detalle : d < 420;
+      }
+    }
+    const cambia = new Set();
+    for (const e of this.ed) { const k = Math.hypot(e.x - c.x, e.z - c.z, (e.y0 - c.y) * 0.5) < e.cerca ? 1 : 0; if (this.cerca[e.i] !== k) { this.cerca[e.i] = k; cambia.add(e.villa ?? -1); } }
+    if (!cambia.size) return;
+    for (const { mesh, lista, ch } of this.mallas) {
+      if (ch || !lista) continue;
+      let n = 0; for (const [e, m] of lista) if (this.cerca[e.i]) { mesh.setMatrixAt(n, m); n++; }
+      mesh.count = n; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true;
+    }
     for (const { mesh, eds } of this.lejos) {
       let n = 0; const par = mesh.geometry.attributes.aPar;
       for (const e of eds) if (!this.cerca[e.i]) {
-        const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo); m.makeRotationY(Math.atan2(-uz, ux)); m.setPosition(e.x - this.ax, e.y0, e.z - this.az); m.multiply(new THREE.Matrix4().makeScale(e.largo, e.alto, e.ancho));
+        const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo); const m = new THREE.Matrix4().makeRotationY(Math.atan2(-uz, ux)); m.setPosition(e.x - mesh.position.x, e.y0, e.z - mesh.position.z); m.multiply(new THREE.Matrix4().makeScale(e.largo, e.alto, e.ancho));
         mesh.setMatrixAt(n, m); par.setXYZW(n, e.hp, e.n, e.fam, 0); n++;
       }
       mesh.count = n; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true; par.needsUpdate = true;
     }
+  }
+  _sueltaDetalle(rec, ch) {
+    const keep = [];
+    for (const m of ch.mallas) {
+      if (!m.lejos) { this._quita(m); this.mallas = this.mallas.filter((q) => q !== m); rec.mallas = rec.mallas.filter((q) => q !== m); }
+      else { m.mesh.visible = true; keep.push(m); }
+    }
+    ch.mallas = keep; ch.detalle = false;
   }
 }
