@@ -382,7 +382,7 @@ export class Urban {
     const capas = {}; for (const k in data.capas) capas[k] = data.capas[k].map((p) => p.map(pts));
     CAPAS.forEach((k, id) => { for (const p of capas[k] || []) this._rellena(p, this.capa, id); });
     // F: lo particular de su fachada, si lo tiene; con v = 1 se contrastó con una foto. Sin eso, la tipología es deducida.
-    this.b = data.edificios.filter(([alto, tipo, fuente, nombre]) => !(nombre === 'Palacio de la Real Audiencia de Santiago' && alto > 11)).map(([alto, tipo, fuente, nombre, rings, F], i) => ({ i, alto, tipo: tipologia(tipo, alto, data.formato), fuente, nombre, F, visto: !!(F && F.v), rings: rings.map(pts) }));
+    this.b = data.edificios.filter(([alto, tipo, fuente, nombre]) => !(nombre === 'Palacio de la Real Audiencia de Santiago' && alto > 11) && nombre !== 'Casa Central Universidad de Chile').map(([alto, tipo, fuente, nombre, rings, F], i) => ({ i, alto, tipo: tipologia(tipo, alto, data.formato), fuente, nombre, F, visto: !!(F && F.v), rings: rings.map(pts) }));
     this.b.forEach((b, i) => {
       let lo = Infinity, s = 0, n = 0; for (const [x, z] of b.rings[0]) { const y = this.cota(x, z); lo = Math.min(lo, y); s += y; n++; }
       b.piso = lo; b.techo = s / n + b.alto + this.alza; b.seed = ((i * 0.61803399) % 1) * 0.98 + 0.01;
