@@ -1,5 +1,5 @@
 # Solera, vereda y franja (pasto o tierra) por tramo de calle, fuera del centro y de las teselas de ciudad.
-# Uso: python -I -X utf8 generar_veredas.py <carpeta del juego> <carpeta de salida> <COMUNA> [<COMUNA> ...]
+# Uso: python -I -X utf8 generar_veredas.py <carpeta del juego> <carpeta de salida> <COMUNA o zona i_j> [...]
 # Entradas por variable de entorno (ver README.md): MANZANAS (parquet de manzanas del Censo), VIAS (vias.parquet de OSM) y
 # TESELAS (indice.json de las teselas de ciudad: donde traen suelo, ya dibujan su vereda y aquí no se repite).
 import os, sys, gzip, json, math, re, struct, pathlib, time
@@ -20,7 +20,8 @@ MZ = os.environ.get('MANZANAS', '../alturas_rm/datos/norm/censo_geo_manzana/rm.p
 nombres = [r[0] for r in con.execute(f"select distinct comuna from '{MZ}'").fetchall()]
 import unicodedata
 norm = lambda s: ''.join(c for c in unicodedata.normalize('NFD', s.upper()) if not unicodedata.combining(c))
-COMUNAS = [next(n for n in nombres if norm(n) == norm(c)) for c in PEDIDAS]
+ZONAS = {tuple(map(int, c.split('_'))) for c in PEDIDAS if re.fullmatch(r'\d+_\d+', c)}   # zonas de 4096 m del juego
+COMUNAS = [next(n for n in nombres if norm(n) == norm(c)) for c in PEDIDAS if not re.fullmatch(r'\d+_\d+', c)]
 CON_SUELO = set()
 if os.environ.get('TESELAS'):
     CON_SUELO = {(i, j) for i, j, s, _ in json.loads(pathlib.Path(os.environ['TESELAS']).read_text())['vereda'] if s}
@@ -30,8 +31,16 @@ def anillos(wkt):
         a = np.array([p.split() for p in r.split(',')], float)
         yield np.c_[XZ(a[:, 0], a[:, 1])]
 
-# manzanas: las de las comunas pedidas definen el recuadro; se cargan además las vecinas de ese recuadro
-propias = [list(anillos(w)) for (w,) in con.execute(f"select wkt from '{MZ}' where comuna in ({','.join('?' * len(COMUNAS))})", COMUNAS).fetchall()]
+# manzanas: las de las comunas (o zonas) pedidas definen el recuadro; se cargan además las vecinas de ese recuadro
+if ZONAS:
+    propias = []
+    for (w,) in con.execute(f"select wkt from '{MZ}' where area_c = 'URBANO'").fetchall():
+        m = re.search(r'-70\.\d+ -33\.\d+', w)
+        if not m: continue
+        x, z = XZ(*map(float, m.group().split()))
+        if any(i * 4096 - 150 < x < (i + 1) * 4096 + 150 and j * 4096 - 150 < z < (j + 1) * 4096 + 150 for i, j in ZONAS): propias.append(list(anillos(w)))
+else:
+    propias = [list(anillos(w)) for (w,) in con.execute(f"select wkt from '{MZ}' where comuna in ({','.join('?' * len(COMUNAS))})", COMUNAS).fetchall()]
 pts = np.vstack([r for p in propias for r in p])
 caja = [pts[:, 0].min() - 100, pts[:, 1].min() - 100, pts[:, 0].max() + 100, pts[:, 1].max() + 100]
 lon0, lon1 = W0 + caja[0] / KX, W0 + caja[2] / KX; lat0, lat1 = N0 - caja[3] / KZ, N0 - caja[1] / KZ
@@ -51,6 +60,10 @@ for p in propias:
 def en_zona(x, z):
     if x < 20 or z < 20 or x > MAN['core']['sizeX'] - 20 or z > MAN['core']['sizeZ'] - 20: return False   # fuera del área jugable
     if (int(x // 512), int(z // 512)) in CON_SUELO: return False
+    if ZONAS and (int(x // 4096), int(z // 4096)) not in ZONAS: return False
+    # el centro de San José de Maipo (Comercio y Camino al Volcán junto a la plaza) lo dibuja plaza_san_jose.js
+    if 65251 <= z <= 65729 and (abs(x - (41490.7 - .0974 * (z - 65535))) < 14 or abs(x - (41407.5 - .086 * (z - 65403))) < 14): return False
+    if 41398 < x < 41499 and 65426 < z < 65542: return False
     return (int(x // 40), int(z // 40)) in EN
 
 C = 32
@@ -145,7 +158,13 @@ VEREDA = {'trunk': 3.5, 'primary': 3.5, 'secondary': 3.0, 'tertiary': 2.5}   # m
 SIN = ('motorway', 'motorway_link', 'trunk_link', 'service', 'raceway', 'busway', 'services', 'rest_area')
 TOPE = 12.0
 # m de franja entre la solera y la vereda cuando OSM no la dibuja: mediana de las que sí dibuja en Providencia y Bellavista.
-FRANJA = {'trunk': 1.9, 'primary': 1.9, 'secondary': 2.3, 'tertiary': 3.2, 'resto': 2.1}
+FRANJA = {'trunk': 1.8, 'primary': 1.8, 'secondary': 2.0, 'tertiary': 2.5, 'living_street': 1.5, 'residential': 1.3, 'resto': 1.3}
+FRANJA_MAX = 3.5   # tope cuando sale de la vereda dibujada: la calzada del juego suele ser más angosta que la real
+# Comunas donde la franja es de pasto si nada dice otra cosa; en el resto, tierra (con pasto donde hay árboles).
+PASTO = set()
+for (w,) in con.execute(f"select wkt from '{MZ}' where comuna in ({','.join('?' * 3)})", [next(n for n in nombres if norm(n) == c) for c in ('PROVIDENCIA', 'NUNOA', 'LA FLORIDA')]).fetchall():
+    for r in anillos(w):
+        for x, z in r: PASTO.update((int(x // 40) + i, int(z // 40) + j) for i in (-1, 0, 1) for j in (-1, 0, 1))
 huecos = {}
 
 def via_de(x, z, ux, uz):
@@ -259,7 +278,7 @@ for hw, q in POLI:
                 if sin_vereda: a = franja
                 elif ds is not None and ds - hw < 10:
                     cuenta['con_vereda_osm'] += 1; huecos.setdefault(hiway, []).append(float(ds - hw - vw / 2))
-                    b = vw; a = max(0.0, ds - hw - vw / 2)
+                    b = vw; a = min(FRANJA_MAX, max(0.0, ds - hw - vw / 2))
                 else: b = vw; a = franja
                 if a + b <= 0: lado[li].append(None); continue
             else: cuenta['bandejon'] += 1
@@ -273,7 +292,7 @@ for hw, q in POLI:
             q_a = min(a, falta); a -= q_a; falta -= q_a
             b = max(0.0, b - falta)
             if 0 < a < 0.4 and b > 0: b += a; a = 0.0
-            g = verde(x + nx * (hw + max(a, 1) / 2), z + nz * (hw + max(a, 1) / 2))
+            g = (int(x // 40), int(z // 40)) in PASTO or verde(x + nx * (hw + max(a, 1) / 2), z + nz * (hw + max(a, 1) / 2))
             lado[li].append((x + nx * hw, z + nz * hw, nx, nz, a, b, c, (1 if g else 0) | (2 if mediana else 0)))
     entre += [(nom, float(2 * hw + l[4] + l[5] + l[6] + r[4] + r[5] + r[6])) for l, r, nom in zip(lado[0], lado[1], rotulo) if l and r and not (l[7] & 2 or r[7] & 2)]
     for li in (0, 1):
@@ -289,6 +308,57 @@ for hw, q in POLI:
 log('franja según OSM por clase', {k: [len(v), round(float(np.percentile(v, 25)), 2), round(float(np.median(v)), 2), round(float(np.percentile(v, 75)), 2)] for k, v in huecos.items()})
 log('estaciones', cuenta['estaciones'], 'corridas', len(corridas))
 
+# ---------------------------------------------------------------- ningún paño entra en una casa ni en una calzada
+F = np.linspace(0, 1, 9)
+def primer_choque(p, r):
+    """Distancia desde la calzada al primer punto del paño p-r que cae en una casa o en otra calzada (None si ninguno)."""
+    W = max(p[4] + p[5] + p[6], r[4] + r[5] + r[6]); k = np.arange(0.05, W + 0.2, 0.2)
+    e = np.array([p[:4], r[:4]]); q = e[0] + (e[1] - e[0]) * F[:, None]
+    w = (p[4] + p[5] + p[6]) + ((r[4] + r[5] + r[6]) - (p[4] + p[5] + p[6])) * F
+    P = np.stack([q[:, 0:1] + q[:, 2:3] * k, q[:, 1:2] + q[:, 3:4] * k], 2)
+    vale = k <= w[:, None] + 0.15; S_k = np.broadcast_to(k, vale.shape)[vale]; P = P[vale]
+    if not len(P): return None, False
+    caja_p = (P[:, 0].min(), P[:, 1].min(), P[:, 0].max(), P[:, 1].max())
+    casa = np.zeros(len(P), bool); via = np.zeros(len(P), bool)
+    ids = cerca(GB, *caja_p)
+    if len(ids):
+        b = B[ids]; ox, oz = P[:, 0:1] - b[:, 0], P[:, 1:2] - b[:, 1]; c, s = np.cos(b[:, 4]), np.sin(b[:, 4])
+        casa = ((np.abs(ox * c + oz * s) < b[:, 2] / 2 + 0.25) & (np.abs(-ox * s + oz * c) < b[:, 3] / 2 + 0.25)).any(1)
+    ids = cerca(GS, *caja_p)
+    if len(ids): via = (dist_seg(P, S[ids]) < S[ids, 4] - 0.1).any(1)
+    mal = casa | via
+    if not mal.any(): return None, False
+    return float(S_k[mal].min()), bool(casa[mal].any())
+
+def angosta(e, W):
+    """Recorta la estación a W m: primero lo de atrás, después la franja."""
+    a, b, c = e[4:7]; falta = max(0.0, a + b + c - W)
+    q = min(c, falta); c -= q; falta -= q
+    q = min(a, falta); a -= q; falta -= q
+    return (*e[:4], a, max(0.0, b - falta), c, e[7])
+
+recortes = {}
+def limpia(run):
+    run = list(run); vivas = [True] * len(run)
+    for i in range(len(run) - 1):
+        if not (vivas[i] and vivas[i + 1]): continue
+        s, en_casa = primer_choque(run[i], run[i + 1])
+        if s is None: continue
+        zona = f'{int(run[i][0] // 4096)}_{int(run[i][1] // 4096)}'
+        c = recortes.setdefault(zona, dict(casa=0, calzada=0, quitados=0)); c['casa' if en_casa else 'calzada'] += 1
+        W = s - 0.25
+        if W < 0.6: c['quitados'] += 1; vivas[i + 1] = False; continue
+        run[i] = angosta(run[i], W); run[i + 1] = angosta(run[i + 1], W)
+    out, t = [], []
+    for e, v in list(zip(run, vivas)) + [(None, False)]:
+        if v: t.append(e)
+        else:
+            if len(t) > 1: out.append(t)
+            t = []
+    return out
+corridas = [(li, t) for li, run in corridas for t in limpia(run)]
+log('recortes por zona', recortes)
+
 # ---------------------------------------------------------------- simplificar y escribir
 def simplificar(run):
     """Deja las estaciones donde cambia algo; entre medio, a lo más 12 m y 12 cm de desvío."""
@@ -299,7 +369,7 @@ def simplificar(run):
         if math.hypot(Z[0] - A[0], Z[1] - A[1]) > 12 or run[k][7] != run[i][7] or run[k - 1][7] != run[i][7]: out.append(k - 1); continue
         t = (np.arange(1, k - i) / (k - i))[:, None]
         err = np.abs(mid - (A + (Z - A) * t))
-        if err[:, :2].max() > 0.12 or err[:, 2:4].max() > 0.12 or err[:, 4:].max() > 0.3: out.append(k - 1)
+        if err[:, :2].max() > 0.12 or err[:, 2:4].max() > 0.12 or err[:, 4:].max() > 0.15: out.append(k - 1)
     out.append(len(run) - 1)
     return [run[i] for i in dict.fromkeys(out)]
 # Un archivo por zona de 4096 m (las del juego): u32 nº de corridas; por corrida u16 n y luego n cortes de 14 bytes:
@@ -331,7 +401,7 @@ for (i, j), runs in sorted(zonas.items()):
     data = gzip.compress(bytes(buf), 9, mtime=0); total += len(data)
     (salida / f'{i}_{j}.bin').write_bytes(data)
 (salida / 'indice.json').write_text(json.dumps(dict(zona=ZONA_M, zonas=[f'{i}_{j}' for i, j in sorted(zonas)])), encoding='utf-8')
-res = dict(comunas=COMUNAS, teselas_excluidas=len(CON_SUELO), cuenta={k: round(v, 1) if isinstance(v, float) else v for k, v in cuenta.items()},
+res = dict(comunas=COMUNAS, pedidas=PEDIDAS, recortes=recortes, teselas_excluidas=len(CON_SUELO), cuenta={k: round(v, 1) if isinstance(v, float) else v for k, v in cuenta.items()},
            zonas=len(zonas), corridas=n_corr, cortes=n_est, area_m2={k: round(v) for k, v in area.items()}, bytes=total)
 pref = salida.parent / salida.name
 pref.with_suffix('.json').write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding='utf-8')

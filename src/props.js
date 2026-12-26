@@ -353,7 +353,7 @@ void main() {
     float wh = 0.11 + 0.13 * fract(v * 5.3), w0 = 0.47 - wh, w1 = 0.47 + wh, s0 = 0.33 + 0.1 * fract(v * 9.1), s1 = 0.75 + 0.07 * fract(v * 3.3);
     float win = smoothstep(w0 - ex, w0 + ex, wv.x) * (1.0 - smoothstep(w1 - ex, w1 + ex, wv.x)) * smoothstep(s0 - ey, s0 + ey, wv.y) * (1.0 - smoothstep(s1 - ey, s1 + ey, wv.y)) * isWall * (1.0 - isDoor);
     float frame = smoothstep(w0 - 0.03 - ex, w0 - 0.03 + ex, wv.x) * (1.0 - smoothstep(w1 + 0.03 - ex, w1 + 0.03 + ex, wv.x)) * smoothstep(s0 - 0.04 - ey, s0 - 0.04 + ey, wv.y) * (1.0 - smoothstep(s1 + 0.04 - ey, s1 + 0.04 + ey, wv.y)) * isWall * (1.0 - isDoor);
-    float door = isDoor * smoothstep(0.36 - ex, 0.36 + ex, wv.x) * (1.0 - smoothstep(0.6 - ex, 0.6 + ex, wv.x)) * (1.0 - smoothstep(0.74 - ey, 0.74 + ey, wv.y)) * isWall;
+    float door = isDoor * smoothstep(0.36 - ex, 0.36 + ex, wv.x) * (1.0 - smoothstep(0.6 - ex, 0.6 + ex, wv.x)) * (1.0 - smoothstep(0.86 - ey, 0.86 + ey, wv.y)) * isWall; // la casa va hundida 0,5 m: así la puerta queda de unos 2,1 m
     vec3 glass = mix(vec3(0.03, 0.04, 0.05), vec3(0.15, 0.19, 0.24), smoothstep(0.38, 0.78, wv.y) * 0.8);
     glass = mix(glass, vec3(0.40, 0.38, 0.33), step(0.62, hb) * 0.6);                          // cortinas
     glass = mix(glass, vec3(0.02, 0.022, 0.02), step(0.5, fract(v * 11.7)) * step(fract(wv.x * 24.0), 0.2) * (1.0 - smoothstep(0.012, 0.04, aw)) * 0.85); // protecciones de fierro
@@ -784,6 +784,7 @@ export class Props {
       return false;
     });
     const arbol = (x, z, id, h, v) => {
+      if (this.deFoto && this.deFoto(x, z)) return;
       const [ti, kind] = this.porForma.get(id) || [3, 4], vk = v * 0.999 + kind, D = this.types[ti].cell, k = Math.floor(x / D) * 65536 + Math.floor(z / D), l = this.real[ti];
       if (this.amount < 1 && v > 0.35 + 0.65 * this.amount) return; // calidad liviana: hileras más ralas
       if (!l.has(k)) { l.set(k, []); job.put.push(ti, k); }
@@ -994,7 +995,7 @@ export class Props {
         const q = -l[k + 3], L = Math.floor(q / 1000) * 0.1, W = (q - Math.floor(q / 1000) * 1000) * 0.1, rot = l[k + 2] % (2 * Math.PI), co = Math.cos(rot), si = Math.sin(rot);
         const ox = x - l[k], oz = z - l[k + 1], lx = co * ox - si * oz, lz = si * ox + co * oz;
         const d = Math.hypot(Math.max(Math.abs(lx) - L / 2, 0), Math.max(Math.abs(lz) - W / 2, 0));
-        if (d < bd) { bd = d; best = { x: l[k], z: l[k + 1], rot, L, W, floors: Math.floor(l[k + 4]) }; }
+        if (d < bd) { bd = d; best = { x: l[k], z: l[k + 1], rot, L, W, floors: Math.floor(l[k + 4]), semilla: l[k + 4] }; }
       }
     }
     return best;

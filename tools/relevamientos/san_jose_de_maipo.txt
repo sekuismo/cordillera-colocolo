@@ -10,11 +10,18 @@ CONVENCIONES
 - El punto es el centro del frente según la huella del edificio (± 3 m). El color es a ojo: cambia con la luz de la foto.
 - Campo vacío = no se ve con claridad. Lo que falta no se inventa aquí: cada casa sin línea, o sin color, toma el criterio general de su zona (Censo 2024 en data/materiales.json y tonos comunes de src/pueblos.js).
 - Los demás carteles del pueblo son los de OpenStreetMap (data/zones/pois).
-- Sin foto libre útil: De La Inmaculada, 1 Sur, las otras transversales y los extremos de las dos calles.
+- Sin foto libre útil: casi toda De La Inmaculada, 1 Sur, las otras transversales y los extremos de las dos calles.
 
 IGLESIA Y CASA PARROQUIAL
 -33.63967, -70.35243 | Comercio poniente | IGLESIA PARROQUIAL, se dibuja aparte (src/hitos_pueblo.js) | | 1 | #8f3a38 | adobe | | ninguno | continua | Commons 28674542 | [V]
 -33.63989, -70.35256 | De La Inmaculada norte | casa parroquial | | 1 | #8f3a38 | | | ninguno | continua | Commons 28674542 | [V]
+
+DE LA INMACULADA
+-33.63995, -70.35419 | De La Inmaculada poniente | edificio blanco de tres pisos, ala larga; sin letrero que diga su uso |  | 3 | #e4e4e0 | | tejuela gris | pandereta | retirada | Mapillary 612345076892625, 2022-08 | [V]
+-33.64010, -70.35420 | De La Inmaculada poniente | edificio blanco de tres pisos, ala larga; sin letrero que diga su uso |  | 3 | #e4e4e0 | | tejuela gris | pandereta | retirada | Mapillary 612345076892625, 2022-08 | [V]
+-33.64026, -70.35422 | De La Inmaculada poniente | edificio blanco de tres pisos, ala larga; sin letrero que diga su uso |  | 3 | #e4e4e0 | | tejuela gris | pandereta | retirada | Mapillary 612345076892625, 2022-08 | [V]
+-33.64041, -70.35423 | De La Inmaculada poniente | edificio blanco de tres pisos, ala larga; sin letrero que diga su uso |  | 3 | #e4e4e0 | | tejuela gris | pandereta | retirada | Mapillary 612345076892625, 2022-08 | [V]
+-33.63995, -70.35407 | De La Inmaculada poniente | edificio blanco de tres pisos, frente norte |  | 3 | #e4e4e0 | | tejuela gris | pandereta | retirada | Mapillary 205038921860156, 2022-08 | [V]
 
 COMERCIO, LADO ORIENTE (de norte a sur)
 -33.63080, -70.35106 | Comercio oriente | casa tras muro de bolón |  |  |  | | | pandereta | retirada | Mapillary 1357814749353953, 2025-09 | [V]

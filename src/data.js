@@ -1,6 +1,7 @@
 // Carga de datos: los binarios pesados se decodifican en un worker; las imágenes las decodifica el navegador.
 import * as THREE from 'three';
 import { sumarAguas } from './aguas.js';
+import { CUADRAS } from './cuadras_datos.js';
 
 // ¿Suavizado de bordes (MSAA 4x)? Medido en una gráfica integrada: cada cuadro cuesta ~44 % más con él.
 // Por defecto va apagado en gráficas integradas y en pantallas de alta densidad (donde casi no se nota);
@@ -78,7 +79,7 @@ export async function loadAll(manifest, quality, onProgress) {
   for (const u of urban || []) if (!u.suelo) console.warn('[urban] zona sin suelo corregido: queda sobre el relieve original', u.rect);
   const streetsP = Promise.all(streets.map((f) => viaWorker('lines', f)));
   const [core, ctx, lines, coreImg, ctxImg, labels] = await Promise.all([
-    viaWorker('dem', tier.dem, { texelX: manifest.core.sizeX / tier.w, texelZ: manifest.core.sizeZ / tier.h, suelo: urban && urban.map((u) => u.suelo) }),
+    viaWorker('dem', tier.dem, { texelX: manifest.core.sizeX / tier.w, texelZ: manifest.core.sizeZ / tier.h, suelo: [...(urban || []), ...CUADRAS].map((u) => u.suelo) }),
     viaWorker('dem', manifest.ctx.dem, { texelX: manifest.ctx.sizeX / manifest.ctx.demSize.w, texelZ: manifest.ctx.sizeZ / manifest.ctx.demSize.h }),
     viaWorker('lines', manifest.lines),
     image(coreImgFile), image(manifest.ctx.img),

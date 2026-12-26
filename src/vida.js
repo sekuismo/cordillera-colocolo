@@ -17,6 +17,14 @@ const FRANJA = [0.3, 3.1];                 // m desde el borde de la calzada: po
 const ZONAS = [
   { n: 'centro', r: [-70.6590, -33.4332, -70.6450, -33.4452], d: [1 / 75, 1 / 34], noche: 0.35 },
   { n: 'bellavista', r: [-70.6400, -33.4290, -70.6262, -33.4368], d: [1 / 32, 1 / 32], noche: 0.9 },
+  // Comunas del recorrido: sus avenidas, plazas y autos estacionados vienen en data/vida/<n>.json (tools/build_vida.py),
+  // que se pide solo al acercarse. d: [calle de barrio, avenida o plaza]. SUPUESTO: no hay conteos de peatones; el orden
+  // (barrio menos, avenida y plaza más) sale de la clase highway y las plazas de OSM, y las cifras son prudentes a propósito.
+  { n: 'san_jose', r: [-70.3570, -33.6340, -70.3480, -33.6480], d: [1 / 320, 1 / 110], noche: 0.35, datos: true },
+  { n: 'nunoa', r: [-70.6040, -33.4500, -70.5840, -33.4620], d: [1 / 220, 1 / 70], noche: 0.5, datos: true },
+  { n: 'providencia', r: [-70.6320, -33.4180, -70.6000, -33.4390], d: [1 / 110, 1 / 45], noche: 0.5, datos: true },
+  { n: 'florida', r: [-70.6070, -33.5130, -70.5920, -33.5260], d: [1 / 240, 1 / 80], noche: 0.35, datos: true },
+  { n: 'puente_alto', r: [-70.5830, -33.6040, -70.5690, -33.6150], d: [1 / 180, 1 / 60], noche: 0.35, datos: true },
 ];
 const azar = (s) => { let h = s | 0; return () => { h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 // El color se pide como se ve; la curva final del juego aclara y satura, así que aquí se oscurece (igual que los muros de urban.js).
@@ -276,15 +284,66 @@ void main() {
 }`;
 
 class Rodado {
-  constructor({ hf, env, urban, props, infra, sol, zonas, parte }) {
+  constructor({ hf, env, urban, props, infra, sol, zonas, parte, paisaje, extras }) {
+    this.paisaje = paisaje; this.extras = extras; this.redes = []; this.actual = null; this.fijos = []; this.pilas = []; this.por = []; this.nfijos = 0; this.reserva = 0;
     this.parte = parte; this.maxa = Math.round(MAXA * parte); this.maxm = Math.round(MAXM * parte);
     Object.assign(this, { hf, urban, props, infra, sol }); this.group = new THREE.Group(); this.lista = []; this.red = null; this.t = 0; this.cuadro = 0; this.quieto = ''; this.obras = []; this.nace_ = 0; this.uNoche = { value: 0 };
     const mat = (defines) => new THREE.ShaderMaterial({ uniforms: { ...env, uNoche: this.uNoche }, vertexShader: V_VERT, fragmentShader: V_FRAG, defines }), campos = [['iP', 4], ['iV', 4], ['iC', 4]];
     this.tandas = [new Tanda(auto(), mat({ EJE_A: '1.3', EJE_B: '1.32', RADIO_R: '0.32' }), MAXA, campos), new Tanda(micro(), mat({ MICRO: 1, EJE_A: '3.35', EJE_B: '2.65', RADIO_R: '0.48' }), MAXM, campos)];
     this.group.add(...this.tandas.map((t) => t.mesh));
-    this.carga = fetch(new URL('../data/vida_vias.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.formato === 1) this._red(d); }).catch(() => {}); // sin el archivo, solo hay gente
+    this.carga = fetch(new URL('../data/vida_vias.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.formato === 1) this.redes.unshift({ d, rect: [12500, 40200, 19000, 44500] }); }).catch(() => {}); // sin el archivo, solo hay gente
   }
-  vacia() { this.lista.length = 0; this.obras.length = 0; this.quieto = ''; this.t = 0; this.cuadro = 0; this.nace_ = 0; this.azar = azar(SEMILLA + 7); if (this.red) for (const e of this.red) { e.act = false; e.v_ = null; } }
+  // La red de una comuna (si trae tramos; Providencia usa la del centro) y sus autos estacionados.
+  comuna(q, d) {
+    if (d.tramos) this.redes.push({ d, rect: [q.x0 - 250, q.z0 - 250, q.x1 + 250, q.z1 + 250], ralo: true });
+    for (const [x, z, a, lado] of d.estacionados) this.fijos.push({ x: x / 10, z: z / 10, a: a / 1000, lado, puesto: null });
+    this.quieto = '';
+  }
+  // Deja armada la red del lugar donde está la cámara.
+  elige(x, z) {
+    const r = this.redes.find((q) => x > q.rect[0] && x < q.rect[2] && z > q.rect[1] && z < q.rect[3]);
+    if (!r) return false;
+    if (r !== this.actual) { this.actual = r; this.ralo = !!r.ralo; this.pilas = pilas(this.paisaje, ...r.rect); this._red(r.d); }
+    return true;
+  }
+  // En las comunas, las calles de barrio sin micro no llevan tránsito: el juego las dibuja angostas y son de los estacionados.
+  _quieta(e) { return this.ralo && e.v < 8 && !e.r; }
+  _estorbo(x, z, r) {
+    for (const p of this.pilas) { const dx = x - p.x, dz = z - p.z; if (Math.abs(dx * p.tx + dz * p.tz) < p.l / 2 + r && Math.abs(dz * p.tx - dx * p.tz) < p.a / 2 + r) return true; }
+    return this.extras.length > 0 && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([a, b]) => empuja(this.extras, x + a, z + b, this.hf.height(x, z, true) + 0.5));
+  }
+  // Un estacionado: arrimado a la solera de lo que el juego dibuja, sin estorbar ninguna pista. null si ahí no cabe.
+  _estaciona(f) {
+    const u = [Math.sin(f.a), Math.cos(f.a)], b = this._borde(f.x, f.z, u, 4); if (!b) return null;
+    const borde = f.lado > 0 ? b[1] : b[0]; if (borde < 1.9) return null;
+    const cerca = this.red.filter((e) => !this._quieta(e) && Math.hypot(e.mx - f.x, e.mz - f.z) < e.L / 2 + 12);
+    for (const fuera of [0.95, 0.65, 0.35]) { // si no cabe entero en la calzada, con dos ruedas en la vereda
+      const q = f.lado * (borde - fuera), x = f.x - u[1] * q, z = f.z + u[0] * q;
+      if (this._estorbo(x, z, 1.1) || this._tapado(x, z, 1.0)) continue;
+      const libre = cerca.every((e) => this._via(e).carriles.every((c) => c.malo || c.P.every((p, k) => { if (!k) return true; const a = c.P[k - 1], ex = p[0] - a[0], ez = p[1] - a[1], l2 = ex * ex + ez * ez || 1e-6, m = e.r ? 2.3 : 1.9;
+        return [-1.5, 0, 1.5].every((s) => { const px = x + u[0] * s, pz = z + u[1] * s, t = Math.max(0, Math.min(1, ((px - a[0]) * ex + (pz - a[1]) * ez) / l2)); return (px - a[0] - ex * t) ** 2 + (pz - a[1] - ez * t) ** 2 > m * m; }); })));
+      if (libre) return { x, z, fx: u[0], fz: u[1] };
+    }
+    return null;
+  }
+  // Los estacionados de alrededor, de a pocos por cuadro y donde no se vea aparecer.
+  _fija(cx, cz, J) {
+    const f = this.ver, max = Math.round(this.maxa * 0.45);
+    for (let n = 0; n < (this.t < 1.5 ? 12 : 2) && this.por.length; n++) {
+      const q = this.por.pop(); if (q.g) continue; const dx = q.x - cx, dz = q.z - cz, d = Math.hypot(dx, dz);
+      if (d > 130 || (this.t > 1.5 && d < 90 && dx * f.x + dz * f.z > 0.35 * d)) continue;
+      if (this.nfijos >= max) { // lleno: deja su lugar el más lejano
+        let k = -1, m = d + 25; for (let i = 0; i < this.lista.length; i++) { const g = this.lista[i]; if (!g.fijo) continue; const l = Math.hypot(g.x - cx, g.z - cz); if (l > m && (g.x - cx) * f.x + (g.z - cz) * f.z < 0.35 * l) { m = l; k = i; } }
+        if (k < 0) continue; this._saca(k);
+      }
+      const p = q.puesto === null ? (q.puesto = this._estaciona(q) || false) : q.puesto; if (!p || !this._libre(p.x, p.z, 2.3) || Math.hypot(p.x - J.x, p.z - J.z) < 5) continue;
+      const r = azar(Math.round(q.x * 31 + q.z * 17)), c = PINTURA[Math.floor(r() * PINTURA.length)], t = r(), y = this._y(p.x, p.z), dy = this._y(p.x + p.fx, p.z + p.fz) - this._y(p.x - p.fx, p.z - p.fz);
+      q.g = { fijo: true, f: q, m: 0, ...p, y, inc: Math.atan2(dy, 2), v: 0, wx: 0, wz: 0, debe: 0, freno: 0, pres: this.t < 1.5 ? 1 : 0, sol: this.sol(p.x, y + 1.2, p.z), d, c0: c, c1: c, via: {}, sig: null, n: this.nace_++, largo: 0.9 + r() * 0.17, alto: t < 0.42 ? 1.13 + r() * 0.08 : 0.98 + r() * 0.06 };
+      this.lista.push(q.g); this.nfijos++;
+    }
+  }
+  _saca(k) { const g = this.lista[k]; if (g.fijo) { g.f.g = null; this.nfijos--; } this.lista[k] = this.lista[this.lista.length - 1]; this.lista.pop(); }
+  vacia() { for (const g of this.lista) if (g.fijo) g.f.g = null; for (const q of this.fijos) q.puesto = null; this.nfijos = 0; this.por.length = 0; this.lista.length = 0; this.obras.length = 0; this.quieto = ''; this.t = 0; this.cuadro = 0; this.nace_ = 0; this.azar = azar(SEMILLA + 7); if (this.red) for (const e of this.red) { e.act = false; e.v_ = null; } }
   _red(d) {
     const N = d.nodos.map(([x, z]) => ({ x: x / 10, z: z / 10, sale: [], entra: [], g: -1 }));
     const T = (this.red = d.tramos.map(([a, b, n, total, v, r, D, par], i) => { const P = [[D[0] / 10, D[1] / 10]]; let x = D[0], z = D[1]; for (let k = 2; k < D.length; k += 2) { x += D[k]; z += D[k + 1]; P.push([x / 10, z / 10]); } let L = 0; for (let k = 1; k < P.length; k++) L += Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]);
@@ -310,6 +369,7 @@ class Rodado {
   }
   // ¿Se mete ahí una casa o un tronco? (algunas huellas de casas pisan la calle dibujada)
   _tapado(x, z, r) {
+    if (this._estorbo(x, z, r)) return true;
     const P = this.props, real = P.real; if (!real || (this.urban && this.urban.dentro(x, z))) return false;
     for (const ti of [3, 5, 6, 9]) {
       const T = P.types[ti].cell, m = ti === 5 ? 30 : 2; for (let i = Math.floor((x - m) / T); i <= Math.floor((x + m) / T); i++) for (let j = Math.floor((z - m) / T); j <= Math.floor((z + m) / T); j++) {
@@ -343,7 +403,7 @@ class Rodado {
   _sigue(e, c, m) {
     const nc = this._via(e).carriles.length, op = []; let suma = 0;
     for (const o of this.N[e.b].sale) {
-      if (o.b === e.a || (m && !o.r)) continue; const cs = e.viene[0] * o.va[0] + e.viene[1] * o.va[1], a = Math.atan2(e.viene[0] * o.va[1] - e.viene[1] * o.va[0], cs); if (cs < -0.5) continue; // a > 0: hacia la derecha; el rumbo se mira a 20 m, porque una salida parte casi derecha
+      if (o.b === e.a || (m && !o.r) || this._quieta(o)) continue; const cs = e.viene[0] * o.va[0] + e.viene[1] * o.va[1], a = Math.atan2(e.viene[0] * o.va[1] - e.viene[1] * o.va[0], cs); if (cs < -0.5) continue; // a > 0: hacia la derecha; el rumbo se mira a 20 m, porque una salida parte casi derecha
       const g = Math.abs(a) < 0.6 ? 0 : a > 0 ? 1 : -1; if ((g > 0 && c !== nc - 1) || (g < 0 && (c || e.contra || e.n < e.total))) continue;
       if (this._via(o).carriles.every((c) => c.malo)) continue;
       const p = (g ? 1 : 5) * (m ? o.r : o.v / 10); op.push([o, g, p]); suma += p;
@@ -361,7 +421,7 @@ class Rodado {
   }
   _libre(x, z, r) { for (const g of this.lista) if (Math.abs(g.x - x) < r + CLASE[g.m].l && Math.abs(g.z - z) < r + CLASE[g.m].l) return false; return true; }
   _nace(e, c, s, m, r) {
-    if (this.cuenta[m] >= (m ? this.maxm : this.maxa)) return; const K = CLASE[m], via = this._via(e).carriles[c]; if (!via || via.L < 6 || via.malo) return;
+    if (this.cuenta[m] >= (m ? this.maxm : this.maxa - this.reserva)) return; const K = CLASE[m], via = this._via(e).carriles[c]; if (!via || via.L < 6 || via.malo) return;
     const g = { m, e, via, c, s, v: e.v * 0.6, k: 1, pres: 0, sol: 1, solq: 1, debe: 0.1 * r(), cada: 0, mira: 0, wx: 0, wz: 0, freno: 0, espera: 0, d: 0, n: this.nace_++, largo: 1, alto: 1, prisa: 0.82 + r() * 0.3, c0: 0, c1: 0, parada: -1, para: 0, orden: 1e9 };
     this._pto(via, s, g); if (!this._libre(g.px, g.pz, K.l + 3) || Math.hypot(g.px - this.jx, g.pz - this.jz) < K.l * 2 + 6) return; // ni sobre otro ni encima del animal
     if (!m) { if (r() < 0.13) [g.c0, g.c1] = TAXI; else { g.c0 = g.c1 = PINTURA[Math.floor(r() * PINTURA.length)]; const t = r(); g.alto = t < 0.42 ? 1.13 + r() * 0.08 : 0.98 + r() * 0.06; g.largo = 0.90 + r() * 0.17; } } // cuatro de cada diez, más altos: camionetas y SUV
@@ -371,18 +431,26 @@ class Rodado {
   _paradero(g) { g.parada = -1; if (!g.m || !g.via.e || g.c !== this._via(g.e).carriles.length - 1) return; for (const p of g.e.par) if (p - g.e.t0 > g.s + 14 && p - g.e.t0 < g.via.L - 3 && this.azar() < 0.6) { g.parada = p - g.e.t0; g.para = 5 + this.azar() * 7; return; } }
   update(dt, camera, J, noche) {
     this.uNoche.value = noche; if (!this.red) return; const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z; this.t += dt; this.cuadro++; this.jx = J.x; this.jz = J.z;
-    if (this.version !== this.props.zoneVersion) { this.version = this.props.zoneVersion; for (const e of this.red) e.v_ = null; } // llegaron casas y árboles
-    this.cuenta = [0, 0]; for (const g of this.lista) this.cuenta[g.m]++;
+    if (this.version !== this.props.zoneVersion) { this.version = this.props.zoneVersion; for (const e of this.red) e.v_ = null; // llegaron casas y árboles
+      for (let n = this.lista.length - 1; n >= 0; n--) { const g = this.lista[n]; if (g.fijo) this._saca(n); else if (this.ralo && g.via.e && this._via(g.via.e).carriles[g.c]?.malo !== false) { this.lista[n] = this.lista[this.lista.length - 1]; this.lista.pop(); } }
+      for (const q of this.fijos) q.puesto = null; this.quieto = ''; }
+    this.cuenta = [0, 0]; for (const g of this.lista) if (!g.fijo) this.cuenta[g.m]++;
     const aqui = Math.floor(cx / 20) + ',' + Math.floor(cz / 20);
-    if (aqui !== this.quieto) { this.quieto = aqui; this.obras.length = 0; this.orilla = []; let m = 0; for (const e of this.red) { const d = Math.hypot(e.mx - cx, e.mz - cz) - e.L / 2; if (d > ALCANCE + 160) { e.act = false; e.v_ = null; } else if (d < ALCANCE + 40) { if (!e.act) this.obras.push([d, e]); if (d < ALCANCE) m += e.L * e.n; if (d > ALCANCE - 90) this.orilla.push(e); } } this.obras.sort((p, q) => q[0] - p[0]); this.meta = [Math.min(this.maxa, (m * this.parte) / 42), 0]; }
+    if (aqui !== this.quieto) { this.por = this.fijos.filter((q) => !q.g && Math.hypot(q.x - cx, q.z - cz) < 130).sort((a, b) => Math.hypot(b.x - cx, b.z - cz) - Math.hypot(a.x - cx, a.z - cz));
+      this.reserva = Math.min(Math.round(this.maxa * 0.45), this.nfijos + this.por.length);
+      this.quieto = aqui; this.obras.length = 0; this.orilla = []; let m = 0; for (const e of this.red) { const d = Math.hypot(e.mx - cx, e.mz - cz) - e.L / 2; if (d > ALCANCE + 160) { e.act = false; e.v_ = null; } else if (d < ALCANCE + 40) { if (!e.act) this.obras.push([d, e]); if (d < ALCANCE) m += e.L * e.n; if (d > ALCANCE - 90 && !this._quieta(e)) this.orilla.push(e); } } this.obras.sort((p, q) => q[0] - p[0]); this.meta = [Math.min(this.maxa, (m * this.parte) / 42), 0]; }
     if (this.obras.length) { const e = this.obras.pop()[1]; e.act = true; this._puebla(e, noche); }
     else if (this.cuadro % 5 === 0 && this.orilla.length) { // los que se fueron vuelven a entrar por la orilla, donde no se ven
       const e = this.orilla[Math.floor(this.azar() * this.orilla.length)], m = e.r && this.azar() < e.r / 9 ? 1 : 0; if (m || this.cuenta[0] < this.meta[0] * (1 - 0.55 * noche)) { const V = this._via(e).carriles, c = m ? V.length - 1 : Math.floor(this.azar() * V.length), s = this.azar() * V[c].L, q = { k: 1 }; this._pto(V[c], s, q); const d = Math.hypot(q.px - cx, q.pz - cz); if (d > ALCANCE + 4 && d < ALCANCE + 80) this._nace(e, c, s, m, this.azar); }
     }
+    this._fija(cx, cz, J);
+    // Dos calles que confluyen pueden dejar dos autos detenidos uno dentro del otro (solo pasa en las redes de las comunas): se va el segundo.
+    if (this.ralo && this.cuadro % 20 === 0) for (const g of this.lista) if (!g.fijo && !g.fin && g.v < 0.1 && this.lista.some((o) => o !== g && !o.fijo && !o.fin && o.n < g.n && Math.hypot(o.x - g.x, o.z - g.z) < 2 && o.fx * g.fx + o.fz * g.fz > 0.7)) g.fin = true;
     this._rueda(dt, cx, cy, cz, J);
   }
   _puebla(e, noche) {
     const r = azar(SEMILLA ^ Math.imul(e.i + 1, 2654435761)), V = this._via(e).carriles; if (e.L < 18) return;
+    if (this._quieta(e)) return;
     for (let s = r() * 60; e.r && s < V[V.length - 1].L; s += Math.max(45, PASO / e.r) * (0.4 + 1.2 * r())) if (r() < ((V[V.length - 1].L * e.r) / PASO) * this.parte) this._nace(e, V.length - 1, s, 1, r);
     V.forEach((c, i) => { for (let s = 3 + r() * 40; s < c.L - 2; s += 9 + r() * (e.v > 10 ? 52 : 80)) if (r() > 0.55 * noche && (this.parte === 1 || r() < this.parte)) this._nace(e, i, s, 0, r); });
   }
@@ -390,14 +458,16 @@ class Rodado {
   _rueda(dt0, cx, cy, cz, J) {
     const G = this.lista, f = this.ver;
     for (let n = G.length - 1; n >= 0; n--) {
-      const g = G[n], K = CLASE[g.m]; g.debe += dt0; if (g.debe < g.cada) continue; const dt = Math.min(g.debe, 0.2); g.debe = 0;
+      const g = G[n], K = CLASE[g.m];
+      if (g.fijo) { const l = Math.hypot(g.x - cx, g.z - cz); g.d = Math.hypot(l, g.y + 1 - cy); g.pres = Math.max(0, Math.min(1, g.pres + (l > 140 ? -dt0 : dt0))); if (l > 165) this._saca(n); continue; }
+      g.debe += dt0; if (g.debe < g.cada) continue; const dt = Math.min(g.debe, 0.2); g.debe = 0;
       const hx = g.x - cx, hz = g.z - cz, lejos = Math.sqrt(hx * hx + hz * hz); g.d = Math.sqrt(lejos * lejos + (g.y + 1 - cy) ** 2); g.cada = turno(g.d > 20 && hx * f.x + hz * f.z < -7 ? 90 : g.d, 18, 80, 999); g.pres += Math.max(-dt * 1.4, Math.min(dt, (g.fin || lejos > ALCANCE - 8 ? 0 : 1) - g.pres)); g.pres = Math.max(0, g.pres);
       if (lejos > ALCANCE + 100 || (g.fin && g.pres <= 0)) { G[n] = G[G.length - 1]; G.pop(); continue; }
       if (dt <= 0) continue;
       // Hasta dónde puede avanzar: el de adelante, el animal, la luz roja, un cruce tapado o su paradero.
       const nariz = K.l * g.largo - K.eje; let hueco = 60, vmax = g.via.e ? g.via.e.v * g.prisa : g.via.giro ? 5.2 : g.e.v * g.prisa * 0.9; const resta = g.via.L - g.s;
       for (let k = 0; k < G.length; k++) {
-        const o = G[k]; if (o === g) continue; const ox = o.x - g.px, oz = o.z - g.pz; if (ox > 40 || ox < -40 || oz > 40 || oz < -40) continue; const delante = ox * g.fx + oz * g.fz, lado = ox * g.fz - oz * g.fx; if (delante < -6 || lado > 8.5 || lado < -8.5) continue;
+        const o = G[k]; if (o === g || o.fijo) continue; const ox = o.x - g.px, oz = o.z - g.pz; if (ox > 40 || ox < -40 || oz > 40 || oz < -40) continue; const delante = ox * g.fx + oz * g.fz, lado = ox * g.fz - oz * g.fx; if (delante < -6 || lado > 8.5 || lado < -8.5) continue;
         if (!o.via.e && g.via.e && o.sig.e === g.e && o.sig.c === g.c) continue; // viene entrando a mi pista: espera él
         if (g.sig && o.sig && o.sig.e === g.sig.e && o.sig.c === g.sig.c && resta < 25 && !(o.via.e && (o.e !== g.e || o.c === g.c))) { // los dos van a la misma pista: primero el que está más cerca de ella, y el otro lo sigue aunque venga al lado
           const mio = resta + (g.via.e ? 3 : 0), suyo = o.via.L - o.s + (o.via.e ? 3 : 0); if (mio < suyo || (mio === suyo && g.n < o.n)) continue;
@@ -451,10 +521,19 @@ class Rodado {
   }
 }
 
+// Pilas y cuerpos de estación de los viaductos cuya caja toca el rectángulo.
+function pilas(paisaje, x0, z0, x1, z1) {
+  const out = []; if (!paisaje) return out;
+  for (const v of paisaje.viaductos) { const [a, b, c, d] = v.caja; if (a > x1 || c < x0 || b > z1 || d < z0) continue; for (const p of paisaje._perfil(v).pilas) if (p.x > x0 - 8 && p.x < x1 + 8 && p.z > z0 - 8 && p.z < z1 + 8) out.push(p); }
+  return out;
+}
+const empuja = (extras, x, z, y) => extras.some((f) => { const q = f(x, z, y); return Math.abs(q[0] - x) > 1e-3 || Math.abs(q[1] - z) > 1e-3; });
+
 export class Vida {
-  constructor({ hf, manifest, env, urban, props, shadows, skyline, urbanData, infra, liviano }) {
+  constructor({ hf, manifest, env, urban, props, shadows, skyline, urbanData, infra, paisaje, liviano }) {
     this.parte = liviano ? 0.55 : 1; this.maxg = Math.round(MAXG * this.parte); // en el teléfono, menos gente y vehículos
-    Object.assign(this, { hf, urban, props, shadows }); const m = manifest;
+    Object.assign(this, { hf, urban, props, shadows, paisaje }); const m = manifest;
+    this.extras = []; this.piso = null; // otros que chocan, (x, z, y) -> [x, z]: la iglesia de San José, las cuadras hechas en Blender
     this.group = new THREE.Group(); this.cuadros = new Map(); this.gente = []; this.obra = null; this.ax = this.az = NaN; this.vx = this.vz = this.estreno = 0; this.cuadro = 0; this.version = 0;
     this.zonas = ZONAS.map((z) => ({ ...z, x0: (z.r[0] - m.core.west) * m.mPerDegLon, z0: (m.core.north - z.r[1]) * m.mPerDegLat, x1: (z.r[2] - m.core.west) * m.mPerDegLon, z1: (m.core.north - z.r[3]) * m.mPerDegLat }));
     this.torres = (skyline || []).filter(([x, z]) => this.zonas.some((q) => x > q.x0 - 90 && x < q.x1 + 90 && z > q.z0 - 90 && z < q.z1 + 90));
@@ -466,7 +545,7 @@ export class Vida {
     this.sombras = new Tanda(q, new THREE.ShaderMaterial({ uniforms: env, vertexShader: S_VERT, fragmentShader: S_FRAG, transparent: true, depthWrite: false }), MAXG + MAXA + MAXM, [['iP', 4], ['iS', 4], ['iL', 2]]);
     this.group.add(this.finas.mesh, this.gruesas.mesh, this.sombras.mesh); this.sombras.mesh.renderOrder = 2;
     this.sombras.pon = function (x, y, z, giro, largo, ancho, alto, pres, sol, pend) { const a = this.a; let i = this.n++ * 10; a[i++] = x; a[i++] = y; a[i++] = z; a[i++] = giro; a[i++] = largo; a[i++] = ancho; a[i++] = alto; a[i++] = pres; a[i++] = sol; a[i] = pend; };
-    this.autos = new Rodado({ hf, env, urban, props, infra, sol: (x, y, z) => this._sol(x, y, z), parte: this.parte }); this.group.add(this.autos.group);
+    this.autos = new Rodado({ hf, env, urban, props, infra, sol: (x, y, z) => this._sol(x, y, z), parte: this.parte, paisaje, extras: this.extras }); this.group.add(this.autos.group);
     this._ver = this.autos.ver = new THREE.Vector3(); this._ajuste();
   }
   // Interruptor: ?vida=0 manda; si no, lo último que eligió la persona en Ajustes.
@@ -479,6 +558,38 @@ export class Vida {
   }
   pon(on) { this.activa = on; this.group.visible = on; if (!on) this._vacia(); }
   _vacia() { this.ax = this.az = NaN; this.cuadros.clear(); this.ult = null; this.quieto = ''; this.gente.length = 0; this.obra = null; this.autos.vacia(); }
+
+  // Los datos de una comuna: se piden al acercarse; sin archivo, esa comuna queda como estaba.
+  _pide(q) {
+    q.pedido = true;
+    fetch(new URL(`../data/vida/${q.n}.json`, import.meta.url)).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!d || d.formato !== 1) return;
+      const ejes = new Map(); // avenidas por celda de 64 m
+      for (const [a, b, c, e] of d.ejes) { const s = [a / 10, b / 10, c / 10, e / 10];
+        for (let i = Math.floor((Math.min(s[0], s[2]) - 14) / LADO); i <= Math.floor((Math.max(s[0], s[2]) + 14) / LADO); i++) for (let j = Math.floor((Math.min(s[1], s[3]) - 14) / LADO); j <= Math.floor((Math.max(s[1], s[3]) + 14) / LADO); j++) { const k = i * 65536 + j; if (!ejes.has(k)) ejes.set(k, []); ejes.get(k).push(s); } }
+      const plazas = d.plazas.map((f) => { const P = []; for (let i = 0; i < f.length; i += 2) P.push([f[i] / 10, f[i + 1] / 10]); const xs = P.map((p) => p[0]), zs = P.map((p) => p[1]); return { P, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; });
+      q.info = { ejes, plazas };
+      this.autos.comuna(q, d);
+      this.cuadros.clear(); this.ult = null; this.obra = null; this.quieto = ''; this.gente.length = 0; this.ax = NaN; // se rehace con plazas y avenidas
+    }).catch(() => {});
+  }
+  // Plazas y parques: se camina por dentro. Junto a una avenida, la vereda lleva más gente.
+  _abre(c, q, crudo, ox, oz) {
+    for (const p of q.info.plazas) {
+      if (p.x1 < ox || p.z1 < oz || p.x0 > ox + NB * C || p.z0 > oz + NB * C) continue;
+      for (let j = 0; j < NB; j++) { const z = oz + (j + 0.5) * C, cortes = [];
+        for (let k = 0; k < p.P.length; k++) { const [ax, az] = p.P[k], [bx, bz] = p.P[(k + 1) % p.P.length]; if ((az > z) !== (bz > z)) cortes.push(ax + ((z - az) / (bz - az)) * (bx - ax)); }
+        cortes.sort((a, b) => a - b);
+        for (let k = 0; k + 1 < cortes.length; k += 2) for (let i = Math.max(0, Math.ceil((cortes[k] - ox) / C - 0.5)); i < NB && ox + (i + 0.5) * C < cortes[k + 1]; i++) crudo[j * NB + i] = 2;
+      }
+    }
+    for (const [ax, az, bx, bz] of q.info.ejes.get(c.i * 65536 + c.j) || []) {
+      const ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez || 1e-6, R = 14;
+      for (let j = Math.max(0, Math.floor((Math.min(az, bz) - R - oz) / C)); j <= Math.min(NB - 1, (Math.max(az, bz) + R - oz) / C); j++) for (let i = Math.max(0, Math.floor((Math.min(ax, bx) - R - ox) / C)); i <= Math.min(NB - 1, (Math.max(ax, bx) + R - ox) / C); i++) {
+        if (crudo[j * NB + i] !== 1) continue; const x = ox + (i + 0.5) * C, z = oz + (j + 0.5) * C, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / l2)); if ((x - ax - ex * t) ** 2 + (z - az - ez * t) ** 2 < R * R) crudo[j * NB + i] = 2;
+      }
+    }
+  }
 
   // ---------- por dónde se camina ----------
   _zona(x, z) { for (const q of this.zonas) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) return q; return null; }
@@ -503,13 +614,17 @@ export class Vida {
       for (const i of v) tramos.push([g.seg[i * 4], g.seg[i * 4 + 1], g.seg[i * 4 + 2], g.seg[i * 4 + 3], g.wc[i * 2]]);
     }
     yield;
-    if (!zonaU.some((u) => u.x0 <= ox && u.z0 <= oz && u.x1 >= c.x0 + LADO + 1 && u.z1 >= c.z0 + LADO + 1)) for (const [r, v] of [[1, 1], [0, 0]]) for (const [ax, az, bx, bz, hw] of tramos) {
+    const zona = this._zona(c.x0 + LADO / 2, c.z0 + LADO / 2);
+    if (!zonaU.some((u) => u.x0 <= ox && u.z0 <= oz && u.x1 >= c.x0 + LADO + 1 && u.z1 >= c.z0 + LADO + 1)) for (const [r, v] of [[1, 1], [0, 0]]) {
+      if (!r && zona && zona.info) { this._abre(c, zona, crudo, ox, oz); yield; } // antes de sacar las calzadas
+      for (const [ax, az, bx, bz, hw] of tramos) {
       if (r && hw > 9) continue; // autopistas y nudos: nadie camina al borde
       const R = hw + FRANJA[r], ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez || 1e-6;
       const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - R - ox) / C)), i1 = Math.min(NB - 1, Math.floor((Math.max(ax, bx) + R - ox) / C));
       for (let j = Math.max(0, Math.floor((Math.min(az, bz) - R - oz) / C)); j <= Math.min(NB - 1, (Math.max(az, bz) + R - oz) / C); j++) {
         for (let i = i0; i <= i1; i++) { const x = ox + (i + 0.5) * C, z = oz + (j + 0.5) * C, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / l2)); if ((x - ax - ex * t) ** 2 + (z - az - ez * t) ** 2 < R * R) crudo[j * NB + i] = v; }
         if ((k += i1 - i0) > 400) { k = 0; yield; }
+      }
       }
     }
     // 2. Casas, torres, rejas y árboles puestos por props.js y city.js.
@@ -526,6 +641,9 @@ export class Vida {
       }
     }
     for (const [x, z, L, W, a] of this.torres) if (Math.hypot(x - c.x0 - 32, z - c.z0 - 32) < 50 + Math.hypot(L, W) / 2) caja(x, z, L / 2, W / 2, -a / 1000);
+    // Pilas y cuerpos de estación de los viaductos.
+    for (const p of pilas(this.paisaje, ox, oz, ox + NB * C, oz + NB * C)) caja(p.x, p.z, p.l / 2, p.a / 2, Math.atan2(-p.tz, p.tx));
+    if (this.extras.length) for (let j = 0; j < NB; j++) { const z = oz + (j + 0.5) * C; for (let i = 0; i < NB; i++) { if (!crudo[j * NB + i]) continue; const x = ox + (i + 0.5) * C; if (empuja(this.extras, x, z, this.hf.height(x, z) + 0.5)) crudo[j * NB + i] = 0; } if (j % 16 === 15) yield; }
     // Postes del tendido, con la misma regla con que los reparte roadside.js: cada 38 m, a 1,3 m de la calzada.
     for (const [ax, az, bx, bz, hw] of tramos) { const L = Math.hypot(bx - ax, bz - az); if (L < 2) continue; const tx = (bx - ax) / L, tz = (bz - az) / L, a0 = ax * tx + az * tz; for (let q = Math.ceil(a0 / 38); q <= Math.floor((a0 + L) / 38); q++) { const d = q * 38 - a0; disco(ax + tx * d - tz * (hw + 1.3), az + tz * d + tx * (hw + 1.3), 0.12, 0); } }
     yield;
@@ -585,7 +703,7 @@ export class Vida {
   _nace(x, z, s) {
     const r = azar(s), de = (l) => l[Math.floor(r() * l.length)], mujer = r() < 0.5, nino = r() < 0.07, alto = nino ? 0.62 + r() * 0.2 : (mujer ? 0.945 : 1.0) + (r() - 0.5) * 0.11, falda = mujer && r() < 0.22;
     const vestido = falda && r() < 0.5, arriba = de(TELA), largo = mujer ? r() < 0.75 : r() < 0.06, calor = r() < 0.55;
-    const g = { x, z, s, y: this.hf.height(x, z), dir: r() * 6.28319, yaw: 0, v: 0, paso: (nino ? 1.0 : 1.12 + r() * 0.42) * (0.75 + 0.25 * alto), queda: 0, para: 0, fase: r() * 6.28, ciclo: 0, pres: 0, sol: 1, solq: 1, yq: 0, wx: 0, wz: 0, debe: 0.1 * r(), cada: 0, mira: 0.3 * r(), hx: 1e9, hz: 0, d: 0, freno: 1, lado: 0, r,
+    const g = { x, z, s, y: this._suelo(x, z), dir: r() * 6.28319, yaw: 0, v: 0, paso: (nino ? 1.0 : 1.12 + r() * 0.42) * (0.75 + 0.25 * alto), queda: 0, para: 0, fase: r() * 6.28, ciclo: 0, pres: 0, sol: 1, solq: 1, yq: 0, wx: 0, wz: 0, debe: 0.1 * r(), cada: 0, mira: 0.3 * r(), hx: 1e9, hz: 0, d: 0, freno: 1, lado: 0, r,
       alto, ancho: nino ? 0.92 : 0.92 + r() * r() * 0.34, c0: arriba, c1: vestido ? arriba : de(BAJO), c2: de(PELO), c3: de(PIEL), acc: (largo ? 1 : 0) + (falda ? 2 : 0) + (r() < 0.24 ? 4 : 0) + (mujer && r() < 0.35 ? 8 : 0) + (calor || falda ? 16 : 0) };
     g.yaw = g.dir; g.yq = g.y; this.gente.push(g); this._decide(g, true);
   }
@@ -601,11 +719,14 @@ export class Vida {
   }
 
   // ---------- cada cuadro ----------
+  _suelo(x, z) { const y = this.hf.height(x, z); return this.piso ? Math.max(y, this.piso(x, z)) : y; } // la vereda de las cuadras va sobre el relieve
+
   update(dt, camera, jugador, elevacion) {
     if (!this.activa) return;
     const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z; this.cuadro++; this.noche = elevacion < 1; this.uNoche.value = Math.min(1, Math.max(0, (9 - elevacion) / 11));
     const cerca = this.zonas.some((q) => cx > q.x0 - 250 && cx < q.x1 + 250 && cz > q.z0 - 250 && cz < q.z1 + 250);
-    const pista = this.autos.red && cx > 12500 && cx < 19000 && cz > 40200 && cz < 44500 && cy - jugador.y < 600; // el rectángulo de vida_vias.json
+    for (const q of this.zonas) if (q.datos && !q.pedido && cx > q.x0 - 900 && cx < q.x1 + 900 && cz > q.z0 - 900 && cz < q.z1 + 900) this._pide(q);
+    const pista = cy - jugador.y < 600 && this.autos.elige(cx, cz);
     if (cerca) { this._cuadros(cx, cz, dt); this._camina(dt, cx, cy, cz, jugador); } else if (this.cuadros.size) { this.ax = NaN; this.cuadros.clear(); this.ult = null; this.quieto = ''; this.obra = null; this.gente.length = 0; }
     if (pista) this.autos.update(dt, camera, jugador, this.uNoche.value); else if (this.autos.lista.length) this.autos.vacia();
     if (!cerca && !pista && !this.sombras.n && !this.gruesas.n && !this.finas.n) return;
@@ -647,7 +768,7 @@ export class Vida {
       if ((g.mira -= dt) <= 0) {
         g.mira = g.cada < 0.07 ? 0.15 : g.cada < 0.1 ? 0.35 : 0.6;
         const c = this.cuadros.get(Math.floor(g.x / LADO) * 65536 + Math.floor(g.z / LADO)); if (c && c.pasa && !this._en(g.x, g.z)) g.fuera = true;
-        if (Math.abs(g.x - g.hx) + Math.abs(g.z - g.hz) > (g.d < 30 ? 0.12 : 0.5)) { g.hx = g.x; g.hz = g.z; g.yq = this.hf.height(g.x, g.z); g.solq = this._sol(g.x, g.y + 1, g.z); } g.freno = 1; // suelo y sol, solo si se movió
+        if (Math.abs(g.x - g.hx) + Math.abs(g.z - g.hz) > (g.d < 30 ? 0.12 : 0.5)) { g.hx = g.x; g.hz = g.z; g.yq = this._suelo(g.x, g.z); g.solq = this._sol(g.x, g.y + 1, g.z); } g.freno = 1; // suelo y sol, solo si se movió
         g.lado = 0;
         const fx = Math.sin(g.dir), fz = Math.cos(g.dir); // con quién se va a topar en los próximos pasos
         for (let k = 0; k < G.length; k++) {

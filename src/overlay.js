@@ -12,12 +12,13 @@ const CHANNEL = { pav: 0, ter: 0, res: 0.2, dirt: 1, path: 1, river: 2, border: 
 const LINE_VERT = /* glsl */ `
 attribute vec4 iSeg;  // x0, z0, x1, z1
 attribute vec2 iWC;   // semiancho (m), canal
-attribute float iPis; // pistas * 16 + pistas a la izquierda del eje; +256 borde y berma como hoy; +512 sin eje por defecto; +1024 sin defensas; +2048 agregada
+attribute float iPis; // pistas * 16 + pistas a la izquierda del eje; +256 borde y berma como hoy; +512 sin eje por defecto; +1024 sin defensas; +2048 agregada; +4096 calle de ciudad (sin línea de borde)
 uniform vec3 uRect;   // centro x, centro z, semilado
 uniform float uTexel;
 varying float vAcross, vHalf, vAlpha, vPav, vMid, vRiver;
 varying vec2 vEnd;   // posición a lo largo del tramo desde su centro (m) y medio largo del tramo
 varying vec4 vChan;
+varying float vSinBorde;
 varying float vPis, vW, vAlong; // pistas, semiancho real y metros a lo largo (fase de la línea discontinua)
 void main() {
   vec2 a = iSeg.xy, b = iSeg.zw;
@@ -28,6 +29,7 @@ void main() {
   // Las rutas pavimentadas (7 m o más) llevan berma de ripio; las de una calzada, además, eje pintado.
   float borde = mod(floor(iPis / 256.0), 2.0), sinEje = mod(floor(iPis / 512.0), 2.0);
   vPav = max((1.0 - step(0.1, iWC.y)) * step(3.4, iWC.x), borde); vMid = vPav * step(iWC.x, 5.0) * (1.0 - sinEje);
+  vSinBorde = mod(floor(iPis / 4096.0), 2.0);
   vRiver = step(1.5, iWC.y) * step(iWC.y, 2.5);
   float ext = vis + uTexel + vPav * 1.6 + vRiver * (vis * 1.4 + 8.0); // el río lleva su lecho de piedras, bastante más ancho que el agua
   vec2 p = mix(a, b, position.x) + t * (position.x * 2.0 - 1.0) * vis + n * position.y * ext;
@@ -44,7 +46,7 @@ uniform float uTexel;
 varying float vAcross, vHalf, vAlpha, vPav, vMid, vRiver;
 varying vec2 vEnd;
 varying vec4 vChan;
-varying float vPis, vW, vAlong;
+varying float vPis, vW, vAlong, vSinBorde;
 void main() {
   float d = abs(vAcross);
   float a = clamp((vHalf - d) / uTexel + 0.5, 0.0, 1.0) * vAlpha;
@@ -63,7 +65,7 @@ void main() {
     mid = clamp((mix(0.1, 0.18, centro) - abs(u - k * lw)) / uTexel + 0.5, 0.0, 1.0) * min(1.0, 0.4 / uTexel)
       * step(0.5, k) * step(k, n - 0.5) * max(centro, step(mod(vAlong, 8.0), 3.0)) * step(abs(vEnd.x), vEnd.y + uTexel);
   }
-  float inside = clamp((vHalf - d) / 0.8, 0.0, 1.0) * step(uTexel, 0.3); // con texeles de 0,5 m (calidad liviana) no hay línea de borde
+  float inside = clamp((vHalf - d) / 0.8, 0.0, 1.0) * step(uTexel, 0.3) * (1.0 - vSinBorde); // con texeles de 0,5 m (calidad liviana) no hay línea de borde
   // Canal azul: hasta 0,35 es el lecho de piedras del río; de 0,35 a 0,75, cuánta agua de río; 1 es lago o embalse.
   if (vRiver > 0.5) gl_FragColor.b = max(0.35 * clamp((vHalf * 2.4 + 8.0 - d) / max(uTexel, 3.0), 0.0, 1.0), a > 0.0 ? 0.35 + 0.4 * a : 0.0);
   gl_FragColor.r *= 0.8 + 0.2 * mid;
@@ -98,7 +100,15 @@ export class Overlay {
     this.ready = false; this.hasStreets = false;
   }
 
-  setLines(classes) {
+  setLines(classes, land, core) {
+    // ¿Construido alrededor? Clase 5 de la cobertura en al menos 3 de las 9 celdas vecinas.
+    const ciudad = (x, z) => {
+      if (!land) return false;
+      const i = Math.floor((x / core.sizeX) * land.w), j = Math.floor((z / core.sizeZ) * land.h);
+      let n = 0;
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (i + a >= 0 && j + b >= 0 && i + a < land.w && j + b < land.h && land.data[(j + b) * land.w + i + a] === 5) n++;
+      return n >= 3;
+    };
     this.hasStreets = !!(classes.res && classes.res.types.length);
     const buckets = new Map();
     const put = (x0, z0, x1, z1, hw, ch, pis = 0) => {
@@ -120,6 +130,7 @@ export class Overlay {
           const x0 = c.coords[i * 2], z0 = c.coords[i * 2 + 1], x1 = c.coords[i * 2 + 2], z1 = c.coords[i * 2 + 3];
           let canal = ch, pis = pistas.get(k) || 0;
           if (otra.has(i)) { canal = ch > 0.5 ? 0.2 : 0.8; if (canal > 0.5) pis &= 3072; } // en tierra no hay pistas, eje ni berma
+          if (canal < 0.1 && ciudad((x0 + x1) / 2, (z0 + z1) / 2)) pis |= 4096;
           const parts = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / MAX_SEG));
           for (let s = 0; s < parts; s++)
             put(x0 + ((x1 - x0) * s) / parts, z0 + ((z1 - z0) * s) / parts, x0 + ((x1 - x0) * (s + 1)) / parts, z0 + ((z1 - z0) * (s + 1)) / parts, hw, canal, pis);

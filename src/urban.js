@@ -471,7 +471,7 @@ export class Urban {
     const px = s.ax + s.dx * t + s.nx * 0.12 + this.x0, pz = s.az + s.dz * t + s.nz * 0.12 + this.z0;
     const b = this.b[s.e], e = F_(b).e; if (e === 0) return { no: 1 };
     const [alto, sale] = e && b.portico && Math.hypot(px - this.x0 - b.portico[0], pz - this.z0 - b.portico[1]) < 8 ? e : [3.35, 0]; // con pórtico, el letrero va sobre él y no detrás de las columnas
-    return { x: px + s.nx * sale, z: pz + s.nz * sale, y: this.suelo(px + s.nx, pz + s.nz) + alto, yaw: Math.atan2(s.nx, s.nz) };
+    return { L: s.L, x: px + s.nx * sale, z: pz + s.nz * sale, y: this.suelo(px + s.nx, pz + s.nz) + alto, yaw: Math.atan2(s.nx, s.nz) };
   }
   collide(x, z, y, r = 0.38) {
     let lx = x - this.x0, lz = z - this.z0; if (!this._alcance(lx, lz)) return [x, z];

@@ -11,10 +11,12 @@ const junto = (borde, suelo) => Math.max(suelo, Math.min(borde, suelo + DESNIVEL
 const VERT = /* glsl */ `
 ${COMMON_VERT}
 attribute vec2 tipo; // x: 0 solera, 1 vereda, 2 pasto, 3 tierra
+attribute vec2 eje;  // metros a lo largo de la calle y desde la calzada: orientan los paños
 varying vec3 vRel, vN;
-varying vec2 vXZ;
+varying vec2 vXZ, vEje;
 varying float vTipo;
 void main() {
+  vEje = eje;
   vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz;
   vRel = wp - cameraPosition; vN = normal; vXZ = wp.xz; vTipo = tipo.x;
   gl_Position = logDepth(projectionMatrix * modelViewMatrix * vec4(position, 1.0));
@@ -24,25 +26,34 @@ ${ATMOS_GLSL}
 uniform vec2 uCoreSize;
 uniform sampler2D uShadow;
 varying vec3 vRel, vN;
-varying vec2 vXZ;
+varying vec2 vXZ, vEje;
 varying float vTipo;
 float azar(vec2 p) { p = mod(p, 289.0); vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); } // sin seno: con coordenadas de decenas de km salía en cuadros
 float ruido(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(azar(i), azar(i + vec2(1, 0)), f.x), mix(azar(i + vec2(0, 1)), azar(i + vec2(1, 1)), f.x), f.y); }
 void main() {
   float dist = length(vRel), cerca = 1.0 - smoothstep(25.0, 90.0, dist);
-  float grano = (ruido(vXZ * 2.3) - 0.5) * cerca + (ruido(vXZ * 0.21) - 0.5) * 0.6;
+  float px = max(fwidth(vXZ.x), fwidth(vXZ.y));
+  float grano = (ruido(vXZ * 9.0) - 0.5) * (1.0 - smoothstep(0.04, 0.12, px)) + (ruido(vXZ * 2.3) - 0.5) * cerca * 0.6 + (ruido(vXZ * 0.21) - 0.5) * 0.4;
+  float mancha = ruido(vXZ * 0.09) - 0.5, cuadra = azar(floor(vXZ / 90.0)) - 0.5;
   vec3 alb;
-  float mancha = ruido(vXZ * 0.09) - 0.5;
-  if (vTipo < 0.5) alb = vec3(0.36, 0.355, 0.34) * (1.0 + 0.2 * mancha);
-  else if (vTipo < 1.5) { // baldosa gris de 40 cm, como en el centro; la junta se desvanece cuando ya no cabe en un píxel
-    vec2 p = vXZ / 0.4, f = fwidth(p), g = 0.5 - abs(fract(p) - 0.5);
-    float junta = (1.0 - smoothstep(0.03, 0.03 + max(f.x, f.y), min(g.x, g.y))) * (1.0 - smoothstep(0.2, 0.6, max(f.x, f.y)));
-    alb = vec3(0.195, 0.190, 0.180) * (1.0 + 0.16 * mancha) * (0.95 + 0.10 * azar(floor(p)) * (1.0 - smoothstep(0.2, 0.8, f.x))) * (1.0 - 0.32 * junta);
-  } else if (vTipo < 2.5) alb = mix(vec3(0.026, 0.052, 0.014), vec3(0.058, 0.082, 0.026), clamp(0.5 + mancha + (ruido(vXZ * 0.9) - 0.5) * 0.6, 0.0, 1.0));
-  else alb = vec3(0.165, 0.125, 0.082) * (1.0 + grano * 0.5);
+  if (vTipo < 0.5) alb = vec3(0.30, 0.285, 0.25) * (1.0 + 0.2 * mancha + 0.25 * grano); // solera de hormigón claro
+  else if (vTipo < 1.5) { // hormigón gastado en paños de 1,2 m con junta fina; cada cuadra, un tono
+    vec2 p = vEje / 1.2, f = fwidth(p), g = 0.5 - abs(fract(p) - 0.5);
+    float junta = (1.0 - smoothstep(0.008, 0.008 + max(f.x, f.y), min(g.x, g.y))) * (1.0 - smoothstep(0.08, 0.3, max(f.x, f.y)));
+    alb = mix(vec3(0.135, 0.128, 0.116), vec3(0.150, 0.138, 0.118), ruido(vXZ * 0.031)) * (1.0 + 0.34 * cuadra + 0.3 * mancha + 0.28 * grano)
+      * (1.0 + 0.07 * (azar(floor(p)) - 0.5)) * (1.0 - 0.28 * junta);
+  } else if (vTipo < 2.5) { // pasto: matas verdes y secas con grano fino, y algún pelado de tierra
+    float mata = ruido(vXZ * 1.7), seco = smoothstep(0.35, 0.75, ruido(vXZ * 0.37) + 0.3 * (mata - 0.5));
+    alb = mix(mix(vec3(0.030, 0.055, 0.015), vec3(0.062, 0.090, 0.028), mata), vec3(0.115, 0.100, 0.048), seco * 0.55) * (1.0 + 0.9 * grano);
+    alb = mix(alb, vec3(0.115, 0.090, 0.060), smoothstep(0.72, 0.88, ruido(vXZ * 0.53 + 17.0)) * 0.7);
+  } else { // tierra con pasto ralo
+    alb = vec3(0.125, 0.098, 0.066) * (1.0 + 0.7 * grano + 0.2 * mancha);
+    alb = mix(alb, vec3(0.062, 0.075, 0.028) * (1.0 + grano), smoothstep(0.62, 0.8, ruido(vXZ * 2.9) * 0.6 + ruido(vXZ * 0.45) * 0.4));
+  }
   float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r;
   vec3 N = normalize(vN);
-  vec3 c = alb * (uSunColor * max(dot(N, uSunDir), 0.0) * shade + uAmbient * (0.55 + 0.45 * N.y));
+  vec3 amb = vTipo < 0.5 ? mix(uAmbient, vec3(dot(uAmbient, vec3(0.33))), 0.8) * 1.15 : uAmbient * (0.55 + 0.45 * N.y); // la cara de la solera, sin el azul del cielo
+  vec3 c = alb * (uSunColor * max(dot(N, uSunDir), 0.0) * shade + amb);
   c = applyFog(c, cameraPosition.y, vRel, dist);
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
@@ -134,14 +145,15 @@ export class Veredas {
       if (this.mallas.has(k) || Math.hypot(x - cx, z - cz) > ARMAR || this.faltan((i0 + i) * T - 20, (j0 + j) * T - 20, T + 40)) continue;
       const m = { x, z, malla: null }; this.mallas.set(k, m);
       const l = this.baldosas.get(k); if (!l) continue;
-      this.obra = { m, l, n: 0, x0: (i0 + i) * T, z0: (j0 + j) * T, pos: [], nrm: [], tipo: [] };
+      this.obra = { m, l, n: 0, x0: (i0 + i) * T, z0: (j0 + j) * T, pos: [], nrm: [], tipo: [], eje: [] };
       return;
     }
   }
   // Arma paños hasta la hora `fin`; true cuando la baldosa quedó lista.
   _armar(O, fin) {
-    const hf = this.hf, { pos, nrm, tipo, x0, z0 } = O;
-    const tri = (P, n, t) => { for (const q of P) { pos.push(q[0] - x0, q[1], q[2] - z0); nrm.push(n[0], n[1], n[2]); tipo.push(t, 0); } };
+    const hf = this.hf, { pos, nrm, tipo, eje, x0, z0 } = O;
+    let tx = 1, tz = 0, ax = 0, az = 0, mx = 0, mz = 1; // eje del paño en curso
+    const tri = (P, n, t) => { for (const q of P) { pos.push(q[0] - x0, q[1], q[2] - z0); nrm.push(n[0], n[1], n[2]); tipo.push(t, 0); eje.push((q[0] - x0) * tx + (q[2] - z0) * tz, (q[0] - ax) * mx + (q[2] - az) * mz); } };
     const cara = (a, b, c, d, n, t) => { tri([a, b, c], n, t); tri([a, c, d], n, t); };
     const up = [0, 1, 0];
     while (O.n < O.l.length) {
@@ -163,6 +175,7 @@ export class Veredas {
         const w = wa + (wb - wa) * f, px = x + nx * w, pz = z + nz * w;
         return { filas, nx, nz, at, w, pie: [px, Math.min(borde, hf.height(px, pz, true)) - 0.1, pz] };
       };
+      { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; tx = (b[0] - a[0]) / l; tz = (b[1] - a[1]) / l; ax = a[0]; az = a[1]; mx = -tz; mz = tx; if (mx * a[2] + mz * a[3] < 0) { mx = -mx; mz = -mz; } }
       let A = corte(0);
       for (let k = 1; k <= nl; k++) {
         const B = corte(k / nl);
@@ -178,7 +191,7 @@ export class Veredas {
     }
     if (pos.length) {
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('tipo', new THREE.Float32BufferAttribute(tipo, 2));
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('tipo', new THREE.Float32BufferAttribute(tipo, 2)); g.setAttribute('eje', new THREE.Float32BufferAttribute(eje, 2));
       g.computeBoundingSphere();
       const m = new THREE.Mesh(g, this.mat); m.position.set(x0, 0, z0); m.updateMatrixWorld(); m.matrixAutoUpdate = false; this.group.add(m);
       if (this.mallas.has(Math.floor(O.m.x / T) + ',' + Math.floor(O.m.z / T))) O.m.malla = m; else this.group.remove(m);

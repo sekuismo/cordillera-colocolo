@@ -1,6 +1,7 @@
 // Sol, cielo, niebla, estaciones y clima. Los uniforms se comparten entre todos los materiales.
 import * as THREE from 'three';
 import { SKY_VERT, SKY_FRAG, COMMON_VERT, ATMOS_GLSL } from './shaders.js';
+import { caudal } from './rio.js';
 
 export const FAR = 600000;
 const LAT = (-33.5 * Math.PI) / 180;
@@ -60,7 +61,7 @@ export class Environment {
     this.uniforms = {
       uSunDir: v3(), uSunColor: v3(), uSkyZenith: v3(), uSkyHorizon: v3(), uAmbient: v3(), uFogColor: v3(),
       uFogDensity: { value: 2.4e-5 }, uTime: { value: 0 }, uLogF: { value: 2 / Math.log2(FAR + 1) },
-      uSnowLine: { value: 4300 }, uStorm: { value: 0 }, uGreen: { value: 0 }, uLeaf: { value: new THREE.Vector3(1, 0, 0) },
+      uSnowLine: { value: 4300 }, uStorm: { value: 0 }, uGreen: { value: 0 }, uLimo: { value: new THREE.Vector2(1, 1) }, uLeaf: { value: new THREE.Vector3(1, 0, 0) },
     };
     this.sky = new THREE.Mesh(
       new THREE.SphereGeometry(1, 32, 16),
@@ -118,6 +119,9 @@ export class Environment {
     u.uFogColor.value.fromArray(grey(mix(a.fog, b.fog), st * 0.9));
     u.uFogDensity.value = 2.4e-5 * (1 + st * 14);
     u.uStorm.value = st; u.uSnowLine.value = this.snowLine;
+    // Ríos sin muros: el Maipo va café mientras se derrite el glaciar (sube en octubre, tope en enero, ya verdoso a mediados de abril); un temporal enturbia todo.
+    const w = Math.min(1, Math.max(0, (Math.cos(2 * Math.PI * (this.year - 0.04)) + 0.1) / 0.8));
+    u.uLimo.value.set(Math.min(1, w * w * (3 - 2 * w) + 0.35 * st), Math.min(1, caudal(this.year) + 0.35 * st));
     u.uGreen.value = 0.5 - 0.5 * Math.cos(2 * Math.PI * (this.year - 0.22)); // el verde llega con las lluvias: máximo en septiembre
     // Caducos (álamos, frutales, parras, árboles de calle): hoja de septiembre a abril, amarillo en mayo, flor en septiembre.
     const sm = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); }, yr = this.year;

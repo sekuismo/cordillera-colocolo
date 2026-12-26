@@ -2,6 +2,11 @@
 export const RELEVADOS = [
   {"lat":-33.63967,"lon":-70.35243,"color":"#8f3a38","pisos":1,"cierre":"ninguno","hito":"iglesia"},
   {"lat":-33.63989,"lon":-70.35256,"color":"#8f3a38","pisos":1,"cierre":"ninguno"},
+  {"lat":-33.63995,"lon":-70.35419,"color":"#e4e4e0","pisos":3,"cierre":"pandereta"},
+  {"lat":-33.6401,"lon":-70.3542,"color":"#e4e4e0","pisos":3,"cierre":"pandereta"},
+  {"lat":-33.64026,"lon":-70.35422,"color":"#e4e4e0","pisos":3,"cierre":"pandereta"},
+  {"lat":-33.64041,"lon":-70.35423,"color":"#e4e4e0","pisos":3,"cierre":"pandereta"},
+  {"lat":-33.63995,"lon":-70.35407,"color":"#e4e4e0","pisos":3,"cierre":"pandereta"},
   {"lat":-33.6308,"lon":-70.35106,"cierre":"pandereta"},
   {"lat":-33.63088,"lon":-70.35117,"cierre":"pandereta"},
   {"lat":-33.63106,"lon":-70.35119,"cierre":"madera"},

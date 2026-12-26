@@ -109,22 +109,26 @@ export function dibujarCentro(B, e, { X, Z, ax, az, suelo }) {
   return { x, z, tope: y0 + tope, r: Math.max(e.L, e.W) * 0.6, bloques };
 }
 
-// Choque de esos edificios con la forma que se dibuja. Mismas reglas que los de la ciudad (urban.js): a menos de 0,9 m
+// Choque de esos edificios, y de todas las torres de city.js, con la forma que se dibuja. Mismas reglas que los de la ciudad (urban.js): a menos de 0,9 m
 // bajo el techo ya no hay muro, y desde 1,3 m más abajo se sube a él. El alero no ataja al que pasa por debajo.
+const NADA = [];
 export class Solidos {
   constructor(bloques) {
     this.b = bloques;
     for (const b of bloques) { b.t0 = b.T[0][0]; b.t1 = b.T[b.T.length - 1][0]; b.R = Math.hypot(Math.max(-b.t0, b.t1), b.S) + 3; }
-    this.caja = bloques.reduce((c, b) => [Math.min(c[0], b.x - b.R), Math.min(c[1], b.z - b.R), Math.max(c[2], b.x + b.R), Math.max(c[3], b.z + b.R)], [Infinity, Infinity, -Infinity, -Infinity]);
+    this.celdas = new Map(); // cada bloque, en todas las celdas de 64 m que toca: son miles y se consulta en cada cuadro
+    for (const b of bloques) for (let i = Math.floor((b.x - b.R) / 64); i <= Math.floor((b.x + b.R) / 64); i++) for (let j = Math.floor((b.z - b.R) / 64); j <= Math.floor((b.z + b.R) / 64); j++) {
+      const k = i * 65536 + j, l = this.celdas.get(k); if (l) l.push(b); else this.celdas.set(k, [b]);
+    }
   }
-  _lejos(x, z) { const c = this.caja; return x < c[0] || z < c[1] || x > c[2] || z > c[3]; }
+  _cerca(x, z) { return this.celdas.get(Math.floor(x / 64) * 65536 + Math.floor(z / 64)) || NADA; }
   _alto(b, t) { // cota del techo; los extremos siguen con su pendiente (alero)
     const T = b.T; let i = 0; while (i < T.length - 2 && T[i + 1][0] < t) i++;
     return T[i][1] + ((T[i + 1][1] - T[i][1]) * (t - T[i][0])) / (T[i + 1][0] - T[i][0]);
   }
   _en(x, z, y, r) { // bloques que a la altura y tienen muro a menos de r de (x, z)
     const out = [];
-    for (const b of this.b) {
+    for (const b of this._cerca(x, z)) {
       const dx = x - b.x, dz = z - b.z; if (dx * dx + dz * dz > b.R * b.R) continue;
       const t = dx * b.nt[0] + dz * b.nt[1], s = dx * b.ns[0] + dz * b.ns[1];
       if (t > b.t0 - r && t < b.t1 + r && Math.abs(s) < b.S + r && y < this._alto(b, Math.max(b.t0, Math.min(b.t1, t))) - 0.9) out.push([b, t, s]);
@@ -133,8 +137,8 @@ export class Solidos {
   }
   // Techo en (x, z). Dentro de los muros vale siempre; en el alero, solo para quien ya está a su altura.
   techo(x, z, y = Infinity) {
-    let m = -Infinity; if (this._lejos(x, z)) return m;
-    for (const b of this.b) {
+    let m = -Infinity;
+    for (const b of this._cerca(x, z)) {
       const dx = x - b.x, dz = z - b.z, t = dx * b.nt[0] + dz * b.nt[1], s = Math.abs(dx * b.ns[0] + dz * b.ns[1]);
       if (t < b.t0 - b.izq || t > b.t1 + b.der || s > b.S + b.vuelo) continue;
       const h = this._alto(b, t); if (h > m && ((t >= b.t0 && t <= b.t1 && s <= b.S) || y > h - 1.3)) m = h;
@@ -143,7 +147,6 @@ export class Solidos {
   }
   // Saca (x, z), a la altura y, por el muro más cercano que dé a un lugar libre. null si no toca nada.
   choque(x, z, y, r = 0.38) {
-    if (this._lejos(x, z)) return null;
     const x0 = x, z0 = z, q = r + 0.001;
     for (let k = 0, D = this._en(x, z, y, r); D.length; k++) {
       if (k === 4) { // rincón entre dos edificios: el punto libre más cercano
@@ -161,7 +164,6 @@ export class Solidos {
   }
   // El mismo choque para el que vuela o va muy rápido: de a 40 cm, para no saltarse un muro.
   vuela(x, z, y, qx, qz, r = 0.8) {
-    if (this._lejos(x, z) && this._lejos(qx, qz)) return null;
     const n = Math.max(1, Math.ceil(Math.hypot(qx - x, qz - z) / 0.4)), dx = (qx - x) / n, dz = (qz - z) / n; let hit = null;
     for (let i = 0; i < n; i++) {
       const c = this.choque(x + dx, z + dz, y, r); if (!c) { x += dx; z += dz; continue; }

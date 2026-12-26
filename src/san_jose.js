@@ -20,6 +20,13 @@ const CUERPOS = [
   [8, 28, 65618.5, 65628, 2], [28, 48, 65618.5, 65628, 2], [48, 68, 65618.5, 65628, 2], [68, 87, 65618.5, 65628, 2], // ala sur, de dos pisos
   [-29, -16, 65423, 65432, 1],                                                             // casa parroquial
 ];
+// Cuerpos con su propio rumbo, fuera de Comercio: [x, z, largo, ancho, rumbo, pisos].
+export const APARTE = [
+  // Edificio blanco en L de De La Inmaculada: planta de OSM (way 1046388643), pisos vistos en fotos. El ala va en tramos: props.js solo busca choques a 15 m del centro.
+  [41326.5, 65438.3, 17.2, 9.7, 1.648, 3], [41325.2, 65455.4, 17.2, 9.7, 1.648, 3], [41323.8, 65472.6, 17.2, 9.7, 1.648, 3], [41322.5, 65489.7, 17.2, 9.7, 1.648, 3],
+  [41337.4, 65438.4, 15.6, 12, 1.648, 3],
+];
+const QUITA_APARTE = [[41330.3, 65464.5]]; // la huella que traía ese edificio, por su centro
 const QUITA = [[2, 26, 65446, 65531], [4, 62, 65538, 65630], [-26, -4, 65388, 65436]]; // huellas que esto reemplaza
 const PLAZA = [-86, -4.5, 65440, 65531];
 
@@ -57,13 +64,14 @@ export function ajustaPueblo(d, manifest, formas) {
   const B = [], T = [], mio = (x, z) => x >= d.x0 && x < d.x0 + 4096 && z >= d.z0 && z < d.z0 + 4096;
   const lado = (x, z) => { const o = (x - EJE_X - PEND * (z - EJE_Z)) * LADO[0]; return [o, z - LADO[1] * o]; }; // (x, z) → distancia al eje y z sobre él
   const dentro = (r, x, z) => { const [o, s] = lado(x, z); return o > r[0] && o < r[1] && s > r[2] && s < r[3]; };
-  for (let k = 0; k < d.bld.length; k += 6) if (!QUITA.some((r) => dentro(r, d.bld[k], d.bld[k + 1]))) for (let i = 0; i < 6; i++) B.push(d.bld[k + i]);
+  for (let k = 0; k < d.bld.length; k += 6) if (!QUITA.some((r) => dentro(r, d.bld[k], d.bld[k + 1])) && !QUITA_APARTE.some(([x, z]) => Math.hypot(d.bld[k] - x, d.bld[k + 1] - z) < 1)) for (let i = 0; i < 6; i++) B.push(d.bld[k + i]);
   const cuerpo = (a, b, n, s, pisos) => {
     const [x, z] = enComercio((n + s) / 2, (a + b) / 2), largo = (s - n) * K, ancho = b - a; if (!mio(x, z)) return;
     if (largo >= ancho) B.push(x, z, largo, ancho, RUMBO, pisos); else B.push(x, z, ancho, largo, RUMBO - Math.PI / 2, pisos); // la cumbrera va por el lado largo
   };
   for (const [n, s, f] of CUADRA) cuerpo(FRENTE, FRENTE + f, n, s, 1);
   for (const c of CUERPOS) cuerpo(...c);
+  for (const c of APARTE) if (mio(c[0], c[1])) B.push(...c);
   const id = FORMAS.map((f) => formas.findIndex((q) => q.id === f) + 1);
   const A = ARBOLES.map(([lat, lon, h, f]) => [(lon - manifest.core.west) * manifest.mPerDegLon, (manifest.core.north - lat) * manifest.mPerDegLat, h, id[f] ? -id[f] : 2]);
   for (const a of A) if (mio(a[0], a[1])) T.push(...a);

@@ -12,8 +12,9 @@ for n in N:
     if D[n]['id'] != n or not re.fullmatch('[a-z][a-z0-9_]*', n):
         sys.exit(f'{n}.js: el archivo y su id deben llamarse igual, en minúsculas, sin tildes ni espacios')
     for t in ('', '_telefono'):
-        if not os.path.exists(os.path.join(R, 'data/cuadras', n + t + '.glb')):
-            sys.exit(f'falta data/cuadras/{n}{t}.glb')
+        for f in ([t + '.webp'] + ([] if t else ['.bin'])) if D[n].get('foto') else [t + '.glb']:  # las de foto (cuadra_foto.js) traen malla .bin y textura
+            if not os.path.exists(os.path.join(R, 'data/cuadras', n + f)):
+                sys.exit(f'falta data/cuadras/{n}{f}')
 
 
 def dentro(c, x, z):  # ¿el punto cae en el terreno de la cuadra?

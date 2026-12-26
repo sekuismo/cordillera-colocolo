@@ -2,6 +2,7 @@
 //   img → data/zones/img/<i>_<j>.webp: Sentinel-2 cloudless a ~8 m/px (raw/sat14, download.mjs sat14)
 //   veg → árboles reales detectados en la altura de dosel de Meta (build_trees.mjs los deja en raw/trees)
 //   bld → huellas de edificios de Overture (build_buildings.mjs los deja en raw/bld)
+// Los pisos que faltan los pone después tools/aplicar_alturas.py; aquí no se inventa ninguna torre.
 // Uso: node build_zones.mjs [img] [bin]
 import fs from 'node:fs/promises';
 import zlib from 'node:zlib';
@@ -72,40 +73,12 @@ if (!which.length || which.includes('img')) {
   console.log(`imagen: ${n} zonas de ${NZX}×${NZZ}, ${(bytes / 1e6).toFixed(1)} MB`);
 }
 
-// Barrios de edificación en altura: [lat, lon, radio m, torres, alto mín, alto máx]. OSM trae los pisos de una parte de
-// las torres; al resto (huellas de 250–3.000 m², compactas, sin dato) se le estima la altura hasta completar la cantidad,
-// más alto hacia el centro del barrio. Las torres quedan sobre huellas reales, no inventadas.
-const HIGHRISE = [
-  [-33.4400, -70.6520, 1500, 420, 25, 95], [-33.4260, -70.6130, 1400, 330, 30, 90], [-33.4150, -70.6010, 800, 150, 60, 150],
-  [-33.4090, -70.5720, 1700, 330, 35, 95], [-33.3980, -70.5950, 1000, 110, 30, 70], [-33.4540, -70.5980, 1600, 300, 30, 80],
-  [-33.4520, -70.6850, 1100, 190, 55, 95], [-33.4900, -70.6510, 1300, 200, 35, 80], [-33.4180, -70.6570, 1000, 110, 30, 70],
-  [-33.4850, -70.6100, 1000, 90, 30, 65], [-33.5210, -70.5990, 900, 90, 30, 70], [-33.6100, -70.5760, 600, 30, 20, 45],
-];
-function estimateTowers(bld) {
-  let seed = 20261123; const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
-  for (const [lat, lon, R, count, h0, h1] of HIGHRISE) {
-    const cx = (lon - CORE.west) * M_PER_DEG_LON, cz = (CORE.north - lat) * M_PER_DEG_LAT, cand = [];
-    let have = 0;
-    for (let k = 0; k < bld.length; k += 6) {
-      const r = Math.hypot(bld[k] - cx, bld[k + 1] - cz); if (r > R) continue;
-      if (bld[k + 5] >= 6) { have++; continue; }
-      const L = bld[k + 2], W = bld[k + 3], a = L * W;
-      if (!bld[k + 5] && a > 250 && a < 3000 && Math.max(L, W) / Math.min(L, W) < 3) cand.push([k, r / R, rnd() * (1.2 - r / R)]);
-    }
-    cand.sort((a, b) => b[2] - a[2]); // preferencia aleatoria, cargada hacia el centro
-    for (const [k, rr] of cand.slice(0, Math.max(0, count - have))) {
-      const u = rnd(); bld[k + 5] = Math.max(6, Math.round(((h0 + (h1 - h0) * u * u * u) * (1 - 0.35 * rr)) / 2.9));
-    }
-  }
-}
-
 // Árboles y edificios de cada zona en un binario gzip (formato en src/zones.js → decodeZone).
 // Largo y ancho de edificio en 1 byte: 0,5 m hasta 100 m y de a 4 m desde ahí (bodegas y malls de hasta 320 m).
 const dimByte = (m) => (m <= 100 ? Math.round(m * 2) : Math.min(255, 200 + Math.round((m - 100) / 4)));
 if (!which.length || which.includes('bin')) {
   const load = async (f, k) => { try { const b = await fs.readFile(path.join(RAW, f)); return new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4); } catch { console.warn('falta', f); return new Float32Array(0); } };
   const trees = await load('trees.f32'), bld = Float32Array.from(await load('bld.f32'));
-  estimateTowers(bld);
   // El skyline (edificios de 5 pisos o más) va aparte: city.js lo dibuja a cualquier distancia, y la vegetación cercana lo omite.
   const sky = [];
   for (let k = 0; k < bld.length; k += 6) if (bld[k + 5] >= 5) sky.push([Math.round(bld[k]), Math.round(bld[k + 1]), +bld[k + 2].toFixed(1), +bld[k + 3].toFixed(1), Math.round(bld[k + 4] * 1000), bld[k + 5]]);

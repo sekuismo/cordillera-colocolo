@@ -161,12 +161,20 @@ export class Signs {
     return null;
   }
   _build(list, px, pz) {
-    const g = this.g, P = this.iPR.array, S = this.iSC.array, streets = this.props.streets, used = new Map();
+    const g = this.g, P = this.iPR.array, S = this.iSC.array, streets = this.props.streets;
     this.mesh.position.set(Math.round(px), 0, Math.round(pz)); // ancla: los carteles van relativos a ella
     const ax = this.mesh.position.x, az = this.mesh.position.z;
     g.clearRect(0, 0, this.cv.width, this.cv.height);
-    let n = 0, np = 0; const puestos = [];
-    for (const s of list) {
+    let n = 0, np = 0; const puestos = [], tablas = [];
+    // ¿Choca con un tablero ya puesto? Se recorre el ancho del nuevo y se mide a cada tablero que comparta altura.
+    const choca = (x, y, z, yaw, w, h) => tablas.some((q) => {
+      if (Math.abs(q.y - y) >= (q.h + h) / 2 + 0.05 || Math.hypot(q.x - x, q.z - z) > (q.w + w) / 2 + 0.3) return false;
+      const c = Math.cos(yaw), si = -Math.sin(yaw), qc = Math.cos(q.yaw), qs = -Math.sin(q.yaw);
+      for (let i = 0; i <= 12; i++) { const t = (i / 12 - 0.5) * w, ox = x + c * t - q.x, oz = z + si * t - q.z, k = Math.max(-q.w / 2, Math.min(q.w / 2, ox * qc + oz * qs)); if (Math.hypot(ox - qc * k, oz - qs * k) < 0.25) return true; }
+      return false;
+    });
+    const pon = (x, y, z, yaw, w, h) => { tablas.push({ x, y, z, yaw, w, h }); P[n * 4] = x - ax; P[n * 4 + 1] = y; P[n * 4 + 2] = z - az; P[n * 4 + 3] = yaw; S[n * 3] = w; S[n * 3 + 1] = h; S[n * 3 + 2] = n; n++; };
+    for (const s of [...list].sort((a, b) => a.x - b.x || a.z - b.z)) { // orden fijo: al caminar no cambia cuál queda
       const U = this.props.urban, W = Math.min(6.4, Math.max(2.3, s.n.length * 0.27)), uf = U && U.dentro(s.x, s.z) ? U.fachada(s.x, s.z, W) : null; if (uf && uf.no) continue; // fachada que en la realidad no lleva letreros
       // --- tablero: color según el tipo, letra que se achica hasta caber
       const h = [...s.n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), st = STYLE[s.k] || STYLE[6], [bg, fg] = s.col || st[h % st.length];
@@ -179,10 +187,10 @@ export class Signs {
       // --- dónde va: en la fachada que da a la calle del edificio más cercano; si no hay, en un poste junto a la vereda
       const w = Math.min(6.4, Math.max(2.3, text.length * 0.27)), hgt = w * (CH / CW);
       let x = s.x, z = s.z, y = 2.5, yaw = 0;
-      if (uf) {
-        const kk = Math.round(uf.x / 2) + ',' + Math.round(uf.z / 2), r = used.get(kk) || 0; used.set(kk, r + 1);
-        P[n * 4] = uf.x - ax; P[n * 4 + 1] = uf.y + r * (hgt + 0.1); P[n * 4 + 2] = uf.z - az; P[n * 4 + 3] = uf.yaw;
-        S[n * 3] = w; S[n * 3 + 1] = hgt; S[n * 3 + 2] = n; n++; continue;
+      if (uf) { // no más ancho que su muro; si el sitio está ocupado, un piso de letreros más arriba o no va
+        const w1 = Math.min(w, uf.L - 0.2), h1 = w1 * (CH / CW), y1 = [0, 1].map((r) => uf.y + r * (h1 + 0.1)).find((v) => !choca(uf.x, v, uf.z, uf.yaw, w1, h1));
+        if (y1 !== undefined) pon(uf.x, y1, uf.z, uf.yaw, w1, h1);
+        continue;
       }
       const rf = cartelRefugio(this.refugios, this.hf, s.x, s.z, w);
       if (rf) {
@@ -193,11 +201,19 @@ export class Signs {
       if (road && road.d > 0.5) {
         const ux = road.px / road.d, uz = road.pz / road.d; // de la calle hacia el edificio
         yaw = Math.atan2(-ux, -uz);
-        if (b) {
-          const c = Math.cos(b.rot), si = Math.sin(b.rot), depth = Math.abs(ux * c - uz * si) * b.L / 2 + Math.abs(ux * si + uz * c) * b.W / 2;
-          const bk = Math.round(b.x * 2) + ',' + Math.round(b.z * 2), k = used.get(bk) || 0; used.set(bk, k + 1);
-          const side = ((k + 1) >> 1) * (k & 1 ? -1 : 1) * (w + 0.35); // varios locales en el mismo edificio: uno al lado del otro
-          x = b.x - ux * (depth + 0.14) - uz * side; z = b.z - uz * (depth + 0.14) + ux * side; y = Math.min(b.floors * 2.9 - 0.25, 2.75);
+        if (b) { // pegado al muro que mira a la calle, sin pasar de su largo ni del alero; si no queda sitio, no va
+          const c = Math.cos(b.rot), si = Math.sin(b.rot);
+          const [nx, nz, fondo, largo] = [[c, -si, b.L, b.W], [-c, si, b.L, b.W], [si, c, b.W, b.L], [-si, -c, b.W, b.L]].sort((p, q) => (p[0] * ux + p[1] * uz) - (q[0] * ux + q[1] * uz))[0];
+          const w1 = Math.min(w, 3, largo - 0.3); if (w1 < 1.2) continue;
+          const h1 = w1 * (CH / CW), alto = b.floors * 2.9 + 0.3 + (b.floors < 2.5 ? (((b.semilla * 7.31) % 1) - 0.35) * 0.9 : 0); // como en el sombreador de props.js
+          const suelo = this.hf.height(b.x, b.z, true), y1 = Math.min(suelo - 0.5 + alto - h1 / 2 - 0.06, suelo + 2.75);
+          const fx = b.x + nx * (fondo / 2 + 0.14), fz = b.z + nz * (fondo / 2 + 0.14), tx = nz, tz = -nx, libre = (largo - w1) / 2 - 0.1;
+          const t0 = Math.max(-libre, Math.min(libre, (s.x - fx) * tx + (s.z - fz) * tz)), giro = Math.atan2(nx, nz);
+          for (let i = 0; i < 80; i++) {
+            const t = t0 + ((i + 1) >> 1) * (i & 1 ? -0.3 : 0.3); if (Math.abs(t) > Math.max(libre, 0) + 0.01) continue;
+            if (!choca(fx + tx * t, y1, fz + tz * t, giro, w1, h1)) { pon(fx + tx * t, y1, fz + tz * t, giro, w1, h1); break; }
+          }
+          continue;
         }
       } else if (b) { yaw = b.rot; y = 2.75; }
       else if (U && U.dentro(s.x, s.z) && !VECINO.some(([i, k]) => U.edificioEn(s.x + i, s.z + k))) { // en plena plaza, sin fachada, edificio ni calle cerca: placa baja apoyada en el suelo, no un tablero en el aire que tape el cielo
@@ -212,8 +228,7 @@ export class Signs {
         P[n * 4] = q.x - ax; P[n * 4 + 1] = y0 + 2.05 + w1 / 8; P[n * 4 + 2] = q.z - az; P[n * 4 + 3] = q.yaw;
         S[n * 3] = w1; S[n * 3 + 1] = w1 / 4; S[n * 3 + 2] = n; n++; continue;
       }
-      P[n * 4] = x - ax; P[n * 4 + 1] = this.hf.height(x, z, true) + y; P[n * 4 + 2] = z - az; P[n * 4 + 3] = yaw;
-      S[n * 3] = w; S[n * 3 + 1] = hgt; S[n * 3 + 2] = n; n++;
+      const yf = this.hf.height(x, z, true) + y; if (!choca(x, yf, z, yaw, w, hgt)) pon(x, yf, z, yaw, w, hgt);
     }
     this.iPR.needsUpdate = this.iSC.needsUpdate = true; this.tex.needsUpdate = true;
     this.pPR.needsUpdate = this.pH.needsUpdate = true; this.postes.geometry.instanceCount = np;

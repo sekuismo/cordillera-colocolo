@@ -98,6 +98,7 @@ export class Cuadras {
   // El skyline (city.js) dibuja aparte los edificios altos: salen solo los que la cuadra declara en `torres`.
   sinTorres(skyline) { const T = this.L.flatMap((c) => c.torres || []); return (skyline || []).filter(([x, z]) => !T.some(([a, b]) => Math.hypot(x - a, z - b) < 3)); }
   plantado(x, z) { return this.L.some((c) => (c.arboles || []).some(([s, e]) => { const [a, b] = this.punto(c, s, c.fachada + e); return Math.abs(a - x) + Math.abs(b - z) < 0.3; })); } // árbol puesto por la ficha
+  deFoto(x, z) { return this.L.some((c) => { if (!c.foto) return false; const [s, d] = this.local(c, x, z); return s > -2 && s < c.largo + 2 && d > c.calzada - 0.5 && d < c.hasta; }); } // ahí no van hileras genéricas: la cuadra trae los suyos
   tapa(x, z) { return this.L.some((c) => { const [s, d] = this.local(c, x, z); if (c.libre) return c.cuerpos.some((q) => s > q[0] - 2 && s < q[1] + 2 && d > q[2] - 5 && d < q[3] + 2); return s > -2 && s < c.largo + 2 && d > 1 && d < 40 && !this.hueco(c, s); }); } // carteles genéricos que sobran
   // --- Muros y techos. La cota de los techos sale de la malla ya cargada (aguas, parapetos, distintos altos), en una grilla de 25 cm por cuadra;
   // los muros son los cuerpos de la ficha y llegan hasta esa cota. Nada de esto crea objetos por cuadro.
@@ -226,6 +227,7 @@ export class Cuadras {
     for (const c of this.L) { const r = Math.hypot(camera.position.x - c.cx, camera.position.z - c.cz); if (!c.estado && r < CERCA) { c.estado = 1; this.carga(c).catch((e) => { c.estado = 3; console.error('[cuadra]', e); }); } if (c.g) c.g.visible = r < CERCA; }
   }
   async carga(c) {
+    if (c.foto) return (await import('./cuadra_foto.js')).carga(this, c); // frente con foto enderezada: .bin y .webp en vez de GLB
     const t0 = performance.now(), { GLTFLoader } = await import('../vendor/loaders/GLTFLoader.js');
     const { scene } = await new GLTFLoader().loadAsync(new URL(`../data/cuadras/${c.id}${this.liviana ? '_telefono' : ''}.glb`, import.meta.url).href);
     // Perfil del suelo a lo largo de la cuadra: la vereda va sobre la calzada y nunca bajo el relieve.

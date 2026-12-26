@@ -267,6 +267,16 @@ export class Infra {
     return w ? Math.max(h, s / w) : h;
   }
 
+  // Saca un punto del cauce entre muros (agua, lecho y banqueta): para que la gente y los vehículos de vida.js no aparezcan ahí.
+  // Sobre un puente no toca; en el talud tampoco donde pasa una calle.
+  cauce(x, z) {
+    let antes; for (let i = -1; i <= 1; i += 2) for (let j = -1; j <= 1; j += 2) { const k = cellKey(x + i * 40, z + j * 40, MURO), l = this.muros.get(k); if (!l || antes === k) continue; antes = k; for (const t of l) {
+      const { a, b } = t, dx = b.x - a.x, dz = b.z - a.z, u = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1e-9))), px = a.x + dx * u, pz = a.z + dz * u, d = Math.hypot(x - px, z - pz), hw = a.hw + (b.hw - a.hw) * u, R = hw + (t.rio ? MURO_RIO : 2.5) + 0.3;
+      if (d >= R || this.deckAt(x, z) > -Infinity || (d > hw + 0.5 && this.calles && this.calles.pisa(x, z, 0.3))) continue;
+      return d > 0.05 ? [px + ((x - px) / d) * R, pz + ((z - pz) / d) * R] : [x + a.nx * R, z + a.nz * R];
+    } }
+    return [x, z];
+  }
   // Revestimiento de los cauces entre muros (aguas.json): sigue el talud tallado, en trozos de hasta 4 m. Los tramos seguidos se unen
   // en cadenas: así comparten la estación del empalme y el muro no se abre donde cambia el ancho.
   _cauces(c) {

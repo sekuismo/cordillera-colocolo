@@ -57,7 +57,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26g';
+const VERSION = '2026-12-26h';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -127,7 +127,7 @@ vec3 CustomToneMapping(vec3 color) {
   const urban = data.urban ? new UrbanSet({ data: data.urban, hf, manifest, env: env.uniforms, noise: tex.noise, coreAlb: tex.coreAlb }) : null;
   hf.urban = urban;
   const overlay = new Overlay(quality);
-  overlay.setLines(data.lines);
+  overlay.setLines(data.lines, data.land, manifest.core);
   const zones = manifest.zones ? new Zones(manifest, quality) : null;
   if (zones) renderer.initTexture(zones.tex);
   const terrain = new Terrain({ manifest, hf, tex, env: env.uniforms, quality, overlay, zones });
@@ -137,7 +137,7 @@ vec3 CustomToneMapping(vec3 color) {
   let cat = null; // el modelo del animal en juego
   const props = new Props({ hf, manifest, env: env.uniforms, coreAlb: tex.coreAlb, land: data.land, streets: new StreetIndex(overlay), amount: quality.props, labels: data.labels, shadowTex: shadows.tex, formas: especies.formas, reglas: especies.reglas, materiales });
   const cuadra = qc === '0' ? null : new Cuadras({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, aniso, liviana: qc === 'tel' || quality.tier !== 'hi' });
-  if (cuadra) props.plantado = (x, z) => cuadra.plantado(x, z);
+  if (cuadra) { props.plantado = (x, z) => cuadra.plantado(x, z); props.deFoto = (x, z) => cuadra.deFoto(x, z); }
   const armas = new PlazaArmas({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, liviana: quality.tier !== 'hi' });
   { const cls = props._cls; props._cls = (x, z) => (armas.dentro(x, z) ? 8 : cls.call(props, x, z)); } // clase 8: ahí no se siembra pasto alto, matas ni piedras
   if (zones && zones.hasBin.size) {
@@ -178,7 +178,11 @@ vec3 CustomToneMapping(vec3 color) {
   const hitos = new PuebloHitos({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest });
   scene.add(hitos.group);
   if (cuadra) { scene.add(cuadra.group); signs.omite = hitos.omite = props.omiteCierro = (x, z) => cuadra.tapa(x, z); } // carteles, faroles y pórtico que la cuadra ya trae
-  const vida = new Vida({ hf, manifest, env: env.uniforms, urban, props, shadows, skyline: data.skyline, urbanData: data.urban, infra, liviano: quality.tier !== 'hi' }); // gente, micros y autos en las calles
+  const vida = new Vida({ hf, manifest, env: env.uniforms, urban, props, shadows, skyline: data.skyline, urbanData: data.urban, infra, paisaje, liviano: quality.tier !== 'hi' }); // gente, micros y autos en las calles
+  vida.extras.push((x, z, y) => hitos.choca(x, z, y));
+  // Nadie dentro de los cauces (data/aguas.json): los de muros con su banqueta y, en los esteros, el ancho del agua.
+  if (infra) vida.extras.push((x, z) => infra.cauce(x, z), (x, z) => { const r = props.river?.near(x, z); return r && r.d < r.hw + 0.3 && !(infra.deckAt(x, z) > -Infinity) && !props.streets.nearest(x, z, 4) ? [x + r.hw * 2, z] : [x, z]; });
+  if (cuadra) { vida.extras.push((x, z, y) => cuadra.choca(x, z, y)); vida.piso = (x, z) => cuadra.piso(x, z); }
   scene.add(vida.group);
   const letreros = new Letreros({ env: env.uniforms, hf, props, renderer, liviano: quality.tier !== 'hi' }); // placas de calle y señales de tránsito
   scene.add(letreros.group);
@@ -262,7 +266,7 @@ vec3 CustomToneMapping(vec3 color) {
     player.roofAt = (x, z) => Math.max(roofAt ? roofAt(x, z) : -Infinity, viaducto(x, z));
     player.airWalls = (x, z, y, nx, nz, r) => (airWalls && airWalls(x, z, y, nx, nz, r)) || paisaje.vuela(x, z, y, nx, nz, r);
   }
-  { // hoteles de los centros de esquí: mismas reglas de choque y techos
+  { // hoteles de los centros de esquí y edificios altos de la ciudad: mismas reglas de choque y techos
     const { collide, deck, airWalls, roofAt } = player, S = city.solidos, techo = (x, z) => S.techo(x, z, player.y);
     player.collide = (x, z, y) => {
       const t = S.techo(x, z, y), arriba = y > t - 1.3 && t > hf.height(x, z) + 1; // sobre el techo no cuentan las rocas de abajo

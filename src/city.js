@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { CENTROS, dibujarCentro, Solidos } from './centros_ski.js';
+import { APARTE } from './san_jose.js';
 
 export const HITOS = [
   { id: 'costanera', n: 'Gran Torre Costanera', nota: '300 m', lat: -33.4170, lon: -70.6065 },
@@ -16,6 +17,9 @@ export const HITOS = [
   { id: 'virgen', n: 'Virgen del San Cristóbal', nota: '', lat: -33.4254, lon: -70.6329 },
   { id: 'votivo', n: 'Templo Votivo de Maipú', nota: '88 m', lat: -33.5108, lon: -70.76616 }, // OSM way 175940910
 ];
+
+// Huellas en L o con patio que, hechas rectángulo, pisan una calle de autos (Américo Vespucio, La Dehesa, Pérez Freire…): se ven, pero no chocan, para no taparla.
+const PISAN_CALLE = new Set(['3177,48918', '3169,48979', '12874,46696', '12433,44693', '14823,43628', '13982,47053', '14025,47048', '14096,38604', '15972,54709', '16236,41764', '16101,41806', '17672,41282', '26358,34099']);
 
 const VERT = /* glsl */ `
 ${COMMON_VERT}
@@ -119,6 +123,9 @@ export class City {
       // box() usa (w, d) como semiejes del cuadrado unitario girado: la huella va con su rumbo real.
       B.box(x - ax, ground(x, z), z - az, L, W, floors * 3.1 + 1.5, -a / 1000, (isGlass ? GLASS : CONCRETE)[Math.floor(r * 97) % (isGlass ? 3 : 4)], isGlass ? 1 : 0, ROOF);
       this.towers.push(x, z, Math.max(L, W) * 0.6);
+      if (PISAN_CALLE.has(x + ',' + z)) continue;
+      const co = Math.cos(a / 1000), si = Math.sin(a / 1000), y = ground(x, z) + floors * 3.1 + 1.5; // la misma caja, para chocar y posarse
+      bloques.push({ x, z, nt: [co, si], ns: [-si, co], S: W / 2, vuelo: 0, izq: 0, der: 0, T: [[-L / 2, y], [L / 2, y]] });
     }
 
     // Dónde hay torres, en cajas de a lo más 8 km: con un solo punto de referencia se escondían las de otras ciudades (Rancagua).
@@ -181,6 +188,8 @@ export class City {
       this.huellas.push({ x: X(h.lon) + 95, z: Z(h.lat), tx: 1, tz: 0, largo: 52, ancho: 42 }); // la explanada: en las fotos no hay casas frente al templo
       h.top = y + 88; h.wx = X(h.lon) + 15;
     }
+    // El edificio de tres pisos de San José lo dibuja props.js; aquí gana techo y muros también para el que vuela.
+    for (const [x, z, L, W, r, p] of APARTE) if (p > 2) { const co = Math.cos(r), si = Math.sin(r), y = hf.base(x, z) - 0.2 + p * 2.9; bloques.push({ x, z, nt: [co, si], ns: [-si, co], S: W / 2, vuelo: 0, izq: 0, der: 0, T: [[-L / 2, y], [L / 2, y]] }); }
     this.solidos = new Solidos(bloques);
     for (const k of HITOS) { k.x = k.wx ?? X(k.lon); k.z = k.wz ?? Z(k.lat); }
 

@@ -180,6 +180,7 @@ uniform float uCatR;      // tamaño del animal: escala su sombra de contacto
 uniform sampler2D uCoreAlb, uCtxAlb, uOv0, uOv1, uOv2, uOv3;
 uniform vec2 uCamFrac[${OCTAVES.length}];
 uniform vec2 uWaterFrac;
+uniform vec2 uLimo; // 0..1 según la época: limo de deshielo del Maipo y crecida del Mapocho (env.js)
 uniform vec3 uOv[4];   // xy: cámara − centro de la cascada, z: tamaño
 uniform vec4 uShow;    // x: caminos y senderos, y: límite internacional
 uniform sampler2D uShadow; // sombras arrojadas por el relieve (se recalculan en CPU cuando cambia el sol)
@@ -415,11 +416,12 @@ void main() {
     float fres = (0.03 + 0.97 * pow(1.0 - max(dot(-V, Nw), 0.0), 5.0)) * mix(0.12, 1.0, lake);
     vec3 R = reflect(V, Nw); R.y = abs(R.y);
     // El color del agua sale sobre todo de la imagen real: el Maipo baja café con leche por el sedimento glaciar y el embalse El Yeso es turquesa.
-    // Además, el río baja café con leche (limo glaciar); con foto real se respeta su tono.
-    // En invierno, con poco deshielo, baja más bien gris verdoso y lechoso. La luz del cielo (azul) se neutraliza en
-    // el río: si no, el café se vuelve gris azulado.
-    float winterW = 1.0 - smoothstep(2500.0, 4100.0, uSnowLine);
-    vec3 silt = mix(vec3(0.36, 0.27, 0.16), vec3(0.27, 0.30, 0.26), winterW) * (0.85 + 0.3 * cvar);
+    // Tonos leídos en fotos libres (Commons). Cuenca del Maipo: en pleno deshielo (enero de 2010, Puente Alto) café con leche rosado y claro;
+    // de abril a invierno (San José, 2014 y 2023) gris verdoso lechoso. Mapocho y sus esteros (Lo Barnechea, agosto de 2025): pardo
+    // grisáceo con poca agua, y con la crecida el mismo café del tramo entre muros (rio.js). La luz del cielo (azul) se neutraliza
+    // en el río: si no, el café se vuelve gris azulado.
+    float mapocho = (1.0 - smoothstep(50000.0, 54000.0, xz.y)) * (1.0 - smoothstep(50000.0, 54000.0, xz.x)); // la divisoria, a grandes rasgos
+    vec3 silt = mix(mix(vec3(0.255, 0.29, 0.215), vec3(0.355, 0.262, 0.225), uLimo.x), mix(vec3(0.258, 0.248, 0.212), vec3(0.310, 0.238, 0.165), uLimo.y), mapocho) * (0.85 + 0.3 * cvar);
     vec3 wamb = mix(vec3(dot(uAmbient, vec3(0.333))), uAmbient, 0.25 + 0.75 * lake);
     vec3 body = mix(mix(silt, albW * 0.9, 0.22 * sat), mix(vec3(0.05, 0.075, 0.07), albW * 0.85, 0.7), lake) * (uSunColor * max(uSunDir.y, 0.0) * 0.5 + wamb);
     // Rápidos: espuma donde el río corre con pendiente.
