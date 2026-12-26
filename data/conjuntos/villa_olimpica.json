@@ -1,0 +1,283 @@
+{
+ "id": "villa_olimpica",
+ "nombre": "Villa Olímpica, Ñuñoa (1961-1967, CORVI)",
+ "fuente": "huellas y pisos OSM; cantidades del CMN (81 blocks, 1 torre de 15 pisos, 23 blocks de casas pareadas); fachadas de fotos Commons CC BY-SA 4.0 'Villa Olímpica l.jpg', 'Villa Olímpica ll.jpg' y 'Latorrevilla.jpg'",
+ "cerca_m": 550,
+ "variacion_ventanas": 0.3,
+ "_colores": "lineales; en sRGB: muro crema 0,90/0,85/0,74, franjas ocre 0,78/0,62/0,33, canto del techo salmón 0,85/0,50/0,40 (fotos 0 y 1); torre: gris supuesto (la foto es en blanco y negro)",
+ "colores": {
+  "blanco": [
+   0.83,
+   0.79,
+   0.69
+  ],
+  "muro": [
+   0.79,
+   0.69,
+   0.51
+  ],
+  "gris": [
+   0.79,
+   0.69,
+   0.51
+  ],
+  "testero": [
+   0.79,
+   0.69,
+   0.51
+  ],
+  "piedra": [
+   0.79,
+   0.69,
+   0.51
+  ],
+  "losa": [
+   0.57,
+   0.34,
+   0.09
+  ],
+  "borde": [
+   0.69,
+   0.21,
+   0.13
+  ],
+  "ladrillo": [
+   0.69,
+   0.21,
+   0.13
+  ],
+  "ventana": [
+   0.083,
+   0.107,
+   0.147
+  ],
+  "reja": [
+   0.03,
+   0.03,
+   0.033
+  ],
+  "madera": [
+   0.25,
+   0.12,
+   0.04
+  ],
+  "techo": [
+   0.26,
+   0.24,
+   0.21
+  ]
+ },
+ "tipos": {
+  "block4": {
+   "familia": "block",
+   "pisos": 4,
+   "alto_piso": 2.6,
+   "modulo": 6.5,
+   "ancho": 12,
+   "cara_a": {
+    "vuelo": 1.2,
+    "pasillos": [
+     2
+    ],
+    "baranda": "reja",
+    "cajas": [
+     1,
+     3
+    ],
+    "caja": {
+     "fraccion": 0.95,
+     "ventanas": 2
+    },
+    "suelo": "reja",
+    "paso_reja": 1.2
+   },
+   "cara_b": {
+    "vuelo": 1.3,
+    "balcones": [
+     1,
+     2,
+     3
+    ],
+    "balcon": {
+     "fraccion": 0.42,
+     "lados": "losa",
+     "baranda": "x"
+    },
+    "ventanas": 2,
+    "ladrillo": []
+   },
+   "testero": {
+    "ventanas": false
+   }
+  },
+  "block5": {
+   "familia": "block",
+   "pisos": 5,
+   "alto_piso": 2.6,
+   "modulo": 6.5,
+   "ancho": 12,
+   "cara_a": {
+    "vuelo": 1.2,
+    "pasillos": [
+     2
+    ],
+    "baranda": "reja",
+    "cajas": [
+     1,
+     3,
+     4
+    ],
+    "caja": {
+     "fraccion": 0.95,
+     "ventanas": 2
+    },
+    "suelo": "reja",
+    "paso_reja": 1.2
+   },
+   "cara_b": {
+    "vuelo": 1.3,
+    "balcones": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "balcon": {
+     "fraccion": 0.42,
+     "lados": "losa",
+     "baranda": "x"
+    },
+    "ventanas": 2,
+    "ladrillo": []
+   },
+   "testero": {
+    "ventanas": false
+   }
+  },
+  "torre15": {
+   "familia": "torre",
+   "pisos": 15,
+   "alto_piso": 2.6,
+   "largo": 33.8,
+   "ancho": 26.8,
+   "bandas": {
+    "vuelo": 1.3,
+    "columnas": [
+     -0.28,
+     0,
+     0.28
+    ]
+   },
+   "colores": {
+    "muro": [
+     0.55,
+     0.55,
+     0.53
+    ],
+    "losa": [
+     0.74,
+     0.74,
+     0.72
+    ],
+    "blanco": [
+     0.78,
+     0.78,
+     0.76
+    ],
+    "borde": [
+     0.74,
+     0.74,
+     0.72
+    ],
+    "ventana": [
+     0.04,
+     0.05,
+     0.065
+    ]
+   }
+  }
+ },
+ "edificios": [
+  {"osm": 194988169, "tipo": "block4", "x": 16403.6, "z": 45620.9, "largo": 31.5, "ancho": 13.8, "rumbo": 1.6773, "seguro": true, "por": "N-S 68.9x19.3 m; OSM 4 pisos; huella escalonada: dos tramos; tramo 1"},
+  {"osm": 194988169, "tipo": "block4", "x": 16405.8, "z": 45655.8, "largo": 37.5, "ancho": 12.8, "rumbo": 1.6773, "seguro": true, "por": "N-S 68.9x19.3 m; OSM 4 pisos; huella escalonada: dos tramos; tramo 2"},
+  {"osm": 194988171, "tipo": "block4", "x": 16462.7, "z": 45626.9, "largo": 31.8, "ancho": 13.9, "rumbo": 1.6773, "seguro": true, "por": "N-S 68.9x19.4 m; OSM 4 pisos; huella escalonada: dos tramos; tramo 1"},
+  {"osm": 194988171, "tipo": "block4", "x": 16465.0, "z": 45661.8, "largo": 37.2, "ancho": 12.8, "rumbo": 1.6773, "seguro": true, "por": "N-S 68.9x19.4 m; OSM 4 pisos; huella escalonada: dos tramos; tramo 2"},
+  {"osm": 194988173, "tipo": "block4", "x": 16415.9, "z": 45732.9, "largo": 42.9, "ancho": 12.5, "rumbo": 1.391, "seguro": false, "por": "N-S 42.9x12.5 m; OSM sin pisos (se supone 4)"},
+  {"osm": 194988175, "tipo": "block4", "x": 16506.4, "z": 45705.1, "largo": 105.1, "ancho": 12.4, "rumbo": -3.0543, "seguro": false, "por": "E-O 105.1x12.4 m; OSM sin pisos (se supone 4)"},
+  {"osm": 194988176, "tipo": "block4", "x": 16554.2, "z": 45634.3, "largo": 31.5, "ancho": 13.9, "rumbo": 1.6773, "seguro": false, "por": "N-S 69.0x19.4 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 1"},
+  {"osm": 194988176, "tipo": "block4", "x": 16556.5, "z": 45669.2, "largo": 37.5, "ancho": 12.9, "rumbo": 1.6773, "seguro": false, "por": "N-S 69.0x19.4 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 2"},
+  {"osm": 194988178, "tipo": "block4", "x": 16433.4, "z": 45624.4, "largo": 31.8, "ancho": 13.6, "rumbo": 1.6773, "seguro": true, "por": "N-S 68.7x19.1 m; OSM 4 pisos; huella escalonada: dos tramos; tramo 1"},
+  {"osm": 194988178, "tipo": "block4", "x": 16435.7, "z": 45659.3, "largo": 37.2, "ancho": 12.6, "rumbo": 1.6773, "seguro": true, "por": "N-S 68.7x19.1 m; OSM 4 pisos; huella escalonada: dos tramos; tramo 2"},
+  {"osm": 194988183, "tipo": "block4", "x": 16493.6, "z": 45630.3, "largo": 31.5, "ancho": 13.8, "rumbo": 1.6773, "seguro": false, "por": "N-S 69.0x19.4 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 1"},
+  {"osm": 194988183, "tipo": "block4", "x": 16495.9, "z": 45665.2, "largo": 37.5, "ancho": 12.9, "rumbo": 1.6773, "seguro": false, "por": "N-S 69.0x19.4 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 2"},
+  {"osm": 194988185, "tipo": "block4", "x": 16453.6, "z": 45762.3, "largo": 82.2, "ancho": 11.6, "rumbo": 2.9723, "seguro": false, "por": "E-O 82.2x11.6 m; OSM sin pisos (se supone 4)"},
+  {"osm": 194988189, "tipo": "block4", "x": 16523.9, "z": 45632.3, "largo": 31.5, "ancho": 13.9, "rumbo": 1.6773, "seguro": false, "por": "N-S 69.0x19.5 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 1"},
+  {"osm": 194988189, "tipo": "block4", "x": 16526.2, "z": 45667.2, "largo": 37.5, "ancho": 12.9, "rumbo": 1.6773, "seguro": false, "por": "N-S 69.0x19.5 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 2"},
+  {"osm": 285941033, "tipo": "block5", "x": 17116.1, "z": 45721.2, "largo": 70.4, "ancho": 11.6, "rumbo": 1.6389, "seguro": true, "por": "N-S 70.4x11.6 m; OSM 5 pisos"},
+  {"osm": 285941034, "tipo": "block5", "x": 16981.3, "z": 45680.4, "largo": 47.6, "ancho": 10.6, "rumbo": -3.0578, "seguro": true, "por": "E-O 47.6x10.6 m; OSM 5 pisos"},
+  {"osm": 285941039, "tipo": "block4", "x": 16942.7, "z": 45700.5, "largo": 57.0, "ancho": 11.2, "rumbo": 1.6476, "seguro": true, "por": "N-S 57.0x11.2 m; OSM 4 pisos"},
+  {"osm": 285941041, "tipo": "block5", "x": 17054.8, "z": 45751.9, "largo": 72.2, "ancho": 10.7, "rumbo": -3.0718, "seguro": true, "por": "E-O 72.2x10.7 m; OSM 5 pisos"},
+  {"osm": 285941042, "tipo": "block4", "x": 17030.6, "z": 45708.7, "largo": 57.2, "ancho": 11.8, "rumbo": 1.6371, "seguro": true, "por": "N-S 57.2x11.8 m; OSM 4 pisos"},
+  {"osm": 285941043, "tipo": "block5", "x": 17070.3, "z": 45688.6, "largo": 47.3, "ancho": 9.7, "rumbo": -3.0613, "seguro": true, "por": "E-O 47.3x9.7 m; OSM 5 pisos"},
+  {"osm": 285941044, "tipo": "block4", "x": 16855.5, "z": 45693.8, "largo": 57.6, "ancho": 11.5, "rumbo": 1.6581, "seguro": true, "por": "N-S 57.6x11.5 m; OSM 4 pisos"},
+  {"osm": 285941045, "tipo": "block5", "x": 16964.7, "z": 45744.6, "largo": 71.7, "ancho": 12.3, "rumbo": -3.0613, "seguro": true, "por": "E-O 71.7x12.3 m; OSM 5 pisos"},
+  {"osm": 285941046, "tipo": "block5", "x": 16876.9, "z": 45738.1, "largo": 71.2, "ancho": 10.7, "rumbo": -3.0648, "seguro": true, "por": "E-O 71.2x10.7 m; OSM 5 pisos"},
+  {"osm": 285941047, "tipo": "block5", "x": 16894.5, "z": 45673.0, "largo": 47.6, "ancho": 9.8, "rumbo": -3.0753, "seguro": true, "por": "E-O 47.6x9.8 m; OSM 5 pisos"},
+  {"osm": 286318179, "tipo": "block4", "x": 16889.9, "z": 45954.9, "largo": 48.6, "ancho": 11.4, "rumbo": 1.4277, "seguro": true, "por": "N-S 48.6x11.4 m; OSM 4 pisos"},
+  {"osm": 286318184, "tipo": "block4", "x": 16894.4, "z": 45905.6, "largo": 47.3, "ancho": 11.3, "rumbo": 1.419, "seguro": true, "por": "N-S 47.3x11.3 m; OSM 4 pisos"},
+  {"osm": 286318189, "tipo": "block4", "x": 16849.4, "z": 45896.0, "largo": 56.9, "ancho": 11.3, "rumbo": 2.9758, "seguro": true, "por": "E-O 56.9x11.3 m; OSM 4 pisos; foto 0 (cara de cajas y pasillos, 4 pisos)"},
+  {"osm": 286318193, "tipo": "block4", "x": 16873.0, "z": 46053.2, "largo": 56.8, "ancho": 11.2, "rumbo": 2.9758, "seguro": false, "por": "E-O 56.8x11.2 m; OSM sin pisos (se supone 4)"},
+  {"osm": 286318195, "tipo": "block4", "x": 16878.2, "z": 46083.1, "largo": 56.0, "ancho": 11.0, "rumbo": 2.988, "seguro": false, "por": "E-O 56.0x11.0 m; OSM sin pisos (se supone 4)"},
+  {"osm": 286318204, "tipo": "block4", "x": 16889.0, "z": 46004.3, "largo": 48.2, "ancho": 11.9, "rumbo": 1.4259, "seguro": true, "por": "N-S 48.2x11.9 m; OSM 4 pisos"},
+  {"osm": 286318211, "tipo": "block4", "x": 16882.6, "z": 46112.6, "largo": 56.5, "ancho": 11.3, "rumbo": 2.9845, "seguro": false, "por": "E-O 56.5x11.3 m; OSM sin pisos (se supone 4)"},
+  {"osm": 339943011, "tipo": "torre15", "x": 16625.7, "z": 45832.2, "largo": 33.8, "ancho": 26.8, "rumbo": 1.4085, "seguro": true, "por": "torre de 15 pisos (CMN, OSM 15); foto 2 (aviso de la época)"},
+  {"osm": 365787052, "tipo": "block4", "x": 16816.8, "z": 46094.7, "largo": 73.8, "ancho": 11.6, "rumbo": 1.4085, "seguro": false, "por": "N-S 73.8x11.6 m; OSM sin pisos (se supone 4)"},
+  {"osm": 365787296, "tipo": "block4", "x": 16781.4, "z": 46051.2, "largo": 75.3, "ancho": 10.1, "rumbo": 2.9775, "seguro": false, "por": "E-O 75.3x10.1 m; OSM sin pisos (se supone 4)"},
+  {"osm": 393228678, "tipo": "block4", "x": 16761.6, "z": 45942.6, "largo": 79.1, "ancho": 10.7, "rumbo": 2.974, "seguro": false, "por": "E-O 79.1x10.7 m; OSM sin pisos (se supone 4)"},
+  {"osm": 393228682, "tipo": "block4", "x": 16741.8, "z": 45984.7, "largo": 53.2, "ancho": 11.6, "rumbo": 1.4085, "seguro": false, "por": "N-S 53.2x11.6 m; OSM sin pisos (se supone 4)"},
+  {"osm": 393228685, "tipo": "block4", "x": 16800.4, "z": 45985.4, "largo": 72.8, "ancho": 11.3, "rumbo": 1.398, "seguro": false, "por": "N-S 72.8x11.3 m; OSM sin pisos (se supone 4)"},
+  {"osm": 393228686, "tipo": "block4", "x": 16722.0, "z": 46028.3, "largo": 78.3, "ancho": 10.6, "rumbo": 2.9618, "seguro": false, "por": "E-O 78.3x10.6 m; OSM sin pisos (se supone 4)"},
+  {"osm": 393228688, "tipo": "block4", "x": 16684.4, "z": 45983.4, "largo": 73.7, "ancho": 14.7, "rumbo": 1.4224, "seguro": false, "por": "N-S 73.7x14.7 m; OSM sin pisos (se supone 4)"},
+  {"osm": 498676062, "tipo": "block5", "x": 16760.3, "z": 46092.5, "largo": 50.0, "ancho": 11.1, "rumbo": 1.4207, "seguro": true, "por": "N-S 50.0x11.1 m; OSM 5 pisos"},
+  {"osm": 498676328, "tipo": "block5", "x": 16741.2, "z": 46136.0, "largo": 79.9, "ancho": 10.9, "rumbo": 2.9775, "seguro": true, "por": "E-O 79.9x10.9 m; OSM 5 pisos"},
+  {"osm": 559527704, "tipo": "block4", "x": 16702.3, "z": 46091.4, "largo": 74.7, "ancho": 12.8, "rumbo": 1.412, "seguro": true, "por": "N-S 74.7x12.8 m; OSM sin pisos (se supone 4); foto 1 (cara de balcones en X)"},
+  {"osm": 559528080, "tipo": "block4", "x": 16621.8, "z": 46125.5, "largo": 73.9, "ancho": 14.5, "rumbo": 1.398, "seguro": false, "por": "N-S 73.9x14.5 m; OSM sin pisos (se supone 4)"},
+  {"osm": 559528081, "tipo": "block4", "x": 16583.0, "z": 46082.3, "largo": 84.0, "ancho": 10.2, "rumbo": 2.988, "seguro": false, "por": "E-O 84.0x10.2 m; OSM sin pisos (se supone 4)"},
+  {"osm": 559528082, "tipo": "block4", "x": 16564.9, "z": 46124.5, "largo": 53.4, "ancho": 13.8, "rumbo": 1.4172, "seguro": false, "por": "N-S 53.4x13.8 m; OSM sin pisos (se supone 4)"},
+  {"osm": 559528083, "tipo": "block4", "x": 16546.4, "z": 46167.6, "largo": 82.4, "ancho": 11.5, "rumbo": 2.9863, "seguro": false, "por": "E-O 82.4x11.5 m; OSM sin pisos (se supone 4)"},
+  {"osm": 559528601, "tipo": "block4", "x": 16507.3, "z": 46122.8, "largo": 73.4, "ancho": 13.0, "rumbo": 1.4224, "seguro": false, "por": "N-S 73.4x13.0 m; OSM sin pisos (se supone 4)"},
+  {"osm": 559528607, "tipo": "block4", "x": 16528.0, "z": 46058.2, "largo": 82.4, "ancho": 10.9, "rumbo": 2.9845, "seguro": false, "por": "E-O 82.4x10.9 m; OSM sin pisos (se supone 4)"},
+  {"osm": 559528609, "tipo": "block4", "x": 16490.9, "z": 46014.8, "largo": 72.5, "ancho": 14.0, "rumbo": 1.4155, "seguro": false, "por": "N-S 72.5x14.0 m; OSM sin pisos (se supone 4)"},
+  {"osm": 559528612, "tipo": "block4", "x": 16566.8, "z": 45973.6, "largo": 82.5, "ancho": 10.9, "rumbo": 2.988, "seguro": false, "por": "E-O 82.5x10.9 m; OSM sin pisos (se supone 4)"},
+  {"osm": 559528614, "tipo": "block4", "x": 16548.2, "z": 46015.2, "largo": 52.6, "ancho": 12.3, "rumbo": 1.412, "seguro": false, "por": "N-S 52.6x12.3 m; OSM sin pisos (se supone 4)"},
+  {"osm": 559528616, "tipo": "block4", "x": 16606.8, "z": 46016.8, "largo": 72.8, "ancho": 13.4, "rumbo": 1.4277, "seguro": false, "por": "N-S 72.8x13.4 m; OSM sin pisos (se supone 4)"},
+  {"osm": 559531053, "tipo": "block4", "x": 16453.9, "z": 45912.7, "largo": 29.8, "ancho": 12.3, "rumbo": 1.391, "seguro": false, "por": "N-S 67.8x15.9 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 1"},
+  {"osm": 559531053, "tipo": "block4", "x": 16463.5, "z": 45945.0, "largo": 37.2, "ancho": 11.3, "rumbo": 1.391, "seguro": false, "por": "N-S 67.8x15.9 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 2"},
+  {"osm": 559531054, "tipo": "block4", "x": 16484.1, "z": 45908.6, "largo": 29.8, "ancho": 12.3, "rumbo": 1.391, "seguro": false, "por": "N-S 67.8x15.9 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 1"},
+  {"osm": 559531054, "tipo": "block4", "x": 16493.7, "z": 45940.9, "largo": 37.2, "ancho": 11.3, "rumbo": 1.391, "seguro": false, "por": "N-S 67.8x15.9 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 2"},
+  {"osm": 559531055, "tipo": "block4", "x": 16513.6, "z": 45903.6, "largo": 29.8, "ancho": 12.3, "rumbo": 1.391, "seguro": false, "por": "N-S 67.8x15.9 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 1"},
+  {"osm": 559531055, "tipo": "block4", "x": 16523.2, "z": 45935.9, "largo": 37.2, "ancho": 11.3, "rumbo": 1.391, "seguro": false, "por": "N-S 67.8x15.9 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 2"},
+  {"osm": 559531056, "tipo": "block4", "x": 16542.7, "z": 45898.7, "largo": 29.5, "ancho": 12.3, "rumbo": 1.391, "seguro": false, "por": "N-S 67.8x15.9 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 1"},
+  {"osm": 559531056, "tipo": "block4", "x": 16552.2, "z": 45931.0, "largo": 37.5, "ancho": 11.3, "rumbo": 1.391, "seguro": false, "por": "N-S 67.8x15.9 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 2"},
+  {"osm": 559531057, "tipo": "block4", "x": 16572.2, "z": 45893.9, "largo": 29.8, "ancho": 12.3, "rumbo": 1.391, "seguro": false, "por": "N-S 67.8x15.9 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 1"},
+  {"osm": 559531057, "tipo": "block4", "x": 16581.8, "z": 45926.2, "largo": 37.2, "ancho": 11.3, "rumbo": 1.391, "seguro": false, "por": "N-S 67.8x15.9 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 2"},
+  {"osm": 559531058, "tipo": "block4", "x": 16482.2, "z": 45868.2, "largo": 79.8, "ancho": 11.5, "rumbo": 2.9845, "seguro": false, "por": "E-O 79.8x11.5 m; OSM sin pisos (se supone 4)"},
+  {"osm": 559531059, "tipo": "block4", "x": 16442.8, "z": 45824.2, "largo": 73.1, "ancho": 13.5, "rumbo": 1.412, "seguro": false, "por": "N-S 73.1x13.5 m; OSM sin pisos (se supone 4)"},
+  {"osm": 559531060, "tipo": "block4", "x": 16521.2, "z": 45782.6, "largo": 81.6, "ancho": 10.7, "rumbo": 2.981, "seguro": false, "por": "E-O 81.6x10.7 m; OSM sin pisos (se supone 4)"},
+  {"osm": 559531061, "tipo": "block4", "x": 16500.1, "z": 45825.3, "largo": 52.6, "ancho": 11.8, "rumbo": 1.3998, "seguro": false, "por": "N-S 52.6x11.8 m; OSM sin pisos (se supone 4)"},
+  {"osm": 559531064, "tipo": "block4", "x": 16559.2, "z": 45827.1, "largo": 73.1, "ancho": 13.5, "rumbo": 1.412, "seguro": false, "por": "N-S 73.1x13.5 m; OSM sin pisos (se supone 4)"},
+  {"osm": 559533670, "tipo": "block4", "x": 16685.9, "z": 45745.4, "largo": 31.5, "ancho": 14.0, "rumbo": 1.6458, "seguro": false, "por": "N-S 69.0x19.5 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 1"},
+  {"osm": 559533670, "tipo": "block4", "x": 16689.3, "z": 45780.2, "largo": 37.5, "ancho": 12.9, "rumbo": 1.6458, "seguro": false, "por": "N-S 69.0x19.5 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 2"},
+  {"osm": 559533671, "tipo": "block4", "x": 16716.4, "z": 45749.6, "largo": 31.5, "ancho": 14.0, "rumbo": 1.6773, "seguro": false, "por": "N-S 69.0x19.5 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 1"},
+  {"osm": 559533671, "tipo": "block4", "x": 16718.6, "z": 45784.5, "largo": 37.5, "ancho": 13.0, "rumbo": 1.6773, "seguro": false, "por": "N-S 69.0x19.5 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 2"},
+  {"osm": 559533672, "tipo": "block4", "x": 16747.6, "z": 45751.8, "largo": 31.5, "ancho": 13.9, "rumbo": 1.6773, "seguro": false, "por": "N-S 69.0x19.5 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 1"},
+  {"osm": 559533672, "tipo": "block4", "x": 16749.9, "z": 45786.7, "largo": 37.5, "ancho": 12.9, "rumbo": 1.6773, "seguro": false, "por": "N-S 69.0x19.5 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 2"},
+  {"osm": 559533673, "tipo": "block4", "x": 16776.8, "z": 45752.7, "largo": 31.5, "ancho": 13.9, "rumbo": 1.6773, "seguro": false, "por": "N-S 69.0x19.5 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 1"},
+  {"osm": 559533673, "tipo": "block4", "x": 16779.1, "z": 45787.6, "largo": 37.5, "ancho": 12.9, "rumbo": 1.6773, "seguro": false, "por": "N-S 69.0x19.5 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 2"},
+  {"osm": 559533674, "tipo": "block4", "x": 16806.5, "z": 45755.3, "largo": 31.5, "ancho": 13.9, "rumbo": 1.6773, "seguro": false, "por": "N-S 69.0x19.5 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 1"},
+  {"osm": 559533674, "tipo": "block4", "x": 16808.8, "z": 45790.2, "largo": 37.5, "ancho": 12.9, "rumbo": 1.6773, "seguro": false, "por": "N-S 69.0x19.5 m; OSM sin pisos (se supone 4); huella escalonada: dos tramos; tramo 2"},
+  {"osm": 559534104, "tipo": "block4", "x": 16705.3, "z": 45704.4, "largo": 44.2, "ancho": 13.3, "rumbo": -3.0596, "seguro": false, "por": "E-O 44.2x13.3 m; OSM sin pisos (se supone 4)"},
+  {"osm": 559534105, "tipo": "block4", "x": 16748.5, "z": 45712.2, "largo": 43.3, "ancho": 11.8, "rumbo": -3.0631, "seguro": false, "por": "E-O 43.3x11.8 m; OSM sin pisos (se supone 4)"},
+  {"osm": 559534106, "tipo": "block4", "x": 16792.3, "z": 45711.5, "largo": 44.5, "ancho": 11.4, "rumbo": -3.0648, "seguro": false, "por": "E-O 44.5x11.4 m; OSM sin pisos (se supone 4)"}
+ ]
+}

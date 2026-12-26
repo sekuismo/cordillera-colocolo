@@ -44,15 +44,16 @@ vec3 alumbra(vec3 col, vec3 N, float dist, float lit) {
 }`;
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
-uniform float uCamY, uNight;
+uniform float uCamY, uNight, uVar;
 varying vec3 vRel, vN, vCol, vW;
 varying float vLuz;
 ${LUZ}
 void main() {
   float dist = length(vRel);
+  vec3 col = vCol; if (vLuz > 0.5) col *= 1.0 + uVar * (hash(floor(vW.xz / 1.7) + floor(vW.y / 2.7) * 3.7 + 11.0) - 0.5) * 2.0; // vidrios desparejos
   vec3 N = normalize(vN); if (dot(N, vRel) > 0.0) N = -N; // caras dobles (piezas espejadas)
   float lit = vLuz * step(0.58, hash(floor(vW.xz / 3.1) + floor(vW.y / 2.7) * 7.13));
-  gl_FragColor = vec4(alumbra(vCol, N, dist, lit), 1.0);
+  gl_FragColor = vec4(alumbra(col, N, dist, lit), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -91,6 +92,8 @@ class Pieza {
     this.quad([t0, y1, s1], [t1, y1, s1], [t1, y1, s0], [t0, y1, s0], [0, 1, 0], arriba);
     if (abajo) this.quad([t0, y0, s0], [t1, y0, s0], [t1, y0, s1], [t0, y0, s1], [0, -1, 0], col);
   }
+  // Barra plana en el plano s (barandas en X): de (ta, ya) a (tb, yb), de ancho e.
+  barra(ta, ya, tb, yb, s, e, col) { const L = Math.hypot(tb - ta, yb - ya), nx = (-(yb - ya) / L) * e / 2, ny = ((tb - ta) / L) * e / 2; this.quad([ta + nx, ya + ny, s], [ta - nx, ya - ny, s], [tb - nx, yb - ny, s], [tb + nx, yb + ny, s], [0, 0, 1], col); }
   // Tramo que sube a lo largo de s: de (s0, y0) a (s1, y1), entre t0 y t1, con espesor e (vertical).
   rampa(t0, t1, s0, s1, y0, y1, e, col) {
     const L = Math.hypot(s1 - s0, y1 - y0), ny = Math.abs(s1 - s0) / L, ns = (-(y1 - y0) / L) * Math.sign(s1 - s0);
@@ -116,22 +119,28 @@ function block(T, C) {
   const n = T.pisos, hp = T.alto_piso, M = T.modulo, W = T.ancho, A = T.cara_a, B = T.cara_b;
   const sA = -W / 2 + A.vuelo, sB = W / 2 - B.vuelo, H = n * hp, piezas = {};
   const m = new Pieza(), en = (l, f) => (l || []).includes(f);
-  m.caja(0.3, M, 0.25, H, sA + 0.04, sB - 0.04, C.gris); // muros
+  const muro = C.muro || C.gris, losa = C.losa || C.blanco, borde = C.borde || C.blanco, piedra = C.testero || C.piedra; // opcionales: muro, losas, canto del techo y testero
+  m.caja(0.3, M, 0.25, H, sA + 0.04, sB - 0.04, muro); // muros
   m.caja(0, 0.3, 0, H + 0.1, sA - 0.06, sB + 0.06, C.blanco); // pilar entre módulos
   for (let f = 0; f <= n; f++) {
-    if (f === n) m.caja(0, M, H, H + 0.55, sA - 0.3, sB + 0.3, C.blanco, { arriba: C.techo, abajo: true }); // techo plano con alero
-    else m.caja(0, M, f * hp - (f ? 0.12 : 0), f * hp + 0.22, sA - 0.05, sB + 0.05, C.blanco, { abajo: f > 0 }); // losas
+    if (f === n) m.caja(0, M, H, H + 0.55, sA - 0.3, sB + 0.3, borde, { arriba: C.techo, abajo: true }); // techo plano con alero
+    else m.caja(0, M, f * hp - (f ? 0.12 : 0), f * hp + 0.22, sA - 0.05, sB + 0.05, losa, { abajo: f > 0 }); // losas
   }
   for (let f = 0; f < n; f++) {
     const y1 = f * hp + 0.22, y2 = (f + 1) * hp - 0.12;
     // --- cara A
     if (en(A.cajas, f)) { // caja saliente del dormitorio: antepecho rojo y ventana corrida, marco blanco
-      const a = 0.42, b = 0.42 + M * 0.58;
+      const cj = A.caja || {}, a = 0.42, b = Math.min(M - 0.2, 0.42 + M * (cj.fraccion ?? 0.58));
+      if (cj.ventanas) { // caja de muro liso con ventanas sueltas (opción por datos)
+        m.caja(a, b, y1 - 0.1, y2, sA - 1.0, sA, muro, { abajo: true });
+        for (let k = 0; k < cj.ventanas; k++) { const c = a + ((b - a) * (k + 0.5)) / cj.ventanas; m.caja(c - 0.6, c + 0.6, y1 + 0.85, y2 - 0.3, sA - 1.03, sA - 1.0, C.ventana, { luz: 1 }); }
+      } else {
       m.caja(a, b, y1 - 0.1, y1 + 0.8, sA - 1.0, sA, C.ladrillo, { abajo: true });
       m.caja(a + 0.05, b - 0.05, y1 + 0.8, y2 - 0.22, sA - 0.92, sA, C.ventana, { luz: 1 });
       m.caja(a, b, y2 - 0.22, y2, sA - 1.05, sA, C.blanco, { abajo: true });
       m.caja(a - 0.15, a, y1 - 0.1, y2, sA - 1.05, sA, C.blanco); m.caja(b, b + 0.15, y1 - 0.1, y2, sA - 1.05, sA, C.blanco);
       m.caja(b + 0.6, M - 0.25, y1 + 0.9, y2 - 0.35, sA - 0.03, sA, C.ventana, { luz: 1 });
+      }
     } else if (en(A.pasillos, f)) { // piso de acceso: puertas y ventanas sobre el pasillo
       m.caja(0.55, 0.55 + 0.9, y1, y1 + 2.0, sA - 0.03, sA, C.madera);
       m.caja(1.7, M * 0.62, y1 + (A.baranda === 'lisa' ? 0.25 : 0.9), y2 - 0.3, sA - 0.03, sA, C.ventana, { luz: 1 });
@@ -144,19 +153,26 @@ function block(T, C) {
     if (en(A.pasillos, f)) { // pasillo (o balcón corrido) que sobresale, con baranda
       m.caja(0, M, f * hp - 0.2, f * hp + 0.18, -W / 2, sA, C.blanco, { abajo: true });
       if (A.baranda === 'lisa') m.caja(0, M, f * hp + 0.18, f * hp + 1.0, -W / 2, -W / 2 + 0.12, C.blanco);
-      else { m.caja(0, M, f * hp + 0.18, f * hp + 0.3, -W / 2, -W / 2 + 0.06, C.blanco); for (let b = 0.1; b < M; b += 0.5) m.caja(b, b + 0.04, f * hp + 0.3, f * hp + 0.95, -W / 2 + 0.02, -W / 2 + 0.06, C.reja); m.caja(0, M, f * hp + 0.95, f * hp + 1.0, -W / 2 + 0.01, -W / 2 + 0.07, C.reja); }
+      else { m.caja(0, M, f * hp + 0.18, f * hp + 0.3, -W / 2, -W / 2 + 0.06, C.blanco); for (let b = 0.1; b < M; b += A.paso_reja || 0.5) m.caja(b, b + 0.04, f * hp + 0.3, f * hp + 0.95, -W / 2 + 0.02, -W / 2 + 0.06, C.reja); m.caja(0, M, f * hp + 0.95, f * hp + 1.0, -W / 2 + 0.01, -W / 2 + 0.07, C.reja); }
     }
     // --- cara B: ventanas corridas, balcones y paños de ladrillo
-    const bal = en(B.balcones, f), lad = en(B.ladrillo, f);
+    const bal = en(B.balcones, f), lad = en(B.ladrillo, f), bc = B.balcon || {}, sueltas = (t0, t1, k) => { for (let i = 0; i < k; i++) { const c = t0 + ((t1 - t0) * (i + 0.5)) / k; m.caja(c - 0.6, c + 0.6, y1 + 0.85, y2 - 0.3, sB, sB + 0.03, C.ventana, { luz: 1 }); } };
     if (bal) {
-      const a = 0.4, b = M * 0.52;
-      m.caja(a, b, f * hp - 0.05, f * hp + 0.18, sB, sB + B.vuelo, C.blanco, { abajo: true });
-      m.caja(a, b, f * hp + 0.18, f * hp + 1.0, sB + B.vuelo - 0.1, sB + B.vuelo, C.blanco);
-      m.caja(a, a + 0.1, f * hp + 0.18, f * hp + 1.0, sB, sB + B.vuelo, C.blanco); m.caja(b - 0.1, b, f * hp + 0.18, f * hp + 1.0, sB, sB + B.vuelo, C.blanco);
+      const a = 0.4, b = M * (bc.fraccion ?? 0.52), lados = bc.lados === 'losa' ? losa : C.blanco, sf = sB + B.vuelo;
+      m.caja(a, b, f * hp - 0.05, f * hp + 0.18, sB, sf, lados, { abajo: true });
+      if (bc.baranda === 'x') { // marco blanco con cruces, como en la foto 1 de Villa Olímpica
+        m.caja(a, b, f * hp + 0.92, f * hp + 1.0, sf - 0.06, sf, C.blanco); m.caja(a, b, f * hp + 0.18, f * hp + 0.26, sf - 0.06, sf, C.blanco);
+        const k = Math.max(1, Math.round((b - a) / 1.3)), d = (b - a) / k;
+        for (let i = 0; i <= k; i++) m.caja(a + i * d - 0.04, a + i * d + 0.04, f * hp + 0.18, f * hp + 1.0, sf - 0.06, sf, C.blanco);
+        for (let i = 0; i < k; i++) { m.barra(a + i * d, f * hp + 0.26, a + (i + 1) * d, f * hp + 0.92, sf - 0.03, 0.07, C.blanco); m.barra(a + i * d, f * hp + 0.92, a + (i + 1) * d, f * hp + 0.26, sf - 0.03, 0.07, C.blanco); }
+      } else m.caja(a, b, f * hp + 0.18, f * hp + 1.0, sf - 0.1, sf, C.blanco);
+      m.caja(a, a + 0.1, f * hp + 0.18, f * hp + 1.0, sB, sf, lados); m.caja(b - 0.1, b, f * hp + 0.18, f * hp + 1.0, sB, sf, lados);
       m.caja(a + 0.2, b - 0.2, y1 + 0.1, y2 - 0.25, sB, sB + 0.03, C.ventana, { luz: 1 });
       if (lad) m.caja(b + 0.1, b + 0.1 + M * 0.2, y1, y2, sB, sB + 0.04, C.ladrillo);
-      m.caja(b + 0.2 + M * 0.2, M - 0.15, y1 + 0.8, y2 - 0.2, sB, sB + 0.03, C.ventana, { luz: 1 });
-    } else {
+      if (B.ventanas) sueltas(b + 0.2, M - 0.15, Math.max(1, Math.round(B.ventanas * (M - b) / M)));
+      else m.caja(b + 0.2 + M * 0.2, M - 0.15, y1 + 0.8, y2 - 0.2, sB, sB + 0.03, C.ventana, { luz: 1 });
+    } else if (B.ventanas && !(f === 0 && A.suelo === 'reja')) sueltas(0.35, M - 0.1, B.ventanas);
+    else {
       if (lad && f > 0) m.caja(0.35, M * 0.5, y1 + 0.05, y1 + 0.75, sB, sB + 0.04, C.ladrillo);
       m.caja(0.35, M - 0.1, y1 + 0.75, y2 - 0.15, sB, sB + 0.03, f === 0 && A.suelo === 'reja' ? C.reja : C.ventana, { luz: 1 });
     }
@@ -164,11 +180,11 @@ function block(T, C) {
   piezas.modulo = m.geometria();
   // --- testero: piedra con marco blanco; en los dúplex, una columna de ventanas con antepecho rojo
   const t = new Pieza();
-  t.caja(-0.35, 0, 0, H, sA, sB, C.piedra);
+  t.caja(-0.35, 0, 0, H, sA, sB, piedra);
   t.caja(-0.45, 0, 0, H + 0.1, sA - 0.1, sA + 0.3, C.blanco); t.caja(-0.45, 0, 0, H + 0.1, sB - 0.3, sB + 0.1, C.blanco);
-  t.caja(-0.6, 0, H, H + 0.55, sA - 0.3, sB + 0.3, C.blanco, { arriba: C.techo, abajo: true });
+  t.caja(-0.6, 0, H, H + 0.55, sA - 0.3, sB + 0.3, borde, { arriba: C.techo, abajo: true });
   for (let f = 0; f < n; f++) {
-    t.caja(-0.42, 0, f * hp - 0.1, f * hp + 0.15, sA, sB, C.blanco);
+    t.caja(-0.42, 0, f * hp - 0.1, f * hp + 0.15, sA, sB, losa);
     if (T.testero?.ventanas) { const c = sB - 2.2; t.caja(-0.4, 0, f * hp + 0.3, f * hp + 1.0, c - 1.0, c + 1.0, C.ladrillo); t.caja(-0.38, 0, f * hp + 1.0, f * hp + 2.3, c - 1.0, c + 1.0, C.ventana, { luz: 1 }); }
   }
   piezas.testero = t.geometria();
@@ -194,6 +210,7 @@ function block(T, C) {
 // Piezas: 'base' (planta baja), 'piso' (uno, de 0 a hp) y 'remate' (alero blanco del techo, a la altura de n pisos).
 function torre(T, C) {
   const n = T.pisos, hp = T.alto_piso, L = T.largo, W = T.ancho, l = L / 2, w = W / 2, piezas = {};
+  if (T.bandas) return torreBandas(T, C);
   const p = new Pieza();
   p.caja(-l, l, 0.18, hp, -w, w, C.piedra);
   p.caja(-l - 0.06, l + 0.06, 0, 0.18, -w - 0.06, w + 0.06, C.blanco);
@@ -221,6 +238,33 @@ function torre(T, C) {
   piezas.remate = r.geometria();
   return piezas;
 }
+// Torre de balcones corridos (opción `bandas`): en las caras largas (±s), una losa-balcón por piso con antepecho y
+// ventanas corridas detrás; en las cortas (±t), columnas de ventanas. Piezas como la otra torre.
+function torreBandas(T, C) {
+  const n = T.pisos, hp = T.alto_piso, l = T.largo / 2, w = T.ancho / 2, v = T.bandas.vuelo ?? 1.3, piezas = {};
+  const muro = C.muro || C.gris, losa = C.losa || C.blanco, borde = C.borde || C.blanco;
+  const p = new Pieza();
+  p.caja(-l, l, 0.18, hp, -w, w, muro);
+  p.caja(-l + 0.5, l - 0.5, 0.95, hp - 0.2, -w - 0.03, w + 0.03, C.ventana, { luz: 1 });
+  for (const c of T.bandas.columnas || [-0.25, 0.25]) p.caja(-l - 0.03, l + 0.03, 0.8, hp - 0.3, c * T.ancho - 0.7, c * T.ancho + 0.7, C.ventana, { luz: 1 });
+  p.caja(-l - 0.05, l + 0.05, 0, 0.18, -w - 0.05, w + 0.05, losa);
+  for (const sg of [-1, 1]) {
+    const s0 = sg < 0 ? -w - v : w, s1 = sg < 0 ? -w : w + v, sf = sg < 0 ? s0 : s1;
+    p.caja(-l, l, -0.02, 0.18, s0, s1, losa, { abajo: true });
+    p.caja(-l, l, 0.18, 1.0, sg < 0 ? sf : sf - 0.1, sg < 0 ? sf + 0.1 : sf, C.blanco);
+    for (const t of [-l, l - 0.12]) p.caja(t, t + 0.12, 0.18, hp, s0, s1, C.blanco);
+  }
+  piezas.piso = p.geometria();
+  const ba = new Pieza();
+  ba.caja(-l + 1.0, l - 1.0, 0, hp, -w + 1.0, w - 1.0, C.ventana, { luz: 1 });
+  for (let t = -l; t <= l + 0.01; t += (2 * l) / 4) for (const j of [-1, 1]) ba.caja(t - 0.35, t + 0.35, 0, hp, j * w - 0.35, j * w + 0.35, muro);
+  piezas.base = ba.geometria();
+  const r = new Pieza(), H = n * hp;
+  r.caja(-l - 0.3, l + 0.3, H, H + 0.9, -w - v - 0.3, w + v + 0.3, borde, { arriba: C.techo, abajo: true });
+  r.caja(-3, 3, H + 0.9, H + 3.2, -2, 2, muro, { arriba: C.techo });
+  piezas.remate = r.geometria();
+  return piezas;
+}
 const FAMILIAS = { block, torre };
 
 export class Conjuntos {
@@ -233,12 +277,11 @@ export class Conjuntos {
     } catch (e) { console.warn('[conjuntos] no se cargaron:', e); return null; }
   }
   constructor({ hf, env, villas }) {
-    this.villas = villas; this.group = new THREE.Group(); this.group.name = 'conjuntos'; this.bloques = []; this.ed = [];
+    this.villas = villas; this.group = new THREE.Group(); this.group.name = 'conjuntos'; this.bloques = []; this.ed = []; this.lejos = [];
     const X = villas.flatMap((v) => v.edificios.map((e) => e.x)), Z = villas.flatMap((v) => v.edificios.map((e) => e.z));
     this.ax = Math.round((Math.min(...X) + Math.max(...X)) / 2); this.az = Math.round((Math.min(...Z) + Math.max(...Z)) / 2);
     this.group.position.set(this.ax, 0, this.az);
     this.uniforms = { ...env, uAnchorRel: { value: new THREE.Vector3() }, uCamY: { value: 0 }, uNight: { value: 0 } };
-    const mat = new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
     this.mallas = []; // { mesh, pieza: lista de [edificio, matriz local] }
     const M4 = (e, t, y, s, sx = 1) => { // matriz de una pieza: (t, y, s) en el edificio, con su rumbo
       const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo);
@@ -247,9 +290,10 @@ export class Conjuntos {
       return m.multiply(new THREE.Matrix4().makeScale(sx * e.ex, 1, e.es));
     };
     for (const v of villas) {
-      const C = v.colores, cerca = v.cerca_m || 600;
+      const C = v.colores, cerca = v.cerca_m || 600, desde = this.ed.length;
+      const mat = new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, uVar: { value: v.variacion_ventanas ?? 0 } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
       for (const [nombre, T] of Object.entries(v.tipos)) {
-        const piezas = FAMILIAS[T.familia](T, C), usos = Object.fromEntries(Object.keys(piezas).map((k) => [k, []]));
+        const piezas = FAMILIAS[T.familia](T, { ...C, ...(T.colores || {}) }), usos = Object.fromEntries(Object.keys(piezas).map((k) => [k, []]));
         for (const e of v.edificios.filter((q) => q.tipo === nombre)) {
           const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo), L = e.largo, W = e.ancho, l = L / 2, w = W / 2;
           let y0 = Infinity; for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) y0 = Math.min(y0, hf.height(e.x + ux * l * i - uz * w * j, e.z + uz * l * i + ux * w * j));
@@ -282,19 +326,15 @@ export class Conjuntos {
           this.group.add(mesh); this.mallas.push({ mesh, lista });
         }
       }
+      // Lejos: una caja por edificio, del alto total, con los colores de su villa.
+      const eds = this.ed.slice(desde); if (!eds.length) continue;
+      const caja = new THREE.BoxGeometry(1, 1, 1); caja.translate(0, 0.5, 0); caja.deleteAttribute('uv');
+      caja.setAttribute('aPar', new THREE.InstancedBufferAttribute(new Float32Array(eds.length * 4), 4));
+      const col = (...k) => ({ value: new THREE.Color(...C[k.find((q) => C[q])]) });
+      const matL = new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, cBlanco: col('losa', 'blanco'), cPiedra: col('testero', 'piedra', 'muro'), cLadrillo: col('ladrillo', 'muro'), cVentana: col('ventana'), cTecho: col('techo') }, vertexShader: VERT_LEJOS, fragmentShader: FRAG_LEJOS });
+      const mesh = new THREE.InstancedMesh(caja, matL, eds.length); mesh.frustumCulled = false; mesh.name = `${v.id}:lejos`; mesh.count = 0;
+      this.group.add(mesh); this.lejos.push({ mesh, eds });
     }
-    // Lejos: una caja por edificio, del alto total.
-    const caja = new THREE.BoxGeometry(1, 1, 1); caja.translate(0, 0.5, 0); caja.deleteAttribute('uv');
-    const par = new Float32Array(this.ed.length * 4); this.ed.forEach((e, i) => par.set([e.hp, e.n, e.fam, 0], i * 4));
-    caja.setAttribute('aPar', new THREE.InstancedBufferAttribute(par, 4));
-    const C0 = villas[0].colores, col = (k) => ({ value: new THREE.Color(...C0[k]) });
-    const matL = new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, cBlanco: col('blanco'), cPiedra: col('piedra'), cLadrillo: col('ladrillo'), cVentana: col('ventana'), cTecho: col('techo') }, vertexShader: VERT_LEJOS, fragmentShader: FRAG_LEJOS });
-    this.lejos = new THREE.InstancedMesh(caja, matL, this.ed.length); this.lejos.frustumCulled = false; this.lejos.name = 'conjuntos:lejos';
-    this.ed.forEach((e, i) => {
-      const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo), m = new THREE.Matrix4().makeRotationY(Math.atan2(-uz, ux));
-      m.setPosition(e.x - this.ax, e.y0, e.z - this.az); m.multiply(new THREE.Matrix4().makeScale(e.largo, e.alto, e.ancho)); this.lejos.setMatrixAt(i, m);
-    });
-    this.group.add(this.lejos);
     this.cerca = new Uint8Array(this.ed.length).fill(2); this._t = 0;
     this.tris = this.mallas.reduce((s, { mesh, lista }) => s + (mesh.geometry.attributes.position.count / 3) * lista.length, 0);
   }
@@ -331,11 +371,14 @@ export class Conjuntos {
       let n = 0; for (const [e, m] of lista) if (this.cerca[e.i]) mesh.setMatrixAt(n++, m);
       mesh.count = n; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true;
     }
-    const m = new THREE.Matrix4(); let n = 0; const par = this.lejos.geometry.attributes.aPar;
-    for (const e of this.ed) if (!this.cerca[e.i]) {
-      const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo); m.makeRotationY(Math.atan2(-uz, ux)); m.setPosition(e.x - this.ax, e.y0, e.z - this.az); m.multiply(new THREE.Matrix4().makeScale(e.largo, e.alto, e.ancho));
-      this.lejos.setMatrixAt(n, m); par.setXYZW(n, e.hp, e.n, e.fam, 0); n++;
+    const m = new THREE.Matrix4();
+    for (const { mesh, eds } of this.lejos) {
+      let n = 0; const par = mesh.geometry.attributes.aPar;
+      for (const e of eds) if (!this.cerca[e.i]) {
+        const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo); m.makeRotationY(Math.atan2(-uz, ux)); m.setPosition(e.x - this.ax, e.y0, e.z - this.az); m.multiply(new THREE.Matrix4().makeScale(e.largo, e.alto, e.ancho));
+        mesh.setMatrixAt(n, m); par.setXYZW(n, e.hp, e.n, e.fam, 0); n++;
+      }
+      mesh.count = n; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true; par.needsUpdate = true;
     }
-    this.lejos.count = n; this.lejos.visible = n > 0; this.lejos.instanceMatrix.needsUpdate = true; par.needsUpdate = true;
   }
 }
