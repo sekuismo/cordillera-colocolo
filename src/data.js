@@ -1,5 +1,6 @@
 // Carga de datos: los binarios pesados se decodifican en un worker; las imágenes las decodifica el navegador.
 import * as THREE from 'three';
+import { ponerTerraplenes } from './carve.js';
 import { sumarAguas } from './aguas.js';
 import { CUADRAS } from './cuadras_datos.js';
 
@@ -105,6 +106,9 @@ export async function loadAll(manifest, quality, onProgress) {
   // siguen calzando por índice. Igual que las pistas, se ignora si cambia la cantidad de líneas.
   const superficie = await fetch(new URL('superficie.json', base)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   for (const [n, s] of Object.entries(superficie || {})) if (lines[n] && lines[n].types.length === s.n) lines[n].superficie = s.v;
+  // El camino sigue el terreno también entre vértices (opcional; tools/build_terraplenes.mjs).
+  const terr = await fetch(new URL(`terraplenes_${quality.tier}.bin`, base));
+  if (terr.ok) ponerTerraplenes(lines, await new Response(terr.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   // Cobertura de suelo: 1 byte por texel, gzip. Decide qué vegetación crece en cada punto.
   const lres = await fetch(new URL(tier.land, base));
   if (!lres.ok) throw new Error(`${tier.land}: HTTP ${lres.status}`);

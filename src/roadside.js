@@ -10,6 +10,37 @@ import { Postes } from './postes.js';
 
 const BUILD = 1500, DROP = 3200, STEP = 4; // m: distancia para armar y para soltar; largo de una defensa
 
+const CAIDA = 2.4;                 // m: caída al costado del camino desde la que lleva defensa
+const GRANDE = 4;                  // m: caída natural grande junto a la berma: ahí el camino conserva la defensa aunque ya no vaya levantado
+const MIRAR = [6.5, 12, 18, 24, 30]; // m desde la berma hacia afuera: hasta dónde se busca la caída natural o el cauce
+
+// ¿Tenía defensa este borde cuando el camino iba recto entre vértices, y el relieve sin tallar cae mucho hacia ese costado?
+function conservaDefensa(hf, ex, ez, ox, oz, ux, uz) {
+  const c = hf.carve, h = hf.base(ex, ez) - GRANDE;
+  if (!c || !c.conRecta || !MIRAR.some((d) => hf.base(ex + ux * d, ez + uz * d) <= h)) return false;
+  return c.conRecta(() => hf.height(ex, ez, true) - hf.height(ox, oz, true)) >= CAIDA;
+}
+
+// En ciudad, el tallado inventa caídas (terraplenes, emparejado de calles): la defensa va solo si el relieve sin tallar
+// cae hacia ese costado, o si hacia ese costado hay un cauce (que el relieve de 34 m por muestra no ve).
+function caidaReal(hf, x, z, ux, uz) {
+  const h = hf.base(x, z) - CAIDA;
+  for (const d of MIRAR) if (hf.base(x + ux * d, z + uz * d) <= h) return true;
+  const c = hf.carve;
+  if (!c) return false;
+  for (const d of [0, ...MIRAR]) {
+    const px = x + ux * d, pz = z + uz * d, i = Math.floor(px / 128), j = Math.floor(pz / 128); // 128 m: los bloques de carve.js
+    if (i < 0 || j < 0 || i >= c.nx || j >= c.nz) continue;
+    for (let k = c.off[j * c.nx + i], fin = c.off[j * c.nx + i + 1]; k < fin; k++) {
+      const s = c.ids[k]; if (c.segK[s] < 4 || !c.segPlat[s]) continue; // 4: río; 5 en adelante: canales
+      const v = c.segV[s], ax = c.P[v * 2], az = c.P[v * 2 + 1], ex = c.P[v * 2 + 2] - ax, ez = c.P[v * 2 + 3] - az;
+      const t = Math.max(0, Math.min(1, ((px - ax) * ex + (pz - az) * ez) / (ex * ex + ez * ez || 1e-9)));
+      if (Math.hypot(px - ax - ex * t, pz - az - ez * t) < c.segPlat[s] + 3) return true;
+    }
+  }
+  return false;
+}
+
 const VERT = /* glsl */ `
 ${COMMON_VERT}
 attribute vec3 color;
@@ -108,8 +139,8 @@ export class Roadside {
         // --- defensas camineras: donde, al lado de la berma, el terreno cae más de un par de metros
         for (let d = STEP / 2; d < len; d += STEP) for (const s of [-1, 1]) {
           const px = x0 + tx * d, pz = z0 + tz * d, ex = px + nx * s * (hw + 1.0), ez = pz + nz * s * (hw + 1.0);
-          const he = hf.height(ex, ez, true), drop = he - hf.height(px + nx * s * (hw + 7.5), pz + nz * s * (hw + 7.5), true);
-          if (drop < 2.4) continue;
+          const ox = px + nx * s * (hw + 7.5), oz = pz + nz * s * (hw + 7.5), he = hf.height(ex, ez, true), drop = he - hf.height(ox, oz, true);
+          if ((drop < CAIDA && !conservaDefensa(hf, ex, ez, ox, oz, nx * s, nz * s)) || (this.ciudad !== undefined && this.ciudad(ex, ez) && !caidaReal(hf, ex, ez, nx * s, nz * s))) continue;
           this._box(J, ex - J.x0, he + 0.62, ez - J.z0, STEP + 0.05, 0.3, 0.07, yaw, STEEL);   // la doble onda, simplificada a una viga
           this._box(J, ex - J.x0, he + 0.32, ez - J.z0, 0.1, 0.72, 0.12, yaw, STEEL);          // su poste
           J.rails++;
@@ -121,6 +152,8 @@ export class Roadside {
   }
   // Con qué comprobar el sitio de un poste: las calzadas (streets), las casas (props) y los edificios altos (skyline).
   calles(streets, props, skyline) {
+    // ciudad grande (no pueblo): ahí la caída de una defensa tiene que ser natural o un cauce
+    if (props && props._urbanAt) this.ciudad = (x, z) => props._urbanAt(x, z, true) > 0;
     this.idx = streets; this.props = props; this.torres = new Map(); this.galpones = new Map();
     for (const [x, z, L, W, a] of skyline || []) this._anota(this.torres, x, z, L, W, -a / 1000);
   }

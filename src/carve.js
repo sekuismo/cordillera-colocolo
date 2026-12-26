@@ -34,6 +34,41 @@ const PARAM = [
   { shoulder: 0.0, bank: 1.2, k: 0.5, smooth: 60, step: 8 }, // canal: cauce entre muros (aguas.json); el "ancho" es el del fondo
 ];
 
+// --- El camino sigue el terreno también entre vértices de OSM ---
+// El perfil da la cota en cada vértice y entre dos va recto: en un tramo largo con una hondonada o un plano en medio, eso era
+// un terraplén falso. tools/build_terraplenes.mjs calcula de antemano qué vértices agregar y cuánto baja cada uno bajo esa
+// recta (nunca sube), dejando fuera lo que crearía un salto, una zanja o una casa en el aire. Aquí solo se aplica.
+// terraplenes_<calidad>.bin (gzip): por clase [clase, líneas, vértices, registros] y registros [línea, vértice, t·1e6, bajada cm].
+export function ponerTerraplenes(lines, buf) {
+  const v = new Int32Array(buf);
+  for (let o = 0; o < v.length;) {
+    const [kind, lineas, vertices, n] = v.subarray(o, o + 4), c = lines[CLASSES[kind]]; o += 4;
+    // Van por índice: si los binarios de calles cambian, se ignoran.
+    if (c && c.types.length === lineas && c.coords.length / 2 === vertices) c.terr = v.subarray(o, o + n * 4);
+    o += n * 4;
+  }
+}
+
+// Copia de una clase con los vértices de c.terr insertados; baja[i] = m bajo la recta (NaN: ese vértice no se toca).
+function conPuntos(c) {
+  const T = c.terr, offsets = new Uint32Array(c.offsets.length), coords = [], nuevo = [], baja = [];
+  for (let k = 0, r = 0; k < c.types.length; k++) {
+    offsets[k] = nuevo.length;
+    for (let i = c.offsets[k]; i < c.offsets[k + 1]; i++) {
+      const j = i - c.offsets[k], x = c.coords[i * 2], z = c.coords[i * 2 + 1];
+      let b = NaN;
+      if (r < T.length && T[r] === k && T[r + 1] === j && T[r + 2] === 0) { b = T[r + 3] / 100; r += 4; }
+      coords.push(x, z); nuevo.push(0); baja.push(b);
+      for (; r < T.length && T[r] === k && T[r + 1] === j; r += 4) {
+        const t = T[r + 2] / 1e6;
+        coords.push(x + (c.coords[i * 2 + 2] - x) * t, z + (c.coords[i * 2 + 3] - z) * t); nuevo.push(1); baja.push(T[r + 3] / 100);
+      }
+    }
+  }
+  offsets[c.types.length] = nuevo.length;
+  return { ...c, offsets, coords: Float32Array.from(coords), nuevo: Uint8Array.from(nuevo), baja: Float32Array.from(baja) };
+}
+
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // Media flotante de 16 bits, como la guarda la textura: así la CPU usa exactamente los valores que ve la GPU.
@@ -111,8 +146,8 @@ export class Carve {
     this._o = { D: 0, w: 0 }; this._cache = new Map();
   }
   data() {
-    const { P, H, segV, segK, segPlat, segBank, hondo, hnx, off, ids, B6, boff, bids, nx, nz, flat } = this;
-    return { P, H, segV, segK, segPlat, segBank, hondo, hnx, off, ids, B6, boff, bids, nx, nz, flat };
+    const { P, H, segV, segK, segPlat, segBank, hondo, hnx, off, ids, B6, boff, bids, nx, nz, flat, sube } = this;
+    return { P, H, segV, segK, segPlat, segBank, hondo, hnx, off, ids, B6, boff, bids, nx, nz, flat, sube };
   }
 
   static build({ lines, bridges, manifest, base, flat }) {
@@ -135,6 +170,9 @@ export class Carve {
     const self = new Carve({ B6, boff: bix.off, bids: bix.ids, nx, nz }, base);
 
     if (lines.river) lines = { ...lines, river: densificarRio(lines.river, base.base) };
+    lines = { ...lines };
+    CLASSES.forEach((name, kind) => { if (kind < RIVER && lines[name] && lines[name].terr) lines[name] = conPuntos(lines[name]); });
+
     let nv = 0, ns = 0;
     for (const name of CLASSES) { const c = lines[name]; if (c) { nv += c.coords.length / 2; ns += c.coords.length / 2 - c.types.length; } }
     const P = new Float32Array(nv * 2), H = new Float32Array(nv), segV = new Uint32Array(ns), segK = new Uint8Array(ns), segPlat = new Float32Array(ns);
@@ -170,6 +208,8 @@ export class Carve {
         }
       }
     });
+    let v0 = 0; const sube = (self.sube = new Float32Array(nv)); // m que la recta iba sobre el camino de ahora (conRecta)
+    CLASSES.forEach((name, kind) => { const c = lines[name]; if (!c) return; if (c.baja) self._seguir(c, kind, P, H, v0); v0 += c.coords.length / 2; });
     const ix = blockIndex(ns, nx, nz, (i, r) => {
       const o = segV[i] * 2, pad = segPlat[i] + (segK[i] === RIVER ? BANK_RIO : BANK_MAX);
       r[0] = Math.min(P[o], P[o + 2]) - pad; r[1] = Math.min(P[o + 1], P[o + 3]) - pad; r[2] = Math.max(P[o], P[o + 2]) + pad; r[3] = Math.max(P[o + 1], P[o + 3]) + pad;
@@ -218,6 +258,38 @@ export class Carve {
       best = Math.min(best, Math.hypot(x - ax - ex * t, z - az - ez * t) - B6[o + 4]);
     }
     return best;
+  }
+
+  // Baja los vértices listados desde la recta entre las anclas: los vértices de OSM que no marcan solo un cambio de ancho.
+  _seguir(c, kind, P, H, v0) {
+    for (let k = 0, e = 1; k < c.types.length; k = e) {
+      for (e = k + 1; e < c.types.length && c.sigue && c.sigue[e]; e++);
+      const idx = [], ancla = [];
+      for (let j = k; j < e; j++) {
+        if (j > k && c.sigue[j] & 2) ancla[ancla.length - 1] = false;
+        for (let i = c.offsets[j] + (j > k ? 1 : 0); i < c.offsets[j + 1]; i++) { idx.push(v0 + i); ancla.push(!c.nuevo[i]); }
+        if (j > k) { const i = c.offsets[j]; H[v0 + i] = H[v0 + c.offsets[j] - 1]; } // la junta repetida
+      }
+      const m = idx.length, s = new Float64Array(m);
+      for (let i = 1; i < m; i++) s[i] = s[i - 1] + Math.hypot(P[idx[i] * 2] - P[idx[i - 1] * 2], P[idx[i] * 2 + 1] - P[idx[i - 1] * 2 + 1]);
+      for (let a = 0, b = 1; b < m; b++) {
+        if (!ancla[b] && b < m - 1) continue;
+        const h0 = H[idx[a]], h1 = H[idx[b]], L = s[b] - s[a] || 1;
+        for (let i = a + 1; i < b; i++) {
+          const d = c.baja[idx[i] - v0];
+          if (d >= 0) { H[idx[i]] = h0 + (h1 - h0) * ((s[i] - s[a]) / L) - d; this.sube[idx[i]] = d; }
+        }
+        a = b;
+      }
+      for (let j = k + 1; j < e; j++) { const i = v0 + c.offsets[j]; H[i] = H[i - 1]; this.sube[i] = this.sube[i - 1]; }
+    }
+  }
+
+  // Evalúa f con los caminos a la cota de la recta entre vértices de OSM (la que tenían antes de seguir el terreno).
+  conRecta(f) {
+    if (!this.sube) return f();
+    const H = this.H; this.H = this.recta || (this.recta = H.map((h, i) => h + this.sube[i]));
+    try { return f(); } finally { this.H = H; }
   }
 
   // Cota objetivo en cada vértice de una línea: el DEM muestreado cada pocos metros y suavizado a lo largo del trazado.
