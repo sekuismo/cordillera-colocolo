@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1216">
 <meta name="author" content="Esteban Muñoz">
 <meta name="description" content="Recorre en 3D la cordillera de Santiago y el Cajón del Maipo como un gato colocolo, un puma o un cóndor. Relieve real, nombres de cerros y datos de cada lugar.">
@@ -89,6 +89,49 @@
 <link rel="modulepreload" href="./src/infra.js">
 <link rel="modulepreload" href="./src/carve.js">
 <link rel="modulepreload" href="./src/zones.js">
+<link rel="modulepreload" href="./src/pantalla.js">
+<style>
+/* Pantalla despejada, contraste de al menos 4,5 aunque detrás haya nieve o cielo blanco, y letra ajustable (--letra). */
+:root { --letra: 1; --glass: rgba(13, 18, 22, .86); --dim: #c6c0b3; }
+body.despejada #place-meta, body.despejada #place-clima { display: none !important; }
+@media (pointer: fine) { body.despejada #speed:not(:hover):not(:focus-within) #speed-levels button:not(.on) { display: none; } } /* las marchas aparecen al pasar el mouse; con teclado, 1 a 5 */
+#place { width: max-content; } #place #place-next { font-size: 13px; }
+#compass { background: linear-gradient(90deg, transparent, rgba(13, 18, 22, .82) 24%, rgba(13, 18, 22, .82) 76%, transparent); border-radius: 8px; }
+#attrib { background: rgba(13, 18, 22, .8); color: #fff; padding: 0 6px; border-radius: 4px; }
+.lbl { text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000, 0 1px 5px rgba(0, 0, 0, .9); } .lbl i { opacity: 1; }
+.intro-inner { background: rgba(13, 18, 22, .62); box-shadow: 0 0 46px 46px rgba(13, 18, 22, .62); border-radius: 30px; }
+.animal { background: rgba(13, 18, 22, .8); } .animal.on { background: rgba(48, 39, 25, .92); } #ver { opacity: 1; }
+#menu button.on, #menu button:hover { background: rgba(13, 18, 22, .92); }
+/* La letra crece por dentro de cada recuadro: los recuadros no cambian de lugar y el texto se reacomoda. */
+#card > *, #place > *, #toast, #quiz > *, #quiz-flash, .panel h2, .panel .body > :not(#map-wrap), #kmh { zoom: var(--letra); }
+.lbl { font-size: calc(12px * var(--letra)); } .lbl i { font-size: calc(10.5px * var(--letra)); } .lbl.r0 { font-size: calc(14px * var(--letra)); } .lbl.r1 { font-size: calc(13px * var(--letra)); } .lbl.k-region { font-size: calc(15px * var(--letra)); } .lbl.k-ruta, .lbl.k-calle { font-size: calc(11px * var(--letra)); }
+body.letra-grande #place b, body.letra-grande #place span { white-space: normal; overflow-wrap: anywhere; }
+#card { overflow-x: hidden; }
+@media (min-width: 821px) and (min-height: 501px) { body.letra-grande #menu button, body.letra-grande #speed-levels button, body.letra-grande #ability b { zoom: var(--letra); } body.letra-grande .panel:not(.wide) { width: min(calc(360px * var(--letra)), calc(100vw - 24px)); } }
+body.letra-grande #ability { bottom: calc(102px + var(--sab)); }
+@media (max-width: 820px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) { #place #place-next { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; } #place #place-next:empty { display: none; } }
+@media (pointer: coarse) and (max-width: 820px) and (orientation: portrait) {
+  body.letra-grande #ability { bottom: calc(121px + var(--sab)); } body.letra-grande #speed > #kmh { zoom: 1; } body.letra-grande #card { top: calc(140px + var(--sat)); max-height: min(46dvh, calc(100dvh - 410px - var(--sat) - var(--sab))); }
+  body.letra-grande #toast { top: calc(114px + var(--sat)); } body.letra-grande #toast.on ~ #card { top: calc(206px + var(--sat)); max-height: min(46dvh, calc(100dvh - 476px - var(--sat) - var(--sab))); }
+}
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+  #place { max-width: calc(27vw - 20px) !important; } #speed > #kmh { zoom: 1; } #hud > #card { top: calc(62px + var(--sat)); } body.letra-grande #hud > #toast { max-width: 46vw; font-size: 11px; } #hud > #toast.on ~ #card { top: calc(104px + var(--sat)); } body.letra-grande #ability { bottom: calc(104px + var(--sab)); }
+}
+/* Vertical y bajo: el recuadro del desafío se compacta para terminar sobre la mira, también con letra grande. */
+@media (pointer: coarse) and (max-width: 820px) and (max-height: 760px) and (orientation: portrait) {
+  body.quiz #place { width: auto; } body.quiz #place b { zoom: 1; white-space: nowrap !important; } body.quiz #place span { display: none !important; } /* durante el desafío, solo el nombre del cerro */
+  body.letra-grande #quiz { padding: 6px 10px; } body.letra-grande #quiz > * { zoom: 1; } body.letra-grande #quiz-hint { margin-bottom: 6px; }
+}
+@media (pointer: coarse) and (max-width: 820px) and (max-height: 600px) and (orientation: portrait) {
+  #hud > #quiz { top: calc(97px + var(--sat)); padding: 5px 10px; } #quiz-tag { line-height: 1.2; } #quiz #quiz-q { font-size: 16px; line-height: 1.2; margin: 2px 0; } #quiz #quiz-hint { font-size: 12px; line-height: 1.3; margin-bottom: 5px; }
+}
+/* Horizontal: el aviso va abajo a la izquierda, donde no hay botones, y la ficha queda entre el menú y las marchas. */
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) {
+  #hud > #card, #hud > #toast.on ~ #card { top: calc(62px + var(--sat)); right: max(27%, calc(168px + var(--sar))); max-height: calc(100dvh - 166px - var(--sat) - var(--sab)); }
+  body:not(.quiz) #hud > #toast { left: calc(12px + var(--sal)); top: auto; bottom: calc(12px + var(--sab)); max-width: calc((100vw - 304px - var(--sal) - var(--sar)) / var(--letra)) !important; transform: none; }
+}
+button, input, label { touch-action: manipulation; } body.ampliada #c { touch-action: pinch-zoom; }
+</style>
 <link rel="modulepreload" href="./src/animals.js">
 <link rel="modulepreload" href="./src/condor.js">
 <link rel="modulepreload" href="./src/audio.js">
@@ -100,6 +143,23 @@
 <link rel="modulepreload" href="./src/hitos_pueblo.js">
 <link rel="modulepreload" href="./src/pueblos_data.js">
 <link rel="modulepreload" href="./src/pueblos.js">
+<link rel="modulepreload" href="./src/caida.js">
+<style>
+/* Caída: qué pasó, cuánto se aguanta y qué hacer. El recuadro oscuro asegura que se lea sobre nieve o cielo. */
+#death > div { max-width: min(520px, calc(100vw - 28px)); max-height: calc(100dvh - 20px); padding: 20px 24px; border-radius: 18px; background: rgba(24, 12, 10, .88); }
+#death > div > b { font-size: clamp(30px, 7vw, 52px); } #death #death-text { margin: 10px 0 4px; font-size: 18px; font-weight: 700; color: #fff; } #death #death-limite, #death #death-consejo { margin: 4px 0; font-size: 15px; line-height: 1.4; color: #f3dfd6; }
+#death-paseo { pointer-events: auto; min-height: 46px; margin: 12px 0 8px; padding: 8px 18px; border-radius: 10px; border: 1px solid #f1ddd2; font-weight: 700; color: #fff; background: rgba(255, 255, 255, .1); } #death-paseo:hover { background: rgba(255, 255, 255, .22); } #death-paseo:disabled { border-color: transparent; background: none; }
+#death > div > em { display: block; color: #e6c9bd; }
+#card-foot .wide-btn { display: block; min-height: 44px; margin-top: 8px; font-size: 13px; color: var(--ink); }
+@media (max-height: 500px) and (orientation: landscape) { #death > div { padding: 10px 20px; } #death > div > b { font-size: 28px; } #death #death-text { margin: 6px 0 2px; font-size: 16px; } #death #death-limite, #death #death-consejo { font-size: 13.5px; margin: 2px 0; } #death-paseo { margin: 6px 0 4px; } }
+#hud > #toast{max-width:min(calc(92vw / var(--letra)),640px)}
+@media (min-width:821px) and (min-height:501px){body.letra-grande #hud > #toast{max-width:calc((100vw - 688px) / var(--letra))}}
+@media (pointer:coarse) and (max-width:820px) and (orientation:portrait){
+  #hud > #toast.on ~ #card{top:calc(190px + var(--sat))}
+  body.letra-grande #hud > #toast{font-size:11.5px}
+  body.letra-grande #hud > #toast.on ~ #card{top:calc(252px + var(--sat));max-height:min(46dvh,calc(100dvh - 522px - var(--sat) - var(--sab)))}
+}
+</style>
 <link rel="modulepreload" href="./src/secretos.js">
 <link rel="modulepreload" href="./src/config.js">
 <link rel="preload" href="./data/manifest.json" as="fetch" crossorigin>
@@ -171,6 +231,9 @@
     <label><input type="checkbox" data-layer="limite" checked><span>Límite Chile–Argentina</span></label>
     <h3>Dificultad</h3>
     <label><input type="checkbox" id="libre"><span>Modo paseo: sin cansancio, sin caídas fatales, con Turbo en cualquier parte y viaje libre por el mapa</span></label>
+    <h3>Pantalla</h3>
+    <div class="seg" id="letra" role="group" aria-label="Tamaño de letra"><button>Letra normal</button><button>Grande</button><button>Muy grande</button></div>
+    <label><input type="checkbox" id="datos"><span>Ver siempre altitud, coordenadas, clima y distancia recorrida</span></label>
     <h3>Aprender</h3>
     <label><input type="checkbox" data-layer="info" checked><span>Fichas explicativas al llegar a un lugar</span></label>
     <h3>Hora del día <output id="hora-out"></output></h3>

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { cargarEspecies } from './arboles.js';
+import { Pantalla } from './pantalla.js';
 import { cargarMateriales } from './materiales.js';
 import { pickQuality, pickAntialias, loadAll, demTexture, normalTexture, albedoTexture, landTexture } from './data.js';
 import { Heightfield, makeNoise, noiseTexture } from './heightfield.js';
@@ -18,6 +19,7 @@ import { UI } from './ui.js';
 import { Props, RiverIndex } from './props.js';
 import { Shadows } from './shadows.js';
 import { City, HITOS } from './city.js';
+import { Caida } from './caida.js';
 import { SpeedFX } from './speedfx.js';
 import { StreetIndex } from './streets.js';
 import { Infra } from './infra.js';
@@ -42,7 +44,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-25t';
+const VERSION = '2026-12-25u';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -56,6 +58,7 @@ function fail(e) {
 }
 
 async function boot() {
+  new Pantalla();
   const canvas = $('#c');
   let renderer;
   const antialias = pickAntialias();
@@ -245,7 +248,7 @@ vec3 CustomToneMapping(vec3 color) {
     else if (n === 'death') {
       audio.play('tumble', { gain: 1.5 }); audio.play('error', { gain: 0.8 }); input.rumble(1, 1, 700); progress.death();
       const near = labels.nearest(player.x, player.z);
-      ui.death(`Caíste ${Math.round(v.drop)} m${near ? ' en ' + near.name : ''}.`);
+      ui.death(`Caíste ${Math.round(v.drop)} m${near ? ' en ' + near.name : ''}.`, v.drop);
     } else if (n === 'respawn') ui.death(null);
     else if (n === 'tired') { audio.play('error', { gain: 0.4 }); ui.toast(v > 3200 ? 'Sin aliento: a esta altura el aire no alcanza. Descansa' : 'Sin aliento: descansa un momento', 3000); }
     else if (n === 'air' && started && player.tumble <= 0) ui.toast(`Vuelo de ${v.toFixed(1).replace('.', ',')} s`, 1600);
@@ -261,6 +264,7 @@ vec3 CustomToneMapping(vec3 color) {
   }));
   beacon.visible = false; beacon.frustumCulled = false; beacon.renderOrder = 80; scene.add(beacon);
   let beaconUntil = 0;
+  new Caida({ ui, input, player });
   const ability = () => {
     if (!started) return;
     const now = performance.now() / 1000, a = player.animal;
@@ -299,8 +303,11 @@ vec3 CustomToneMapping(vec3 color) {
   // Si la GPU da para más, el cronómetro sube la resolución en un par de segundos; partir de arriba son segundos de tirones.
   if (!tq && !quality.antialias) terrain.setLodBias(0.86); // sin cronómetro y en gráfica integrada: malla algo más liviana de entrada
   if (tq) scale = Math.min(1, Math.max(MIN_SCALE, Math.sqrt(2.0e6 / (innerWidth * innerHeight * Math.min(devicePixelRatio, quality.maxPixelRatio) ** 2))));
+  const ampliada = () => !!window.visualViewport && visualViewport.scale > 1.01 && innerWidth > innerHeight === lastW > lastH;
   const resize = () => {
-    const w = (lastW = innerWidth), h = (lastH = innerHeight);
+    // Con la página ampliada por pellizco, algunos navegadores achican innerWidth: el lienzo sigue siendo el mismo.
+    if (!lastW || !ampliada()) { lastW = innerWidth; lastH = innerHeight; }
+    const w = lastW, h = lastH;
     renderer.setPixelRatio(Math.min(devicePixelRatio, quality.maxPixelRatio) * scale);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
@@ -320,7 +327,7 @@ vec3 CustomToneMapping(vec3 color) {
     const raw = clock.getDelta(), dt = Math.min(raw, 0.1), t = clock.elapsedTime;
     if (raw > 0.4 || document.hidden) stalled = true; // pestaña en segundo plano: el navegador frena los cuadros, no es lentitud real
     // Al girar el teléfono, el evento de orientación a veces llega antes de que cambien las medidas: se comparan en cada cuadro.
-    if (innerWidth !== lastW || innerHeight !== lastH) pendingResize = true;
+    if ((innerWidth !== lastW || innerHeight !== lastH) && !ampliada()) pendingResize = true;
     if (pendingResize) { pendingResize = false; resize(); }
     const io = input.poll(dt);
     let fp = false;
@@ -397,7 +404,7 @@ vec3 CustomToneMapping(vec3 color) {
       if (player.offroad && (offT -= dt) <= 0) { offT = 9; ui.toast('Turbo e Híper solo corren por caminos: el cerro se sube a pata', 3200); }
       streetNames.update(dt, player.x, player.z, Math.sin(player.camYaw), Math.cos(player.camYaw), player.speed);
       if ((labelTick -= dt) <= 0) { labelTick = 0.25; labels.refresh(camera); }
-      labels.update(camera, innerWidth, innerHeight);
+      labels.update(camera, lastW, lastH);
       ui.update(dt, camera);
     }
     frames++; acc += dt;

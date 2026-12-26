@@ -265,6 +265,7 @@ export class UI {
     if (!now && (!this.info || this.card)) { if (this.info && this.queue.length < 3) this.queue.push(c); return; }
     this.card = c; this.cardAge = 0; this.bienvenida = false;
     $('#card-tag').textContent = c.tag; $('#card-title').textContent = c.title; $('#card-text').textContent = c.text; $('#card-foot').textContent = c.foot || '';
+    if (c.accion) { const b = document.createElement('button'); b.className = 'wide-btn'; b.textContent = c.accion[0]; b.addEventListener('click', c.accion[1]); $('#card-foot').appendChild(b); }
     const el = $('#card'); el.hidden = true; void el.offsetWidth; el.hidden = false;
     this.cardTimer = 9 + c.text.length * 0.055; // tiempo de lectura proporcional al texto
   }
@@ -315,7 +316,7 @@ export class UI {
     this.tape.style.transform = `translateX(${(this.tape.parentElement.clientWidth / 2 - (bearing + 180) * 2).toFixed(1)}px)`;
 
     // En pantallas chicas el desafío del mirador esconde la ficha: mientras tanto no se le pasa el tiempo.
-    const tapada = this.card && document.body.classList.contains('quiz') && !$('#card').clientHeight;
+    const tapada = this.card && (document.body.classList.contains('quiz') || document.body.classList.contains('photo')) && !$('#card').clientHeight; // oculta: su reloj espera
     if (this.card && !tapada) this.cardAge += dt;
     if (this.card && !tapada && this.cardTimer > 0 && (this.cardTimer -= dt) <= 0) this.closeCard();
     if (!this.card && this.queue.length) this.showCard(this.queue.shift(), true);
@@ -333,7 +334,7 @@ export class UI {
       $('#epoca-out').textContent = `${SEASONS[env.season]} · ${env.month}`;
       if (env.auto) { this.epoca.value = env.year; this.saved.year = env.year; }
       if (!env.forceStorm && $('#tormenta').classList.contains('on')) { $('#tormenta').classList.remove('on'); $('#tormenta').textContent = 'Provocar una tormenta'; }
-      $('#kmh').textContent = `${fmt(p.speed * 3.6)} km/h · ${(p.odo / 1000).toFixed(p.odo < 1e5 ? 1 : 0).replace('.', ',')} km${this.saved.estilo ? ' · estilo ' + fmt(this.saved.estilo) : ' recorridos'}`;
+      $('#kmh').textContent = `${fmt(p.speed * 3.6)} km/h${document.body.classList.contains('despejada') ? '' : ` · ${(p.odo / 1000).toFixed(p.odo < 1e5 ? 1 : 0).replace('.', ',')} km${this.saved.estilo ? ' · estilo ' + fmt(this.saved.estilo) : ' recorridos'}`}`;
       const at = $('#attrib'), showAt = !!(this.sat && this.sat.covered); if (at.hidden === showAt) at.hidden = !showAt;
       // Próximo lugar sin visitar, con rumbo y distancia: ayuda a dimensionar cuánto falta de verdad.
       let nextL = null, nd = Infinity;

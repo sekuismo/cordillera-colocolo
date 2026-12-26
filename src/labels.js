@@ -94,6 +94,7 @@ export class Labels {
 
   // Por frame: solo proyectar las activas y resolver solapes en orden de prioridad.
   update(camera, width, height) {
+    const L = +document.documentElement.style.getPropertyValue('--letra') || 1; // tamaño de letra elegido en Ajustes
     this._vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     const rects = this._rects, p = [0, 0]; rects.length = 0;
     let shown = 0;
@@ -102,7 +103,7 @@ export class Labels {
       let sx = 0, sy = 0;
       if (ok) {
         sx = (p[0] * 0.5 + 0.5) * width; sy = (1 - (p[1] * 0.5 + 0.5)) * height;
-        const el = this._el(it), x0 = sx - it.w / 2, x1 = sx + it.w / 2, y0 = sy - it.h, y1 = sy;
+        const el = this._el(it), x0 = sx - (it.w / 2) * L, x1 = sx + (it.w / 2) * L, y0 = sy - it.h * L, y1 = sy;
         ok = sx > -40 && sx < width + 40 && sy > 60 && sy < height + 30;
         for (let i = 0; ok && i < rects.length; i += 4) if (x0 < rects[i + 2] && x1 > rects[i] && y0 < rects[i + 3] && y1 > rects[i + 1]) ok = false;
         if (ok) {
