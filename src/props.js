@@ -351,6 +351,7 @@ void main() {
         if (n2 < mix(huecos, 0.0, lejos)) discard; // el espino es ralo
         tono = (0.74 + 0.5 * fract(vCard.w * 7.13)) * (0.82 + 0.36 * n2) * (0.9 + 0.2 * (q.y + 1.0) * 0.5);
       } else if (vCard.w < 0.0) {
+        if ((kind > 4.5 ? uCopa[int(kind)].w : step(3.5, kind)) * (1.0 - uLeaf.x) > 0.02 + 0.96 * dither) discard; // sin hojas, sin corazón: queda el ramaje
         tono = 0.55; // corazón de la copa, en sombra
       } else { // malla liviana: orilla deshilachada
         float n = vnoise(wp * 2.3);
