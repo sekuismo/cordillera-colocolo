@@ -1,5 +1,5 @@
 // Cuadras modeladas en Blender (GLB) puestas en su lugar: reemplazan las casas genéricas de esa cuadra y usan la misma
-// luz, niebla, sombra del relieve, nieve y noche que el resto del juego. Los datos de cada una salen de su ficha (cuadras_datos.js).
+// luz, niebla, sombra del relieve, nieve y noche que el resto del juego. Los datos de cada una salen de su ficha y viven en cuadras/ID.js; cuadras_datos.js es el índice.
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { CUADRAS } from './cuadras_datos.js';
@@ -85,18 +85,25 @@ export class Cuadras {
     let bld = d.bld, trees = d.trees; const saca = (A, n, f) => { const o = []; for (let k = 0; k < A.length; k += n) if (!f(A[k], A[k + 1])) for (let i = 0; i < n; i++) o.push(A[k + i]); return o.length === A.length ? A : new Float32Array(o); };
     for (const c of this.L) {
       if (c.cx < d.x0 - 200 || c.cx > d.x0 + 4296 || c.cz < d.z0 - 200 || c.cz > d.z0 + 4296) continue;
+      if (c.libre) { // edificios exentos: solo sale lo que cae dentro de cada uno, y quedan los árboles del jardín
+        const en = (x, z, m) => { const [s, e] = this.local(c, x, z); return c.cuerpos.some((q) => s > q[0] - m && s < q[1] + m && e > q[2] - m && e < q[3] + m); };
+        bld = saca(bld, 6, (x, z) => en(x, z, 1) || (c.quita || []).some(([a, b]) => Math.hypot(x - a, z - b) < 3)); trees = saca(trees, 4, (x, z) => en(x, z, 0.8)); continue;
+      }
       const en = (x, z, a, b, m) => { const [s, e] = this.local(c, x, z); return s > -m && s < c.largo + m && e > a && e < b && !this.hueco(c, s); };
       bld = saca(bld, 6, (x, z) => en(x, z, 2, c.despeja, 1)); trees = saca(trees, 4, (x, z) => en(x, z, 3, c.hasta + 0.5, 1.5));
       for (const [s, e, h, f] of c.arboles || []) { const [x, z] = this.punto(c, s, c.fachada + e), k = formas.findIndex((q) => q.id === f) + 1; if (x >= d.x0 && x < d.x0 + 4096 && z >= d.z0 && z < d.z0 + 4096) trees = new Float32Array([...trees, x, z, h, k ? -k : 2]); } // los de la ficha
     }
     return { ...d, bld, trees };
   }
+  // El skyline (city.js) dibuja aparte los edificios altos: salen solo los que la cuadra declara en `torres`.
+  sinTorres(skyline) { const T = this.L.flatMap((c) => c.torres || []); return (skyline || []).filter(([x, z]) => !T.some(([a, b]) => Math.hypot(x - a, z - b) < 3)); }
   plantado(x, z) { return this.L.some((c) => (c.arboles || []).some(([s, e]) => { const [a, b] = this.punto(c, s, c.fachada + e); return Math.abs(a - x) + Math.abs(b - z) < 0.3; })); } // árbol puesto por la ficha
-  tapa(x, z) { return this.L.some((c) => { const [s, d] = this.local(c, x, z); return s > -2 && s < c.largo + 2 && d > 1 && d < 40 && !this.hueco(c, s); }); } // carteles genéricos que sobran
+  tapa(x, z) { return this.L.some((c) => { const [s, d] = this.local(c, x, z); if (c.libre) return c.cuerpos.some((q) => s > q[0] - 2 && s < q[1] + 2 && d > q[2] - 5 && d < q[3] + 2); return s > -2 && s < c.largo + 2 && d > 1 && d < 40 && !this.hueco(c, s); }); } // carteles genéricos que sobran
   // --- Muros y techos. La cota de los techos sale de la malla ya cargada (aguas, parapetos, distintos altos), en una grilla de 25 cm por cuadra;
   // los muros son los cuerpos de la ficha y llegan hasta esa cota. Nada de esto crea objetos por cuadro.
   // _planta deja los cuerpos en una sola forma, [s0, s1, d0, d1, alto]: así vienen en las cuadras `libre` (edificios exentos); en las demás, [s0, s1, fondo, alto, retiro].
   _planta(c) {
+    c.pisos ||= []; c.postes ||= [];
     const B = c.B = c.libre ? c.cuerpos : c.cuerpos.map(([a, b, f, h, e]) => [a, b, c.fachada + e - 0.1, c.fachada + e + f, h]), m = c.largo / 2;
     c.s0 = Math.min(...B.map((b) => b[0])); c.s1 = Math.max(...B.map((b) => b[1])); c.d0 = Math.min(...B.map((b) => b[2])); c.d1 = Math.max(...B.map((b) => b[3]));
     c.R = Math.hypot(Math.max(Math.abs(c.s0 - m), Math.abs(c.s1 - m)), Math.max(Math.abs(c.d0), Math.abs(c.d1))) + 4; return c;
@@ -205,14 +212,14 @@ export class Cuadras {
         }
         s = S; d = D;
       }
-      if (c.postes && (y === undefined || y < suelo + 5)) for (let i = 0; i < c.postes.length; i++) { const P = c.postes[i], e = s - P[0], v = d - c.fachada - P[1], h = Math.hypot(e, v), R = P[2] + 0.22; if (h < R && h > 1e-4) { s = P[0] + (e / h) * R; d = c.fachada + P[1] + (v / h) * R; } }
+      if (y === undefined || y < suelo + 5) for (let i = 0; i < c.postes.length; i++) { const P = c.postes[i], e = s - P[0], v = d - c.fachada - P[1], h = Math.hypot(e, v), R = P[2] + 0.22; if (h < R && h > 1e-4) { s = P[0] + (e / h) * R; d = c.fachada + P[1] + (v / h) * R; } }
       if (s !== s0 || d !== d0) { o[0] = c.o[0] + u[0] * s + u[1] * d; o[1] = c.o[1] + u[1] * s - u[0] * d; return o; }
     }
     return o;
   }
   // La vereda tiene piso: el animal camina sobre ella y no hundido en el relieve.
-  piso(x, z) { for (const c of this.L) if (c.base) { const [s, d] = this.local(c, x, z); for (const [a, b, p, q, h] of c.pisos) if (s > a && s < b && d > c.fachada + p && d < c.fachada + q) return this._base(c, s) + h; if (s > -1.4 && s < c.largo + 1.4 && d > c.calzada && d < c.fachada + 0.4 && !this.hueco(c, s)) return this._base(c, s); } return -Infinity; }
-  _base(c, s) { const k = Math.min(c.base.length - 1.001, Math.max(0, (s + 3) / 1.5)), i = Math.floor(k); return c.base[i] + (c.base[i + 1] - c.base[i]) * (k - i); }
+  piso(x, z) { for (const c of this.L) if (c.base) { const [s, d] = this.local(c, x, z); for (const [a, b, p, q, h] of c.pisos) if (s > a && s < b && d > c.fachada + p && d < c.fachada + q) return this._base(c, s) + h; if (!c.libre && s > -1.4 && s < c.largo + 1.4 && d > c.calzada && d < c.fachada + 0.4 && !this.hueco(c, s)) return this._base(c, s); } return -Infinity; }
+  _base(c, s) { if (c.linea) return c.linea[0] + c.linea[1] * s; const k = Math.min(c.base.length - 1.001, Math.max(0, (s + 3) / 1.5)), i = Math.floor(k); return c.base[i] + (c.base[i + 1] - c.base[i]) * (k - i); }
   update(camera, elev) {
     this.noche.value = 1 - Math.min(1, Math.max(0, (elev + 5) / 7));
     for (const c of this.L) { const r = Math.hypot(camera.position.x - c.cx, camera.position.z - c.cz); if (!c.estado && r < CERCA) { c.estado = 1; this.carga(c).catch((e) => { c.estado = 3; console.error('[cuadra]', e); }); } if (c.g) c.g.visible = r < CERCA; }
@@ -221,10 +228,13 @@ export class Cuadras {
     const t0 = performance.now(), { GLTFLoader } = await import('../vendor/loaders/GLTFLoader.js');
     const { scene } = await new GLTFLoader().loadAsync(new URL(`../data/cuadras/${c.id}${this.liviana ? '_telefono' : ''}.glb`, import.meta.url).href);
     // Perfil del suelo a lo largo de la cuadra: la vereda va sobre la calzada y nunca bajo el relieve.
-    const n = Math.ceil((c.largo + 6) / 1.5) + 2, h = (s, d) => this.hf.height(...this.punto(c, s, d), true), B = Array.from({ length: n }, (_, k) => { const s = -3 + k * 1.5; return Math.max(h(s, c.calzada - 1) + 0.13, h(s, c.calzada + 0.2) + 0.05, h(s, c.fachada) + 0.05); });
+    const n = Math.ceil((c.largo + 6) / 1.5) + 2, h = (s, d) => this.hf.height(...this.punto(c, s, d), true), B = Array.from({ length: n }, (_, k) => { const s = -3 + k * 1.5; return c.libre ? Math.max(h(s, c.fachada - 1), h(s, c.fachada + 1)) + 0.05 : Math.max(h(s, c.calzada - 1) + 0.13, h(s, c.calzada + 0.2) + 0.05, h(s, c.fachada) + 0.05); });
     const M = B.map((_, k) => Math.max(...B.slice(Math.max(0, k - 1), k + 2))); c.base = M.map((_, k) => { const v = M.slice(Math.max(0, k - 2), k + 3); return v.reduce((a, b) => a + b) / v.length; });
+    if (c.recta) { // edificios largos: el suelo pasa a una sola pendiente, así los paños no se doblan ni se separan
+      const P = c.base.map((y, k) => [-3 + k * 1.5, y]).filter(([s]) => s >= 0 && s <= c.recta), m = P.length, S = P.reduce((a, p) => a + p[0], 0) / m, Y = P.reduce((a, p) => a + p[1], 0) / m, b = P.reduce((a, p) => a + (p[0] - S) * (p[1] - Y), 0) / P.reduce((a, p) => a + (p[0] - S) ** 2, 0); c.linea = [Y - b * S + 0.05, b];
+    }
     const g = new THREE.Group(), [ox, oz] = this.punto(c, 0, c.fachada), oy = c.base[0]; g.position.set(ox, oy, oz); g.rotation.y = Math.atan2(-c.u[1], c.u[0]); g.updateMatrixWorld();
-    const far = c.faroles.map(([s, d]) => new THREE.Vector3(s, this._base(c, s) - oy + 3.0, -d)), mats = new Map(), iguales = new Map();
+    const far = (c.faroles.length ? c.faroles : [[0, 1e4]]).map(([s, d]) => new THREE.Vector3(s, this._base(c, s) - oy + 3.0, -d)), mats = new Map(), iguales = new Map();
     // El grupo se gira para pasar de los ejes del GLB (x a lo largo de la calle, −z hacia adentro) a los del mundo; LADO deshace ese giro en las normales.
     const e = new THREE.Matrix3().setFromMatrix4(g.matrixWorld).transpose().elements, lado = `mat3(${Array.from(e, (v) => v.toFixed(6)).join(',')})`;
     const mat = (m) => {

@@ -54,7 +54,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26d';
+const VERSION = '2026-12-26e';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -108,7 +108,7 @@ vec3 CustomToneMapping(vec3 color) {
   const cN = quality.tier === 'hi' ? 1024 : 512, cS = quality.tier === 'hi' ? 1 : 2, cSnap = 256;
   tex.carve = new THREE.DataTexture(new Uint16Array(cN * cN * 4), cN, cN, THREE.RGBAFormat, THREE.HalfFloatType);
   tex.carve.minFilter = tex.carve.magFilter = THREE.LinearFilter; tex.carve.generateMipmaps = false; tex.carve.needsUpdate = true;
-  const qc = new URLSearchParams(location.search).get('cuadra'), explanadas = qc === '0' ? null : CUADRAS; // cuadras de Blender: ?cuadra=0 las apaga; ?cuadra=tel usa la versión de teléfono
+  const qc = new URLSearchParams(location.search).get('cuadra'), explanadas = qc === '0' ? null : CUADRAS.filter((c) => !c.libre); // cuadras de Blender: ?cuadra=0 las apaga; ?cuadra=tel usa la versión de teléfono
   const carveWorker = new Worker(new URL('./carve-worker.js', import.meta.url), { type: 'module' });
   const strip = (d) => ({ q: d.q, w: d.w, h: d.h, step: d.step });
   const carveLines = {}; for (const k of CARVE_CLASSES) if (data.lines[k]) carveLines[k] = data.lines[k];
@@ -150,7 +150,7 @@ vec3 CustomToneMapping(vec3 color) {
   // Carteles: los de OpenStreetMap más los de los edificios relevados a mano.
   const signs = new Signs({ env: env.uniforms, hf, props });
   signs.extra = EDIFICIOS.filter((e) => e.cartel).map((e) => ({ n: e.cartel, k: e.tipo ?? 0, x: (e.lon - manifest.core.west) * manifest.mPerDegLon, z: (manifest.core.north - e.lat) * manifest.mPerDegLat }));
-  const city = new City({ hf, manifest, env: env.uniforms, skyline: data.skyline, urban });
+  const city = new City({ hf, manifest, env: env.uniforms, skyline: cuadra ? cuadra.sinTorres(data.skyline) : data.skyline, urban });
   props.pistaSki = pistaSki(data.lines.ski);
   // El teleférico del San Cristóbal lo dibuja paisaje.js: aquí se vacía (sin correr los índices) para que no salga dos veces.
   const propio = (l) => { const t = data.paisaje && data.paisaje.teleferico && data.paisaje.teleferico.linea; return !!t && [0, 1, l.length - 2, l.length - 1].every((k, i) => Math.abs(l[k] - t[i < 2 ? i : t.length - 4 + i]) < 100); };
