@@ -121,7 +121,7 @@ export class Heightfield {
     this.carve = null;  // Carve: plataformas de caminos y cauces de ríos
     this.cwin = null;   // ventana de tallado que tiene cargada la GPU ({ ox, oz, s, N })
     this.urban = null;  // Urban: dentro de su rectángulo, el suelo es la calle o la vereda, sin ruido ni tallado
-    this.lastW = 0;     // cuánto mandó el tallado en la última llamada a height()
+    this.lastW = 0;     // cuánto suelo tallado sin plantas había en la última llamada a height()
   }
   coreWeight(x, z) {
     const d = Math.min(x, this.core.sx - x, z, this.core.sz - z);
@@ -160,7 +160,7 @@ export class Heightfield {
     const h = this.base(x, z), nat = d * roughAmp(this.slope2(x, z));
     if (!this.carve) return h + nat;
     const c = final ? this.carve.query(x, z) : this.carve.sample(x, z, this.cwin);
-    this.lastW = c.v ? 0 : c.w; // v: área verde de una tesela de ciudad, pareja pero con vegetación
+    this.lastW = c.s;
     return h + nat * (1 - c.w) + c.w * c.D;
   }
   normal(x, z, out, e = 0.6) {
@@ -173,6 +173,7 @@ export class Heightfield {
     const insideCore = x0 >= CORE_BLEND && z0 >= CORE_BLEND && x1 <= c.sx - CORE_BLEND && z1 <= c.sz - CORE_BLEND;
     const touchesCore = x1 > 0 && z1 > 0 && x0 < c.sx && z0 < c.sz;
     if (touchesCore) c.bounds(x0, z0, x1, z1, out);
+    if (this.carve && this.carve.relieves) for (const r of this.carve.relieves) if (x1 > r.x0 && z1 > r.z0 && x0 < r.x0 + r.w && z0 < r.z0 + r.h) { out[0] = Math.min(out[0], r.lo - 1); out[1] = Math.max(out[1], r.hi + 1); }
     if (!insideCore) this.ctx.bounds(x0, z0, x1, z1, out);
     out[0] -= this.detailMax + (this.carve && size <= 4096 ? this.carve.hondura(x0, z0, x1, z1) : 0); out[1] += this.detailMax;
   }

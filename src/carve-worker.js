@@ -7,7 +7,8 @@ self.onmessage = ({ data }) => {
   if (data.type === 'init') { // los perfiles se calculan acá (~1 s): el hilo principal sigue armando la escena
     const t0 = performance.now();
     carve = Carve.build({ lines: data.lines, bridges: data.bridges, manifest: data.manifest, base: makeBase(data.manifest, data.core, data.ctx), flat: data.flat }); carve.explanadas = data.explanadas;
-    postMessage({ init: carve.data(), ms: performance.now() - t0 });
+    carve.relieves = data.relieves; // relieve fino de los cerros (cerros.js)
+    postMessage({ init: { ...carve.data(), relieves: data.relieves }, ms: performance.now() - t0 });
   } else if (data.type === 'tesela') { op = data.op.n; carve.ponTesela(data.op);
   } else if (data.type === 'window' && carve) {
     const { ox, oz, N, s, seq } = data, t0 = performance.now();

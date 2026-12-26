@@ -270,7 +270,7 @@ export class Carve {
     return out;
   }
 
-  // Tallado exacto en (x, z). `o` se reutiliza: { D, w }.
+  // Tallado exacto en (x, z). `o` se reutiliza: { D, w, s }; s dice cuánto de eso es suelo sin plantas (calzada, terraza).
   query(x, z, o = this._o) { this._consulta(x, z, o); return this.explanadas ? this._explana(x, z, o) : o; }
   // Suelo parejo bajo cada cuadra modelada (cuadra.js), a la altura de su calle: sin esto el cerro asoma en portales y antejardines.
   _explana(x, z, o) {
@@ -279,11 +279,24 @@ export class Carve {
       if (s < -2.4 || s > e.largo + 2.4 || d < e.calzada + 0.3 || d > e.hasta + 2.5 || (e.huecos || []).some(([a, b]) => s > a && s < b)) continue;
       const k = smooth(e.calzada + 0.3, e.fachada - 0.4, d) * (1 - smooth(e.hasta, e.hasta + 2.5, d)) * smooth(-2.4, -1.4, s) * (1 - smooth(e.largo + 1.4, e.largo + 2.4, s)); if (k <= 0) continue;
       const t = Math.min(e.largo, Math.max(0, s)), c = e.calzada - 0.5, px = e.o[0] + e.u[0] * t + e.u[1] * c, pz = e.o[1] + e.u[1] * t - e.u[0] * c, q = this._consulta(px, pz, (this._e = this._e || { D: 0, w: 0 }));
-      const D = this.base(px, pz) + q.w * q.D - 0.04 - this.base(x, z), wD = o.w * o.D * (1 - k) + k * D; o.w += (1 - o.w) * k; o.D = wD / o.w;
+      const D = this.base(px, pz) + q.w * q.D - 0.04 - this.base(x, z), wD = o.w * o.D * (1 - k) + k * D; o.w += (1 - o.w) * k; o.s += (1 - o.s) * k; o.D = wD / o.w;
     }
     return o;
   }
   _consulta(x, z, o) {
+    o.v = 0; this._calles(x, z, o); o.s = o.v ? 0 : o.w; // v: área verde de una tesela de ciudad, pareja pero con vegetación
+    // Relieve fino de los cerros con terrazas y peñones (cerros.js): alturas a 1 m que reemplazan al DEM en su planta.
+    if (this.relieves) for (const r of this.relieves) {
+      const fx = x - r.x0, fz = z - r.z0; if (fx < 0 || fz < 0 || fx >= r.w - 1 || fz >= r.h - 1) continue;
+      const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * r.w + i, q = k + r.w, P = r.p, Y = r.y;
+      const p = ((P[k] * (1 - u) + P[k + 1] * u) * (1 - v) + (P[q] * (1 - u) + P[q + 1] * u) * v) / 255; if (p <= 0) continue;
+      const y = (Y[k] * (1 - u) + Y[k + 1] * u) * (1 - v) + (Y[q] * (1 - u) + Y[q + 1] * u) * v, w = Math.max(o.w, p);
+      o.D = (o.w * o.D * (1 - p) + p * (y - this.base(x, z))) / w; o.w = w;
+      if (p > 0.5) o.s = r.o[(v > 0.5 ? q : k) + (u > 0.5 ? 1 : 0)] ? 1 : 0;
+    }
+    return o;
+  }
+  _calles(x, z, o) {
     if (this.teselas && this.teselas.size) return this._queryTeselas(x, z, o);
     const F = this.flat; // zonas urbanas (urban.js): el terreno queda liso y un poco hundido, bajo la calle dibujada aparte
     if (!F) return this._query(x, z, o);
@@ -372,7 +385,7 @@ export class Carve {
   // Lo mismo que interpola la GPU en la ventana `win` ({ ox, oz, s, N }): bilineal entre los vértices de la grilla, con
   // valores de 16 bits y el desvanecido del borde. Así la física y el terreno dibujado calzan al milímetro.
   sample(x, z, win, o = this._o) {
-    o.D = 0; o.w = 0;
+    o.D = 0; o.w = 0; o.s = 0;
     if (!win) return o;
     const fx = (x - win.ox) / win.s, fz = (z - win.oz) / win.s, n = win.N - 1, e = Math.min(fx, fz, n - fx, n - fz);
     if (e <= 0) return o;
@@ -380,6 +393,7 @@ export class Carve {
     const gi = Math.round(win.ox / win.s) + i, gj = Math.round(win.oz / win.s) + j;
     const a = this._corner(gi, gj, win.s), b = this._corner(gi + 1, gj, win.s), c = this._corner(gi, gj + 1, win.s), d = this._corner(gi + 1, gj + 1, win.s);
     o.D = (a[0] * (1 - u) + b[0] * u) * (1 - v) + (c[0] * (1 - u) + d[0] * u) * v;
+    o.s = (v > 0.5 ? (u > 0.5 ? d : c) : u > 0.5 ? b : a)[2];
     o.w = ((a[1] * (1 - u) + b[1] * u) * (1 - v) + (c[1] * (1 - u) + d[1] * u) * v) * smooth(0, CARVE_FADE, e);
     return o;
   }
@@ -389,7 +403,7 @@ export class Carve {
     if (!c) {
       if (this._cache.size > 8192) this._cache.clear();
       const o = this.query(gi * s, gj * s, {});
-      c = [q16(o.D), q16(o.w)]; this._cache.set(key, c);
+      c = [q16(o.D), q16(o.w), o.s]; this._cache.set(key, c);
     }
     return c;
   }

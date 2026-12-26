@@ -250,6 +250,7 @@ export class Cuadras {
     c.stats = { triangulos: 0, mallas: 0 };
     for (const os of iguales.values()) { // lo repetido (faroles) va en una sola llamada instanciada
       const G = os[0].geometry, P = G.attributes.position; let q;
+      if (c.sin_malla && os.length === 1) { const I = G.index.array, en = (v) => c.sin_malla.some(([a, b, p, q]) => P.getX(v) > a && P.getX(v) < b && c.fachada - P.getZ(v) > p && c.fachada - P.getZ(v) < q), L = []; for (let i = 0; i < I.length; i += 3) if (!(en(I[i]) && en(I[i + 1]) && en(I[i + 2]))) L.push(I[i], I[i + 1], I[i + 2]); G.setIndex(L); } // lo que ya trae otra cuadra
       if (os.length > 1) { q = new THREE.InstancedMesh(G, mat(os[0].material), os.length); os.forEach((o, i) => { const m = o.matrixWorld.clone(); m.elements[13] += this._base(c, m.elements[12]) - oy; q.setMatrixAt(i, m); }); q.computeBoundingSphere(); }
       else { for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) + this._base(c, P.getX(i)) - oy); G.computeBoundingSphere(); q = new THREE.Mesh(G, mat(os[0].material)); }
       c.stats.triangulos += (G.index.count / 3) * os.length; c.stats.mallas++; g.add(q);

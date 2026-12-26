@@ -5,7 +5,7 @@
 # pasto está seco) muestra verde vivo en un tercio. Aquí se agregan árboles donde la celda de 10 m está verde: dos o tres
 # donde el verde es continuo o OpenStreetMap dibuja bosque, y muy pocos donde es débil; así salen rodales y no árboles
 # sueltos parejos. MEDIDO: que ahí hay vegetación verde. SUPUESTO: la posición dentro de la celda y la altura (5 a 11 m
-# en parques, 3,5 a 7 en monte nativo).
+# en parques, 3,5 a 7 en monte nativo) y el ancho de la copa (en los rodales, 25 a 75 % más que un árbol suelto).
 #
 # Ningún árbol agregado queda sobre un edificio (del juego o de OSM), una vía, un cauce, agua, o terreno que carve.js
 # talla para la calzada o el río; tampoco sobre el santuario del San Cristóbal, sus terrazas, la roca o las plazas.
@@ -19,7 +19,7 @@ from collections import defaultdict
 from pathlib import Path
 import numpy as np
 
-ent, sal, TOPE = Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 4800
+ent, sal, TOPE = Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 7300
 Z = 4096
 T = np.fromfile(ent / 'arboles.f32', '<f4').reshape(-1, 4)
 ocupado = set(zip((T[:, 0] // 10).astype(int).tolist(), (T[:, 1] // 10).astype(int).tolist()))
@@ -90,12 +90,14 @@ for x, z, v, s, bos in zip(dx, dz, nd, suelo, bosque):  # centro de cada celda d
     else: n = int(rng.random() < 0.3); w = m * 0.5
     for q in range(n - hay):
         u = rng.random(3); f = u[2] * min(1, (v - 0.35) / 0.35)
-        cand.append((x - 5 + 10 * u[0], z - 5 + 10 * u[1], 5 + 6 * f if s in (12, 13) else 3.5 + 3.5 * f, w))
+        cand.append((x - 5 + 10 * u[0], z - 5 + 10 * u[1], 5 + 6 * f if s in (12, 13) else 3.5 + 3.5 * f, w, 1 + int(3 * rng.random()) if w > 1.5 else int(2 * rng.random())))
 cand = np.array(cand); cand[:, :3] = np.round(cand[:, :3] * [16, 16, 4]) / [16, 16, 4]  # como queda guardado
-P = Puntos(cand[:, 0], cand[:, 1]); malo = {**estorbos(P, 1.0), 'tallado': en_tallado(cand[:, 0], cand[:, 1]), 'claro': P.dentro(pla['claro']) & ~P.dentro(pla['bosque'])}
+# Recinto del Santuario de la Inmaculada Concepción (vía 69889094 de OpenStreetMap, landuse=religious): sin árboles agregados.
+SANTUARIO = [[15387.8,41703.5],[15385.5,41699.6],[15384.9,41693.1],[15386.3,41687.6],[15388.3,41683.6],[15395.4,41682.2],[15399.9,41677.2],[15412.8,41680.3],[15412.5,41672.4],[15414.1,41669.8],[15415.6,41669.3],[15421.9,41674.7],[15431.8,41673.6],[15430.7,41665.7],[15429.3,41660.5],[15432.3,41659.7],[15440.5,41662.3],[15446.6,41664.5],[15447.7,41664.0],[15451.4,41661.1],[15452.7,41659.3],[15452.9,41651.8],[15450.6,41645.8],[15449.0,41643.8],[15449.0,41641.3],[15452.8,41636.0],[15454.7,41633.4],[15457.9,41630.6],[15462.7,41628.0],[15463.2,41627.1],[15464.0,41626.4],[15465.0,41626.0],[15466.1,41626.0],[15467.0,41626.3],[15467.8,41626.9],[15468.4,41627.7],[15468.7,41628.6],[15468.7,41629.6],[15469.9,41631.5],[15472.5,41630.0],[15477.8,41629.5],[15479.8,41634.4],[15487.1,41632.8],[15493.0,41638.4],[15500.6,41632.8],[15510.9,41640.8],[15517.5,41645.7],[15527.0,41650.3],[15528.6,41651.2],[15517.6,41671.4],[15513.2,41677.2],[15513.9,41678.2],[15507.8,41684.4],[15504.3,41687.5],[15494.3,41695.0],[15494.2,41696.2],[15488.4,41699.4],[15490.1,41703.1],[15504.0,41696.7],[15516.7,41690.7],[15517.3,41692.0],[15516.5,41699.2],[15510.8,41709.2],[15512.9,41714.7],[15487.9,41726.2],[15479.4,41727.2],[15459.6,41729.6],[15460.5,41728.1],[15457.5,41726.5],[15457.4,41723.5],[15446.1,41720.7],[15439.5,41718.8],[15438.2,41723.1],[15434.4,41722.0],[15435.9,41717.7],[15423.9,41713.6],[15422.7,41718.6],[15401.9,41711.1],[15396.5,41708.9]]
+P = Puntos(cand[:, 0], cand[:, 1]); malo = {**estorbos(P, 1.0), 'tallado': en_tallado(cand[:, 0], cand[:, 1]), 'claro': P.dentro(pla['claro']) & ~P.dentro(pla['bosque']) | (np.hypot(cand[:, 0] - 15467, cand[:, 1] - 41630) < 45), 'santuario': P.dentro([SANTUARIO])}  # y 45 m libres en torno a la Virgen
 print('candidatos', len(cand), 'descartados', {k: int(v.sum()) for k, v in malo.items()})
 cand = cand[~np.logical_or.reduce(list(malo.values()))]
-# props.js dibuja a lo más 5.000 árboles a 560 m: donde la suma se pasa, se ralean los agregados (nunca los medidos).
+# props.js dibuja a lo más 8.000 árboles redondos a 560 m: donde la suma se pasa, se ralean los agregados (nunca los medidos).
 G, R = 80, 7
 todo = cand[:, :3]; i0, j0 = todo[:, 0].min() // G - R, todo[:, 1].min() // G - R
 forma = (int(todo[:, 1].max() // G - j0 + R + 1), int(todo[:, 0].max() // G - i0 + R + 1))
@@ -116,7 +118,7 @@ for v in range(60):
         for b in range(-R, R + 1, 2):
             if a * a + b * b <= 10 + v: n = np.minimum(n, np.roll(m, (a, b), (0, 1)))
     factor *= 1 - (1 - n) * 0.6; vivos &= orden < factor[gi]
-todo = todo[vivos]; total = medidos + disco(todo); cer = disco(todo) > 0
+todo = np.c_[todo, cand[:, 4]][vivos]; total = medidos + disco(todo); cer = disco(todo) > 0
 print('ralea', int((~vivos).sum()), 'máximo a 560 m', int(total[cer & (medidos <= TOPE)].max()))
 # Lo que queda, contado otra vez y sin holgura.
 F = Puntos(todo[:, 0], todo[:, 1])
@@ -138,7 +140,7 @@ for (i, j), l in sorted(zonas.items()):
     l.sort(key=lambda a: (a[1] // 64, a[0]))
     cab.append([i, j, len(l)])
     a = np.array(l); q = lambda v, n, t: np.clip(np.round(v * n), 0, 65535 if t == '<u2' else 255).astype(t).tobytes()
-    cuerpo += q(a[:, 0] - i * Z, 16, '<u2') + q(a[:, 1] - j * Z, 16, '<u2') + q(a[:, 2], 4, 'u1')
-h = json.dumps({'v': 1, 'zonas': cab, 'quita': quita, 'fuente': 'Contiene datos Copernicus Sentinel modificados 2026; vías, cauces, bosques y edificios © colaboradores de OpenStreetMap (ODbL)'}, ensure_ascii=False).encode()
+    cuerpo += q(a[:, 0] - i * Z, 16, '<u2') + q(a[:, 1] - j * Z, 16, '<u2') + (np.round(a[:, 2] * 4).astype('u1') | (a[:, 3].astype('u1') << 6)).tobytes()
+h = json.dumps({'v': 2, 'zonas': cab, 'quita': quita, 'fuente': 'Contiene datos Copernicus Sentinel modificados 2026; vías, cauces, bosques y edificios © colaboradores de OpenStreetMap (ODbL)'}, ensure_ascii=False).encode()
 sal.write_bytes(gzip.compress(struct.pack('<I', len(h)) + h + cuerpo, 9, mtime=0))
 print(sum(c[2] for c in cab), 'árboles en', len(cab), 'zonas; quita', len(quita), 'del dosel;', sal.stat().st_size // 1024, 'kB')

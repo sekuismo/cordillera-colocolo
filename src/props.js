@@ -19,7 +19,7 @@ const TYPES = [
   { key: 'pasto', cell: 6, range: 60, per: 14, max: 9000 },
   { key: 'roca', cell: 12, range: 170, per: 3, max: 1500, lod: 55 },
   { key: 'arbusto', cell: 14, range: 300, per: 4, max: 5000, lod: 70 },   // lod: distancia (m) desde la que se usa la malla liviana
-  { key: 'arbol', cell: 26, range: 560, per: 4, max: 5000, lod: 120 },
+  { key: 'arbol', cell: 26, range: 560, per: 4, max: 5000, liviano: 2500, lod: 120 },  // max: un bosque de parque pasa de los 5.000 a 560 m
   { key: 'quisco', cell: 26, range: 420, per: 2, max: 1500 },
   { key: 'casa', cell: 15, range: 560, per: 1, max: 6000 },
   { key: 'alto', cell: 6, range: 520, per: 1, max: 5000, lod: 120 },  // árboles columnares o cónicos
@@ -649,7 +649,7 @@ export class Props {
     const tabla = tablas(formas); this.especies = tabla.especies; this.altos = tabla.altos;
     this.materiales = materiales || null; this.reglas = reglas || null; this.porForma = new Map((formas || []).map((f, i) => [f.id, tabla.especies[i]])); this.urbF = new Map();
     this.types = TYPES.map((t, i) => {
-      const range = t.range * (0.6 + 0.4 * amount), max = Math.ceil(t.max * amount);
+      const range = t.range * (0.6 + 0.4 * amount), max = amount < 1 && t.liviano ? t.liviano : Math.ceil(t.max * amount);
       const uniforms = { ...env, ...this.satU, ...tabla.uniforms, uTecho: { value: Array.from({ length: 10 }, (_, k) => new THREE.Vector3(...((materiales && materiales.colores[k]) || [0.3, 0.31, 0.32]))) }, uNear: this.nearU, uCamRel: { value: new THREE.Vector3() }, uAnchor: { value: new THREE.Vector2() }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uRange: { value: range }, uCoreAlb: { value: coreAlb }, uShadow: { value: shadowTex }, uCamY: { value: 0 } };
       const material = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, defines: { TYPE: i }, side: i === 0 || t.key === 'palma' ? THREE.DoubleSide : THREE.FrontSide });
       const level = (geo) => { // un nivel de detalle = una malla instanciada con sus propios búferes
@@ -740,7 +740,8 @@ export class Props {
       if (!this._cabe([ti, kind], h, true)) [ti, kind] = this._alta(h, c === 5 || c === 12, hash2(Math.round(x * 4), Math.round(z * 4), 33)) || [ti, kind];
       const vk = v * 0.999 + kind, f = (vk * 5.7) % 1;
       const sc = ti === 9 ? h / 2.65 : ti === 6 ? h / (4.9 * (0.9 + f * 0.25)) : h / (2.65 * (kind === 0 ? 0.76 : 0.9 + f * 0.35));
-      push(ti, x, z, ti === 3 && (c === 5 || c === 12) ? giroAncho(r, 2) : r * 6.283, Math.max(0.4, sc), vk); // en la ciudad, copas más anchas
+      const copa = ti === 3 && T[n + 3] >= 100 ? T[n + 3] - 100 : 0; // árbol de parque o bosque (cerros_verde.js): 0 a 3 cuartos más ancho
+      push(ti, x, z, copa ? giroAncho(r, copa * 2) : ti === 3 && (c === 5 || c === 12) ? giroAncho(r, 2) : r * 6.283, Math.max(0.4, sc), vk); // en la ciudad, copas más anchas
     }
     job.t = tEnd; if (tEnd < T.length) return false;
     const B = data.bld, bEnd = Math.min(B.length, job.b + n * 6);

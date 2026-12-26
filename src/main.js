@@ -5,6 +5,7 @@ import { cargarMateriales } from './materiales.js';
 import { pickQuality, pickAntialias, loadAll, demTexture, normalTexture, albedoTexture, landTexture } from './data.js';
 import { Heightfield, makeNoise, noiseTexture } from './heightfield.js';
 import { Environment, FAR } from './env.js';
+import { cargarCerros, Cerros } from './cerros.js';
 import { cargarVerde, ArbolesLejos } from './cerros_verde.js';
 import { Overlay } from './overlay.js';
 import { Terrain } from './terrain.js';
@@ -57,7 +58,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26h';
+const VERSION = '2026-12-26i';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -95,7 +96,8 @@ vec3 CustomToneMapping(vec3 color) {
   const [especies, materiales] = await Promise.all([cargarEspecies(manifest), cargarMateriales()]); // qué especie es cada árbol y de qué son las casas, donde hay dato
   $('#status').textContent = 'Levantando la cordillera…';
   await new Promise((r) => setTimeout(r, 40)); // deja pintar el estado antes del trabajo pesado (sin rAF: no corre con la pestaña oculta)
-  const verde = await cargarVerde(); // árboles de los cerros que faltan en los datos por zona
+  const verde = await cargarVerde(quality.props < 1); // árboles de los cerros que faltan en los datos por zona
+  const obras = await cargarCerros(); // relieve fino y obras de los cerros Santa Lucía y San Cristóbal
 
   const noise = makeNoise();
   const hf = new Heightfield(manifest, data.core, data.ctx, noise);
@@ -115,7 +117,7 @@ vec3 CustomToneMapping(vec3 color) {
   const carveWorker = new Worker(new URL('./carve-worker.js', import.meta.url), { type: 'module' });
   const strip = (d) => ({ q: d.q, w: d.w, h: d.h, step: d.step });
   const carveLines = {}; for (const k of CARVE_CLASSES) if (data.lines[k]) carveLines[k] = data.lines[k];
-  carveWorker.postMessage({ type: 'init', lines: carveLines, bridges: data.infra && data.infra.bridges, manifest: { core: manifest.core, ctx: manifest.ctx }, core: strip(data.core), ctx: strip(data.ctx), flat: urbanFlat, explanadas });
+  carveWorker.postMessage({ type: 'init', lines: carveLines, bridges: data.infra && data.infra.bridges, manifest: { core: manifest.core, ctx: manifest.ctx }, core: strip(data.core), ctx: strip(data.ctx), flat: urbanFlat, explanadas, relieves: obras && obras.relieves });
   const carveReady = new Promise((resolve) => { carveWorker.onmessage = ({ data: r }) => resolve(r); });
   const carveState = { busy: false, want: '', have: '', planos: 0, seq: 0, ms: 0, build: 0 };
   const shadows = new Shadows(hf.core); tex.shadow = shadows.tex;
@@ -145,7 +147,7 @@ vec3 CustomToneMapping(vec3 color) {
     // Los mismos árboles, de lejos: siguen donde props.js los apaga (cerros_verde.js).
     const lejos = (props.lejos = new ArbolesLejos({ hf, env: env.uniforms, manifest, shadowTex: shadows.tex, props }));
     props.group.add(lejos.group);
-    zones.onBin = (key, d) => { d = especies.marcar(urban ? urban.filtraZona(d) : d); if (verde) d = verde.sumar(key, d); if (cuadra) d = cuadra.filtra(d, especies.formas); d = armas.filtra(d, especies.formas); props.addZone(key, d); lejos.sumar(key, d); };
+    zones.onBin = (key, d) => { d = especies.marcar(urban ? urban.filtraZona(d) : d); if (verde) d = verde.sumar(key, d); if (obras) d = obras.filtraZona(d); if (cuadra) d = cuadra.filtra(d, especies.formas); d = armas.filtra(d, especies.formas); props.addZone(key, d); lejos.sumar(key, d); };
     zones.onDrop = (key, d) => { props.dropZone(key, d); lejos.soltar(key); };
   }
   if (data.lines.river) props.river = new RiverIndex(data.lines.river);
@@ -177,6 +179,8 @@ vec3 CustomToneMapping(vec3 color) {
   scene.add(roadside.group);
   const hitos = new PuebloHitos({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest });
   scene.add(hitos.group);
+  const cerros = obras && new Cerros({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, obras });
+  if (cerros) scene.add(cerros.group);
   if (cuadra) { scene.add(cuadra.group); signs.omite = hitos.omite = props.omiteCierro = (x, z) => cuadra.tapa(x, z); } // carteles, faroles y pórtico que la cuadra ya trae
   const vida = new Vida({ hf, manifest, env: env.uniforms, urban, props, shadows, skyline: data.skyline, urbanData: data.urban, infra, paisaje, liviano: quality.tier !== 'hi' }); // gente, micros y autos en las calles
   vida.extras.push((x, z, y) => hitos.choca(x, z, y));
@@ -285,6 +289,16 @@ vec3 CustomToneMapping(vec3 color) {
     player.deck = (x, z) => Math.max(deck(x, z), cuadra.piso(x, z), techo(x, z));
     player.roofAt = (x, z) => Math.max(roofAt ? roofAt(x, z) : -Infinity, techo(x, z));
     player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls ? airWalls(x, z, y, nx, nz, r) : null; return cuadra.vuela(x, z, y, c ? c.x : nx, c ? c.z : nz, r) || c; };
+  }
+  if (cerros) { // obras de los cerros: muros y edificios, a pie y en vuelo
+    const { collide, airWalls } = player;
+    player.collide = (x, z, y) => { const c = collide(x, z, y); return cerros.collide(c[0], c[1], y); };
+    player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls ? airWalls(x, z, y, nx, nz, r) : null; return cerros.vuela(x, z, y, c ? c.x : nx, c ? c.z : nz) || c; };
+  }
+  if (cerros) { // sus techos y escaleras empinadas, como los de las cuadras: se pisan y en ellos se posa el cóndor
+    const { deck, roofAt } = player, techo = (x, z) => cerros.techo(x, z, player.y);
+    player.deck = (x, z) => Math.max(deck(x, z), techo(x, z));
+    player.roofAt = (x, z) => Math.max(roofAt ? roofAt(x, z) : -Infinity, techo(x, z));
   }
   { const { collide, deck } = player; player.collide = (x, z, y) => { const c = collide(x, z, y); return armas.choca(c[0], c[1], y); }; player.deck = (x, z) => Math.max(deck(x, z), armas.piso(x, z)); }
   { // cierros de antejardín: atajan a quien va por debajo de su altura, también en un cuadro largo
@@ -478,7 +492,7 @@ vec3 CustomToneMapping(vec3 color) {
     terrain.update(camera);
     if (cuadra) cuadra.update(camera, env.elevation);
     armas.update(camera, env.elevation);
-    if (started) { roadside.update(camera); hitos.update(player.x, player.z); refugios.update(player.x, player.z); plaza.update(player.x, player.z); }
+    if (started) { roadside.update(camera); hitos.update(player.x, player.z); refugios.update(player.x, player.z); plaza.update(player.x, player.z); cerros?.update(camera); }
     props.nearU.value = fp ? 2.3 : Math.hypot(camera.position.x - player.x, camera.position.y - player.y, camera.position.z - player.z) * 0.92;
     props.update(camera, player.speed); props.lejos?.update(camera);
     let q = null;
@@ -562,6 +576,7 @@ vec3 CustomToneMapping(vec3 color) {
 
   $('#intro').classList.add('ready'); $('#bar').hidden = true; $('#status').textContent = '';
   window.__juego.letreros = letreros;
+  window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
   $('#start').addEventListener('click', () => {
     started = true; $('#intro').classList.add('gone'); $('#hud').hidden = false; audio.start(); audio.play('discover', { gain: 0.6 });

@@ -12,17 +12,19 @@ import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 const ZONA = 4096, LADO = 512, FIN = 4500, PLENO = 2000, POR_CUADRO = 2500;
 
 // Opcional: si el archivo no está o viene de otra versión, el juego sigue con los árboles de siempre.
-export async function cargarVerde() {
+export async function cargarVerde(liviano) {
   try {
     const r = await fetch(new URL('../data/cerros_verde.bin', import.meta.url)); if (!r.ok) return null;
     const b = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     const dv = new DataView(b.buffer), n = dv.getUint32(0, true), cab = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n)));
-    if (cab.v !== 1) return null;
+    if (cab.v !== 2) return null;
     const zonas = new Map(); let o = 4 + n;
     for (const [i, j, c] of cab.zonas) {
       const t = new Float32Array(c * 4);
-      for (let k = 0; k < c; k++) { t[k * 4] = i * ZONA + dv.getUint16(o + k * 2, true) / 16; t[k * 4 + 1] = j * ZONA + dv.getUint16(o + c * 2 + k * 2, true) / 16; t[k * 4 + 2] = b[o + c * 4 + k] / 4; t[k * 4 + 3] = 0.6 + 0.055 * b[o + c * 4 + k]; }
-      zonas.set(i + '_' + j, t); o += c * 5;
+      for (let k = 0; k < c; k++) { t[k * 4] = i * ZONA + dv.getUint16(o + k * 2, true) / 16; t[k * 4 + 1] = j * ZONA + dv.getUint16(o + c * 2 + k * 2, true) / 16; t[k * 4 + 2] = (b[o + c * 4 + k] & 63) / 4; t[k * 4 + 3] = 100 + (b[o + c * 4 + k] >> 6); } // 100 + ancho de copa: ver _step en props.js
+      // En liviano entra solo parte de estos árboles (siempre los mismos): el tope cercano es 2500 y, si se llena, quedan cortes rectos.
+      let q = t; if (liviano) { let m = 0; for (let k = 0; k < c; k++) if (((Math.imul((Math.round(t[k * 4] * 16) * 73856093) ^ (Math.round(t[k * 4 + 1] * 16) * 19349663), 2654435761) >>> 0) % 100) < 50) { t.copyWithin(m * 4, k * 4, k * 4 + 4); m++; } q = t.slice(0, m * 4); }
+      zonas.set(i + '_' + j, q); o += c * 5;
     }
     const quita = new Set((cab.quita || []).map((q) => q.join())); // árboles del dosel sobre el santuario del San Cristóbal
     return { sumar(key, d) {
@@ -37,7 +39,7 @@ export async function cargarVerde() {
 const VERT = /* glsl */ `
 ${COMMON_VERT}
 attribute vec4 iT;    // posición relativa al trozo (x, y, z) y escala del árbol, la misma de props.js
-attribute vec3 iV;    // orden al azar (0 a 1: los de valor alto se van primero al alejarse), especie.tono y tipo de malla
+attribute vec4 iV;    // orden al azar (0 a 1: los de valor alto se van primero al alejarse), especie.tono, tipo de malla y cuartos de ancho
 uniform float uCerca;
 uniform vec2 uCoreSize;
 uniform sampler2D uShadow;
@@ -52,7 +54,7 @@ void main() {
   float w, y0, y1; vTipo = 0.0;
   if (iV.z < 3.5) {
     vec4 esp = uCopa[int(kind)]; float sy = kind < 0.5 ? 0.82 : 0.9 + f * 0.35, baja = kind < 2.5 ? 1.18 : kind > 4.5 ? esp.z : 1.0;
-    w = 1.08 * (kind > 4.5 ? mix(esp.x, esp.y, 0.45) : kind > 3.5 ? 0.96 : kind < 0.5 ? 1.25 : 1.0) * mix(1.0, 0.6, (kind > 4.5 ? esp.w : step(3.5, kind)) * (1.0 - uLeaf.x));
+    w = 1.08 * (kind > 4.5 ? mix(esp.x, esp.y, 0.45) : kind > 3.5 ? 0.96 : kind < 0.5 ? 1.25 : 1.0) * (1.0 + 0.12 * iV.w) * mix(1.0, 0.6, (kind > 4.5 ? esp.w : step(3.5, kind)) * (1.0 - uLeaf.x));
     y1 = 2.6 * sy; y0 = (2.65 - 1.62 * baja) * sy;
   } else if (iV.z < 6.5) {
     w = 0.6 * (kind < 0.5 ? 0.42 * mix(0.7, 1.0, uLeaf.x) : kind < 1.5 ? 0.7 : kind < 2.5 ? 0.85 : 1.0); vTipo = kind > 0.5 && kind < 1.5 || kind > 2.5 ? 1.0 : 0.0;
@@ -118,8 +120,9 @@ export class ArbolesLejos {
       const ti = c.lista[c.k], l = c.lista[c.k + 1];
       for (let k = 0; k < l.length; k += 5, n++) {
         const x = l[k], z = l[k + 1]; if (x < x0 || z < z0 || x >= x0 + ZONA || z >= z0 + ZONA) continue; // las celdas del borde son de dos zonas
+        const y = hf.height(x, z, true); if (hf.lastW > 0.95) continue; // el mismo suelo y la misma regla que _realCell
         const i = Math.floor(x / LADO), j = Math.floor(z / LADO), id = i + ',' + j; let t = c.trozos.get(id); if (!t) c.trozos.set(id, (t = { i, j, a: [] }));
-        t.a.push([x - (i + 0.5) * LADO, hf.base(x, z) - 0.15, z - (j + 0.5) * LADO, l[k + 3], Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, l[k + 4], ti]);
+        t.a.push([x - (i + 0.5) * LADO, y - 0.15, z - (j + 0.5) * LADO, l[k + 3], Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, l[k + 4], ti, Math.floor(l[k + 2] / 6.2831853)]);
       }
     }
     return c.k >= c.lista.length;
@@ -128,9 +131,9 @@ export class ArbolesLejos {
     const ms = [];
     for (const { i, j, a } of c.trozos.values()) {
       a.sort((p, q) => p[4] - q[4]); // así basta dibujar los primeros
-      const g = new THREE.InstancedBufferGeometry(), t = new Float32Array(a.length * 4), v = new Float32Array(a.length * 3); let y0 = Infinity, y1 = -Infinity;
-      a.forEach((p, k) => { t.set(p.slice(0, 4), k * 4); v.set(p.slice(4), k * 3); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1] + p[3] * 5); });
-      g.setAttribute('position', this.quad); g.setIndex(this.idx); g.setAttribute('iT', new THREE.InstancedBufferAttribute(t, 4)); g.setAttribute('iV', new THREE.InstancedBufferAttribute(v, 3));
+      const g = new THREE.InstancedBufferGeometry(), t = new Float32Array(a.length * 4), v = new Float32Array(a.length * 4); let y0 = Infinity, y1 = -Infinity;
+      a.forEach((p, k) => { t.set(p.slice(0, 4), k * 4); v.set(p.slice(4), k * 4); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1] + p[3] * 5); });
+      g.setAttribute('position', this.quad); g.setIndex(this.idx); g.setAttribute('iT', new THREE.InstancedBufferAttribute(t, 4)); g.setAttribute('iV', new THREE.InstancedBufferAttribute(v, 4));
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, (y0 + y1) / 2, 0), Math.hypot(LADO * 0.71, (y1 - y0) / 2) + 12);
       const m = new THREE.Mesh(g, this.mat); m.position.set((i + 0.5) * LADO, 0, (j + 0.5) * LADO); m.updateMatrixWorld(); m.matrixAutoUpdate = false; m.userData = { n: a.length, y: (y0 + y1) / 2 }; m.visible = false;
       this.group.add(m); ms.push(m);
