@@ -382,7 +382,7 @@ export class Urban {
     const capas = {}; for (const k in data.capas) capas[k] = data.capas[k].map((p) => p.map(pts));
     CAPAS.forEach((k, id) => { for (const p of capas[k] || []) this._rellena(p, this.capa, id); });
     // F: lo particular de su fachada, si lo tiene; con v = 1 se contrastó con una foto. Sin eso, la tipología es deducida.
-    this.b = data.edificios.map(([alto, tipo, fuente, nombre, rings, F], i) => ({ i, alto, tipo: tipologia(tipo, alto, data.formato), fuente, nombre, F, visto: !!(F && F.v), rings: rings.map(pts) }));
+    this.b = data.edificios.filter(([alto, tipo, fuente, nombre]) => !(nombre === 'Palacio de la Real Audiencia de Santiago' && alto > 11)).map(([alto, tipo, fuente, nombre, rings, F], i) => ({ i, alto, tipo: tipologia(tipo, alto, data.formato), fuente, nombre, F, visto: !!(F && F.v), rings: rings.map(pts) }));
     this.b.forEach((b, i) => {
       let lo = Infinity, s = 0, n = 0; for (const [x, z] of b.rings[0]) { const y = this.cota(x, z); lo = Math.min(lo, y); s += y; n++; }
       b.piso = lo; b.techo = s / n + b.alto + this.alza; b.seed = ((i * 0.61803399) % 1) * 0.98 + 0.01;
@@ -639,6 +639,8 @@ export class Urban {
           const fr = frentes.findIndex((k) => k[0] * n[0] + k[1] * n[2] > 0.72), calle = !frentes.length || fr >= 0 ? 1.25 : 1; if (fr >= 0 && h === 0 && !co.canto && (!mejor[fr] || co.c.L > mejor[fr].c.L)) mejor[fr] = { c: co.c, r, n };
           const s = { ax, az, dx, dz, L, nx: n[0], nz: n[2], e, pano, y0: borde + ya, y1: borde + yb };
           for (let t = 0, k0 = -1; t <= L + 4; t += 4) { const q = Math.min(t, L), k = Math.floor((az + dz * q) / 8) * 4096 + Math.floor((ax + dx * q) / 8); if (k !== k0) { const l = this.segs.get(k); if (l) l.push(s); else this.segs.set(k, [s]); k0 = k; } }
+          // La fachada sur de la Real Audiencia la aporta la cuadra de foto; el resto y las colisiones se conservan.
+          if (b.nombre === 'Palacio de la Real Audiencia de Santiago' && b.alto === 11 && (n[2] > 0.7 || L < 2)) continue;
           const piso = F.d ? b.techo - H : ((F.f || F.r && F.r[0][0] === 'V') && co.c.l.length > 1 ? (co.c.y ??= co.c.l.reduce((t, i) => t + this.cota(r[i][0], r[i][1]), 0) / co.c.l.length) : this.cota(mx, mz)) + this.alza, // un frente con portada lleva una sola cota: si no, el dibujo se corta en cada quiebre
             v0 = base - piso, v1 = top - piso;
           // Un medianero largo puede tocar a su vecino solo en una parte: se corta donde cambia lo que tiene al frente
@@ -673,7 +675,7 @@ export class Urban {
           const alt = (q) => f.h * (f.k === 'g' ? 1 - Math.abs(q) : Math.sqrt(Math.max(0, 1 - q * q))), g = (alt(Math.min(1, k[i + 1])) - alt(Math.max(-1, k[i]))) / ((Math.min(1, k[i + 1]) - Math.max(-1, k[i])) * f.w), s = Math.hypot(1, g);
           this._tapa(m, [r], (x, z) => b.techo + cubre(x, z), 10, e, [(-g * f.nx) / s, 1 / s, (-g * f.nz) / s]); }
       }
-      this._remates(m, b, F, mejor);
+      if (b.nombre !== 'Palacio de la Real Audiencia de Santiago') this._remates(m, b, F, mejor);
       if (b.alto > 18 && b.tipo > 4 && !f) { // sala de máquinas y estanque sobre el techo (no en iglesias, palacios ni portales)
         const [cx, cz] = this._centro(b), [p, q] = [b.rings[0][0], b.rings[0][1]], rot = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
         if ([[0, 0], [3, 3], [-3, 3], [3, -3], [-3, -3]].every(([i, j]) => this._edif(cx + i, cz + j) === e + 1)) m.caja(cx, b.techo, cz, 5.5, 3, 4, rot, [0.34, 0.33, 0.31]);

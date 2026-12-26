@@ -1,5 +1,6 @@
 // Índice de las cuadras modeladas, generado por tools/cuadras_indice.py: no editar a mano. Cada una vive en src/cuadras/ID.js.
 import adobe_norte from './cuadras/adobe_norte.js';
+import audiencia_foto from './cuadras/audiencia_foto.js';
 import bellavista from './cuadras/bellavista.js';
 import bellavista_norte from './cuadras/bellavista_norte.js';
 import bellavista_sur from './cuadras/bellavista_sur.js';
@@ -46,4 +47,4 @@ import sanatorio from './cuadras/sanatorio.js';
 import turri from './cuadras/turri.js';
 import volcan_adobe from './cuadras/volcan_adobe.js';
 import volcan_wiken from './cuadras/volcan_wiken.js';
-export const CUADRAS = [adobe_norte, bellavista, bellavista_norte, bellavista_sur, bomberos, casona_amarilla, castillo_pio_nono, comercio, cuatro_sur, don_drinks, donde_ramos, escalinata_nunoa, estacion_mapocho, farmacia, funeraria, gam, iglesia_divina_providencia, jardin_maipo, la_florida, las_lanzas, mercado_central, municipalidad_nunoa, muro_ladrillo, nunoa, obelisco_norte, obelisco_sur, pannus, pergola_nunoa, pio_nono_a_oriente, pio_nono_a_poniente, pio_nono_b_oriente, pio_nono_b_poniente, pio_nono_c_oriente, pio_nono_c_poniente, pio_nono_derecho, plaza_norte, plaza_pa_interior, plaza_poniente, plaza_puente_alto, plaza_sur, pollos_pio, providencia, puente_alto, sanatorio, turri, volcan_adobe, volcan_wiken];
+export const CUADRAS = [adobe_norte, audiencia_foto, bellavista, bellavista_norte, bellavista_sur, bomberos, casona_amarilla, castillo_pio_nono, comercio, cuatro_sur, don_drinks, donde_ramos, escalinata_nunoa, estacion_mapocho, farmacia, funeraria, gam, iglesia_divina_providencia, jardin_maipo, la_florida, las_lanzas, mercado_central, municipalidad_nunoa, muro_ladrillo, nunoa, obelisco_norte, obelisco_sur, pannus, pergola_nunoa, pio_nono_a_oriente, pio_nono_a_poniente, pio_nono_b_oriente, pio_nono_b_poniente, pio_nono_c_oriente, pio_nono_c_poniente, pio_nono_derecho, plaza_norte, plaza_pa_interior, plaza_poniente, plaza_puente_alto, plaza_sur, pollos_pio, providencia, puente_alto, sanatorio, turri, volcan_adobe, volcan_wiken];
