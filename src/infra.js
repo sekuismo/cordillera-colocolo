@@ -24,12 +24,16 @@ varying vec2 vXZ;
 void main() {
   vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz;
   vRel = wp - cameraPosition; vN = normal; vCol = color; vInfo = aInfo; vXZ = wp.xz;
-  gl_Position = logDepth(projectionMatrix * modelViewMatrix * vec4(position, 1.0));
+  vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = logDepth(p);
+#ifdef MURO
+  // De lejos la malla del terreno es más gruesa y asomaba en dientes por el muro: se le da hasta 1,5 m de ventaja.
+  gl_Position.z = (log2(max(1e-6, 1.0 + p.w - min(1.5, 0.005 * p.w))) * uLogF - 1.0) * p.w;
+#endif
 }`;
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
 uniform vec2 uCoreSize;
-uniform sampler2D uShadow;
+uniform sampler2D uShadow, uNoise;
 varying vec3 vRel, vN, vCol;
 varying vec4 vInfo;
 varying vec2 vXZ;
@@ -57,9 +61,10 @@ void main() {
     col = post > 0.5 ? vec3(0.42, 0.10, 0.045) : vec3(0.60, 0.60, 0.58);
   } else if (kind > 6.5) {
     // Hiedra que cuelga del muro (y = metros desde el borde, negativo hacia abajo): largo irregular y manchas de hoja.
-    vec2 p = floor(vInfo.xy * vec2(4.0, 5.0)); float a = fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.55), b = 0.5 + 0.28 * sin(vInfo.x * 0.61) + 0.22 * sin(vInfo.x * 1.73 + 1.0);
-    if (-vInfo.y > 1.7 + 1.6 * b - 0.5 * a) discard;
-    col *= mix(0.55 + 0.9 * a, 1.0, smoothstep(0.2, 0.8, fwidth(vInfo.x) * 4.0)) * (1.0 + 0.12 * vInfo.y);
+    vec4 n = texture2D(uNoise, vInfo.xy / vec2(83.0, 29.0)), h = texture2D(uNoise, vInfo.xy / 3.1); // matas anchas y hojas de ~30 cm; de costado la hoja se funde, para que no quede en flecos
+    float hoja = 1.0 - smoothstep(0.04, 0.25, fwidth(vInfo.x));
+    if (-vInfo.y > 2.9 + 1.5 * n.w + 0.4 * h.w * hoja) discard;
+    col *= clamp(0.85 + 0.75 * h.w * hoja + 0.35 * n.w, 0.25, 1.7) * (1.0 + 0.09 * vInfo.y);
   } else if (kind > 5.5) {
     // Mampostería: piedras irregulares en hiladas de unos 45 cm, con mortero más claro; de lejos queda el tono medio.
     float fila = floor(vInfo.y / 0.45), r0 = fract(sin(fila * 57.3) * 4375.5), u = vInfo.x / (0.5 + 0.25 * r0) + r0 * 7.0, a = fract(sin(dot(vec2(floor(u), fila), vec2(12.99, 78.23))) * 43758.55);
@@ -189,10 +194,10 @@ const unpack = (flat) => { const p = new Float64Array(flat.length); for (let i =
 const cellKey = (x, z, size) => Math.floor(x / size) * 8192 + Math.floor(z / size);
 
 export class Infra {
-  constructor({ hf, manifest, env, data, shadowTex, cauces, calles }) {
+  constructor({ hf, manifest, env, data, shadowTex, cauces, calles, noise }) {
     this.calles = calles; this.hf = hf; this.group = new THREE.Group(); this.chunks = new Map(); this.features = new Map(); this.stats = { tris: 0, chunks: 0 }; this._tick = 1;
-    const uniforms = { ...env, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uShadow: { value: shadowTex } };
-    this.mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
+    const uniforms = { ...env, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uShadow: { value: shadowTex }, uNoise: { value: noise } };
+    this.mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }); this.matMuro = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, defines: { MURO: 1 } });
     this.lineMat = new THREE.ShaderMaterial({ uniforms: { ...env }, vertexShader: LINE_VERT, fragmentShader: LINE_FRAG, transparent: true, depthWrite: false });
     const feat = (x, z) => { const k = cellKey(x, z, CHUNK); let f = this.features.get(k); if (!f) this.features.set(k, (f = { bridges: [], towers: [], pipes: [], lifts: [] })); return f; };
 
@@ -208,7 +213,7 @@ export class Infra {
     // cota sale de los estribos y no del fondo.
     this.juntas = new Map();
     for (const b of this.bridges) for (const i of [0, b.pts.length - 2]) { const k = this._kj(b.pts[i], b.pts[i + 1]); if (!this.juntas.has(k)) this.juntas.set(k, []); this.juntas.get(k).push(b); }
-    this.muros = new Map(); this.muroChunks = new Map(); // el tallado solo existe a menos de 512 m: los muros van en celdas chicas
+    this.cadenas = []; this.muros = new Map(); this.muroChunks = new Map(); // el tallado solo existe a menos de 512 m: los muros van en celdas chicas
     if (cauces) this._cauces(cauces);
     this.hash = new Map();
     for (const b of this.bridges) {
@@ -262,26 +267,49 @@ export class Infra {
     return w ? Math.max(h, s / w) : h;
   }
 
-  // Revestimiento de los cauces entre muros (aguas.json): sigue el talud tallado, en trozos de hasta 4 m.
+  // Revestimiento de los cauces entre muros (aguas.json): sigue el talud tallado, en trozos de hasta 4 m. Los tramos seguidos se unen
+  // en cadenas: así comparten la estación del empalme y el muro no se abre donde cambia el ancho.
   _cauces(c) {
     const feat = (x, z) => { const k = cellKey(x, z, MURO); let l = this.muros.get(k); if (!l) this.muros.set(k, (l = [])); return l; };
-    c.types.forEach((t, k) => {
-      if (c.tapado[k] || !c.muro[k]) return;
-      const P = c.coords, hw = t / 20; let largo = 0;
-      for (let i = c.offsets[k]; i < c.offsets[k + 1] - 1; i++) {
-        const x0 = P[i * 2], z0 = P[i * 2 + 1], dx = P[i * 2 + 2] - x0, dz = P[i * 2 + 3] - z0, d = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(d / 4)); if (d < 0.1) continue;
-        const u = i > c.offsets[k] ? i - 1 : i, v = i < c.offsets[k + 1] - 2 ? i + 2 : i + 1, nor = (a, b) => { const x = P[b * 2] - P[a * 2], z = P[b * 2 + 1] - P[a * 2 + 1], l = Math.hypot(x, z) || 1; return [-z / l, x / l]; };
-        const n0 = nor(u, i + 1), n1 = nor(i, v), en = (s) => { const x = n0[0] + (n1[0] - n0[0]) * s, z = n0[1] + (n1[1] - n0[1]) * s, l = Math.hypot(x, z) || 1; return { x: x0 + dx * s, z: z0 + dz * s, nx: x / l, nz: z / l, s: largo + d * s }; };
-        let a = en(0); for (let j = 0; j < n; j++) { const b = en((j + 1) / n); feat(x0 + (dx * j) / n, z0 + (dz * j) / n).push({ a, b, hw, rio: c.muro[k] === 1 }); a = b; }
-        largo += d;
+    const P = c.coords, vale = (k) => !c.tapado[k] && c.muro[k], clave = (i, m) => m + ':' + this._kj(P[i * 2], P[i * 2 + 1]), desde = new Map(), llega = new Set(); this.cadenas = [];
+    c.types.forEach((t, k) => { if (vale(k)) { desde.set(clave(c.offsets[k], c.muro[k]), k); llega.add(clave(c.offsets[k + 1] - 1, c.muro[k])); } });
+    const visto = new Set(), arma = (k0) => {
+      const p = [], cad = []; let rio = c.muro[k0] === 1; // p: [x, z, semiancho del tramo que sigue]
+      for (let k = k0; k !== undefined && !visto.has(k); k = desde.get(clave(c.offsets[k + 1] - 1, c.muro[k]))) { visto.add(k); for (let i = c.offsets[k]; i < c.offsets[k + 1]; i++) { const q = p[p.length - 1], x = P[i * 2], z = P[i * 2 + 1]; if (q && Math.hypot(q[0] - x, q[1] - z) < 0.3) q[2] = c.types[k] / 20; else p.push([x, z, c.types[k] / 20]); } }
+      const n = p.length; if (n < 2) return; const S = [0]; for (let i = 1; i < n; i++) S.push(S[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+      const nor = p.map((_, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(n - 1, i + 1)], x = b[0] - a[0], z = b[1] - a[1], l = Math.hypot(x, z) || 1; return [-z / l, x / l]; });
+      // Semiancho en un empalme: cerca del menor, para que el muro no quede detrás del terreno; de ahí al de cada tramo en 8 m.
+      const emp = p.map((q, i) => { if (i === 0) return q[2]; if (i === n - 1) return p[i - 1][2]; const a = p[i - 1][2], b = q[2]; return Math.min(a, b) + 0.3 * Math.abs(a - b); });
+      let a = null; for (let i = 0; i < n - 1; i++) {
+        const d = S[i + 1] - S[i], m = Math.max(1, Math.ceil(d / 4)), w = p[i][2];
+        const en = (t) => { const x = nor[i][0] + (nor[i + 1][0] - nor[i][0]) * t, z = nor[i][1] + (nor[i + 1][1] - nor[i][1]) * t, l = Math.hypot(x, z) || 1, r = Math.min(8, d / 2), u = t * d; return { x: p[i][0] + (p[i + 1][0] - p[i][0]) * t, z: p[i][1] + (p[i + 1][1] - p[i][1]) * t, nx: x / l, nz: z / l, s: S[i] + u, hw: w + (emp[i] - w) * Math.max(0, 1 - u / r) + (emp[i + 1] - w) * Math.max(0, 1 - (d - u) / r) }; };
+        if (!a) a = en(0); for (let j = 0; j < m; j++) { const b = en((j + 1) / m), t = { a, b, rio }; feat(a.x, a.z).push(t); cad.push(t); a = b; }
       }
-    });
+      // Lo dibujado se empareja, siempre hacia el agua: cada orilla se mide desde el eje promediado en ±45 m (bajo los puentes el eje se
+      // corre cerca de 1 m), toma el menor de ±40 m (±12 m en el canal) y se suaviza. Sin resaltes al pie de los puentes. `falta`: lo que el cauce mide de más.
+      const est = [cad[0].a, ...cad.map((t) => t.b)], N = est.length, R0 = rio ? 40 : 12;
+      const cerca = (i, R, f) => { f(i, 0); for (const d of [-1, 1]) for (let j = i + d; j >= 0 && j < N; j += d) { const e = Math.abs(est[j].s - est[i].s); if (e > R) break; f(j, e); } };
+      const eje = est.map((q, i) => { const R = rio ? Math.min(45, q.s - est[0].s, est[N - 1].s - q.s) : 0; let x = 0, z = 0, w = 0; cerca(i, R, (j, e) => { const k = 1 - e / (R + 1); x += est[j].x * k; z += est[j].z * k; w += k; }); return { x: x / w, z: z / w }; });
+      if (rio) eje.forEach((q, i) => { const a = eje[Math.max(0, i - 1)], b = eje[Math.min(N - 1, i + 1)], x = b.x - a.x, z = b.z - a.z, l = Math.hypot(x, z) || 1; est[i].nx = -z / l; est[i].nz = x / l; });
+      const orilla = (lado) => { const v = est.map((q, i) => q.hw + lado * ((q.x - eje[i].x) * q.nx + (q.z - eje[i].z) * q.nz)), m = v.map((o, i) => { cerca(i, R0, (j) => { o = Math.min(o, v[j]); }); return o; }); return v.map((o, i) => { let t = 0, n = 0; cerca(i, R0, (j, e) => { const k = 1 - e / (R0 + 1); t += m[j] * k; n += k; }); return [Math.max(o - 2, Math.min(o, t / n)), o]; }); }; // a lo más 2 m: detrás del muro dibujado el suelo real sigue bajando
+      const der = orilla(1), izq = orilla(-1);
+      est.forEach((q, i) => { const c = (der[i][0] - izq[i][0]) / 2; q.falta = Math.max(der[i][1] - der[i][0], izq[i][1] - izq[i][0]); q.hw = (der[i][0] + izq[i][0]) / 2; q.x = eje[i].x + q.nx * c; q.z = eje[i].z + q.nz * c; q.i = i; q.est = est; });
+      this.cadenas.push(cad);
+    };
+    c.types.forEach((t, k) => { if (vale(k) && !llega.has(clave(c.offsets[k], c.muro[k]))) arma(k); });
+    c.types.forEach((t, k) => { if (vale(k) && !visto.has(k)) arma(k); });
   }
   // Los puentes que cruzan el Mapocho central de lado a lado son de un solo vano (Patronato, Loreto, Mac-Iver y La Paz en las fotos).
   _sinCepas(b) {
     if (b.L > 60) return false; const p = b.pts, n = p.length, x = (p[0] + p[n - 2]) / 2, z = (p[1] + p[n - 1]) / 2;
     for (const [i, j] of [[0, 0], [20, 0], [-20, 0], [0, 20], [0, -20]]) for (const m of this.muros.get(cellKey(x + i, z + j, MURO)) || []) if (m.rio && Math.hypot(m.a.x - x, m.a.z - z) < 12) return true;
     return false;
+  }
+  // Cota del lecho en una estación, promediada en ±30 m con más peso al centro: la talla tiembla unos 30 cm entre estaciones y de lejos se nota.
+  _lecho(p) {
+    if (p.y !== undefined) return p.y; let s = 0, n = 0; const R = 30, c = (q) => (q.c ??= this.hf.height(q.x, q.z, true));
+    for (let k = 0; k <= 30; k++) { const a = p.est[p.i - k], b = p.est[p.i + k]; if (!a || !b || p.s - a.s > R || b.s - p.s > R) break; const w = 1 - Math.max(p.s - a.s, b.s - p.s) / (R + 1); s += (c(a) + c(b)) * w; n += 2 * w; } // simétrico: no corre la pendiente
+    return (p.y = s / n);
   }
   _muro(M, m) {
     const hf = this.hf, col = LINING;
@@ -290,17 +318,17 @@ export class Infra {
       // cota medio metro más afuera, para que el terreno (una grilla de 1 m) no asome por el muro.
       const seccion = (p) => {
         const key = side > 0 ? 'der' : 'izq'; if (p[key]) return p[key];
-        const x = p.x + p.nx * side * m.hw, z = p.z + p.nz * side * m.hw, h = (e) => hf.height(x + p.nx * side * e, z + p.nz * side * e, true), y0 = h(-1);
+        const x = p.x + p.nx * side * p.hw, z = p.z + p.nz * side * p.hw, h = (e) => hf.height(x + p.nx * side * e, z + p.nz * side * e, true), y0 = m.rio ? this._lecho(p) + ALTO_BANQUETA : h(-1); // la banqueta va a nivel: sigue el lecho y no el borde
         const bw = m.rio ? MURO_RIO : Math.min(8, 1.2 + 0.5 * Math.abs(hf.base(x, z) - y0)), o = [[x - p.nx * side * 0.5, y0 - 0.4, z - p.nz * side * 0.5]];
-        let y = y0; const tope = m.rio ? Math.max(y0, h(bw + 0.6)) : 0;
+        let y = y0; const tope = m.rio ? Math.max(y0, h(bw + 0.6 + p.falta)) : 0;
         const calle = (e) => !!this.calles && this.calles.pisa(x + p.nx * side * e, z + p.nz * side * e, 0.3);
         for (let i = 0; i < 4; i++) {
-          const e = -0.2 + ((bw + 0.2) * i) / 3; y = m.rio ? y0 + ((tope - y0) * i) / 3 : Math.max(y, h(e + 0.6)); /* el muro de piedra es un plano */ if (calle(e)) y = Math.min(y, h(e) + 0.1); // una calle encima del talud: el muro queda a ras
+          const e = -0.2 + ((bw + 0.2) * i) / 3; y = m.rio ? y0 + ((tope - y0) * i) / 3 : Math.max(y, h(e + 0.6)); /* el muro de piedra es un plano */ if (!m.rio && calle(e)) y = Math.min(y, h(e) + 0.1); // una calle encima del talud: el muro queda a ras (el de piedra ya llega solo hasta la calle)
           o.push([x + p.nx * side * e, y + 0.12, z + p.nz * side * e]);
         }
         o.calle = calle(bw) || calle(bw + 0.4);
         if (m.rio) { // vereda detrás del muro (tapa el retiro del terreno) y coronación pareja: el DEM ondula cada 34 m y el muro real no
-          o.vereda = [bw, bw + RETIRO + 1].map((e) => [x + p.nx * side * e, h(e) + 0.06, z + p.nz * side * e]);
+          o.vereda = [bw, bw + RETIRO + 1 + p.falta].map((e, i) => [x + p.nx * side * e, (i ? h(e) : Math.max(h(e), o[4][1] - 0.12)) + 0.06, z + p.nz * side * e]);
           let s = 0; for (const t of [-24, -12, 12, 24]) s += hf.height(x + p.nx * side * (bw + 3) - p.nz * t, z + p.nz * side * (bw + 3) + p.nx * t, true) / 4;
           o.alza = o.calle || hf.carve._bridgeGap(o[4][0], o[4][2]) < 4 ? 0 : Math.max(0, Math.min(0.9, s + 0.1 - o[4][1])); o[4][1] += o.alza;
         }
@@ -315,7 +343,7 @@ export class Infra {
   }
   // El Mapocho: canto y repisa de la banqueta, muro de piedra, coronación y baranda.
   _muroRio(M, m, side, A, B) {
-    const hf = this.hf, en = (p, e, y) => [p.x + p.nx * side * (m.hw + e), y, p.z + p.nz * side * (m.hw + e)], u0 = m.a.s, u1 = m.b.s, ya = A[0][1] + 0.4, yb = B[0][1] + 0.4; // cota de la repisa
+    const hf = this.hf, en = (p, e, y) => [p.x + p.nx * side * (p.hw + e), y, p.z + p.nz * side * (p.hw + e)], u0 = m.a.s, u1 = m.b.s, ya = A[0][1] + 0.4, yb = B[0][1] + 0.4; // cota de la repisa
     const r = -BANQUETA - 0.05, up = (p, x, z, y, d) => [p[0] + x * d, p[1] + y, p[2] + z * d];
     M.quad(en(m.a, r, ya - ALTO_BANQUETA - 0.5), en(m.b, r, yb - ALTO_BANQUETA - 0.5), en(m.b, r, yb + 0.12), en(m.a, r, ya + 0.12), CANTO);
     M.quad(en(m.a, r, ya + 0.12), en(m.b, r, yb + 0.12), en(m.b, r + 0.35, yb + 0.12), en(m.a, r + 0.35, ya + 0.12), CANTO);
@@ -426,19 +454,25 @@ export class Infra {
       }
       return;
     }
-    // Cepas: una cada ~24 m, donde el tablero queda de verdad en el aire.
+    for (const { q, h, junta } of this._cepas(b)) {
+      M.box(q.x, q.g - 1.5, q.z, q.tx, q.tz, 0.7, Math.max(1.2, hw * 0.62), h + 1.5, CONCRETE);
+      if (!junta) M.box(q.x, q.y - T - 0.7, q.z, q.tx, q.tz, 0.9, hw * 0.92, 0.7, CONCRETE);
+    }
+  }
+  // Cepas: una cada ~24 m, donde el tablero queda de verdad en el aire. También las usa rio.js para la espuma.
+  _cepas(b) {
+    const st = this._profile(b), S = b.style || {}, T = b.foot ? 0.3 : Math.min(2.2, Math.max(0.9, b.L / 26)), out = []; if (b.foot && !S.losa) return out; // las pasarelas colgantes no llevan
     // Junta de un viaducto en pleno cauce: también lleva cepa (la pone el primero de los puentes que se unen).
     for (const [q, k] of [[st[0], this._kj(b.pts[0], b.pts[1])], [st[st.length - 1], this._kj(b.pts[b.pts.length - 2], b.pts[b.pts.length - 1])]]) {
-      const l = this.juntas.get(k), h = q.y - T - q.g; if (l.length < 2 || l[0] !== b || h < 0.8) continue;
-      M.box(q.x, q.g - 1.5, q.z, q.tx, q.tz, 0.7, Math.max(1.2, hw * 0.62), h + 1.5, CONCRETE);
+      const l = this.juntas.get(k), h = q.y - T - q.g; if (l.length > 1 && l[0] === b && h >= 0.8) out.push({ q, x: q.x, z: q.z, h, junta: true });
     }
     const piers = this._sinCepas(b) ? 0 : Math.round(b.L / 24) - 1;
     for (let k = 1; k <= piers; k++) {
       const s = (b.L * k) / (piers + 1); let q = st[0]; for (const c of st) if (Math.abs(c.s - s) < Math.abs(q.s - s)) q = c;
-      const h = q.y - T - q.g; if (h < 2.2) continue;
-      M.box(q.x, q.g - 1.5, q.z, q.tx, q.tz, 0.7, Math.max(1.2, hw * 0.62), h + 1.5, CONCRETE);
-      M.box(q.x, q.y - T - 0.7, q.z, q.tx, q.tz, 0.9, hw * 0.92, 0.7, CONCRETE);
+      const h = q.y - T - q.g; if (h >= 2.2) out.push({ q, x: q.x, z: q.z, h, junta: false });
     }
+    for (const c of out) c.largo = Math.max(1.2, b.hw * 0.62); // medio largo de la cepa, en el sentido del río
+    return out;
   }
 
   // Torre de celosía de doble circuito: cuatro montantes que se cierran hacia arriba, diagonales y tres crucetas.
@@ -568,7 +602,7 @@ export class Infra {
     if (best !== null) {
       const i = Math.floor(best / 8192), ax = (i + 0.5) * MURO, az = (best - i * 8192 + 0.5) * MURO, M = new Mesher(ax, az); let o = null;
       for (const m of this.muros.get(best)) this._muro(M, m);
-      if (M.pos.length) { o = new THREE.Mesh(this._malla(M), this.mat); o.position.set(ax, 0, az); o.updateMatrixWorld(); o.matrixAutoUpdate = false; this.group.add(o); }
+      if (M.pos.length) { o = new THREE.Mesh(this._malla(M), this.matMuro); o.position.set(ax, 0, az); o.updateMatrixWorld(); o.matrixAutoUpdate = false; this.group.add(o); }
       this.muroChunks.set(best, o);
     }
     for (const [k, o] of this.muroChunks) if (lejos(k) > 1200) { if (o) { this.group.remove(o); o.geometry.dispose(); } this.muroChunks.delete(k); }
