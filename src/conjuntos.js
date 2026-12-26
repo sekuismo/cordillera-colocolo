@@ -310,17 +310,20 @@ function torreBandas(T, C) {
 // 'cobertizo', 'anexo', 'crecido', 'atras') se estiran al antejardín o al fondo de cada casa; 'lejos' va de 0 a 1 en t.
 const PINTA = (f = 1) => [-1, f, 0], TECHO = [-2, 1, 0];
 function casa_pareada(T, C) {
-  const M = T.modulo, D = T.fondo, hp = T.alto_piso, H = 2 * hp, al = 0.4, tp = Math.tan((T.pendiente * Math.PI) / 180);
-  const yE = H - al * tp, yR = H + (D / 2) * tp, sF = -D / 2, V = T.ventana || {}, piezas = {}, nl = 1 / Math.hypot(1, tp);
+  const M = T.modulo, D = T.fondo, hp = T.alto_piso, H = 2 * hp, al = T.alero ?? 0.4, tp = Math.tan((T.pendiente * Math.PI) / 180);
+  const par = T.pareja === 2, yE = H - al * tp, yR = par ? H + M * tp : H + (D / 2) * tp, sF = -D / 2, V = T.ventana || {}, piezas = {}, nl = 1 / Math.hypot(1, tp);
   const plano = (m, s, dir, a, b, y0, y1, col, luz = 0) => m.quad([a, y0, s], [b, y0, s], [b, y1, s], [a, y1, s], [0, 0, dir], col, luz);
   const ventana = (m, s, dir, y, forma) => { // marco, vidrio y (si la ficha la vio) reja, sobre la cara s
-    const [w, h] = forma === 'vertical' ? [0.8, 1.25] : forma === 'grande' ? [1.8, 1.2] : [1.5, 1.0], c = M * (V.centro ?? 0.5);
-    plano(m, s + dir * 0.02, dir, c - w / 2 - 0.08, c + w / 2 + 0.08, y - 0.08, y + h + 0.08, C.marco || C.blanco);
-    plano(m, s + dir * 0.035, dir, c - w / 2, c + w / 2, y, y + h, C.ventana, 1);
-    if (V.division > 1) { // montante vertical: solo si el tipo lo pide; Puente Alto no lo trae
-      for (let i = 1; i < V.division; i++) { const x = c - w / 2 + (w * i) / V.division; plano(m, s + dir * 0.045, dir, x - 0.03, x + 0.03, y, y + h, C.marco || C.blanco); }
+    const [w, h] = forma === 'vertical' ? [0.8, 1.25] : forma === 'grande' ? [1.8, 1.2] : [1.5, 1.0];
+    const nV = V.n > 1 ? V.n : 1, cs = nV > 1 ? Array.from({ length: nV }, (_, i) => M * (0.32 + (0.36 * i) / (nV - 1))) : [M * (V.centro ?? 0.5)];
+    for (const c of cs) {
+      plano(m, s + dir * 0.02, dir, c - w / 2 - 0.08, c + w / 2 + 0.08, y - 0.08, y + h + 0.08, C.marco || C.blanco);
+      plano(m, s + dir * 0.035, dir, c - w / 2, c + w / 2, y, y + h, C.ventana, 1);
+      if (V.division > 1) { // montante vertical: solo si el tipo lo pide; Puente Alto no lo trae
+        for (let i = 1; i < V.division; i++) { const x = c - w / 2 + (w * i) / V.division; plano(m, s + dir * 0.045, dir, x - 0.03, x + 0.03, y, y + h, C.marco || C.blanco); }
+      }
+      if (V.reja && dir < 0) { m.dibujo = 1; plano(m, s + dir * 0.07, dir, c - w / 2 - 0.04, c + w / 2 + 0.04, y - 0.04, y + h + 0.04, C.reja); m.dibujo = 0; }
     }
-    if (V.reja && dir < 0) { m.dibujo = 1; plano(m, s + dir * 0.07, dir, c - w / 2 - 0.04, c + w / 2 + 0.04, y - 0.04, y + h + 0.04, C.reja); m.dibujo = 0; }
   };
   const aguas = (m, t0, t1) => { // dos aguas de plancha ondulada
     m.dibujo = 5;
@@ -332,6 +335,7 @@ function casa_pareada(T, C) {
   const hastialCol = { plancha: C.plancha, estuco: C.blanco, entramado: C.crema || C.blanco, pintado: PINTA(1.04) }[T.hastial] || C.blanco;
   const cuerpo = (muro, pat) => {
     const m = new Pieza(); m.dibujo = pat; m.caja(0, M, 0, H, sF, -sF, muro, { arriba: C.techo }); m.dibujo = 0;
+    if (T.bajo) plano(m, sF - 0.02, -1, 0, M, 0, hp, C[T.bajo] || C.ladrillo);
     if (T.faja) plano(m, sF - 0.02, -1, 0, M, hp - 0.1, hp + 0.15, C[T.faja]);
     if (T.franja) plano(m, sF - 0.025, -1, 0, 0.28, 0, H, C[T.franja]);
     ventana(m, sF, -1, hp + (V.forma === 'vertical' ? 0.75 : 0.9), V.forma);
@@ -343,9 +347,33 @@ function casa_pareada(T, C) {
   };
   piezas.cuerpo = cuerpo(PINTA(), 6);
   piezas.cuerpo_ladrillo = cuerpo(C.ladrillo, 3);
+  if (T.techo_piso) {
+    const f = new Pieza(); f.dibujo = 5;
+    f.quad([0, hp + 0.02, sF - 0.5], [M, hp + 0.02, sF - 0.5], [M, hp + 0.22, sF + 0.05], [0, hp + 0.22, sF + 0.05], [0, 0.95, 0.3], C.cobertizo || C.techo);
+    piezas.techo_piso = f.geometria();
+  }
   const t = new Pieza(); aguas(t, 0, M);
   plano(t, sF - al - 0.01, -1, 0, M, yE - 0.18, yE + 0.02, C[T.tapacan] || C.blanco); plano(t, -sF + al + 0.01, 1, 0, M, yE - 0.18, yE + 0.02, C[T.tapacan] || C.blanco);
   piezas.techo = t.geometria();
+  if (par) { // un hastial bajo cubre DOS casas; pendiente suave, puntas apenas quebradas, alero corto
+    const W = 2 * M, tm = M, yK = yE + (yR - yE) * 0.18, tK0 = M * 0.2, tK1 = W - M * 0.2, gcol = C.crema || C.blanco;
+    const tp2 = new Pieza(); tp2.dibujo = 5;
+    tp2.quad([0, yE, sF - al], [0, yE, -sF + al], [tK0, yK, -sF + al], [tK0, yK, sF - al], [-nl, nl * 0.5, 0], TECHO);
+    tp2.quad([tK0, yK, sF - al], [tK0, yK, -sF + al], [tm, yR, -sF + al], [tm, yR, sF - al], [-nl, nl, 0], TECHO);
+    tp2.quad([W, yE, sF - al], [W, yE, -sF + al], [tK1, yK, -sF + al], [tK1, yK, sF - al], [nl, nl * 0.5, 0], TECHO);
+    tp2.quad([tK1, yK, sF - al], [tK1, yK, -sF + al], [tm, yR, -sF + al], [tm, yR, sF - al], [nl, nl, 0], TECHO);
+    tp2.dibujo = 0;
+    plano(tp2, sF - al - 0.01, -1, 0, W, yE - 0.08, yE + 0.02, C[T.tapacan] || C.techo_oscuro || C.techo);
+    piezas.techo_par = tp2.geometria();
+    const hp2 = new Pieza();
+    hp2.quad([0, H, sF - 0.01], [W, H, sF - 0.01], [tm, yR, sF - 0.01], [tm, yR, sF - 0.01], [0, 0, -1], gcol);
+    hp2.quad([0, H, -sF + 0.01], [W, H, -sF + 0.01], [tm, yR, -sF + 0.01], [tm, yR, -sF + 0.01], [0, 0, 1], gcol);
+    piezas.hastial_par = hp2.geometria();
+    const lj2 = new Pieza(); lj2.dibujo = 7; lj2.caja(0, W, 0, H, sF, -sF, PINTA(), { arriba: TECHO }); lj2.dibujo = 0;
+    lj2.quad([0, yE, sF - al], [0, yE, -sF + al], [tm, yR, -sF + al], [tm, yR, sF - al], [-nl, nl, 0], TECHO);
+    lj2.quad([W, yE, sF - al], [W, yE, -sF + al], [tm, yR, -sF + al], [tm, yR, sF - al], [nl, nl, 0], TECHO);
+    piezas.lejos_par = lj2.geometria();
+  }
   // hastial de la punta de la tira (hacia -t; la otra punta va espejada) con el alero del techo
   const h = new Pieza(); triangulo(h, -0.03, hastialCol, T.hastial === 'plancha' ? 4 : 0); aguas(h, -0.3, 0);
   if (T.hastial === 'entramado') { // falso entramado café sobre fondo claro
@@ -726,8 +754,18 @@ export class Conjuntos {
         let u6 = h(6), tec = C[techos[0][0]]; for (const [q, p] of techos) { if (u6 < p) { tec = C[q]; break; } u6 -= p; }
         if (k === 0) { c0 = col; r0 = tec; } c1 = col; r1 = tec;
         pon(lad ? 'cuerpo_ladrillo' : 'cuerpo', M4(ed, t0, 0, sC, ex, es), col);
-        pon('techo', M4(ed, t0, 0, sC, ex, es), col, tec);
-        pon('lejos', M4(ed, t0, 0, sC, mod, es), col, tec);
+        if (T.pareja === 2) {
+          if (k % 2 === 0) {
+            const w = k + 1 < n ? 2 : 1;
+            pon('techo_par', M4(ed, t0, 0, sC, ex, es, w / 2), col, tec);
+            pon('hastial_par', M4(ed, t0, 0, sC, ex, es, w / 2), C.crema || C.blanco, tec);
+            pon('lejos_par', M4(ed, t0, 0, sC, ex, es, w / 2), col, tec);
+          }
+        } else {
+          pon('techo', M4(ed, t0, 0, sC, ex, es), col, tec);
+          pon('lejos', M4(ed, t0, 0, sC, mod, es), col, tec);
+        }
+        if (T.techo_piso) pon('techo_piso', M4(ed, t0, 0, sC, ex, es), col, tec);
         if (F - D > 1.5) pon('atras', M4(ed, t0, 0, sC + D / 2, ex, F - D), col);
         let u = h(3), tipo = Object.keys(T.cierre)[0]; for (const [q, p] of Object.entries(T.cierre)) { if (u < p) { tipo = q; break; } u -= p; }
         pon('cierre_' + tipo, M4(ed, t0, 0, sF - ante, ex, 1), col);
@@ -750,8 +788,11 @@ export class Conjuntos {
       const esq = azar(num, 7) < 0.5 ? 'esquina_pandereta' : 'esquina_reja', largoE = F + ante;
       if (ci) pon(esq, M4(ed, -l - ci, 0, sF - ante, 1, largoE), c0);
       if (cd) pon(esq, M4(ed, l + cd, 0, sF - ante, 1, largoE), c1);
-      pon('hastial', M4(ed, hl, 0, sC, 1, es), c0, r0); pon('hastial', M4(ed, hr, 0, sC, 1, es, -1), c1, r1);
-      pon('lejos_hastial', M4(ed, hl, 0, sC, hr - hl, es), c0); pon('lejos_cierre', M4(ed, -l - ii, 0, sF - ante, L + ii + dd, 1), c0);
+      if (T.pareja !== 2) {
+        pon('hastial', M4(ed, hl, 0, sC, 1, es), c0, r0); pon('hastial', M4(ed, hr, 0, sC, 1, es, -1), c1, r1);
+        pon('lejos_hastial', M4(ed, hl, 0, sC, hr - hl, es), c0);
+      }
+      pon('lejos_cierre', M4(ed, -l - ii, 0, sF - ante, L + ii + dd, 1), c0);
       const nt = [ux, uz], ns = [-uz, ux], sc = sF - ante;
       const b1 = { x, z, nt, ns, S: f, vuelo: 0, izq: 0, der: 0, T: [[-l, ed.y0 + H], [l, ed.y0 + H]] };
       const b2 = { x: x - uz * sc, z: z + ux * sc, nt, ns, S: 0.06, vuelo: 0, izq: 0, der: 0, T: [[-l - ii, ed.y0 + 2], [l + dd, ed.y0 + 2]] };
