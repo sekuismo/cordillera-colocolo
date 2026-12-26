@@ -22,7 +22,7 @@ export class UI {
     // --- paneles
     document.querySelectorAll('#menu button').forEach((b) => b.addEventListener('click', () => this.toggle(b.dataset.panel)));
     document.querySelectorAll('.panel .close').forEach((b) => b.addEventListener('click', () => this.toggle(null)));
-    addEventListener('keydown', (e) => { if (e.code === 'Escape') { document.activeElement?.blur(); this.photo(false); this.toggle(null); this.closeCard(); } });
+    addEventListener('keydown', (e) => { if (e.code !== 'Escape') return; document.activeElement?.blur(); if (document.body.classList.contains('photo')) return this.photo(false); this.toggle(null); this.closeCard(); }); // en modo foto solo sale de la foto: la ficha queda, igual que con P
     // Con el foco en una casilla o un deslizador, el juego ignora las teclas. Si se usó con el mouse o el dedo, se suelta al
     // terminar; quien navega con Tab (clic sin puntero: detail 0) conserva el foco.
     addEventListener('click', (e) => { if (e.detail > 0 && e.target.closest?.('.panel')) setTimeout(() => { if (document.activeElement?.tagName === 'INPUT') document.activeElement.blur(); }, 0); });

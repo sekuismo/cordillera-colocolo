@@ -104,8 +104,10 @@ export class Npcs {
     const libre = (a) => tapas.every((r) => a.right <= r.left || a.left >= r.right || a.bottom + 4 <= r.top || a.top >= r.bottom + 4);
     const dentro = (a) => a.left >= 0 && a.right <= W && a.top >= 0 && a.bottom <= H;
     if (s.visibility !== 'hidden') { const a = this.sub.getBoundingClientRect(); if (dentro(a) && libre(a)) return; }
-    for (const ancho of ANCHOS) {
-      s.maxWidth = ancho;
+    // La letra sigue a la elegida en Ajustes; si así no cabe en ningún hueco, vuelve a la normal antes que esconderse.
+    const letra = +document.documentElement.style.getPropertyValue('--letra') || 1;
+    for (const [ancho, k] of (letra > 1 ? [letra, 1] : [1]).flatMap((k) => ANCHOS.map((a) => [a, k]))) {
+      s.maxWidth = ancho; s.fontSize = 1.05 * k + 'rem';
       const { width: w, height: h } = this.sub.getBoundingClientRect(), base = H * 0.12;
       for (const x of [(W - w) / 2, 8, W - w - 8]) { // al centro; si no cabe, a un costado
         const y = [base, ...tapas.flatMap((r) => [r.bottom + 8, r.top - h - 8])]
