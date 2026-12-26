@@ -237,7 +237,19 @@ export class Carve {
   }
 
   // Tallado exacto en (x, z). `o` se reutiliza: { D, w }.
-  query(x, z, o = this._o) {
+  query(x, z, o = this._o) { this._consulta(x, z, o); return this.explanadas ? this._explana(x, z, o) : o; }
+  // Suelo parejo bajo cada cuadra modelada (cuadra.js), a la altura de su calle: sin esto el cerro asoma en portales y antejardines.
+  _explana(x, z, o) {
+    for (const e of this.explanadas) {
+      const dx = x - e.o[0], dz = z - e.o[1], s = dx * e.u[0] + dz * e.u[1], d = dx * e.u[1] - dz * e.u[0];
+      if (s < -2.4 || s > e.largo + 2.4 || d < e.calzada + 0.3 || d > e.hasta + 2.5 || (e.huecos || []).some(([a, b]) => s > a && s < b)) continue;
+      const k = smooth(e.calzada + 0.3, e.fachada - 0.4, d) * (1 - smooth(e.hasta, e.hasta + 2.5, d)) * smooth(-2.4, -1.4, s) * (1 - smooth(e.largo + 1.4, e.largo + 2.4, s)); if (k <= 0) continue;
+      const t = Math.min(e.largo, Math.max(0, s)), c = e.calzada - 0.5, px = e.o[0] + e.u[0] * t + e.u[1] * c, pz = e.o[1] + e.u[1] * t - e.u[0] * c, q = this._consulta(px, pz, (this._e = this._e || { D: 0, w: 0 }));
+      const D = this.base(px, pz) + q.w * q.D - 0.04 - this.base(x, z), wD = o.w * o.D * (1 - k) + k * D; o.w += (1 - o.w) * k; o.D = wD / o.w;
+    }
+    return o;
+  }
+  _consulta(x, z, o) {
     if (this.teselas && this.teselas.size) return this._queryTeselas(x, z, o);
     const F = this.flat; // zonas urbanas (urban.js): el terreno queda liso y un poco hundido, bajo la calle dibujada aparte
     if (!F) return this._query(x, z, o);

@@ -65,7 +65,7 @@ export class PuebloHitos {
     if (this.built || Math.hypot(px - this.cx, pz - this.cz) > 1100) return;
     this.built = true;
     const M = new Mesher(this.cx, this.cz);
-    this._plaza(M); const n = M.pos.length; this._iglesia(M); this._sanatorio(M); this._faroles(M); afina(M, n, 3);
+    this._plaza(M); const n = M.pos.length; this._iglesia(M); if (!this.omite || !this.omite(...enComercio(65580, 8.6))) this._sanatorio(M); this._faroles(M); afina(M, n, 3);
     this.group.add(M.mesh(this.mat));
   }
   _iglesia(M) {
@@ -150,7 +150,7 @@ export class PuebloHitos {
     const VIDRIO = [0.46, 0.44, 0.38];
     for (let z = 65066; z < 65715; z += 27) for (const u of [-1, 1]) {
       const p = z + (u > 0 ? 0 : 12); if (p === 65564 || TRANSVERSALES.some((t) => Math.abs(t - p) < 8)) continue; // en 65564 caería dentro de una casa
-      const [x, w] = enComercio(p, u * 4.75), y = this.hf.height(x, w, true);
+      const [x, w] = enComercio(p, u * 4.75), y = this.hf.height(x, w, true); if (this.omite && this.omite(x, w)) continue; // esa cuadra trae los suyos (cuadra.js)
       M.box(x, y - 0.3, w, 0.32, 0.7, 0.32, 0.785, IRON); M.box(x, y + 0.4, w, 0.2, 0.75, 0.2, 0.785, IRON); M.box(x, y + 1.15, w, 0.11, 2.55, 0.11, 0, IRON);
       M.box(x, y + 3.65, w, 0.3, 0.08, 0.3, 0, IRON); M.box(x, y + 3.73, w, 0.27, 0.42, 0.27, 0, VIDRIO); M.box(x, y + 4.15, w, 0.42, 0.07, 0.42, 0, IRON); M.gable(x, y + 4.22, w, 0.34, 0.34, 0.24, 0, IRON);
     }

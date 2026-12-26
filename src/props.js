@@ -782,7 +782,7 @@ export class Props {
       const x = l[k], z = l[k + 1], T = this.teselas;
       if (T && (ti === 5 ? l[k + 3] < 0 && T.ocupa(x, z, Math.floor(-l[k + 3] / 1000) / 10, (-l[k + 3] % 1000) / 10, l[k + 2]) : T.enTesela(x, z) && !this.urban.libre(x, z, 0.6))) continue; // ahí dibuja la tesela
       let y = hf.height(x, z, true);
-      if (ti !== 5 && hf.lastW > 0.95) continue; // sobre la calzada o dentro del cauce
+      if (ti !== 5 && hf.lastW > 0.95 && !(this.plantado && this.plantado(x, z))) continue; // sobre la calzada o dentro del cauce (salvo los que pone una cuadra modelada)
       y -= ti === 5 ? 0.5 : 0.15;
       out.push(x, y, z, l[k + 2], l[k + 3], l[k + 4]);
     }

@@ -40,6 +40,8 @@ import { Mirador } from './mirador.js';
 import { Signs } from './signs.js';
 import { Roadside } from './roadside.js';
 import { PuebloHitos } from './hitos_pueblo.js';
+import { Cuadras } from './cuadra.js';
+import { CUADRAS } from './cuadras_datos.js';
 import { Refugios, REFUGIOS } from './refugios.js';
 import { Relevados, EDIFICIOS } from './pueblos.js';
 import { UrbanSet, DROP } from './urban.js';
@@ -51,7 +53,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-25ze';
+const VERSION = '2026-12-25zf';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -105,10 +107,11 @@ vec3 CustomToneMapping(vec3 color) {
   const cN = quality.tier === 'hi' ? 1024 : 512, cS = quality.tier === 'hi' ? 1 : 2, cSnap = 256;
   tex.carve = new THREE.DataTexture(new Uint16Array(cN * cN * 4), cN, cN, THREE.RGBAFormat, THREE.HalfFloatType);
   tex.carve.minFilter = tex.carve.magFilter = THREE.LinearFilter; tex.carve.generateMipmaps = false; tex.carve.needsUpdate = true;
+  const qc = new URLSearchParams(location.search).get('cuadra'), explanadas = qc === '0' ? null : CUADRAS; // cuadras de Blender: ?cuadra=0 las apaga; ?cuadra=tel usa la versión de teléfono
   const carveWorker = new Worker(new URL('./carve-worker.js', import.meta.url), { type: 'module' });
   const strip = (d) => ({ q: d.q, w: d.w, h: d.h, step: d.step });
   const carveLines = {}; for (const k of CARVE_CLASSES) if (data.lines[k]) carveLines[k] = data.lines[k];
-  carveWorker.postMessage({ type: 'init', lines: carveLines, bridges: data.infra && data.infra.bridges, manifest: { core: manifest.core, ctx: manifest.ctx }, core: strip(data.core), ctx: strip(data.ctx), flat: urbanFlat });
+  carveWorker.postMessage({ type: 'init', lines: carveLines, bridges: data.infra && data.infra.bridges, manifest: { core: manifest.core, ctx: manifest.ctx }, core: strip(data.core), ctx: strip(data.ctx), flat: urbanFlat, explanadas });
   const carveReady = new Promise((resolve) => { carveWorker.onmessage = ({ data: r }) => resolve(r); });
   const carveState = { busy: false, want: '', have: '', planos: 0, seq: 0, ms: 0, build: 0 };
   const shadows = new Shadows(hf.core); tex.shadow = shadows.tex;
@@ -129,12 +132,14 @@ vec3 CustomToneMapping(vec3 color) {
   const makeModel = (id) => (id === 'condor' ? new Condor(env.uniforms, { scale: ANIMALS.condor.scale }) : new Cat(env.uniforms, { puma: id === 'puma', scale: ANIMALS[id].scale }));
   let cat = null; // el modelo del animal en juego
   const props = new Props({ hf, manifest, env: env.uniforms, coreAlb: tex.coreAlb, land: data.land, streets: new StreetIndex(overlay), amount: quality.props, labels: data.labels, shadowTex: shadows.tex, formas: especies.formas, reglas: especies.reglas, materiales });
+  const cuadra = qc === '0' ? null : new Cuadras({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, aniso, liviana: qc === 'tel' || quality.tier !== 'hi' });
+  if (cuadra) props.plantado = (x, z) => cuadra.plantado(x, z);
   if (zones && zones.hasBin.size) {
     props.useZones(); props.zoneSize = zones.size;
     // Los mismos árboles, de lejos: siguen donde props.js los apaga (cerros_verde.js).
     const lejos = (props.lejos = new ArbolesLejos({ hf, env: env.uniforms, manifest, shadowTex: shadows.tex, props }));
     props.group.add(lejos.group);
-    zones.onBin = (key, d) => { d = especies.marcar(urban ? urban.filtraZona(d) : d); if (verde) d = verde.sumar(key, d); props.addZone(key, d); lejos.sumar(key, d); };
+    zones.onBin = (key, d) => { d = especies.marcar(urban ? urban.filtraZona(d) : d); if (verde) d = verde.sumar(key, d); if (cuadra) d = cuadra.filtra(d, especies.formas); props.addZone(key, d); lejos.sumar(key, d); };
     zones.onDrop = (key, d) => { props.dropZone(key, d); lejos.soltar(key); };
   }
   if (data.lines.river) props.river = new RiverIndex(data.lines.river);
@@ -162,6 +167,7 @@ vec3 CustomToneMapping(vec3 color) {
   scene.add(roadside.group);
   const hitos = new PuebloHitos({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest });
   scene.add(hitos.group);
+  if (cuadra) { scene.add(cuadra.group); signs.omite = hitos.omite = (x, z) => cuadra.tapa(x, z); } // carteles, faroles y pórtico que la cuadra ya trae
   const vida = new Vida({ hf, manifest, env: env.uniforms, urban, props, shadows, skyline: data.skyline, urbanData: data.urban, infra, liviano: quality.tier !== 'hi' }); // gente, micros y autos en las calles
   scene.add(vida.group);
   const letreros = new Letreros({ env: env.uniforms, hf, props, renderer, liviano: quality.tier !== 'hi' }); // placas de calle y señales de tránsito
@@ -186,7 +192,7 @@ vec3 CustomToneMapping(vec3 color) {
   };
   // Antes de que corra el primer cuadro (la vegetación y los puentes ya se colocan sobre el relieve tallado).
   const ci = await carveReady;
-  const carve = (hf.carve = new Carve(ci.init, makeBase(manifest, data.core, data.ctx))); carveState.build = ci.ms;
+  const carve = (hf.carve = new Carve(ci.init, makeBase(manifest, data.core, data.ctx))); carve.explanadas = explanadas; carveState.build = ci.ms;
   carveWorker.onmessage = ({ data: r }) => {
     // Textura y ventana de la CPU cambian en el mismo cuadro: la física nunca ve un terreno distinto del dibujado.
     tex.carve.image.data = r.buf; tex.carve.needsUpdate = true; while (planos.length && planos[0].n <= r.op) carve.ponTesela(planos.shift());
@@ -232,6 +238,10 @@ vec3 CustomToneMapping(vec3 color) {
     player.deck = (x, z) => Math.max(deck(x, z), techo(x, z));
     player.roofAt = (x, z) => Math.max(roofAt ? roofAt(x, z) : -Infinity, techo(x, z));
     player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls ? airWalls(x, z, y, nx, nz, r) : null; return S.vuela(x, z, y, c ? c.x : nx, c ? c.z : nz, r) || c; };
+  }
+  if (cuadra) {
+    const { collide, deck } = player; player.collide = (x, z, y) => { const c = collide(x, z, y); return cuadra.choca(c[0], c[1], y); };
+    player.deck = (x, z) => Math.max(deck(x, z), cuadra.piso(x, z));
   }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
@@ -416,6 +426,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (zones) zones.update(renderer, player.x, player.z);
     overlay.update(renderer, camera.position);
     terrain.update(camera);
+    if (cuadra) cuadra.update(camera, env.elevation);
     if (started) { roadside.update(camera); hitos.update(player.x, player.z); refugios.update(player.x, player.z); }
     props.nearU.value = fp ? 2.3 : Math.hypot(camera.position.x - player.x, camera.position.y - player.y, camera.position.z - player.z) * 0.92;
     props.update(camera, player.speed); props.lejos?.update(camera);
@@ -480,7 +491,7 @@ vec3 CustomToneMapping(vec3 color) {
     }
   };
   renderer.setAnimationLoop(frame);
-  window.__juego = { vida, npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, roadside, hitos, refugios, speedfx, zones, carve, carveState, infra, paisaje, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
+  window.__juego = { cuadra, vida, npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, roadside, hitos, refugios, speedfx, zones, carve, carveState, infra, paisaje, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
 
   $('#intro').classList.add('ready'); $('#bar').hidden = true; $('#status').textContent = '';
   window.__juego.letreros = letreros;
