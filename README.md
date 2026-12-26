@@ -166,3 +166,5 @@ El área y las resoluciones se definen en `tools/config.mjs`.
 - **Código:** MIT (ver `LICENSE`); no cubre los audios de `data/voces/`.
 
 Los textos de las fichas son divulgativos; el límite internacional dibujado es referencial. Viñas, frutales, parques, plantaciones y glaciares salen de sus polígonos OSM; en el campo abierto restante, WorldCover indica que hay cultivo pero no cuál, así que el color de cada parcela es sorteado.
+
+- GAM y Torre Villavicencio: modelo propio basado en OpenStreetMap y fotos de Wikimedia Commons de Carlos yo, Felipe Restrepo Acosta y Rodrigo Fernández (CC BY-SA 4.0). https://commons.wikimedia.org/wiki/File:Centro_Cultural_Gabriela_Mistral,_Santiago_20230422.jpg ; https://commons.wikimedia.org/wiki/File:2017_Santiago_de_Chile_-_Avenida_Libertador_Bernardo_O%27Higgins_227_-_Centro_Gabriela_Mistral_(GAM).jpg ; https://commons.wikimedia.org/wiki/File:GAM_-poniente.jpg
