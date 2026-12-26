@@ -66,8 +66,8 @@ export class Terrain {
       uShadow: { value: tex.shadow }, uLand: { value: tex.land }, uStreets: { value: overlay.hasStreets ? 1 : 0 },
     };
     const mk = (cells) => new THREE.ShaderMaterial({
-      uniforms: this.uniforms, vertexShader: TERRAIN_VERT, fragmentShader: TERRAIN_FRAG,
-      defines: { CELLS: cells.toFixed(1), MORPH_START: '0.8' },
+      uniforms: { ...this.uniforms, uCells: { value: cells } }, vertexShader: TERRAIN_VERT, fragmentShader: TERRAIN_FRAG,
+      defines: { MORPH_START: '0.8' },
     });
     this.group = new THREE.Group();
     this.meshes = [quality.cells, quality.cells / 2].map((cells) => {

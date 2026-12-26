@@ -202,8 +202,11 @@ FOTO = {
   'Ministerio de Obras Públicas': dict(T=5, c='DCD3BE', s='B5AE9E', m='E4DCCA', b=6.4, p=9, P=3, o=3.6, w=[.48, .26, .80], a=1, z=2, j=1),
   'Casa Matriz Banco del Estado de Chile': dict(T=7, c='C07A56', s='A96A4B', m='DDD8CC', q='8A8478', b=4.4, p=10, P=3, o=3.6, w=[.46, .30, .78], j=2, y=1),
   'Club de La Unión': dict(T=2, alto=22.5, mg=3, c='B3A591', s='85807A', m='C0B39F', k='4E565A', b=7, p=3, P=3, o=4.05, w=[.32, .14, .76], a=3, z=1.2, i=.1, j=1, u=1, x=.4, f='S', g=[3, 4.08, 1.2, 5],
-    r=[['K', .5, [-6.6, -5.6, -2.5, -1.6, 1.6, 2.5, 5.6, 6.6], .9, 5.9, .4, .6], ['D', .5, 14.8, .8, -16.6, 1.1, 1.15], ['D', .5, 14.8, .95, -15.8, 1.1, .3], ['K', .5, [-6.12, -2.04, 2.04, 6.12], 8, 16.6, .42, .12],
+    r=[['K', .5, [-6.6, -5.6, -2.5, -1.6, 1.6, 2.5, 5.6, 6.6], .9, 5.9, .33, 2.5], ['D', .5, 14.8, .8, -16.6, 3, 3.05], ['K', .5, [round(-7.05 + .47 * k, 2) for k in range(31)], 6.6, 7.5, .1, 2.8, 4], ['D', .5, 14.8, .18, -15.05, 3, .4], ['K', .5, [-7.2, -2.05, 2.05, 7.2], 6.6, 7.8, .24, 2.78, 4], ['W', .13, 5.4, 1.7, -5.4, .7], ['W', .87, 5.4, 1.7, -5.4, .7], ['K', .5, [-6.12, -2.04, 2.04, 6.12], 8, 16.6, .42, .12],
       ['G', 16.7, 17.6, .55], ['K', .5, [-11, 11], 23.4, 24.8, .4, -.3, 6]]),
+  # Bolsa de Comercio (fotos de Bandera, La Bolsa y Nueva York): piso bajo almohadillado con una puerta de madera en arco por módulo, dos pisos nobles, ático y
+  # mansarda de pizarra. Puertas y pisos medidos en la foto de Bandera (± 0,4 m); el alto de OSM (20,6 m) se toma como el de la mansarda.
+  'Bolsa de Comercio de Santiago': dict(T=3, alto=17, mg=2, c='C2B7A4', s='A2988A', m='CDC3B2', k='7A5230', b=5.1, p=3, P=5, o=3.3, w=[.40, .12, .80], a=0, z=1.35, l=1, i=.16, j=1, h=['m', 3.4, 1.5], t='4E565C', v_='NSEO', r=[['C', 5, 6.6, '5C656B', 622.9, 927.4]]),
   'Casa Central Universidad de Chile': dict(T=2, c='DDB25A', s='B9B0A0', m='EDE5D2', k='3F3A34', b=7, p=1, P=0, o=4.6, w=[.34, .14, .66], a=1, z=.9, u=1, i=.12, f='N', g=[1, 0, 1.6, 5.6], r=[['F', .5, 12, 3.6], ['F', .07, 10, 3.2], ['F', .93, 10, 3.2]]),
   'Ministerio de Vivienda y Urbanismo': dict(T=6, c='E2DBCB', s='D2CBBB', m='EAE4D6', q='4E4942', b=4, p=6, P=1, o=4.2, w=[.62, .36, .76]),
   'Iglesia de San Francisco': dict(T=1, alto=10, mg=2, c='8E403C', s='7A3532', m='CFC8BB', z=1.2, o=11, w=[.16, .42, .72], h=['g', 6, 'EO'], t='R9A6A50'),
@@ -211,9 +214,13 @@ FOTO = {
   'Museo de Santiago - Casa Colorada': dict(T=2, c='B75A49', s='7D6A5C', m='E8E3D8', k='7A5A3C', q='86715F', b=2.7, p=1, P=0, o=4.4, w=[.28, .12, .78], a=2, l=1, f='N', g=[1, 0, 1.4, 2.5], h=['m', 1.8, 4.2], t='R7E5544', r=[['F', .5, 6, 1.9]]),
   'Edificio Presidente Philips': dict(T=7, alto=50, mg=6, c='8F8B83', s='5C6168', m='85827B', q='2C2D2E', b=9, p=15, P=4, o=3, w=[1, .42, .98], n=1),
   # sin nombre en OSM: un punto (m, desde la esquina del rectángulo) que cae dentro
+  # Santo Domingo con Puente (foto): dos esquinas ochavadas de tres pisos. La del sur, de ladrillo claro a listones y molduras blancas; la del norte, crema,
+  # con arcos de tienda abajo, balcones y balaustrada. Alturas por foto, ± 1,5 m.
+  (630, 270): dict(T=2, alto=13, mg=2, c='BFC2BA', s='8D8F8A', m='EFEEE8', k='5A5552', q='C6C8C0', b=4.5, p=2, P=5, o=4.2, w=[.36, .20, .82], z=.9, l=1, i=.1),
+  (633, 220): dict(T=2, alto=11.6, mg=2, c='D3C7A6', s='B9AE92', m='DFD5B8', k='5E4030', q='DAD2BC', b=4.4, p=2, P=5, o=3.6, w=[.34, .16, .82], z=.5, l=1, u=1),
   (815, 370): dict(T=4, alto=24, mg=2, c='A08D6A', s='B3A78B', m='AC9B78', k='D8D4C8', q='B3A78B', b=6.8, p=5, P=2, o=4.2, w=[.32, .16, .80], j=1, l=1, u=1, f='O'),
   (822, 440): dict(T=4, alto=24, mg=2, c='A08D6A', s='B3A78B', m='AC9B78', k='D8D4C8', q='B3A78B', b=6.8, p=5, P=2, o=4.2, w=[.32, .16, .80], j=1, l=1, u=1, f='O'),
-  (690, 735): dict(T=4, c='DBCBAD', s='2F3236', m='E6D9BE', q='D8CAAE', b=5.8, p=4, P=2, o=4.4, w=[.34, .12, .80], j=1, l=1, u=1, z=1.4),
+  (690, 735): dict(T=4, c='E2C08A', s='4A4D4E', m='EBCF9C', q='E0C08C', b=5.8, p=4, P=5, o=4.4, w=[.34, .12, .80], j=1, l=1, u=1, z=1.4),
 }
 
 def dentro_de(p, r):
@@ -273,7 +280,10 @@ volumen(nom, octo(1029, 1046.8, 2.9), 21.6, d=16.2, p=1, o=2.2, w=[.55, .12, .82
 # 26 m con columnas pareadas; coincide con el resalte de la huella en OSM. Sur (fotos desde la Plaza de la Ciudadanía): tres pisos con dos alas
 # bajas de 12,6 m en las esquinas. Alturas por foto, ± 3 m: 15,5 m las partes bajas y 20,5 las altas, con balaustrada. Que lo alto del
 # sur tenga el fondo de una crujía y el cuerpo norte 17 m es deducción: detrás de las alas del norte no asoma nada en la foto.
-nom = 'Palacio de La Moneda'; b = uno(nom); todo = grilla(poly(b['rings'])); (ax, az), (bx, bz) = (372.85, 933.05), (386.95, 1039.95); L = math.hypot(bx - ax, bz - az)
+nom = 'Palacio de La Moneda'; b = uno(nom)
+PORTADA = {(442.5, 1033.65): (442.04, 1033.71), (442.4, 1032.8): (441.94, 1032.86)} # costado oriente de la portada sur: estaba corrida 46 cm respecto del centro del frente
+b['rings'] = [[next((v for k, v in PORTADA.items() if math.dist(k, p[:2]) < .12), tuple(p[:2])) for p in r] for r in b['rings']]
+todo = grilla(poly(b['rings'])); (ax, az), (bx, bz) = (372.85, 933.05), (386.95, 1039.95); L = math.hypot(bx - ax, bz - az)
 tx, tz = (bx - ax) / L, (bz - az) / L; liso = {k: v for k, v in b['F'].items() if k not in ('g', 'r', 'f')}
 faja = lambda s0, s1, d0, d1: poly([[(ax + tx * s + tz * d, az + tz * s - tx * d) for s, d in ((s0, d0), (s1, d0), (s1, d1), (s0, d1))]])
 sd = lambda p: ((p[0] - ax) * tx + (p[1] - az) * tz, (p[0] - ax) * tz - (p[1] - az) * tx)
@@ -281,7 +291,7 @@ SUR = max(sd(p)[0] for r in b['rings'][1:] for p in r) + .3; M = [sd(p)[1] for p
 COP = lambda alto, l: ['U', .5, l, alto + 1.05, 2.1] # copones torneados sobre los pedestales
 pareadas = lambda l, y0, y1, r, sale, lados: ['K', .5, sorted([-v for v in l] + list(l)), y0, y1, r, sale, lados]
 partes = [(faja(-20, 17, D0, D1), 19.4, liso | dict(f='N', o=7.8, g=[1, 0, 2, 7.6], r=[['F', .5, 11.6, 2.3, -.8], pareadas([3.5, 5, 10.6, 11.9], 0, 9.8, .5, .4, 8), pareadas([3.5, 5, 10.6, 11.9], 12.2, 18, .45, .06, 4), COP(19.4, [-11.9, -10.6, -5, 5, 10.6, 11.9])])),
-  (faja(SUR, L + 20, 12.6, 88.8), 19.4, liso | dict(f='S', e=0, g=[1, 0, 1.75, 6.6], r=[['F', .5, 10.8, 2.4], pareadas([3, 4.2], 0, 8.6, .45, .4, 8), pareadas([3, 4.2], 10.4, 18, .42, .06, 4), COP(19.4, [-34, -29, -24, -19, -14, -9, -4.2, -3, 3, 4.2, 9, 14, 19, 24, 29, 34])]))]
+  (faja(SUR, L + 20, 12.6, 88.8), 19.4, liso | dict(f='S', e=0, o=5.86, w=[.24, .07, .62], g=[1, 0, 1.75, 6.6], r=[['F', .5, 10.8, 2.4], pareadas([3, 4.2], 0, 8.6, .45, .4, 8), pareadas([3, 4.2], 10.4, 18, .42, .06, 4), COP(19.4, [-32.2, -26.4, -20.5, -14.6, -8.8, -4.2, -3, 3, 4.2, 8.8, 14.6, 20.5, 26.4, 32.2])]))]
 alta = union([p[0] for p in partes])
 for d0, d1 in ((-20, DM), (DM, 140)): partes.append((op('ST_Difference', faja(-20, L + 20, d0, d1), alta), 14.4, liso | dict(p=1, mg=3, f='N', o=6.5, w=[.24, .06, .50], r=[COP(14.4, [-13, -6.5, 0, 6.5, 13])])))
 piezas = []
@@ -306,6 +316,91 @@ volumen(nom, arco(R6) + arco(r6 - 1, n=4)[::-1], 7.2, b=6.9, p=1, P=3, o=3.8, w=
 b = uno('Portal Fernandez Concha'); cerca = lambda p, l: any(math.dist(p[:2], q) < .35 for q in l) # el resalte, con sus dos costados derechos: los quiebres menores partían una hilera de ventanas
 b['rings'][0] = [(738.85, 496.26) if cerca(p, [(737.6, 496.4)]) else (761.5, 493.47) if cerca(p, [(762.9, 492.4)]) else tuple(p[:2]) for p in b['rings'][0] if not cerca(p, [(738.7, 495.1), (737.5, 495.3), (761.4, 492.6)])]; b['area'] = area(poly(b['rings']))
 volumen('Portal Fernandez Concha', caja(749.95 + 6.2 * .114, 493 + 6.2 * .9935, .9935, -.114, 11.2, 4.6), 29.4, T=4, d=25.5, p=1, P=0, o=3.7, w=[.5, .16, .72], z=0, i=.1, u=1)
+# --- Vanos y piezas sueltas, ubicados con fotos libres (Mapillary y Commons). Formato de cada fila en src/urban.js, _obras.
+OBRAS = []; MONUMENTO = (708, 480.2); v2 = lambda *v: [round(float(k), 3) for k in v]
+def lados(b): # cada lado del contorno: punto de partida, sentido, normal hacia afuera y largo; en el mismo sentido en que lo recorre el juego
+    r = [tuple(p[:2]) for p in b['rings'][0]]; r = r[:-1] if r[0] == r[-1] else r; r = [(round(x * U) / U, round(z * U) / U) for x, z in r]
+    if sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(r, r[1:] + r[:1])) < 0: r = r[::-1]
+    o = []
+    for p, q in zip(r, r[1:] + r[:1]):
+        L = math.dist(p, q); t = ((q[0] - p[0]) / L, (q[1] - p[1]) / L); o.append(dict(p=p, t=t, n=(t[1], -t[0]), L=L))
+    return o
+en_ = lambda e, s, d=0: (e['p'][0] + e['t'][0] * s + e['n'][0] * d, e['p'][1] + e['t'][1] * s + e['n'][1] * d) # a s metros del comienzo del lado y d hacia afuera
+def lado(b, x, z): # el lado que pasa más cerca de ese punto
+    return min(lados(b), key=lambda e: math.dist((x, z), en_(e, min(e['L'], max(0, (x - e['p'][0]) * e['t'][0] + (z - e['p'][1]) * e['t'][1])))))
+def vano(e, s, ancho, alto, clase, color, y0=0, sale=.06): x, z = en_(e, s); OBRAS.append(['V', *v2(x, z), *v2(*e['n']), ancho, y0, alto, clase, color, sale])
+def faja_(e, s0, s1, y0, y1, sale, color, o=0): OBRAS.append(['B', *v2(*en_(e, s0), *en_(e, s1)), y0, y1, sale, color, o])
+def reja(a, b, alto, porton=0): OBRAS.append(['R', *v2(*a, *b), alto, porton])
+# Bolsa: una puerta por módulo, al centro del módulo de ventanas, salvo donde el lado de la esquina es más angosto que la puerta.
+b = uno('Bolsa de Comercio de Santiago'); LB = lados(b); k = next(i for i, e in enumerate(LB) if e['L'] < 1); LB = LB[k + 1:] + LB[:k]; an = sum(e['L'] for e in LB); an /= math.floor(an / 3.3 + .5); u = 0; PB = []
+for e in LB:
+    if e['L'] > 5:
+        for nq in range(math.ceil(u / an - .5), math.floor((u + e['L']) / an - .5) + 1):
+            s = (nq + .5) * an - u
+            if 1.15 < s < e['L'] - 1.15: PB.append((en_(e, 0), s))
+            if nq % 5 == 2 and s + an / 2 < e['L']: faja_(e, s + an / 2 - .08, s + an / 2 + .08, 0, 16.4, .2, '3A3A3C') # bajada de aguas
+    elif round(u / 2.2) % 2 == 0 and e['L'] > 1.75: vano(e, e['L'] / 2, 1.45, 3.95, 0, 'C2B7A4')
+    u += e['L']
+bol, ban = lado(b, 650, 950), lado(b, 623, 965)
+for e in LB: # la puerta principal de La Bolsa es más ancha y no tiene otra a su lado
+    ps = [s for p, s in PB if p == e['p']]; sp = min(ps, key=lambda s: abs(s - 5)) if e['p'] == bol['p'] else None
+    for s in ps:
+        if sp is None or abs(s - sp) < .1 or abs(s - sp) > 4: vano(e, s, 2.3 if s == sp else 2, 4.1 if s == sp else 3.95, 0, 'C2B7A4')
+sp = min((s for p, s in PB if p == bol['p']), key=lambda s: abs(s - 5)); print('puerta de La Bolsa a', round(sp, 2), 'm de la esquina curva', v2(*en_(bol, sp)))
+for s in (sp - 1.95, sp + 1.95): # placas de bronce con marco de piedra a los lados de la puerta de la calle La Bolsa
+    faja_(bol, s - .52, s + .52, 1.5, 3.55, .1, 'D2C8B7'); faja_(bol, s - .62, s + .62, 3.55, 3.72, .2, 'D2C8B7'); OBRAS.append(['W', *v2(*en_(bol, s)), *v2(*bol['n']), 1.2, 3.72, .5, .2, 'D2C8B7']); faja_(bol, s - .34, s + .34, 1.75, 3.2, .14, '6A6A60')
+faja_(bol, sp + 3.2, sp + 3.38, 0, 16.4, .22, '3A3A3C')
+for s0, s1 in ((3, 12.9), (19.9, 42), (48.5, 63)): reja(en_(ban, s0, 3.4), en_(ban, s1, 3.4), 1.05) # baranda en la solera de Bandera, con los pasos que se ven
+reja(en_(bol, .3, .1), en_(bol, .1, 5.1), 2.1, 1) # portón de la calle La Bolsa: la hoja del otro lado está abierta
+# BancoEstado, piso bajo a Bandera (foto): machones de piedra ocre veteada, frentes de vidrio y una franja amarilla lisa. Módulo de 7 m medido en la foto (± 0,5).
+e = lado(uno('Casa Matriz Banco del Estado de Chile'), 615, 1048); nm = round(e['L'] / 7); an = e['L'] / nm
+vano(e, e['L'] / 2, e['L'] - .1, 4.3, 7, 'E0B676', 0, .05)
+for i in range(nm):
+    s = (i + .5) * an; vano(e, s, an - 1.55, 2.25, 1, 'E0B676', .12, .1); faja_(e, s - an / 2 + .77, s + an / 2 - .77, 2.72, 3.95, .3, '!FFC800'); faja_(e, s - an / 2 + .77, s + an / 2 - .77, 2.42, 2.6, .24, 'D0A262')
+# Compañía, entrada del pasaje Agustín Edwards (foto): enchape claro, un local cerrado bajo ventanas altas y tres vanos del pasaje con portón de fierro.
+e = lado(uno('Subdirección de Administración y Finanzas Gendarmería'), 610, 514)
+vano(e, e['L'] / 2, e['L'] - .1, 6.4, 7, 'E4DED0', 0, .05)
+for s in (3.2, e['L'] - 4.2): vano(e, s, 5.4, 4.85, 2, '2B2A2D', 0, .1)
+for s in (9.4, 13.1, 16.8): vano(e, e['L'] - s, 3.1, 4.85, 3, 'D6CFC0', 0, .1)
+faja_(e, .1, e['L'] - .1, 6.4, 6.62, .22, 'C3BBAA')
+# Edificio Parlamento, frente a Bandera (foto): locales con cortina bajo toldos burdeos, losa clara que vuela y un piso de ventanal corrido.
+b = uno('Edificio Parlamento')
+for e, L in ((lado(b, 566, 490), 29.81), (lado(b, 577, 505), 17.72)):
+    vano(e, e['L'] / 2, e['L'] - .05, 4.3, 7, '6F6A66', 0, .04); nv = round(e['L'] / 4.9); an = e['L'] / nv
+    for i in range(nv): vano(e, (i + .5) * an, an - .7, 3.1, 2, '45403F', 0, .08)
+    faja_(e, 0, e['L'], 4.3, 4.75, 1.7, 'D3D0C6'); vano(e, e['L'] / 2, e['L'] - .1, 2.6, 6, 'D3D0C6', 4.75, 1.5); faja_(e, 0, e['L'], 4.75, 7.5, 1.45, 'C9C6BC'); faja_(e, 0, e['L'], 7.35, 7.75, 1.7, 'D3D0C6')
+    for i in range(nv): OBRAS.append(['T', *v2(*en_(e, i * an + .12), *en_(e, (i + 1) * an - .12)), 4.25, 3.0, 1.35, '!6E2A30'])
+# Jardín del ex Congreso: reja oscura entre pilares claros, al borde de la vereda poniente de Bandera (foto).
+A, B_ = (543.2, 458), (547.6, 505); L = math.dist(A, B_); t = ((B_[0] - A[0]) / L, (B_[1] - A[1]) / L); nv = round(L / 4.7)
+for i in range(nv + 1):
+    x, z = A[0] + t[0] * L * i / nv, A[1] + t[1] * L * i / nv
+    for h0, h1, w in ((-.3, .55, .62), (.55, 2.25, .46), (2.25, 2.42, .66), (2.42, 2.78, .34)): OBRAS.append(['B', *v2(x - t[0] * w / 2 - t[1] * w / 2, z - t[1] * w / 2 + t[0] * w / 2, x + t[0] * w / 2 - t[1] * w / 2, z + t[1] * w / 2 + t[0] * w / 2), h0, h1, w, 'E6E3DA', 0])
+    if i < nv: reja((x + t[0] * .25, z + t[1] * .25), (x + t[0] * (L / nv - .25), z + t[1] * (L / nv - .25)), 2.0)
+# Santo Domingo con Puente: un vano por módulo de ventanas, y en el ochavo la puerta del local.
+b = next(b for b in E_ if dentro_de((633, 220), [tuple(p[:2]) for p in b['rings'][0]]))
+for e in (lado(b, 645, 220), lado(b, 634, 239.5), lado(b, 644.2, 236.3)):
+    nv = max(1, math.floor(e['L'] / 3.6 + .5)); an = e['L'] / nv
+    for i in range(nv): vano(e, (i + .5) * an, 2.7, 3.75, 4, 'E3DAC2')
+    faja_(e, 0, e['L'], 4.35, 4.62, .5, 'DFD5B8'); faja_(e, 0, e['L'], 11.3, 11.6, .55, 'DFD5B8')
+b = next(b for b in E_ if dentro_de((630, 270), [tuple(p[:2]) for p in b['rings'][0]]))
+for e in (lado(b, 650, 266), lado(b, 630, 254), lado(b, 646.7, 253.3)):
+    nv = max(1, math.floor(e['L'] / 4.2 + .5)); an = e['L'] / nv
+    for i in range(nv): vano(e, (i + .5) * an, 2.6, 3.5, 2, '3A3C3B')
+    faja_(e, 0, e['L'], 4.4, 4.7, .45, 'EFEEE8'); faja_(e, 0, e['L'], 8.6, 8.8, .3, 'EFEEE8'); faja_(e, 0, e['L'], 12.6, 13, .6, 'EFEEE8')
+    for i in range(nv):
+        for y0 in (8.0, 12.25): faja_(e, (i + .5) * an - 1.05, (i + .5) * an + 1.05, y0, y0 + .22, .32, 'EFEEE8')
+# Agustinas con Ahumada, edificio crema (foto): arcos rebajados de tienda con tímpano negro y cortina entre los resaltes, y un portal con marquesina de vidrio
+# y frontón curvo. El portal ocupa el resalte ochavado de la huella, que en la foto es recto.
+b = next(b for b in E_ if dentro_de((690, 735), [tuple(p[:2]) for p in b['rings'][0]])); CR = {(677.25, 748.85): (675.95, 749.2), (678.9, 748.95): (678.8, 748.85), (681.1, 747.95): (681.85, 748.45)}
+b['rings'] = [[next((v for k, v in CR.items() if math.dist(k, p[:2]) < .1), tuple(p[:2])) for p in r] for r in b['rings']]; b['area'] = area(poly(b['rings']))
+for e in lados(b):
+    if e['n'][1] > .8 and e['L'] > 3.3 or e['n'][0] > .8 and e['L'] > 5 and e['p'][0] > 690:
+        nv = max(1, math.floor(e['L'] / 4.4)); an = e['L'] / nv
+        for i in range(nv): vano(e, (i + .5) * an, min(3.35, an - .5), 4.7, 4, 'EBCF9C')
+e = dict(p=(675.95, 749.2), t=(.992, -.1261), n=(.1261, .992), L=5.95); s = 2.97
+vano(e, s, 2.7, 4.75, 5, 'EBCF9C', 0, .08); x, z = en_(e, s, .1); OBRAS.append(['Q', *v2(x, z, *e['n']), 1.85, 3.35, 1.5])
+for d in (-2.3, 2.3): faja_(e, s + d - .42, s + d + .42, 0, 1.7, .2, '4A4D4E'); faja_(e, s + d - .36, s + d + .36, 1.7, 5.7, .16, 'EBCF9C')
+OBRAS.append(['W', *v2(x, z, *e['n']), 6.0, 5.75, 1.6, .6, 'EBCF9C'])
 print('tipologías', dict(sorted(collections.Counter(b['tipo'] for b in E_).items())), '·', puestos, 'volúmenes contrastados con foto;', len(E_), 'en total')
 
 # --- Capas del suelo. La calzada se une y se cierra 4 m: así las esquinas quedan con su radio de giro.
@@ -413,6 +508,15 @@ print(len(marcas), 'marcas', cebras, 'pasos de cebra')
 nod = lambda f: [XY(e['lon'], e['lat']) for e in vias if e['type'] == 'node' and f(e.get('tags', {}))]
 dentro = lambda l: [p for p in l if 1 < p[0] < W - 1 and 1 < p[1] < H - 1]
 mob = dict(arboles=dentro(nod(lambda t: t.get('natural') == 'tree')), faroles=dentro(nod(lambda t: t.get('highway') == 'street_lamp')), semaforos=dentro(nod(lambda t: t.get('highway') == 'traffic_signals')), bancos=dentro(nod(lambda t: t.get('amenity') == 'bench')))
+# Plaza de Armas: los asientos de OSM son escaños largos de listones, de cuatro cuerpos (foto). Siguen la hilera, que corre con la plaza.
+largo = lambda p: 715 < p[0] < 790 and 385 < p[1] < 470
+for x, z in filter(largo, mob['bancos']): OBRAS.append(['E', *v2(x, z), .122, 4])
+for x, z in ((755.9, 460), (766.4, 458.6), (745.6, 461.3)): # faroles negros de brazo corto entre los escaños (foto)
+    OBRAS.append(['B', *v2(x + .11, z, x - .11, z), 0, 5.1, .22, '2A2B2D', 0]); OBRAS.append(['B', *v2(x + .45, z - .1, x - .45, z - .1), 5.1, 5.35, .42, '2A2B2D', 0])
+mob['bancos'] = [p for p in mob['bancos'] if not largo(p)]
+# Monumento a los Pueblos Indígenas: bloques de granito sobre un plinto, 6,9 m (± 0,7) por foto. El punto de OSM cae sobre un árbol; aquí va 3 m al poniente, como se ven los dos en la foto.
+OBRAS.append(['M', *v2(*MONUMENTO), .12])
+for q_ in ((708, 470), (706, 464.4), (704, 458.8), (702, 453.2)): OBRAS.append(['S', *v2(*q_), 4, 'E9E2D2']) # terraza con quitasoles crema (foto); el lugar exacto es deducido
 
 # --- Suelo: el Copernicus mide techos. Se ajusta DEM = superficie suave + k · altura media de edificios, dando más peso a
 # lo bajo (calles, plazas), y se usa solo la superficie. El parche va en la grilla del DEM y se funde en 70 m con el resto.
@@ -440,7 +544,7 @@ out = dict(formato=2, rect=[X0, Z0, X1, Z1], u=U, # formato 2: `tipo` va de 1 a 
   capas={k: [[ent(r) for r in p] for p in v] for k, v in suelo.items()}, paseo_eje=ejes,
   soleras=[ent(r + [r[0]]) for p in polys(op('ST_Difference', R, Bi)) for r in p],
   marcas=[[int(round(x * U)), int(round(z * U)), round(math.atan2(b, a), 3), int(round(l * U)), int(round(an * U)), k] for x, z, a, b, l, an, k in marcas],
-  **{k: [int(round(c * U)) for p in v for c in p] for k, v in mob.items()})
+  **{k: [int(round(c * U)) for p in v for c in p] for k, v in mob.items()}, obras=OBRAS)
 f = root / 'data' / 'urban' / 'centro.json'; f.parent.mkdir(exist_ok=True)
 s = json.dumps(out, ensure_ascii=False, separators=(',', ':')); f.write_text(s, encoding='utf8')
 print(f'{f.name}: {len(s) / 1e6:.2f} MB, {len(gzip.compress(s.encode())) / 1e6:.2f} MB comprimido; {time.time() - t0:.0f} s')

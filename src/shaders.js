@@ -111,8 +111,9 @@ uniform vec3 uCamPos;
 uniform float uRange0;
 varying vec3 vRel;
 
+uniform float uCells; // celdas por lado de la malla: un solo programa para los dos niveles
 void main() {
-  float cell = iA.z / CELLS;
+  float cell = iA.z / uCells;
   vec2 g = position.xz;
   vec2 absXZ = iB + g * cell, relXZ = iA.xy + g * cell;
   // CDLOD: cerca del borde del rango, los vértices impares se deslizan sobre sus vecinos pares,

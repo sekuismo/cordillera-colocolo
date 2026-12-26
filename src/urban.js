@@ -74,6 +74,8 @@ float hueco(vec2 p, float hw, float y0, float y1, float arc) {
   return max(abs(p.x) - hw, max(y0 - p.y, p.y - y1));
 }
 float lleno(float d, float mp) { return 1.0 - smoothstep(-0.5 * mp, 0.5 * mp, d); }
+// Vano con dintel recto (fl = 0) o arco rebajado de flecha fl; el umbral queda abierto hacia abajo.
+float boca(vec2 p, float hw, float h, float fl) { return fl > 0.01 && p.y > h - fl ? (length(vec2(p.x / hw, (p.y - h + fl) / fl)) - 1.0) * min(hw, fl) : max(abs(p.x) - hw, p.y - h); }
 float faja(float y, float a, float b, float mp) { return smoothstep(a - 0.5 * mp, a + 0.5 * mp, y) * (1.0 - smoothstep(b - 0.5 * mp, b + 0.5 * mp, y)); }
 void main() {
   float tipo = vB.x, seed = vB.y, dist = length(vRel), lit = 0.0, espejo = 0.0;
@@ -81,7 +83,7 @@ void main() {
   vec2 xz = vW.xz;
   vec4 n0 = texture2D(uNoise, xz / 37.0), n1 = texture2D(uNoise, xz / 5.3);
   float mancha = n0.w * 0.6 + n1.w * 0.4;
-  vec2 suv = (xz + (tipo > 10.5 && tipo < 11.5 ? N.xz * 1.7 : vec2(0.0))) / uTam;
+  vec2 suv = (xz + (tipo > 10.5 ? N.xz * 1.7 : vec2(0.0))) / uTam;
   float sombra = 1.0, abierto = 1.0;
   if (all(greaterThan(suv, vec2(0.0))) && all(lessThan(suv, vec2(1.0)))) {
     float tope = textureLod(uSombra, suv, 0.0).r; sombra = smoothstep(-0.8, 0.8, vW.y - tope);
@@ -179,12 +181,12 @@ void main() {
           float hw = 0.5 * an * f5.y, y0 = f5.z * ah, y1 = f5.w * ah, corrido = step(0.99, f5.y), rec = 0.24;
           if (bajo > 0.5) { y0 = max(0.24 * pb, f6.z + 0.5); y1 = 0.80 * pb;
             if (modo > 2.5) { hw = max(hw, 0.24 * an); y0 = modo > 3.5 ? 0.3 : max(f6.z * 0.7, 0.4); y1 = 0.84 * pb; rec = 0.45; if (modo > 3.5) hw = 0.44 * an; float j = abs(fract(v / 0.62) - 0.5); col *= 1.0 - 0.20 * smoothstep(0.44, 0.48, j) * (1.0 - smoothstep(0.05, 0.25, mp)); } }
-          if (corrido > 0.5) hw = an;
+          if (corrido > 0.5) hw = an; if (bajo > 0.5 && modo > 4.5) hw = -9.0; // 5: piso bajo sin ventanas, los vanos van aparte
           if (f5.y < 0.01) hw = -9.0;                                                                         // sin vanos: tampoco marcos
           if (f8.x > 0.5 && frente > 0.5 && L > 2.0 * f8.z + 2.4 && v - y + y0 < f8.w + 0.3) {                // una puerta alta se come la ventana que cruza
             float c = u - x - 0.5 * L; c -= (clamp(floor(c / f8.y + 0.5 * f8.x), 0.0, f8.x - 1.0) - 0.5 * (f8.x - 1.0)) * f8.y; if (abs(c) < f8.z + 0.5 * hw) hw = -9.0; }
           y1 = max(y1, y0 + hw * arco + 0.1);
-          float d = hueco(vec2(x, y), hw, y0, y1, arco), in_ = f5.y < 0.01 ? 0.0 : lleno(d, mp), prom = clamp(min(1.0, 2.0 * hw / an) * (y1 - y0) / ah, 0.0, 1.0) * step(0.01, f5.y);
+          float d = hueco(vec2(x, y), hw, y0, y1, arco), in_ = hw < 0.0 ? 0.0 : lleno(d, mp), prom = clamp(min(1.0, 2.0 * hw / an) * (y1 - y0) / ah, 0.0, 1.0) * step(0.0, hw);
           // pilastras y antepechos
           if (f6.y > 0.0 && bajo < 0.5) { float pi_ = smoothstep(0.5 * an - f6.y * an * 0.5 - mp, 0.5 * an - f6.y * an * 0.5, abs(x)) * (1.0 - lejos); col = mix(col, mold * 1.04, pi_); col *= 1.0 - 0.22 * faja(abs(x), 0.5 * an - f6.y * an * 0.5 - 0.14, 0.5 * an - f6.y * an * 0.5, mp) * (1.0 - lejos); }
           float ante = f10.x * (1.0 - bajo) * (1.0 - atico) * mix(step(abs(x), hw) * step(y, y0), 0.35, lejos); col = mix(col, f1.rgb * trama, ante);
@@ -233,6 +235,48 @@ void main() {
         col = mix(mold, muro, f10.w); if (f6.w > 0.5) { float w = v - H, b = step(0.30, abs(fract(u / 0.34) - 0.5)) * step(0.18, w) * step(w, 0.92) * step(abs(x), 0.5 * an - 0.35); col *= 1.0 - 0.72 * mix(b, 0.3 * step(0.18, w) * step(w, 0.92), smoothstep(0.08, 0.3, mp)); }
       }
       if (medianero > 0.5) col = muro * (0.72 + 0.12 * texture2D(uNoise, vec2(u, v) / 21.0).w);
+    }
+  } else if (tipo > 12.5) {  // piezas puestas sobre un muro, medidas en fotos (ver _obras). vA: metros desde el eje y desde el umbral, medio ancho y alto
+    float k = floor(tipo - 12.5), hw = vA.z, h = vA.w, mp = max(max(fwidth(vA.x), fwidth(vA.y)), 1e-4), az = floor((tipo - 13.0 - k) * 40.0 + 0.5) / 16.0; // az: azar propio de cada pieza
+     vec2 p = vA.xy;
+    vec3 T = vec3(-N.z, 0.0, N.x), c = vec3(vB.y, vB.z, vB.w); vec2 par = vec2(dot(V, T), V.y) / max(-dot(V, N), 0.14);
+    float fres = 0.12 + 0.88 * pow(1.0 - max(dot(-V, N), 0.0), 4.0), cerca = 1.0 - smoothstep(0.03, 0.14, mp); vec3 rf = reflect(V, N);
+    vec3 cielo = mix(vec3(0.20, 0.185, 0.165) * (0.22 * uSunColor * max(uSunDir.y, 0.0) + uAmbient), skyColor(rf), smoothstep(0.12, 0.55, rf.y + (abierto - 0.6) * 0.5)), negro = vec3(0.012, 0.012, 0.013);
+    if (k > 7.5) {           // 8 reja y 9 portón: barrotes, pasamanos y travesaños
+      float b = abs(fract(p.x / 0.13) - 0.5) * 0.13, al = k > 8.5 ? h - 0.22 + 0.22 * step(b, 0.03) : h, bar = max(step(b, 0.013), step(b, 0.028) * step(h - 0.2, p.y) * step(8.5, k)), rie = max(step(abs(p.y - 0.14), 0.025), step(abs(p.y - al + (k > 8.5 ? 0.3 : 0.03)), 0.028));
+      float m = max(mix(bar * step(p.y, al), 0.22, smoothstep(0.03, 0.07, mp)), rie); if (m < 0.05 + fract(floor(gl_FragCoord.x) * 0.25)) discard; /* de lejos, una columna de píxeles de cada cuatro */ col = c;
+    } else if (k > 6.5) {    // 7 enchape de piedra veteada
+      float ve = texture2D(uNoise, vec2(p.x * 0.16 + p.y * 0.10, p.y * 0.045 - p.x * 0.03)).w, v2 = texture2D(uNoise, vec2(p.x + p.y, p.y - p.x) * 0.31).w, am = clamp((c.r - c.b) / max(c.r, 0.01) * 2.2 - 0.25, 0.25, 1.0); col = c * (1.0 + am * (0.32 * ve + 0.20 * v2)) * (1.0 - 0.25 * junta(p / vec2(1.2, 0.85), 0.004));
+    } else {
+      float fl = k < 0.5 ? hw * 0.62 : k > 3.5 && k < 4.5 ? hw * 0.6 : k > 4.5 && k < 5.5 ? hw : 0.0, d = boca(p, hw, h, fl), rec = k > 5.5 ? 0.12 : 0.38; if (d > (fl > 0.0 ? 0.26 : 0.0)) discard;
+      vec2 q = p + par * rec; float in_ = lleno(d, mp), hoja = lleno(boca(q, hw, h, fl), mp); vec3 vid = vec3(0.022, 0.025, 0.028) + cielo * (0.07 + 0.5 * fres), f = vid;
+      if (k < 0.5) {         // 0 puerta de madera de dos hojas: tableros abajo, vidrios con fierro, frontón y montante en arco
+        vec3 mad = vec3(0.140, 0.070, 0.036) * (0.82 + 0.3 * texture2D(uNoise, vec2(q.x * 1.3, q.y * 0.12)).w); float u = q.y - 0.32, ax = abs(q.x), hd = hw * 0.5, hx = abs(ax - hd), yt = h - fl - 0.32;
+        float pane = step(hx, hd * 0.66) * step(0.86, u) * step(u, yt - 0.12), arriba = step(yt + 0.12, u) * step(0.05, abs(ax - hw * 0.42)) * step(boca(q, hw, h, fl), -0.1), fr = step(abs(u - yt - 0.12 - 0.55 * max(0.0, 1.0 - ax / (hw * 0.8))), 0.055) * step(ax, hw * 0.8);
+        vec3 fe = mix(vid, negro, cerca * max(step(abs(fract(q.x / 0.12) - 0.5), 0.14), step(abs(fract(u / 0.42) - 0.5), 0.05)) * step(u, yt));
+        f = mix(mad, fe, max(pane, arriba)); f = mix(f, mad * 1.35, fr); f *= 1.0 - 0.6 * cerca * max(step(ax, 0.012), step(abs(max(hx - hd * 0.62, abs(u - 0.42) - 0.28)), 0.016)); lit = pane * step(0.7, az) * 0.5;
+        if (q.y < 0.32) f = c * (0.62 + 0.25 * step(0.16, q.y)); // dos gradas
+      } else if (k < 1.5) {  // 1 frente vidriado: puertas de vidrio y, adentro, una sala con cielo de luces
+        vec2 g = p + par * 3.2; float luz = step(abs(fract(g.x / 1.6) - 0.5), 0.3) * step(abs(g.y - h + 0.25), 0.07), ma = max(step(abs(fract(q.x / 1.5) - 0.5), 0.014), step(abs(q.y - 2.35), 0.035)); vec3 sala = g.y < 0.0 ? vec3(0.13, 0.125, 0.115) : mix(vec3(0.040, 0.037, 0.033), vec3(0.10, 0.09, 0.075), step(0.62, h2(vec2(floor(g.x / 1.1), 3.0))) * step(g.y, 2.2));
+        f = sala * 0.42 + vec3(0.42, 0.43, 0.41) * luz + cielo * (0.02 + 0.40 * fres); f = mix(f, vec3(0.30, 0.29, 0.27), ma * 0.8); lit = (0.16 + 0.5 * luz + 0.10 * step(0.0, g.y)) * (1.0 - ma);
+      } else if (k < 2.5) {  // 2 local cerrado: ventanas altas, franja y dos cortinas metálicas rayadas
+        float ya = h * 0.70, yb = h * 0.50; vec2 pa = vec2(fract((q.x + hw) / (2.0 * hw) * 5.0) - 0.5, q.y); f = mix(vid, vec3(0.13, 0.12, 0.105), max(step(0.47, abs(pa.x)), step(q.y, ya + 0.05)));
+        if (p.y < ya) f = c; if (p.y < yb) { float o = 0.5 + 0.5 * sin(p.y * 58.0), ra = sin(p.x * 1.1 + az * 9.0) + cos(p.y * 1.7), rb = abs(0.5 * sin(p.x * 5.2 + 2.2 * sin(p.y * 4.1 + az * 20.0)) + 0.5 * cos(p.y * 5.6 + 1.8 * sin(p.x * 3.3 + az * 7.0))); f = vec3(0.048, 0.044, 0.050) * mix(1.0, 0.65 + 0.7 * o, cerca);
+          f = mix(f, mix(vec3(0.33, 0.32, 0.34), vec3(0.20, 0.09, 0.22), step(0.0, ra)), (1.0 - smoothstep(0.10, 0.17, rb)) * step(0.5, p.y) * smoothstep(-0.9, -0.2, sin(p.x * 2.1 + az * 5.0)) * (1.0 - smoothstep(0.05, 0.2, mp)) * 0.7); f = mix(f, negro, max(step(abs(p.x), 0.05), step(abs(p.y - 0.95), 0.03))); }
+      } else if (k < 3.5) {  // 3 pasaje: cielo de casetones que se aleja, fondo oscuro y portón de fierro con puntas
+        vec3 fo = vec3(0.020, 0.019, 0.019); float ta = par.y > 0.001 ? (h - p.y) / par.y : 99.0, ts = par.y < -0.001 ? -p.y / par.y : 99.0, tl = abs(par.x) > 0.001 ? (sign(par.x) * hw * 1.02 - p.x) / par.x : 99.0, t = min(min(ta, ts), min(tl, 14.0)), som = exp(-t * 0.26);
+        if (t == ta) { vec2 g = vec2(p.x + par.x * t, t) / 0.95; fo = vec3(0.24, 0.235, 0.24) * mix(1.0, 0.42, 1.0 - junta(g, 0.16)); } else if (t == ts) fo = vec3(0.12, 0.115, 0.11); else if (t == tl) fo = vec3(0.11, 0.10, 0.088); f = fo * som; lit = step(13.9, t) * 0.25;
+        vec2 g = p + par * 0.22; float b = abs(fract(g.x / 0.2) - 0.5) * 0.2, al = 2.15 + 0.24 * max(0.0, 1.0 - b / 0.032), bar = max(max(step(b, 0.05), step(abs(g.y - 0.25), 0.2)), step(abs(g.y - 1.95), 0.05)); bar = mix(bar, 0.75, smoothstep(0.05, 0.12, mp)) * step(g.y, al);
+        f = mix(f, vec3(0.020, 0.017, 0.015) + 0.16 * cerca * step(b, 0.014) * step(abs(fract(g.y / 0.3) - 0.5), 0.09) + vec3(0.30, 0.27, 0.20) * cerca * step(2.15, g.y), bar);
+      } else if (k < 4.5) {  // 4 arco de tienda: tímpano negro, filete y cortina enrollable sobre un zócalo
+        float yi = h - fl - 0.25, o = 0.5 + 0.5 * sin(p.y * 64.0); f = vec3(0.016, 0.016, 0.018) + cielo * 0.05 * fres; f = mix(f, vec3(0.045, 0.043, 0.042), step(q.y, yi)); if (q.y < yi - 0.55) f = mix(vec3(0.050, 0.044, 0.038), vec3(0.24, 0.245, 0.25), step(0.6, az)) * mix(1.0, 0.7 + 0.6 * o, cerca); f = mix(f, vec3(0.17, 0.12, 0.10), step(abs(q.y - yi), 0.035)); if (q.y < 0.35) f = c * 0.42;
+      } else if (k < 5.5) {  // 5 portal: gran puerta oscura en medio punto
+        float ax = abs(q.x), yi = h - hw; f = vec3(0.030, 0.022, 0.017) * (0.8 + 0.4 * step(0.03, abs(ax - hw * 0.5))); f = mix(f, vec3(0.012), max(step(ax, 0.02), step(abs(q.y - yi), 0.05))); f = mix(f, vid, step(yi + 0.05, q.y) * step(0.04, abs(fract(atan(q.x, q.y - yi) * 2.23) - 0.5)));
+      } else {               // 6 ventanal corrido de perfiles delgados
+        float ma = max(step(abs(fract(q.x / 1.25) - 0.5), 0.022), step(abs(q.y - h * 0.32), 0.03)); f = vec3(0.030, 0.055, 0.048) + cielo * vec3(0.72, 0.95, 0.88) * (0.22 + 0.5 * fres); f = mix(f, vec3(0.28, 0.30, 0.29), ma); lit = step(0.6, h2(vec2(floor(q.x / 2.5), 1.0))) * 0.6;
+      }
+      vec3 marco = c * (1.05 - 0.22 * step(abs(d - 0.25), 0.02) - 0.16 * step(0.42, abs(fract(p.y / 0.5) - 0.5))), jamba = (k > 0.5 && k < 1.5 || k > 1.5 && k < 3.5 ? vec3(0.17, 0.15, 0.12) : c) * 0.52;
+      col = mix(marco, mix(jamba, f * (1.0 - 0.4 * smoothstep(0.4, 0.0, -d)), hoja), in_); lit *= in_ * hoja;
     }
   } else col = vec3(vB.y, vB.z, vB.w); // mobiliario: color propio
 
@@ -355,7 +399,7 @@ export class Urban {
 
     const ncx = Math.ceil(this.W / TROZO), ncz = Math.ceil(this.H / TROZO), M = Array.from({ length: ncx * ncz }, () => new Malla());
     const en = (x, z) => M[Math.min(ncz - 1, Math.max(0, Math.floor(z / TROZO))) * ncx + Math.min(ncx - 1, Math.max(0, Math.floor(x / TROZO)))];
-    this._suelo(capas, data, en, U); this._edificios(en); this._mobiliario(data, en, U);
+    this._suelo(capas, data, en, U); this._edificios(en); this._mobiliario(data, en, U); this._obras(data.obras || [], en);
 
     // --- sombras: rejilla de 2 m con el tope de la sombra (r) y la altura de lo construido (g)
     this.sx = Math.ceil(this.W / SR); this.sz = Math.ceil(this.H / SR); const ns = this.sx * this.sz;
@@ -587,11 +631,12 @@ export class Urban {
           // (vecinos que difieren en menos de 1 m cuentan como uno, para no gastar triángulos). Lo que
           // asoma sobre el techo del vecino lleva ventanas, como un paño a patio (lo resuelve el shader con esa altura).
           const tramos = []; // [desde, hasta, paño]
-          if (pano < 2) tramos.push([0, L, pano ? calle : 0]);
+          const via = [...(F.v_ || '')].some((k) => RUMBO[k][0] * n[0] + RUMBO[k][1] * n[2] > 0.7); // v_: hacia ese lado da a la calle aunque OSM no la dibuje ahí
+          if (pano < 2) tramos.push([0, L, pano || via ? calle : 0]);
           else for (let k = 0, N = Math.max(1, Math.round(L / 2)), u0 = null; k < N; k++) {
             const t = ((k + 0.5) * L) / N, x = ax + dx * t, z = az + dz * t, v = vecino(x, z), h = v ? Math.min(b.techo, this.b[v - 1].techo) : -1;
             if (h === u0 || (h >= 0 && u0 >= 0 && Math.abs(h - u0) < 1)) tramos[tramos.length - 1][1] = ((k + 1) * L) / N;
-            else { tramos.push([(k * L) / N, ((k + 1) * L) / N, v ? 2 + Math.max(0, h === b.techo ? v1 : h - piso) : mira(x, z) ? calle : 0]); u0 = h; }
+            else { tramos.push([(k * L) / N, ((k + 1) * L) / N, v ? 2 + Math.max(0, h === b.techo ? v1 : h - piso) : via || mira(x, z) ? calle : 0]); u0 = h; }
           }
           for (const [t0, t1, vb] of tramos) {
             const e0 = ya + ((yb - ya) * t0) / L, e1 = ya + ((yb - ya) * t1) / L, y = [[t0, base, v0], [t1, base, v0], [t1, top + e1, v1 + e1], [t0, top + e0, v1 + e0]], u = co.canto ? 0 : co.u;
@@ -640,8 +685,8 @@ export class Urban {
     else if (pie !== null) tramo(pie, y0, 1.25);
     tramo(y0, y0 + h, 1.25); tramo(y0 + h, y1 - h, 0.94); tramo(y1 - h, y1, 1.3);
   }
-  _urna(m, x, z, y, h, c) { // pie, vaso, cuello y remate fino, en seis caras
-    const K = [[0.15, 0], [0.15, 0.26], [0.055, 0.32], [0.155, 0.52], [0.05, 0.68], [0.075, 0.76], [0, 1]], N = 6;
+  _urna(m, x, z, y, h, c, an = 1) { // pie, vaso, cuello y remate fino, en seis caras
+    const K = [[0.15, 0], [0.15, 0.26], [0.055, 0.32], [0.155, 0.52], [0.05, 0.68], [0.075, 0.76], [0, 1]].map(([a, b]) => [a * an, b]), N = 6;
     for (let i = 0; i < N; i++) { const am = ((i + 0.5) / N) * 6.28319; for (let j = 0; j + 1 < K.length; j++) { const p = (a, q) => [x + Math.cos((a / N) * 6.28319) * h * q[0], y + h * q[1], z + Math.sin((a / N) * 6.28319) * h * q[0]], nr = K[j + 1][1] - K[j][1], ny = K[j][0] - K[j + 1][0], s = Math.hypot(nr, ny), n = [(Math.cos(am) * nr) / s, ny / s, (Math.sin(am) * nr) / s];
       this._cara(m, K[j + 1][0] ? [p(i, K[j]), p(i + 1, K[j]), p(i + 1, K[j + 1]), p(i, K[j + 1])] : [p(i, K[j]), p(i + 1, K[j]), p(i, K[j + 1])], n, c); } }
   }
@@ -671,15 +716,17 @@ export class Urban {
           for (const [v0, v1, r0, r1] of losas) { this._cara(m, [p(r1, A, v0), p(r1, B, v0), p(r1, B, v1), p(r1, A, v1)], n, cm); this._cara(m, [p(r0, A, v0), p(r0, B, v0), p(r1, B, v0), p(r1, A, v0)], [0, -1, 0], cm); this._cara(m, [p(r0, A, v1), p(r0, B, v1), p(r1, B, v1), p(r1, A, v1)], [0, 1, 0], cm); }
           for (const k of [0.17, 0.5, 0.83]) { const g = A + (B - A) * k, d = ((B - A) / 3) * 0.24, q = [p(rb, g - d, b0), p(rb, g + d, b0), p(rb, g + d, b1), p(rb, g - d, b1)]; this._cara(m, q, n, cm); this._cara(m, q, n.map((v) => -v), cm); } }
         for (const [r, v0, v1, g, an] of cols) for (const a of an) { const q = p(r, a, 0); this._columna(m, q[0], q[2], yb + v0, yb + v1, g, 8, Math.PI / 2 - a * G, cm); }
-        for (const a of ped) { const q = p(rb, a, 0); this._columna(m, q[0], q[2], yb + b0 - 0.1, yb + b1 + 0.2, 0.3, 0, Math.PI / 2 - a * G, cm); this._urna(m, q[0], q[2], yb + b1 + 0.2, 1.5, cm); }
+        for (const a of ped) { const q = p(rb, a, 0); this._columna(m, q[0], q[2], yb + b0 - 0.1, yb + b1 + 0.2, 0.3, 0, Math.PI / 2 - a * G, cm); this._urna(m, q[0], q[2], yb + b1 + 0.2, 1.35, cm, 2.2); }
       } else for (const g of mejor) {
         if (!g) continue; const [k, t, w, h, dy = 0] = R, d = t * g.c.L; let P = null, n = g.n, a = 0; // el punto de la fachada a esa distancia
         for (const i of g.c.l) { const p = g.r[i], q = g.r[(i + 1) % g.r.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d <= a + L + 1e-6) { P = [p[0] + ((q[0] - p[0]) * (d - a)) / L, p[1] + ((q[1] - p[1]) * (d - a)) / L]; n = [(q[1] - p[1]) / L, 0, -(q[0] - p[0]) / L]; break; } a += L; } if (!P) continue;
         const tx = [-n[2], n[0]], T = (s, v, o) => [P[0] + tx[0] * s + n[0] * o, y + dy + v, P[1] + tx[1] * s + n[2] * o], s = Math.hypot(h, w / 2);
         if (k === 'K') { // columnas o pilastras a plomo del frente: [K, dónde, [corrimientos], desde, hasta, radio, cuánto salen, lados]
-          const [, , , y0, y1, r, sale = 0.5, lados = 8] = R; b.portico = P; for (const s of w) { const q = T(s, 0, sale); this._columna(m, q[0], q[2], y - b.alto + y0, y - b.alto + y1, r, lados, Math.atan2(n[0], n[2]), cm, y0 < 2.5 ? y - b.alto - 1.5 : null); }
+          const [, , , y0, y1, r, sale = 0.5, lados = 8] = R; b.portico = P; for (const s of w) { const q = T(s, 0, sale); this._columna(m, q[0], q[2], y - b.alto + y0, y - b.alto + y1, r, lados, Math.atan2(n[0], n[2]), cm, y0 < 2.5 ? y - b.alto - 1.5 : null); if (y0 < 2.5 && sale > 1.5) this._tope(q[0] - r, q[2], q[0] + r, q[2], 2 * r, y - b.alto - 1, y - b.alto + y1, b.i); }
         } else if (k === 'U') { // copones torneados a plomo del frente: [U, dónde, [corrimientos], desde, alto, cuánto salen]
           const [, , , y0, hu, sale = -0.25] = R; for (const s of w) { const q = T(s, 0, sale); this._urna(m, q[0], q[2], y - b.alto + y0, hu, cm); }
+        } else if (k === 'W') { // frontón curvo: [W, dónde, ancho, flecha, dy, cuánto sale]
+          this._frontonCurvo(m, P, n, y + dy, w, h, R[5] ?? 0.55, c, cm);
         } else if (k === 'D') { // cuerpo sobre el techo: [D, dónde, ancho, alto, dy, cuánto sale, fondo, vanos]
           const [, , , , , sale = 0.1, fondo = 2, vanos = 0] = R, c4 = (s, o) => [[s, 0, o], [s, h, o]], [A, B, C, E] = [c4(-w / 2, sale), c4(w / 2, sale), c4(w / 2, sale - fondo), c4(-w / 2, sale - fondo)], P4 = (p, q) => [T(...p[0]), T(...q[0]), T(...q[1]), T(...p[1])], lado = [tx[0], 0, tx[1]];
           this._cara(m, P4(A, B), n, c); this._cara(m, P4(B, C), lado, c); this._cara(m, P4(C, E), n.map((v) => -v), c); this._cara(m, P4(E, A), lado.map((v) => -v), c); this._cara(m, [A, B, C, E].map((p) => T(...p[1])), [0, 1, 0], cm); if (dy < 0) this._cara(m, [A, B, C, E].map((p) => T(...p[0])), [0, -1, 0], c);
@@ -711,6 +758,61 @@ export class Urban {
       m.caja(px, g + 3.16, pz, 0.2, 0.18, 0.36, 0, roja ? [0.6, 0.03, 0.02] : [0.05, 0.012, 0.01]); m.caja(px, g + 2.88, pz, 0.2, 0.18, 0.36, 0, [0.05, 0.035, 0.008]); m.caja(px, g + 2.6, pz, 0.2, 0.18, 0.36, 0, roja ? [0.008, 0.035, 0.014] : [0.02, 0.35, 0.08]);
     }
     for (const [x, z] of l('bancos')) { const m = en(x, z), g = y(x, z); m.caja(x, g + 0.38, z, 1.7, 0.07, 0.45, 0, MAD); m.caja(x - 0.65, g, z, 0.08, 0.38, 0.4, 0, FE); m.caja(x + 0.65, g, z, 0.08, 0.38, 0.4, 0, FE); m.caja(x, g + 0.55, z + 0.22, 1.7, 0.35, 0.05, 0, MAD); }
+  }
+
+  _frontonCurvo(m, [x, z], n, y, w, h, sale, c, cm) {
+    const N = 10, g = Math.min(0.5, h * 0.35), T = (s, v, o) => [x - n[2] * s + n[0] * o, y + v, z + n[0] * s + n[2] * o], q = (i, e) => { const a = (i / N) * Math.PI; return [-Math.cos(a) * (w / 2 - e), Math.sin(a) ** 0.8 * (h - e)]; };
+    this._cara(m, Array.from({ length: N + 1 }, (_, i) => T(...q(i, g), 0.1)), n, c);
+    for (let i = 0; i < N; i++) { const [a, d, e, f] = [q(i, 0), q(i + 1, 0), q(i + 1, g), q(i, g)], l = Math.hypot(d[0] - a[0], d[1] - a[1]), nv = [-(d[1] - a[1]) / l, (d[0] - a[0]) / l], N3 = (s) => [-n[2] * nv[0] * s, nv[1] * s, n[0] * nv[0] * s];
+      this._cara(m, [T(...a, sale), T(...d, sale), T(...e, sale), T(...f, sale)], n, cm); this._cara(m, [T(...a, sale), T(...d, sale), T(...d, -0.1), T(...a, -0.1)], N3(1), cm); this._cara(m, [T(...f, sale), T(...e, sale), T(...e, 0.05), T(...f, 0.05)], N3(-1), cm); }
+  }
+  // Bloque redondeado de caras planas; `punta` lo afina hacia arriba como una hoja.
+  _bulto(m, x, y, z, rx, h, rz, punta, giro, c) {
+    const N = 9, K = 6, p = (i, j) => { const v = j / K, a = (i / N) * 6.28319, k = punta ? Math.sin(Math.PI * Math.min(1, v * 0.86 + 0.14)) ** 0.8 * (1 - v * 0.25) : Math.min(1, 1.85 * (Math.max(0, v * (1 - v)) + 0.02) ** 0.32), b = 1 + 0.10 * Math.sin(i * 2.4 + j * 1.7 + x), s = Math.cos(a) * rx * k * b, o = Math.sin(a) * rz * k * b; return [x + s * Math.cos(giro) + o * Math.sin(giro), y + h * v, z - s * Math.sin(giro) + o * Math.cos(giro)]; };
+    this._cara(m, Array.from({ length: N }, (_, i) => p(i, K)), [0, 1, 0], c);
+    for (let j = 0; j < K; j++) for (let i = 0; i < N; i++) { const A = p(i, j), B = p(i + 1, j), C = p(i + 1, j + 1), D = p(i, j + 1), M = [(A[0] + C[0]) / 2 - x, (A[1] + C[1]) / 2 - y - h / 2, (A[2] + C[2]) / 2 - z], u = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], v = [D[0] - B[0], D[1] - B[1], D[2] - B[2]];
+      let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n) || 1, sg = n[0] * M[0] + n[1] * M[1] + n[2] * M[2] < 0 ? -1 : 1; n = n.map((q) => (q / l) * sg); const t = 0.90 + 0.2 * Math.abs(Math.sin(i * 12.9 + j * 7.3 + z)), cc = c.map((q) => q * t); this._cara(m, [A, B, C], n, cc); this._cara(m, [A, C, D], n, cc); }
+  }
+  // Estorbo angosto para quien anda a pie (columna, reja): cuatro muros alrededor de un segmento de ese grosor.
+  _tope(ax, az, bx, bz, g, y0, y1, e) {
+    const L = Math.hypot(bx - ax, bz - az), t = [(bx - ax) / L, (bz - az) / L], n = [t[1] * g / 2, -t[0] * g / 2], P = [[ax + n[0], az + n[1]], [bx + n[0], bz + n[1]], [bx - n[0], bz - n[1]], [ax - n[0], az - n[1]]];
+    P.forEach((p, i) => { const q = P[(i + 1) % 4], l = Math.hypot(q[0] - p[0], q[1] - p[1]), dx = (q[0] - p[0]) / l, dz = (q[1] - p[1]) / l, s = { ax: p[0], az: p[1], dx, dz, L: l, nx: dz, nz: -dx, e, pano: 9, y0: y1, y1 }, ya = new Set();
+      for (let d = 0; d <= l + 4; d += 4) { const u = Math.min(d, l), k = Math.floor((p[1] + dz * u) / 8) * 4096 + Math.floor((p[0] + dx * u) / 8); if (!ya.has(k)) { ya.add(k); const c = this.segs.get(k); if (c) c.push(s); else this.segs.set(k, [s]); } } });
+  }
+  // Piezas ubicadas una por una con fotos. Cada fila: letra, puntos (m) y medidas; los colores van como en las fachadas.
+  // V vano o enchape [x, z, nx, nz, ancho, desde, alto, clase, color, cuánto sale] · B caja contra un muro [x1, z1, x2, z2, desde, hasta, sale, color, desde dónde]
+  // R reja [x1, z1, x2, z2, alto, portón] · T toldo [x1, z1, x2, z2, y, sale, caída, color]. Recorriendo de 1 a 2, el lado de afuera queda como en los muros.
+  // W frontón curvo [x, z, nx, nz, ancho, desde, flecha, sale, color] · Q marquesina de vidrio en medio punto [x, z, nx, nz, radio, cota del centro, sale] · E escaño [x, z, giro, cuerpos]
+  // S quitasol [x, z, lado, color] · M monumento de bloques de granito [x, z, giro].
+  _obras(L, en) {
+    const y = (x, z) => this.cota(x, z) + this.alza, FE = [0.018, 0.018, 0.02], tinta = (h) => h[0] === '!' ? [1, 3, 5].map((i) => 0.46 * (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2) : tono(h); // con ! va el color entero: pintura o lona, no piedra
+    const plano = (m, x, z, n, tx, y0, a, b, v0, v1, hw, h, k, c, o) => { const P = [[a, v0], [b, v0], [b, v1], [a, v1]], az = Math.floor(16 * (Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1)) / 40; for (const j of [0, 2, 1, 0, 3, 2]) { const [s, v] = P[j]; m.v(x + tx[0] * s + n[0] * o, y0 + v, z + tx[1] * s + n[2] * o, n, s, v, hw, h, 13 + k + az, c[0], c[1], c[2]); } };
+    for (const [k, ...p] of L) {
+      if (k === 'V') { const [x, z, nx, nz, an, y0, h, cl, col, sale = 0.06] = p, mg = cl === 0 || cl === 4 || cl === 5 ? 0.27 : 0; plano(en(x, z), x, z, [nx, 0, nz], [-nz, nx], y(x, z) + y0, -an / 2 - mg, an / 2 + mg, y0 > 0.2 ? 0 : -0.5, h + mg, an / 2, h, cl, tinta(col), sale); continue; }
+      if (k === 'W') { const [x, z, nx, nz, w, y0, h, sale, col] = p, c = tono(col); this._frontonCurvo(en(x, z), [x, z], [nx, 0, nz], y(x, z) + y0, w, h, sale, c.map((v) => v * 0.92), c); continue; }
+      if (k === 'Q') { const [x, z, nx, nz, R, y0, sale] = p, m = en(x, z), Y = y(x, z) + y0, N = 11, T = (a, r, o) => [x + nz * -Math.cos(a) * r * -1 + nx * o, Y + Math.sin(a) * r, z - nx * -Math.cos(a) * r * -1 + nz * o], V = [0.40, 0.42, 0.40];
+        for (let i = 0; i < N; i++) for (const [f0, f1, c] of [[0.09, 0.91, V], [-0.09, 0.09, FE]]) { const a = ((i + f0) / N) * Math.PI, b = ((i + f1) / N) * Math.PI, M = (a + b) / 2, r = (T(M, 1, 0)), nn = [r[0] - x, Math.sin(M), r[2] - z], q = [T(a, R, 0.05), T(b, R, 0.05), T(b, R, sale), T(a, R, sale)]; if (b < 0 || a < 0 && i) continue; this._cara(m, q, nn, c); this._cara(m, q, nn.map((v) => -v), c); }
+        for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI, b = ((i + 1) / 14) * Math.PI, q = [T(a, R - 0.05, sale), T(b, R - 0.05, sale), T(b, R + 0.2, sale), T(a, R + 0.2, sale)]; this._cara(m, q, [nx, 0, nz], FE); this._cara(m, q, [-nx, 0, -nz], FE); }
+        for (const a of [0, Math.PI]) { const q = T(a, R + 0.05, sale / 2), w = T(a, R + 0.05, 0.12); m.caja(q[0], Y - 0.12, q[2], 0.12, 0.2, sale, Math.atan2(nx, nz), FE); m.caja(w[0], Y - 1.5, w[2], 0.14, 1.5, 0.2, Math.atan2(nx, nz), FE); } continue; }
+      if (k === 'E') { const [x, z, giro, N] = p, m = en(x, z), g = y(x, z), w = 2.2, co = Math.cos(giro), si = Math.sin(giro), at = (s, o) => [x + co * s + si * o, z - si * s + co * o], MA = [0.27, 0.125, 0.045];
+        for (let i = 0; i < N; i++) { const s = (i - (N - 1) / 2) * w; for (let j = 0; j < 5; j++) { const q = at(s, -0.24 - j * 0.02); m.caja(q[0], g + 0.5 + j * 0.115, q[1], w - 0.05, 0.095, 0.035, giro, MA); } for (let j = 0; j < 3; j++) { const q = at(s, -0.12 + j * 0.16); m.caja(q[0], g + 0.42, q[1], w - 0.05, 0.05, 0.14, giro, MA); } }
+        for (let i = 0; i <= N; i++) { const q = at((i - N / 2) * w * 0.985, 0.02), b = at((i - N / 2) * w * 0.985, -0.30); m.caja(q[0], g - 0.1, q[1], 0.09, 0.52, 0.42, giro, FE); m.caja(b[0], g + 0.3, b[1], 0.07, 0.72, 0.05, giro, FE); }
+        const a = at((-N * w) / 2, 0), b = at((N * w) / 2, 0); this._tope(a[0], a[1], b[0], b[1], 0.5, g - 1, g + 1.9, 0); continue; }
+      if (k === 'S') { const [x, z, w, col] = p, m = en(x, z), g = y(x, z), c = tono(col), P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [x + (i * w) / 2, g + 2.45, z + (j * w) / 2]), O = [x, g + 3.15, z]; m.caja(x, g, z, 0.07, 3.1, 0.07, 0, FE);
+        P.forEach((q, i) => { const r = P[(i + 1) % 4], n = [[0, -1], [1, 0], [0, 1], [-1, 0]][i], N3 = [n[0] * 0.33, 0.944, n[1] * 0.33]; this._cara(m, [q, r, O], N3, c); this._cara(m, [q, r, O], N3.map((v) => -v), c.map((v) => v * 0.7)); for (const s of [1, -1]) this._cara(m, [q, r, [r[0], r[1] - 0.25, r[2]], [q[0], q[1] - 0.25, q[2]]], [n[0] * s, 0, n[1] * s], c); }); continue; }
+      if (k === 'M') { const [x, z, giro] = p, m = en(x, z), g = y(x, z), GR = [0.112, 0.086, 0.070], at = (s, o) => [x + Math.cos(giro) * s + Math.sin(giro) * o, z - Math.sin(giro) * s + Math.cos(giro) * o]; m.caja(x, g - 0.3, z, 5.4, 0.9, 4.2, giro, [0.13, 0.125, 0.12]);
+        for (const [s, o, y0, rx, h, rz, pu] of [[-0.35, 0, 0.5, 1.45, 3.1, 1.2, 0], [0.9, -0.1, 0.5, 1.0, 2.7, 1.1, 0], [-0.95, 0.15, 3.1, 1.15, 3.6, 1.15, 0], [-0.15, -0.5, 4.6, 0.5, 3.1, 0.55, 1], [0.7, -0.15, 3.7, 0.72, 2.9, 0.6, 1], [1.15, 0.35, 3.0, 0.45, 0.95, 0.45, 0], [0.45, 0.65, 2.7, 0.5, 1.5, 0.4, 1], [1.55, 0.2, 0.5, 0.55, 2.7, 0.7, 1]]) { const q = at(s, o); this._bulto(m, q[0], g + y0, q[1], rx, h, rz, pu, giro, GR); }
+        for (let i = 0; i < 6; i++) { const q = at(-1.85 + i * 0.34, 1.1 - 0.05 * Math.abs(i - 2.5)); m.caja(q[0], g + 3.45, q[1], 0.29, 0.5, 0.5, giro, [0.145, 0.115, 0.095]); } const h = at(-1, 0.75); m.caja(h[0], g + 5.0, h[1], 2.0, 0.22, 0.95, giro, GR);
+        const a = at(-2.7, 0), b = at(2.7, 0); this._tope(a[0], a[1], b[0], b[1], 4.2, g - 1, g + 8.7, 0); continue; }
+      const [x1, z1, x2, z2, ...q] = p, l = Math.hypot(x2 - x1, z2 - z1), t = [(x2 - x1) / l, (z2 - z1) / l], n = [t[1], 0, -t[0]], cx = (x1 + x2) / 2, cz = (z1 + z2) / 2, m = en(cx, cz), rot = Math.atan2(-t[1], t[0]), g = y(cx, cz);
+      if (k === 'B') { const [y0, y1, sale, col, o = 0] = q, d = (sale + o) / 2; m.caja(cx + n[0] * d, g + y0, cz + n[2] * d, l, y1 - y0, sale - o, rot, tinta(col)); }
+      else if (k === 'R') { const [h, porton = 0] = q, N = Math.max(1, Math.round(l / (porton ? 2.5 : 2.4)));
+        for (let i = 0; i < N; i++) { const a = (i / N) * l, b = ((i + 1) / N) * l, M = (a + b) / 2, X = x1 + t[0] * M, Z = z1 + t[1] * M, w = (b - a) / 2; for (const s of [1, -1]) plano(m, X, Z, [n[0] * s, 0, n[2] * s], [-n[2] * s, n[0] * s], y(X, Z), -w, w, 0, h + 0.02, w, h, porton ? 9 : 8, FE, 0); }
+        for (let i = 0; i <= N; i++) { const a = (i / N) * l, X = x1 + t[0] * a, Z = z1 + t[1] * a; m.caja(X, y(X, Z) - 0.2, Z, porton ? 0.1 : 0.06, h + (porton ? 0.35 : 0.26), porton ? 0.1 : 0.06, rot, FE); }
+        this._tope(x1, z1, x2, z2, 0.08, g - 1, g + h + 0.9, 0); }
+      else if (k === 'T') { const [h, sale, cae, col] = q, c = tinta(col), P = (s, o, v) => [x1 + t[0] * s + n[0] * o, g + v, z1 + t[1] * s + n[2] * o], s = Math.hypot(sale, cae), nn = [(n[0] * cae) / s, sale / s, (n[2] * cae) / s], A = [P(0, 0.05, h), P(l, 0.05, h), P(l, sale, h - cae), P(0, sale, h - cae)], F = [P(0, sale, h - cae - 0.28), P(l, sale, h - cae - 0.28), P(l, sale, h - cae), P(0, sale, h - cae)];
+        this._cara(m, A, nn, c); this._cara(m, A, nn.map((v) => -v), c.map((v) => v * 0.6)); this._cara(m, F, n, c); this._cara(m, F, n.map((v) => -v), c.map((v) => v * 0.6)); for (const [u, sg] of [[0, -1], [l, 1]]) for (const d of [1, -1]) this._cara(m, [P(u, 0.05, h), P(u, sale, h - cae), P(u, sale, h - cae - 0.28), P(u, 0.05, h - cae - 0.28)], [t[0] * sg * d, 0, t[1] * sg * d], c); }
+    }
   }
 
   // Altura bajo la cual cada punto queda en sombra: un barrido en el sentido del sol, celda a celda.

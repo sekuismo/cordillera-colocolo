@@ -53,7 +53,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26b';
+const VERSION = '2026-12-26c';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -191,6 +191,17 @@ vec3 CustomToneMapping(vec3 color) {
     carveState.busy = true; carveState.have = key;
     carveWorker.postMessage({ type: 'window', ox: cx - (cN / 2) * cS, oz: cz - (cN / 2) * cS, N: cN, s: cS, seq: ++carveState.seq });
   };
+  // Sombreadores en paralelo y sin bloquear: se piden todos antes del primer cuadro y se espera con la barra andando.
+  // Dibujar sin esto los compila uno detrás de otro y congela la página varios segundos.
+  // Se piden aquí para que avancen mientras se espera al worker de tallado.
+  // Los grupos de `despues` no se ven al partir: se sacan de la escena, se compilan aparte y vuelven cuando están listos.
+  const despues = [vida.group, props.lejos?.group, paisaje?.group, letreros.group].filter(Boolean).map((g) => ({ g, padre: g.parent }));
+  for (const { g, padre } of despues) padre.remove(g);
+  // Materiales cuya malla se arma recién al acercarse (o que solo se asignan de cerca): una malla vacía basta para pedirlos.
+  const vacia = new THREE.BufferGeometry(), previos = new THREE.Group();
+  for (const m of [roadside.mat, hitos.mat, refugios.mat, ...(urban ? urban.zonas[0].mats : [])]) previos.add(new THREE.Mesh(vacia, m));
+  renderer.extensions.get('KHR_parallel_shader_compile');
+  const antes = [renderer.compileAsync(scene, camera), renderer.compileAsync(previos, camera, scene), renderer.compileAsync(speedfx.quadScene, speedfx.quadCam)];
   // Antes de que corra el primer cuadro (la vegetación y los puentes ya se colocan sobre el relieve tallado).
   const ci = await carveReady;
   const carve = (hf.carve = new Carve(ci.init, makeBase(manifest, data.core, data.ctx))); carve.explanadas = explanadas; carveState.build = ci.ms;
@@ -491,7 +502,23 @@ vec3 CustomToneMapping(vec3 color) {
       $('#stats').textContent = `${fps.toFixed(0)} fps${gpuLast ? ` · GPU ${gpuLast.toFixed(1)} ms` : ''} · ${(terrain.stats.tris / 1000).toFixed(0)} mil triángulos · relieve a ${quality.tier === 'hi' ? 34 : 68} m · escala de render ${(scale * 100).toFixed(0)} %`;
     }
   };
+  const listos = Promise.all([...antes, renderer.compileAsync(scene, camera)]); // la segunda pasada suma lo creado después (animal, personajes)
+  $('#status').textContent = 'Preparando los gráficos…'; $('#bar i').style.width = '0%';
+  const avance = setInterval(() => {
+    const p = renderer.info.programs, n = p.filter((x) => x.isReady()).length;
+    $('#bar i').style.width = ((100 * n) / p.length).toFixed(0) + '%'; $('#status').textContent = `Preparando los gráficos… ${n} de ${p.length}`;
+  }, 200);
+  await Promise.race([listos, new Promise((r) => setTimeout(r, 60000))]).catch((e) => console.warn('[sombreadores]', e)); // si algo falla, compila al dibujar, como antes
+  clearInterval(avance);
+
   renderer.setAnimationLoop(frame);
+  // De a uno, para no quitarle procesador al juego.
+  (async () => {
+    for (const { g, padre } of despues) {
+      try { await renderer.compileAsync(g, camera, scene); } catch (e) { console.warn('[sombreadores]', e); }
+      padre.add(g);
+    }
+  })();
   window.__juego = { cuadra, vida, npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, roadside, hitos, refugios, speedfx, zones, carve, carveState, infra, paisaje, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
 
   $('#intro').classList.add('ready'); $('#bar').hidden = true; $('#status').textContent = '';
