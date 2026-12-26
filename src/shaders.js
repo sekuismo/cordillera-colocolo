@@ -189,6 +189,8 @@ uniform sampler2D uLand;   // cobertura de suelo real: una clase por texel (ver 
 uniform sampler2D uZoneImg; // imagen a 8 m/px de las 4×4 zonas que rodean al jugador, en anillo (ver zones.js)
 uniform vec2 uZoneSlot[16]; // qué zona (i, j) tiene cada casilla del anillo
 uniform float uZoneSize;    // m por zona (0 = sin zonas)
+uniform vec4 uRuralBox[4];  // xz min/max de suelo rural (tinte seco)
+uniform float uRuralN;
 uniform highp sampler2DArray uSat; // imagen de alta resolución por streaming: una capa por nivel, de la más fina a la más gruesa (ver sat.js)
 uniform vec4 uSatA[3];      // xy: cámara en teselas (mod 8); zw: teselas por metro
 uniform vec3 uSatB[3];      // xy: cámara − centro del anillo (teselas); z: 0 si está apagado; si no, el mipmap que promedia ~32 m
@@ -348,6 +350,19 @@ void main() {
   float patchy = smoothstep(-0.3, 0.3, t1.w + t2.w * 0.6 + t3.x * 0.3);
   vec3 soil = alb * vec3(0.76, 0.70, 0.64), dry = alb * vec3(1.10, 1.06, 0.95) + 0.008;
   alb = mix(alb, mix(soil, dry, patchy), near * 0.8 * (1.0 - steep * 0.6) * (1.0 - 0.8 * sat));
+  // Baños Morales: solo el césped de la textura se acerca al café de la ladera, a lo más a media mezcla.
+  float rural = 0.0;
+  for (int i = 0; i < 4; i++) if (float(i) < uRuralN) {
+    vec4 b = uRuralBox[i];
+    float e = 40.0;
+    float fx = smoothstep(b.x - e, b.x + e, xz.x) * (1.0 - smoothstep(b.z - e, b.z + e, xz.x));
+    float fz = smoothstep(b.y - e, b.y + e, xz.y) * (1.0 - smoothstep(b.w - e, b.w + e, xz.y));
+    rural = max(rural, fx * fz);
+  }
+  if (rural > 0.0) {
+    float verde = clamp((alb.g - alb.r) * 8.0, 0.0, 1.0);
+    alb = mix(alb, alb * vec3(0.95, 0.82, 0.64), rural * verde * 0.45);
+  }
   // Estratos en las laderas empinadas (las capas sedimentarias plegadas son la firma del Cajón del Maipo).
   float strata = 0.0;
   if (steep > 0.02) { strata = textureGrad(uNoise, vec2(y / 11.0 + cvar * 0.4, y / 190.0 + xz.x / 5000.0), vec2(dyx / 11.0, dyx / 190.0), vec2(dyy / 11.0, dyy / 190.0)).w; }

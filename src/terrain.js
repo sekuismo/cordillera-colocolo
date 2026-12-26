@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { TERRAIN_VERT, TERRAIN_FRAG } from './shaders.js';
 import { OCTAVES } from './heightfield.js';
+import { cajasSuelo } from './zonas_rurales.js';
 
 const NODE0 = 16;        // m: lado del nodo más fino
 const RANGE0 = 48;       // m: alcance del nivel 0; cada nivel duplica (debe ser > 2,25 × NODE0 para que el morph cierre)
@@ -63,8 +64,16 @@ export class Terrain {
       uCarve: { value: tex.carve }, uCarveRect: { value: new THREE.Vector4(-1e7, -1e7, 1, 2) }, // sin ventana hasta que llega la primera
       uZoneImg: { value: zones ? zones.tex : tex.noise }, uZoneSlot: { value: zones ? zones.slot : Array.from({ length: 16 }, () => new THREE.Vector2(-1e4, -1e4)) },
       uZoneSize: { value: zones ? zones.size : 0 },
+      uRuralBox: { value: Array.from({ length: 4 }, () => new THREE.Vector4(-1e7, -1e7, -1e7, -1e7)) },
+      uRuralN: { value: 0 },
       uShadow: { value: tex.shadow }, uLand: { value: tex.land }, uStreets: { value: overlay.hasStreets ? 1 : 0 },
     };
+    const cajas = cajasSuelo();
+    this.uniforms.uRuralN.value = Math.min(4, cajas.length);
+    for (let i = 0; i < this.uniforms.uRuralN.value; i++) {
+      const c = cajas[i];
+      this.uniforms.uRuralBox.value[i].set(c.x0, c.z0, c.x1, c.z1);
+    }
     const mk = (cells) => new THREE.ShaderMaterial({
       uniforms: { ...this.uniforms, uCells: { value: cells } }, vertexShader: TERRAIN_VERT, fragmentShader: TERRAIN_FRAG,
       defines: { MORPH_START: '0.8' },

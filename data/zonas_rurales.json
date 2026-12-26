@@ -28,8 +28,8 @@
       "cierre": { "ninguno": 0.72, "palo": 0.18, "alambre": 0.1 },
       "techo": { "zinc_gris": 0.7, "zinc_verde": 0.1, "zinc_celeste": 0.08, "zinc_oxido": 0.12 },
       "muro": { "azul": 0.18, "rojo": 0.16, "celeste": 0.14, "blanco": 0.16, "madera": 0.14, "estuco": 0.22 },
-      "alamos": { "densidad": 0.22, "alto_m": [12, 20] },
-      "suelo": { "arbusto": 0.28 },
+      "alamos": { "densidad": 0.28, "alto_m": [12, 20], "copa_m": [2.2, 3.6], "grupo": [2, 6] },
+      "suelo": { "arbusto": 0.18, "pasto": 0.12, "piedra": 1.15 },
       "contorno": {
         "anillos": [[
           [-33.808, -70.185],
@@ -45,14 +45,14 @@
       "cierre": { "ninguno": 0.7, "palo": 0.2, "alambre": 0.1 },
       "techo": { "zinc_gris": 0.62, "zinc_verde": 0.16, "zinc_celeste": 0.08, "zinc_oxido": 0.14 },
       "muro": { "azul": 0.2, "rojo": 0.18, "celeste": 0.16, "blanco": 0.14, "madera": 0.12, "estuco": 0.2 },
-      "alamos": { "densidad": 0.42, "alto_m": [14, 22] },
-      "suelo": { "arbusto": 0.22 },
+      "alamos": { "densidad": 0.16, "alto_m": [12, 20], "copa_m": [2.2, 3.6], "grupo": [3, 6] },
+      "suelo": { "arbusto": 0.1, "pasto": 0.04, "piedra": 1.4, "tinte": "seco" },
       "contorno": {
         "anillos": [[
-          [-33.818, -70.074],
-          [-33.818, -70.050],
-          [-33.832, -70.050],
-          [-33.832, -70.074]
+          [-33.8232, -70.0665],
+          [-33.8232, -70.0550],
+          [-33.8294, -70.0550],
+          [-33.8294, -70.0665]
         ]]
       }
     },

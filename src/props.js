@@ -26,7 +26,7 @@ const TYPES = [
   { key: 'arbol', cell: 26, range: 560, per: 4, max: 5000, liviano: 2500, lod: 120 },  // max: un bosque de parque pasa de los 5.000 a 560 m
   { key: 'quisco', cell: 26, range: 420, per: 2, max: 1500 },
   { key: 'casa', cell: 15, range: 560, per: 1, max: 6000 },
-  { key: 'alto', cell: 6, range: 520, per: 1, max: 5000, lod: 120 },  // árboles columnares o cónicos
+  { key: 'alto', cell: 6, range: 520, per: 1, max: 7000, lod: 80 },  // árboles columnares o cónicos; lod 80: copa barata de lejos
   { key: 'vid', cell: 9, range: 190, per: 3, max: 6000 },    // hileras de parra
   { key: 'reja', cell: 15, range: 170, per: 0, max: 5000 },  // cierros de antejardín: solo salen de los edificios reales (ver _step y cierros.js)
   { key: 'palma', cell: 26, range: 560, per: 0, max: 1500 },  // palmeras: solo donde el dato dice que hay una (ver _step)
@@ -153,7 +153,7 @@ void main() {
     if (iSV.x < 0.0) { // edificio real (zones.js): el rectángulo de su huella, con sus pisos (o un estimado)
       float q = -iSV.x, L = floor(q / 1000.0) * 0.1, Wd = (q - floor(q / 1000.0) * 1000.0) * 0.1;
       // Ninguna casa mide lo mismo que la del lado: la altura del muro y la pendiente del techo varían de una a otra.
-      float floors = max(1.0, floor(iSV.y)), H = floors * 2.9 + 0.3 + (floors < 2.5 ? (fract(iSV.y * 7.31) - 0.35) * 0.9 : 0.0);
+      float floors = iSV.y < 0.95 ? mix(0.68, 0.84, iSV.y / 0.94) : max(1.0, floor(iSV.y)), H = floors * 2.9 + 0.3 + (floors < 2.5 ? (fract(iSV.y * 7.31) - 0.35) * 0.9 : 0.0);
       // Casas con techo a dos aguas; galpones y naves, con poca pendiente; de 3 pisos para arriba, techo plano.
       float roofK = floors > 2.5 ? 0.04 : Wd < 13.0 ? min(1.2, Wd / 5.4) * (0.7 + 0.55 * fract(iSV.y * 3.17)) : min(2.2, Wd * 0.07);
       float kc = floor(floor(max(0.0, floor(0.02 - iPR.w / 6.2831853)) / 200.0 + 0.001) - 9.5); // tipo de casa (casas_tipos.js)
@@ -170,9 +170,10 @@ void main() {
     if (bajo > 0.0) { altura *= (p.y - bajo) / p.y; p.y -= bajo; }
     vPie = vec2(p.y / max(fade, 0.01), step(0.001, iPie));
   #elif TYPE == 6
-    // 0 álamo (columna) · 1 ciprés de la cordillera (cono) · 2 eucalipto · 3 pino (cono ancho)
-    float cone = step(0.5, kind) * step(kind, 1.5) + step(2.5, kind);
-    float width = kind < 0.5 ? 0.42 * mix(0.7, 1.0, uLeaf.x) : kind < 1.5 ? 0.7 : kind < 2.5 ? 0.85 : 1.0;
+    // 0 álamo de campo · 1 ciprés · 2 eucalipto · 3 pino · 4 álamo rural (zona con "alamos")
+    float rural = step(3.5, kind) * step(kind, 4.5);
+    float cone = step(0.5, kind) * step(kind, 1.5) + step(2.5, kind) * step(kind, 3.5);
+    float width = kind < 0.5 ? 0.42 * mix(0.7, 1.0, uLeaf.x) : kind < 1.5 ? 0.7 : kind < 2.5 ? 0.85 : rural > 0.5 ? mix(0.70, 1.02, fract(iSV.y * 11.3)) : 1.0;
     p.xz *= mix(1.0, width * mix(1.0, mix(1.5, 0.12, smoothstep(0.25, 1.0, uv.y)), cone), crown);
     p.xz += uv.y * sway * 2.0;
     p *= iSV.x * fade * vec3(1.0, 0.9 + fract(iSV.y * 5.7) * 0.25, 1.0);
@@ -388,19 +389,21 @@ void main() {
     // vidrio que refleja algo de cielo, cortinas en algunas, una puerta cada tantos tramos y zócalo. Los bordes se
     // suavizan según cuántos metros abarca cada píxel, así de lejos no centellean. El modelo mide 4,1 de alto y el muro 2,7.
     float tw = clamp(vUv.y * 4.1 / 2.7, 0.0, 1.0), fl = max(1.0, kind), isWall = step(abs(N.y), 0.5);
-    float along = vAlong / 3.4 + v * 3.0, up = tw * fl, aw = fwidth(vAlong) + 1e-4;
+    float ruralC = step(kind, 0.949) + step(69.5, float(mat));
+    float along = vAlong / mix(3.4, 4.3, clamp(ruralC, 0.0, 1.0)) + v * 3.0, up = tw * fl, aw = fwidth(vAlong) + 1e-4;
     vec2 wv = vec2(fract(along), fract(up));
     float hb = fract(sin(floor(along) * 12.9898 + floor(up) * 4.1 + v * 78.233) * 43758.5453);
     float ex = aw / 3.4 * 1.2, ey = fwidth(up) * 1.2 + 1e-4;
     float isDoor = step(hb, 0.2) * step(up, 1.0);
-    // Cada casa tiene sus ventanas: angostas o anchas, más altas o más bajas.
-    float wh = 0.11 + 0.13 * fract(v * 5.3), w0 = 0.47 - wh, w1 = 0.47 + wh, s0 = 0.33 + 0.1 * fract(v * 9.1), s1 = 0.75 + 0.07 * fract(v * 3.3);
+    // Cada casa tiene sus ventanas: angostas o anchas, más altas o más bajas. Rural (kind<0,95 o tabla): paño chico y cruz.
+    float wh = mix(0.11 + 0.13 * fract(v * 5.3), 0.07 + 0.04 * fract(v * 5.3), clamp(ruralC, 0.0, 1.0)), w0 = 0.47 - wh, w1 = 0.47 + wh, s0 = mix(0.33, 0.40, clamp(ruralC, 0.0, 1.0)) + 0.08 * fract(v * 9.1), s1 = mix(0.75, 0.68, clamp(ruralC, 0.0, 1.0)) + 0.05 * fract(v * 3.3);
     float win = smoothstep(w0 - ex, w0 + ex, wv.x) * (1.0 - smoothstep(w1 - ex, w1 + ex, wv.x)) * smoothstep(s0 - ey, s0 + ey, wv.y) * (1.0 - smoothstep(s1 - ey, s1 + ey, wv.y)) * isWall * (1.0 - isDoor);
     float frame = smoothstep(w0 - 0.03 - ex, w0 - 0.03 + ex, wv.x) * (1.0 - smoothstep(w1 + 0.03 - ex, w1 + 0.03 + ex, wv.x)) * smoothstep(s0 - 0.04 - ey, s0 - 0.04 + ey, wv.y) * (1.0 - smoothstep(s1 + 0.04 - ey, s1 + 0.04 + ey, wv.y)) * isWall * (1.0 - isDoor);
     float door = isDoor * smoothstep(0.36 - ex, 0.36 + ex, wv.x) * (1.0 - smoothstep(0.6 - ex, 0.6 + ex, wv.x)) * (1.0 - smoothstep(0.86 - ey, 0.86 + ey, wv.y)) * isWall; // la casa va hundida 0,5 m: así la puerta queda de unos 2,1 m
     vec3 glass = mix(vec3(0.03, 0.04, 0.05), vec3(0.15, 0.19, 0.24), smoothstep(0.38, 0.78, wv.y) * 0.8);
     glass = mix(glass, vec3(0.40, 0.38, 0.33), step(0.62, hb) * 0.6);                          // cortinas
     glass = mix(glass, vec3(0.02, 0.022, 0.02), step(0.5, fract(v * 11.7)) * step(fract(wv.x * 24.0), 0.2) * (1.0 - smoothstep(0.012, 0.04, aw)) * 0.85); // protecciones de fierro
+    if (ruralC > 0.5) glass = mix(glass, wall * 0.45, max(step(abs(wv.x - 0.5), 0.035), step(abs(wv.y - 0.5), 0.04))); // ventana dividida
     vec3 wc = wall * (0.86 + 0.14 * tw) * (0.94 + 0.12 * speck);
     wc *= 1.0 - 0.28 * (1.0 - smoothstep(0.1, 0.16, up));                                      // zócalo
     wc *= 1.0 - 0.2 * smoothstep(0.9, 0.97, tw);                                               // la sombra del alero
@@ -466,10 +469,13 @@ void main() {
     }
     wrap = 0.2;
   #elif TYPE == 6
-    vec3 leaf = kind < 0.5 ? decid * 1.15                                                  // álamo: el amarillo del otoño en el Cajón
-      : kind < 1.5 ? mix(vec3(0.014, 0.032, 0.016), vec3(0.03, 0.055, 0.026), v)           // ciprés de la cordillera
-      : kind < 2.5 ? mix(vec3(0.04, 0.062, 0.05), vec3(0.075, 0.10, 0.08), v)              // eucalipto: verde azulado
-      : mix(vec3(0.016, 0.035, 0.016), vec3(0.035, 0.06, 0.026), v);                       // pino
+    vec3 alamo = mix(vec3(0.035, 0.055, 0.022), vec3(0.07, 0.09, 0.032), fract(v * 4.1));
+    alamo = mix(alamo, mix(vec3(0.16, 0.14, 0.04), decid, 0.35), step(0.82, fract(v * 9.7)) * uLeaf.y);
+    vec3 leaf = kind < 0.5 ? decid * 1.15                                                  // álamo de campo: como lo publicado
+      : kind < 1.5 ? mix(vec3(0.014, 0.032, 0.016), vec3(0.03, 0.055, 0.026), v)
+      : kind < 2.5 ? mix(vec3(0.04, 0.062, 0.05), vec3(0.075, 0.10, 0.08), v)
+      : kind < 3.5 ? mix(vec3(0.016, 0.035, 0.016), vec3(0.035, 0.06, 0.026), v)
+      : alamo;                                                                            // álamo rural: oliva, no fosforescente
     vec3 bark = kind > 1.5 && kind < 2.5 ? vec3(0.22, 0.20, 0.17) : vec3(0.06, 0.045, 0.032);
     col = vUv.x < 0.5 ? bark * (0.7 + 0.6 * speck) : leaf * (0.5 + 1.0 * speck) * (0.5 + 0.6 * vUv.y);
     wrap = vUv.x < 0.5 ? 0.0 : 0.5;
@@ -838,7 +844,7 @@ export class Props {
       const regla = this.reglas && this._regla(x, z, c, alt, h);
       if (regla) [ti, kind] = regla;
       const ruAr = zonaRural(x, z);
-      if (ruAr && ruAr.alamos && alt <= 2600 && h >= 8 && !(T[n + 3] < 0)) { ti = 6; kind = 0; } // álamos altos entre casas: no pisa especie OSM ni hitos
+      if (ruAr && ruAr.alamos && alt <= 2600 && h >= 8 && !(T[n + 3] < 0)) { ti = 6; kind = 4; } // álamos rurales: kind 4; no pisa especie OSM ni hitos
       const esp = T[n + 3] < 0 && this.especies[-T[n + 3] - 1]; // especie que dice OpenStreetMap (urban.js); manda sobre lo supuesto
       if (esp && this._cabe(esp, h)) [ti, kind] = esp;
       // Árbol de ciudad sin especie conocida (casi todos): una mezcla de las comunes de vereda. Supuesto, no dato: en cada
@@ -854,6 +860,14 @@ export class Props {
       const sc = ti === 9 ? h / 2.65 : ti === 6 ? h / (4.9 * (0.9 + f * 0.25)) : h / (2.65 * (kind === 0 ? 0.76 : 0.9 + f * 0.35));
       const copa = ti === 3 && T[n + 3] >= 100 ? T[n + 3] - 100 : 0; // árbol de parque o bosque (cerros_verde.js): 0 a 3 cuartos más ancho
       push(ti, x, z, copa ? giroAncho(r, copa * 2) : ti === 3 && (c === 5 || c === 12) ? giroAncho(r, 2) : r * 6.283, Math.max(0.4, sc), vk); // en la ciudad, copas más anchas
+      if (ti === 6 && kind === 4 && ruAr && ruAr.alamos && ruAr.alamos.grupo && this._bordeAlamo(x, z)) {
+        const g0 = ruAr.alamos.grupo[0], g1 = ruAr.alamos.grupo[1], nG = g0 + Math.floor(v * (g1 - g0 + 1));
+        for (let e = 1; e < nG; e++) {
+          const xx = x + (hash2(Math.round(x * 4), Math.round(z * 4), 82 + e) - 0.5) * 8;
+          const zz = z + (hash2(Math.round(z * 4), Math.round(x * 4), 92 + e) - 0.5) * 8;
+          this._plantaAlamo(push, xx, zz, hash2(Math.round(xx * 4), Math.round(zz * 4), 70 + e), ruAr);
+        }
+      }
     }
     job.t = tEnd; if (tEnd < T.length) return false;
     const B = data.bld, bEnd = Math.min(B.length, job.b + n * 6);
@@ -879,7 +893,17 @@ export class Props {
       const kc = casa.tipo ? 200 * (9 + casa.tipo + (tonoVisto(x, z) >= 0 ? 6 : 0)) : 0;
       const vueltas = (mt ? 1 + (mt.tono < 0 ? Math.floor(seed * 16) : mt.tono) * 10 + mt.color : 0) + kc;
       const li = this.canal ? this.canal.libra(x, z, -B[n + 4], L / 2, W / 2) : CERO; if (!li) continue; // encima de un cauce entre muros no hay casas
-      push(5, x + li[0], z + li[1], -B[n + 4] - (vueltas + 200 * (tipoBajo(x, z, L, W, floors, !!rv) + 1)) * 2 * Math.PI, -(Math.min(3200, Math.round(L * 10)) * 1000 + Math.min(999, Math.round(W * 10))), Math.min(99, floors) + seed * 0.999);
+      const altoCasa = zr && zr.casa && floors < 2 ? 0.72 + r * 0.16 : Math.min(99, floors) + seed * 0.999;
+      push(5, x + li[0], z + li[1], -B[n + 4] - (vueltas + 200 * (tipoBajo(x, z, L, W, floors, !!rv) + 1)) * 2 * Math.PI, -(Math.min(3200, Math.round(L * 10)) * 1000 + Math.min(999, Math.round(W * 10))), altoCasa);
+      if (zr && zr.alamos && hf.base(x, z) <= 2600) {
+        const g0 = (zr.alamos.grupo || [2, 4])[0], g1 = (zr.alamos.grupo || [2, 4])[1];
+        const nG = g0 + Math.floor(r * (g1 - g0 + 1));
+        const rad = Math.hypot(L, W) * 0.5 + 4.2;
+        for (let e = 0; e < nG; e++) {
+          const ang = (e / nG) * 6.283 + r * 1.7, d = rad + hash2(Math.round(x * 4), Math.round(z * 4), 61 + e) * 5.5;
+          this._plantaAlamo(push, x + Math.cos(ang) * d, z + Math.sin(ang) * d, hash2(Math.round(x * 4), e, 63), zr);
+        }
+      }
       // Cierro del antejardín: se arma después, por cuadra, cuando ya están las casas de la zona (ver _cierra).
       const cierre = (rv && rv.cierre) || cierreRural(x, z) || cierroVisto(x, z);
       job.casas.push(x + li[0], z + li[1], -B[n + 4], L, W, cierre, !cierre && (floors > 4 || area > 2500));
@@ -979,8 +1003,12 @@ export class Props {
     for (const t of this.types) { const C = t.cell; let n = 0; for (const k of [...t.cache.keys()]) { const cx = Math.floor(k / 65536) * C, cz = (k % 65536) * C; if (cx + C > x0 && cx < x0 + S && cz + C > z0 && cz < z0 + S) { t.cache.delete(k); n++; } } if (n) t.cx = NaN; }
   }
   _realCell(ti, ix, iz) {
-    const l = this.real[ti].get(ix * 65536 + iz); if (!l) return new Float32Array(0);
+    const l = this.real[ti].get(ix * 65536 + iz);
     const hf = this.hf, out = [];
+    if (!l) {
+      if (ti === 6) this._siembraAlamos(ix, iz, out);
+      return new Float32Array(out);
+    }
     for (let k = 0; k < l.length; k += 5) {
       const x = l[k], z = l[k + 1], T = this.teselas;
       if (T && (ti === 5 ? l[k + 3] < 0 && T.ocupa(x, z, Math.floor(-l[k + 3] / 1000) / 10, (-l[k + 3] % 1000) / 10, l[k + 2]) : T.enTesela(x, z) && !this.urban.libre(x, z, 0.6))) continue; // ahí dibuja la tesela
@@ -992,7 +1020,72 @@ export class Props {
       if (m && (m[0] !== x || m[1] !== z)) out.push(m[0], hf.height(m[0], m[1], true) - 0.15, m[1], l[k + 2], l[k + 3], l[k + 4]);
       else out.push(x, y, z, l[k + 2], l[k + 3], l[k + 4]);
     }
+    if (ti === 6) this._siembraAlamos(ix, iz, out);
     return new Float32Array(out);
+  }
+
+  _sitioAlamo(x, z, out) {
+    const ru = zonaRural(x, z);
+    if (!ru || !ru.alamos) return false;
+    if (this.piso && this.piso.pisado(x, z)) return false;
+    if (this.hf.base(x, z) > 2600) return false;
+    const c = this._cls(x, z); if (c === 8 || c === 14) return false;
+    if (this.streets) { const st = this.streets.nearest(x, z, 12); if (st && st.d < st.hw + 1.6) return false; }
+    if (this.river) { const rv = this.river.near(x, z); if (rv && rv.d < rv.hw + 4) return false; }
+    if (this.canal) { const cn = this.canal.near(x, z); if (cn && cn.d < cn.hw + 4) return false; }
+    if (this.buildingNear && this.buildingNear(x, z, 2.2)) return false;
+    if (out) {
+      for (let k = 0; k < out.length; k += 6) { const dx = out[k] - x, dz = out[k + 2] - z; if (dx * dx + dz * dz < 4.8) return false; }
+    } else if (this.real && this.real[6]) {
+      const D = this.types[6].cell, i = Math.floor(x / D), j = Math.floor(z / D);
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+        const l = this.real[6].get((i + a) * 65536 + j + b); if (!l) continue;
+        for (let k = 0; k < l.length; k += 5) if (Math.hypot(l[k] - x, l[k + 1] - z) < 2.2) return false;
+      }
+      if (this.real[3]) {
+        const D3 = this.types[3].cell, i3 = Math.floor(x / D3), j3 = Math.floor(z / D3);
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+          const l = this.real[3].get((i3 + a) * 65536 + j3 + b); if (!l) continue;
+          for (let k = 0; k < l.length; k += 5) if (Math.hypot(l[k] - x, l[k + 1] - z) < 2.6) return false;
+        }
+      }
+    }
+    const y = this.hf.height(x, z, true);
+    if (this.hf.lastW > 0.3) return false;
+    return y;
+  }
+  _plantaAlamo(push, x, z, ve, ru) {
+    if (!this._sitioAlamo(x, z, null)) return;
+    const a0 = ru.alamos.alto_m[0], a1 = ru.alamos.alto_m[1], f = (ve * 5.7) % 1;
+    const sc = (a0 + ve * (a1 - a0)) / (4.9 * (0.9 + f * 0.25));
+    push(6, x, z, ve * 6.283, sc, ve * 0.999 + 4);
+  }
+  _bordeAlamo(x, z) {
+    const casa = this.buildingNear && this.buildingNear(x, z, 16);
+    const st = this.streets && this.streets.nearest(x, z, 20);
+    const orilla = st && st.d > st.hw + 1.8 && st.d < st.hw + 14;
+    const rv = this.river && this.river.near(x, z);
+    const agua = rv && rv.d > rv.hw + 4 && rv.d < rv.hw + 16;
+    const cn = this.canal && this.canal.near(x, z);
+    const cauce = cn && cn.d > cn.hw + 4 && cn.d < cn.hw + 14;
+    return !!(casa || orilla || agua || cauce);
+  }
+  _siembraAlamos(ix, iz, out) {
+    const C = this.types[6].cell, cx = (ix + 0.5) * C, cz = (iz + 0.5) * C;
+    const ru = zonaRural(cx, cz);
+    if (!ru || !ru.alamos || this.hf.base(cx, cz) > 2600) return;
+    if (this.hf.slope2(cx, cz) > 0.055) return;
+    if (!this._bordeAlamo(cx, cz)) return; // terreno abierto casi vacío
+    if (hash2(Math.floor(ix / 5), Math.floor(iz / 5), 55) > 0.38) return; // manchones, no una grilla
+    if (hash2(ix, iz, 77) > ru.alamos.densidad) return;
+    const g = ru.alamos.grupo || [1, 1], nG = g[0] + Math.floor(hash2(ix, iz, 81) * (g[1] - g[0] + 1));
+    for (let e = 0; e < nG; e++) {
+      const x = cx + (hash2(ix, iz, 82 + e) - 0.5) * C * 0.86, z = cz + (hash2(ix, iz, 92 + e) - 0.5) * C * 0.86;
+      const y = this._sitioAlamo(x, z, out); if (y === false) continue;
+      const ve = hash2(ix, iz, 70 + e), a0 = ru.alamos.alto_m[0], a1 = ru.alamos.alto_m[1], f = (ve * 5.7) % 1;
+      const sc = (a0 + ve * (a1 - a0)) / (4.9 * (0.9 + f * 0.25));
+      out.push(x, y - 0.15, z, ve * 6.283, sc, ve * 0.999 + 4);
+    }
   }
 
   _cell(t, ti, ix, iz) {
@@ -1018,6 +1111,11 @@ export class Props {
       if (ti === 0) {         // pastos
         dens = [0.25, 0.3, 0.6, 0.9, 0, 0.04, 0.12, 0, 0, 1, 0.12, 0.2, 0.55, 0.15][c] * (1 - steep) * (1 - sm(3500, 4100, alt));
         kind = c >= 9 && c <= 12 ? 1 : 0; scale = 0.28 + v * 0.3;
+        const ruP = zonaRural(x, z);
+        if (ruP && ruP.suelo && ruP.suelo.pasto != null) {
+          dens *= ruP.suelo.pasto;
+          if (ruP.alamos && hash2(ix, iz, 77) < ruP.alamos.densidad) dens = Math.max(dens, 0.28); // pasto solo bajo los árboles
+        }
       } else if (ti === 1) {  // rocas
         const cn = this.canal && this.canal.near(x, z); if (cn && cn.d < cn.hw + 3) continue; // el cauce entre muros va limpio
         dens = (0.1 + 0.55 * sm(0.04, 0.35, s2) + 0.25 * sm(2300, 3300, alt)) * [1, 0.5, 0.8, 0.7, 0.05, 0.03, 1.2, 1, 0, 0.2, 0.03, 0.03, 0.1, 0.4][c];
@@ -1025,6 +1123,7 @@ export class Props {
         // Lecho del río: bolones redondeados, muchos y más grandes que la piedra suelta del cerro.
         const rv = this.river && this.river.near(x, z);
         if (rv && rv.d < rv.hw * 2.4 + 8) { dens = 1.5; scale = 0.22 + v * v * 1.5 + (v > 0.95 ? 1.2 : 0); kind = 1; }
+        const ruPi = zonaRural(x, z); if (ruPi && ruPi.suelo && ruPi.suelo.piedra) dens *= ruPi.suelo.piedra;
       } else if (ti === 2) {  // arbustos, cojines andinos y frutales
         if (c === 11) { // frutales: marco de plantación de 7 m
           x = (ix + ((k % 2) + 0.5) / 2) * C; z = (iz + (Math.floor(k / 2) + 0.5) / 2) * C;
@@ -1084,7 +1183,7 @@ export class Props {
         dens *= (1 - steep * 0.7) * (1 - sm(2000, 2300, alt));
         const ruA = zonaRural(x, z);
         if (ruA && ruA.alamos && alt <= 2600 && c !== 8 && c !== 14) {
-          kind = 0;
+          kind = 4;
           const stA = this.streets && this.streets.nearest(x, z, 28);
           const cnA = this.canal && this.canal.near(x, z);
           const rvA = this.river && this.river.near(x, z);
@@ -1092,9 +1191,8 @@ export class Props {
           else if (stA && stA.d < stA.hw + 1.6) dens = 0;
           else {
             dens = ruA.alamos.densidad;
-            if (stA && stA.d < stA.hw + 14) { dens *= 1.7; x += stA.nx * (stA.hw + 5.5 - stA.d); z += stA.nz * (stA.hw + 5.5 - stA.d); }
-            else if (cnA && cnA.d < 18) dens *= 1.4;
-            else dens *= 0.65;
+            if (stA && stA.d < stA.hw + 16) { dens = Math.min(1.2, dens * 1.35); x += stA.nx * (stA.hw + 6.5 - stA.d); z += stA.nz * (stA.hw + 6.5 - stA.d); }
+            else if (cnA && cnA.d < 18) dens = Math.min(1.2, dens * 1.25);
             const a0 = ruA.alamos.alto_m[0], a1 = ruA.alamos.alto_m[1];
             scale = (a0 + v * (a1 - a0)) / (4.9 * (0.9 + (v * 5.7 % 1) * 0.25));
           }
@@ -1112,6 +1210,22 @@ export class Props {
       if (hf.lastW > 0.3 && ti !== 1 && ti !== 5) continue;        // taludes y cauces tallados: tierra desnuda (las piedras sí)
       if (ti === 1) y -= scale * 0.12; else if (ti === 5) y -= 0.5; else if (ti === 7) y -= 0.1; else if (ti >= 3) y -= 0.15;
       out.push(x, y, z, rot, scale, v * 0.999 + kind);
+      if (ti === 6) {
+        const ruG = zonaRural(x, z);
+        if (ruG && ruG.alamos && ruG.alamos.grupo) {
+          const g0 = ruG.alamos.grupo[0], g1 = ruG.alamos.grupo[1], nG = g0 + Math.floor(hash2(ix, iz, 81) * (g1 - g0 + 1));
+          for (let e = 1; e < nG; e++) {
+            const xx = x + (hash2(ix, iz, 82 + e) - 0.5) * 7, zz = z + (hash2(ix, iz, 92 + e) - 0.5) * 7;
+            if (this.piso && this.piso.pisado(xx, zz)) continue;
+            if (this.streets) { const st = this.streets.nearest(xx, zz, 12); if (st && st.d < st.hw + 1.6) continue; }
+            if (this.river) { const rvn = this.river.near(xx, zz); if (rvn && rvn.d < rvn.hw + 4) continue; }
+            if (hf.base(xx, zz) > 2600) continue;
+            const ve = hash2(ix, iz, 70 + e), a0 = ruG.alamos.alto_m[0], a1 = ruG.alamos.alto_m[1];
+            const sc = (a0 + ve * (a1 - a0)) / (4.9 * (0.9 + ((ve * 5.7) % 1) * 0.25));
+            out.push(xx, hf.height(xx, zz, true) - 0.15, zz, ve * 6.283, sc, ve * 0.999 + 4);
+          }
+        }
+      }
     }
     return new Float32Array(out);
   }
