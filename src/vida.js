@@ -310,7 +310,7 @@ class Rodado {
   _quieta(e) { return this.ralo && e.v < 8 && !e.r; }
   _estorbo(x, z, r) {
     for (const p of this.pilas) { const dx = x - p.x, dz = z - p.z; if (Math.abs(dx * p.tx + dz * p.tz) < p.l / 2 + r && Math.abs(dz * p.tx - dx * p.tz) < p.a / 2 + r) return true; }
-    return this.extras.length > 0 && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([a, b]) => empuja(this.extras, x + a, z + b, this.hf.height(x, z, true) + 0.5));
+    if (!this.extras.length) return false; const y = this.hf.height(x, z, true) + 0.5; return [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([a, b]) => empuja(this.extras, x + a, z + b, y));
   }
   // Un estacionado: arrimado a la solera de lo que el juego dibuja, sin estorbar ninguna pista. null si ahí no cabe.
   _estaciona(f) {
@@ -328,10 +328,13 @@ class Rodado {
   }
   // Los estacionados de alrededor, de a pocos por cuadro y donde no se vea aparecer.
   _fija(cx, cz, J) {
-    const f = this.ver, max = Math.round(this.maxa * 0.45);
-    for (let n = 0; n < (this.t < 1.5 ? 12 : 2) && this.por.length; n++) {
+    const f = this.ver, max = Math.round(this.maxa * 0.45), tel = this.parte < 1, t0 = performance.now();
+    if (!this.por.length && this.t > 0.5) this.llega = false;
+    const ini = this.t < 1.5 || (tel && this.llega && this.t < 10); // en teléfono se reparten por tiempo: a lo más unos 4 ms por cuadro, y los de la llegada pueden tardar más
+    for (let n = 0; n < (ini ? 12 : 2) && this.por.length; n++) {
+      if (tel && performance.now() - t0 > 4) break;
       const q = this.por.pop(); if (q.g) continue; const dx = q.x - cx, dz = q.z - cz, d = Math.hypot(dx, dz);
-      if (d > 130 || (this.t > 1.5 && d < 90 && dx * f.x + dz * f.z > 0.35 * d)) continue;
+      if (d > 130 || (!ini && d < 90 && dx * f.x + dz * f.z > 0.35 * d)) continue;
       if (this.nfijos >= max) { // lleno: deja su lugar el más lejano
         let k = -1, m = d + 25; for (let i = 0; i < this.lista.length; i++) { const g = this.lista[i]; if (!g.fijo) continue; const l = Math.hypot(g.x - cx, g.z - cz); if (l > m && (g.x - cx) * f.x + (g.z - cz) * f.z < 0.35 * l) { m = l; k = i; } }
         if (k < 0) continue; this._saca(k);
@@ -343,7 +346,7 @@ class Rodado {
     }
   }
   _saca(k) { const g = this.lista[k]; if (g.fijo) { g.f.g = null; this.nfijos--; } this.lista[k] = this.lista[this.lista.length - 1]; this.lista.pop(); }
-  vacia() { for (const g of this.lista) if (g.fijo) g.f.g = null; for (const q of this.fijos) q.puesto = null; this.nfijos = 0; this.por.length = 0; this.lista.length = 0; this.obras.length = 0; this.quieto = ''; this.t = 0; this.cuadro = 0; this.nace_ = 0; this.azar = azar(SEMILLA + 7); if (this.red) for (const e of this.red) { e.act = false; e.v_ = null; } }
+  vacia() { for (const g of this.lista) if (g.fijo) g.f.g = null; for (const q of this.fijos) q.puesto = null; this.nfijos = 0; this.llega = true; this.por.length = 0; this.lista.length = 0; this.obras.length = 0; this.quieto = ''; this.t = 0; this.cuadro = 0; this.nace_ = 0; this.azar = azar(SEMILLA + 7); if (this.red) for (const e of this.red) { e.act = false; e.v_ = null; } }
   _red(d) {
     const N = d.nodos.map(([x, z]) => ({ x: x / 10, z: z / 10, sale: [], entra: [], g: -1 }));
     const T = (this.red = d.tramos.map(([a, b, n, total, v, r, D, par], i) => { const P = [[D[0] / 10, D[1] / 10]]; let x = D[0], z = D[1]; for (let k = 2; k < D.length; k += 2) { x += D[k]; z += D[k + 1]; P.push([x / 10, z / 10]); } let L = 0; for (let k = 1; k < P.length; k++) L += Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]);

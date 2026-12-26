@@ -777,7 +777,7 @@ export class Props {
       const cual = this.jobs.reduce((m, j, i) => (lejos(j) < lejos(this.jobs[m]) ? i : m), 0), job = this.jobs[cual];
       if (job.lotes && !job.locales) break; // aún llegan sus locales
       if (job.lotes) { if (this._cierra(job, t0 + budget)) this.jobs.splice(cual, 1); continue; }
-      if (this._step(job, 2000)) {
+      if (this._step(job, this.amount < 1 ? 250 : 2000)) { // en teléfono, bloques chicos: 2000 elementos son decenas de ms y se pasaban del plazo
         if (job.casas.length && this.streets) { const q = { key: job.key, data: job.data, put: job.put, casas: job.casas, lotes: new Map(), c: 0, cuadras: null, locales: null }; this.jobs.push(q); this._locales(job.data.x0, job.data.z0).then((l) => { q.locales = l; }); } this.jobs.splice(cual, 1); this.zoneCells.set(job.key, job.put); this._invalidate(job.data.x0, job.data.z0); this.zoneVersion++;
       }
     }
@@ -1130,7 +1130,7 @@ export class Props {
 
   update(camera, speed) {
     const cam = camera.position; this.camX = cam.x; this.camZ = cam.z;
-    if (this.jobs && this.jobs.length) this._work(3);
+    if (this.jobs && this.jobs.length) this._work(this.amount < 1 ? 6 : 3);
     this.types.forEach((t, ti) => {
       const cx = Math.floor(cam.x / t.cell), cz = Math.floor(cam.z / t.cell);
       if (cx !== t.cx || cz !== t.cz) {

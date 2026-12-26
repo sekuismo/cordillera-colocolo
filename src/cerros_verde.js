@@ -116,7 +116,7 @@ export class ArbolesLejos {
       for (const ti of [3, 6, 9]) { const C = P.types[ti].cell, m = P.real[ti]; for (let i = Math.floor(x0 / C); i * C < x0 + ZONA; i++) for (let j = Math.floor(z0 / C); j * C < z0 + ZONA; j++) { const l = m.get(i * 65536 + j); if (l) c.lista.push(ti, l); } }
       return false;
     }
-    for (let n = 0; c.k < c.lista.length && n < POR_CUADRO; c.k += 2) {
+    for (let n = 0, tope = P.amount < 1 ? 600 : POR_CUADRO; c.k < c.lista.length && n < tope; c.k += 2) { // en teléfono, menos por cuadro
       const ti = c.lista[c.k], l = c.lista[c.k + 1];
       for (let k = 0; k < l.length; k += 5, n++) {
         const x = l[k], z = l[k + 1]; if (x < x0 || z < z0 || x >= x0 + ZONA || z >= z0 + ZONA) continue; // las celdas del borde son de dos zonas

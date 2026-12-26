@@ -346,7 +346,9 @@ export class Carve {
   query(x, z, o = this._o) { this._consulta(x, z, o); return this.explanadas ? this._explana(x, z, o) : o; }
   // Suelo parejo bajo cada cuadra modelada (cuadra.js), a la altura de su calle: sin esto el cerro asoma en portales y antejardines.
   _explana(x, z, o) {
-    for (const e of this.explanadas) {
+    if (this._exDe !== this.explanadas) this._reparte();
+    const cerca = this._ex.get(Math.floor(x / 64) * 65536 + Math.floor(z / 64)); if (!cerca) return o; // se pregunta miles de veces por cuadro: solo las cuadras de ahí
+    for (const e of cerca) {
       const dx = x - e.o[0], dz = z - e.o[1], s = dx * e.u[0] + dz * e.u[1], d = dx * e.u[1] - dz * e.u[0];
       if (s < -2.4 || s > e.largo + 2.4 || d < e.calzada + 0.3 || d > e.hasta + 2.5 || (e.huecos || []).some(([a, b]) => s > a && s < b)) continue;
       const k = smooth(e.calzada + 0.3, e.fachada - 0.4, d) * (1 - smooth(e.hasta, e.hasta + 2.5, d)) * smooth(-2.4, -1.4, s) * (1 - smooth(e.largo + 1.4, e.largo + 2.4, s)); if (k <= 0) continue;
@@ -354,6 +356,13 @@ export class Carve {
       const D = this.base(px, pz) + q.w * q.D - 0.04 - this.base(x, z), wD = o.w * o.D * (1 - k) + k * D; o.w += (1 - o.w) * k; o.s += (1 - o.s) * k; o.D = wD / o.w;
     }
     return o;
+  }
+  _reparte() { // cada cuadra, anotada en los cuadros de 64 m que toca, en el mismo orden
+    this._exDe = this.explanadas; this._ex = new Map();
+    for (const e of this.explanadas) {
+      const X = [], Z = []; for (const s of [-5, e.largo + 5]) for (const d of [e.calzada - 3, e.hasta + 5]) { X.push(e.o[0] + s * e.u[0] + d * e.u[1]); Z.push(e.o[1] + s * e.u[1] - d * e.u[0]); }
+      for (let i = Math.floor(Math.min(...X) / 64); i <= Math.floor(Math.max(...X) / 64); i++) for (let j = Math.floor(Math.min(...Z) / 64); j <= Math.floor(Math.max(...Z) / 64); j++) { const k = i * 65536 + j; if (!this._ex.has(k)) this._ex.set(k, []); this._ex.get(k).push(e); }
+    }
   }
   _consulta(x, z, o) {
     o.v = 0; this._calles(x, z, o); o.s = o.v ? 0 : o.w; // v: área verde de una tesela de ciudad, pareja pero con vegetación

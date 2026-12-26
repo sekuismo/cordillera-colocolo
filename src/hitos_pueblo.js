@@ -158,7 +158,8 @@ export class PuebloHitos {
   // Choque a pie con la iglesia (las casas chocan en props.js). Devuelve la posición corregida.
   choca(x, z, py) {
     for (const [ox, oz, yaw, a, b, d, e] of this.cajas) {
-      const c = Math.cos(yaw), s = Math.sin(yaw), dx = x - ox, dz = z - oz; let p = c * dx - s * dz, q = s * dx + c * dz; const m = 0.35;
+      const dx = x - ox, dz = z - oz; if (Math.abs(dx) + Math.abs(dz) > 2 * (Math.max(Math.abs(a), Math.abs(b)) + Math.max(Math.abs(d), Math.abs(e)) + 1)) continue; // lejos: ni se gira
+      const c = Math.cos(yaw), s = Math.sin(yaw); let p = c * dx - s * dz, q = s * dx + c * dz; const m = 0.35;
       if (p <= a - m || p >= b + m || q <= d - m || q >= e + m || (py !== undefined && py > this.hf.height(ox, oz, true) + 8)) continue;
       const k = [p - a + m, b + m - p, q - d + m, e + m - q], i = k.indexOf(Math.min(...k)); if (i === 0) p = a - m; else if (i === 1) p = b + m; else if (i === 2) q = d - m; else q = e + m;
       x = ox + c * p + s * q; z = oz - s * p + c * q;
