@@ -367,7 +367,8 @@ void main() {
   if (patio > 0.0) {
     vec2 lc = floor(vec2(xz.x * 0.995 - xz.y * 0.1, xz.y * 0.995 + xz.x * 0.1) / vec2(9.0, 13.0));
     float h = parcelHash(lc), verde = mix(mix(0.46, 0.32, smoothstep(47000.0, 50000.0, xz.y)), 0.20, smoothstep(56000.0, 59000.0, xz.y));
-    vec3 pasto = vec3(0.048, 0.080, 0.028), cemento = vec3(0.175, 0.170, 0.160);
+    verde = mix(0.07, verde, smoothstep(1500.0, 3000.0, length(xz - vec2(13900.0, 43300.0)))); // el centro y sus bordes son casi puro patio de cemento
+    vec3 pasto = vec3(0.056, 0.076, 0.034), cemento = vec3(0.175, 0.170, 0.160);
     vec3 lote = h < verde ? pasto : h < verde + 0.13 ? vec3(0.140, 0.112, 0.096) : h < verde + 0.21 ? vec3(0.100, 0.082, 0.060) : cemento;
     lote *= 0.90 + 0.20 * parcelHash(lc + 517.0);
     if (h >= verde && (h < verde + 0.13 || h >= verde + 0.21)) { // juntas de baldosa (40 cm) o paños de cemento (1,5 m); de lejos se apagan
