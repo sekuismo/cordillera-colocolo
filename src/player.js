@@ -38,6 +38,9 @@ export class Player {
     this.normal = new THREE.Vector3(0, 1, 0);
     // El modelo recibe la normal en cada cuadro; por ahí mismo puede preguntar la altura del suelo bajo cada pata.
     this.normal.suelo = (x, z) => { const g = this.hf.height(x, z), d = this.deck ? this.deck(x, z) : -Infinity; return d > g && this.y > d - 1.3 ? d : g; };
+    this._ala = 0.45;                       // distancia (m) a los muros que el que vuela alcanzó a tomar; crece hasta A.ala
+    this._roce = 0;                         // segundos que quedan de girar lento tras tocar algo con la nariz
+    this._cobra = false;                    // salto apretado que todavía no gasta aguante
     this._pide = 0; this._borde = 0;        // margen del salto: segundos que se recuerda el botón antes de tocar suelo, y que aún vale tras dejar un borde
     this._t = new THREE.Vector3(); this._n = new THREE.Vector3();
     this.animal = ANIMALS.colocolo; this.size = this.animal.scale; this.camDist = this.animal.camDist;
@@ -156,7 +159,8 @@ export class Player {
       const f = Math.min(1, step / dv); this.vx += dvx * f; this.vz += dvz * f;
     }
     this.speed = Math.hypot(this.vx, this.vz);
-    if (this.speed > 0.25 && !tumbling) this.heading = lerpAngle(this.heading, Math.atan2(this.vx, this.vz), 1 - Math.exp(-dt * 10));
+    // Con la nariz contra un muro el cuerpo gira más lento: si no, la nariz y el muro se empujan por turnos y el animal tiembla.
+    if (this.speed > 0.25 && !tumbling) this.heading = lerpAngle(this.heading, Math.atan2(this.vx, this.vz), 1 - Math.exp(-dt * (this._roce > 0 ? 3 : 10)));
     // Si no estás arrastrando para mirar, la cámara se acomoda detrás del gato: así se puede manejar solo con A/D o el joystick.
     if (!fp && this.speed > 0.5 && m.y > -0.2 && now - input.lastLook > 1.2 && input.pointers.size === 0)
       this.camYaw = lerpAngle(this.camYaw, this.heading, 1 - Math.exp(-dt * (0.9 + Math.abs(m.x) * 1.3)));
@@ -180,6 +184,13 @@ export class Player {
       const c = this.airWalls(this.x, this.z, this.y, nx, nz, 0.5);
       if (c) { nx = c.x; nz = c.z; golpe(c.nx, c.nz); }
     }
+    // La nariz va por delante del punto que choca: se revisa aparte, para que un puma no meta la cabeza en el muro. Su golpe vale igual que el del cuerpo.
+    if (this.collide && !travel && !flying && !tumbling && A.largo > 0.4) {
+      const d = A.largo - 0.3, hx = nx + Math.sin(this.heading) * d, hz = nz + Math.cos(this.heading) * d;
+      const c = this.collide(hx, hz, this.y), px = c[0] - hx, pz = c[1] - hz, push = Math.hypot(px, pz);
+      if (push > 1e-4) { golpe(px / push, pz / push); nx += px; nz += pz; this._roce = 0.25; }
+    }
+    if (this._roce > 0) this._roce -= dt;
     if (this.collide && !travel && !flying) {
       const c = this.collide(nx, nz, this.y), px = c[0] - nx, pz = c[1] - nz, push = Math.hypot(px, pz);
       if (push > 1e-4) golpe(px / push, pz / push);
@@ -188,7 +199,11 @@ export class Player {
     // Volando en la ciudad: los muros atajan a cualquier marcha, pero no botan. El cóndor vira y sigue a lo largo de la fachada.
     if (this.graze > 0) this.graze -= dt;
     if (flying && this.airWalls) {
-      const c = this.airWalls(this.x, this.z, this.y, nx, nz, A.ala);
+      // El espacio para el ala se gana de a poco (3 m/s): si al despegar, o al bajar junto a una fachada, el muro ya está más cerca, no lo corre de un tirón.
+      this._ala = Math.min(A.ala, this._ala + 3 * dt);
+      let c = this.airWalls(this.x, this.z, this.y, nx, nz, this._ala);
+      const tiron = c ? Math.hypot(c.x - nx, c.z - nz) : 0;
+      if (tiron > this.speed * dt + 0.1) { this._ala = Math.max(0.45, this._ala - tiron); c = this.airWalls(this.x, this.z, this.y, nx, nz, this._ala); }
       if (c) {
         // En un rincón sin salida pierde el impulso (si no, quedaría aleteando en el lugar como si avanzara).
         if (Math.hypot(c.x - this.x, c.z - this.z) < 0.3 * this.speed * dt) { const k = Math.exp(-dt * 8); this.vx *= k; this.vz *= k; }
@@ -231,11 +246,13 @@ export class Player {
       floor = ground + Math.max(0, mean - ground) * fast;
     }
     // Margen del salto: el botón apretado hasta 0,12 s antes de caer salta al tocar suelo, y recién pasado un borde todavía sirve.
+    if (io.jump) this._cobra = true; // cada vez que se aprieta se cobra una sola vez, aunque el salto salga unos cuadros después
     this._pide = io.jump ? 0.12 : this._pide - dt; this._borde = this.grounded ? 0.1 : this._borde - dt;
     const pisa = this.grounded || (this._borde > 0 && !A.fly), salta = io.jump || (this._pide > 0 && this.grounded && !A.fly);
     if (salta && !tumbling && !(this.dead > 0)) {
       if (pisa || (this.airJumps > 0 && !A.fly)) this._pide = 0;
-      if (!this.free) this.stamina = Math.max(0, this.stamina - 0.025);
+      if (!this.free && this._cobra) this.stamina = Math.max(0, this.stamina - 0.025);
+      this._cobra = false;
       if (pisa) { this._borde = 0; this.vy = A.jump * (this.exhausted ? 0.6 : 1) + Math.max(0, this.vy) * 0.25; this.grounded = false; this.airJumps = A.airJumps; this.emit('jump'); } // subiendo una ladera se salta un poco más
       else if (this.airJumps > 0 && !A.fly) { this.airJumps--; this.vy = A.jump * 0.92; this.emit('jump2'); } // el segundo salto del colocolo
     }
