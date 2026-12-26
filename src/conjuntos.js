@@ -14,9 +14,18 @@ attribute float aLuz;
 uniform vec3 uAnchorRel;
 varying vec3 vRel, vN, vCol, vW;
 varying float vLuz;
+#ifdef CASA
+attribute vec3 iCol, iTec; // color de cada casa y de su techo (casa_pareada): reemplazan a los vértices marcados con rojo -1 y -2
+attribute float aPat; // dibujo: 1 barrotes, 2 tablas, 3 ladrillo, 4 plancha, 5 techo ondulado
+varying float vPat, vU;
+#endif
 void main() {
   vec4 w = instanceMatrix * vec4(position, 1.0);
   vRel = w.xyz + uAnchorRel; vW = w.xyz; vN = normalize(mat3(instanceMatrix) * normal); vCol = color; vLuz = aLuz;
+  #ifdef CASA
+  if (color.r < -1.5) vCol = iTec * color.g; else if (color.r < -0.5) vCol = iCol * color.g;
+  vPat = aPat; vU = dot(w.xyz, normalize(abs(normal.x) < 0.5 ? instanceMatrix[0].xyz : instanceMatrix[2].xyz)); // a lo largo de la cara (en los techos, a lo largo de la calle)
+  #endif
   gl_Position = logDepth(projectionMatrix * modelViewMatrix * w);
 }`;
 // Lejos: una caja por edificio; el color sale del piso y de la cara (losa blanca, antepecho, ventana; testero de piedra).
@@ -47,10 +56,23 @@ ${ATMOS_GLSL}
 uniform float uCamY, uNight, uVar;
 varying vec3 vRel, vN, vCol, vW;
 varying float vLuz;
+#ifdef CASA
+varying float vPat, vU;
+#endif
 ${LUZ}
 void main() {
   float dist = length(vRel);
-  vec3 col = vCol; if (vLuz > 0.5) col *= 1.0 + uVar * (hash(floor(vW.xz / 1.7) + floor(vW.y / 2.7) * 3.7 + 11.0) - 0.5) * 2.0; // vidrios desparejos
+  vec3 col = vCol;
+  #ifdef CASA
+  if (vPat > 0.5) {
+    float fu = fract(vU / (vPat < 1.5 ? 0.13 : vPat < 2.5 ? 0.15 : vPat < 3.5 ? 0.29 : vPat < 4.5 ? 0.2 : 0.19)), aa = clamp(dist / 60.0, 0.0, 1.0);
+    if (vPat < 1.5) { if (fu > 0.3 && dist < 70.0) discard; } // barrotes: se ve a través
+    else if (vPat < 2.5) col *= mix(0.82 + 0.18 * step(0.1, fu), 0.9, aa); // tablas con su junta
+    else if (vPat < 3.5) col *= mix(0.9 + 0.1 * step(0.07, fract(vW.y / 0.095 + step(0.5, fu) * 0.5)) * step(0.04, fract(fu * 2.0)), 0.95, aa); // hiladas
+    else col *= mix(0.9 + 0.1 * step(0.5, fu), 0.95, aa); // plancha ondulada
+  }
+  #endif
+  if (vLuz > 0.5) col *= 1.0 + uVar * (hash(floor(vW.xz / 1.7) + floor(vW.y / 2.7) * 3.7 + 11.0) - 0.5) * 2.0; // vidrios desparejos
   vec3 N = normalize(vN); if (dot(N, vRel) > 0.0) N = -N; // caras dobles (piezas espejadas)
   float lit = vLuz * step(0.58, hash(floor(vW.xz / 3.1) + floor(vW.y / 2.7) * 7.13));
   gl_FragColor = vec4(alumbra(col, N, dist, lit), 1.0);
@@ -80,8 +102,8 @@ void main() {
 
 // --- armado de piezas: cajas sin cara de abajo y losas inclinadas (escaleras), con color y luz por vértice.
 class Pieza {
-  constructor() { this.pos = []; this.nrm = []; this.col = []; this.luz = []; }
-  quad(a, b, c, d, n, col, luz = 0) { for (const p of [a, b, c, a, c, d]) { this.pos.push(...p); this.nrm.push(...n); this.col.push(...col); this.luz.push(luz); } }
+  constructor() { this.pos = []; this.nrm = []; this.col = []; this.luz = []; this.pat = []; this.dibujo = 0; }
+  quad(a, b, c, d, n, col, luz = 0) { for (const p of [a, b, c, a, c, d]) { this.pos.push(...p); this.nrm.push(...n); this.col.push(...col); this.luz.push(luz); this.pat.push(this.dibujo); } }
   // t (largo), y (alto), s (ancho). arriba: color de la cara de arriba (si no, el mismo).
   caja(t0, t1, y0, y1, s0, s1, col, { arriba = col, luz = 0, abajo = false } = {}) {
     if (t1 <= t0 || y1 <= y0 || s1 <= s0) return;
@@ -109,6 +131,7 @@ class Pieza {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nrm, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
     g.setAttribute('aLuz', new THREE.Float32BufferAttribute(this.luz, 1));
+    if (this.pat.some((v) => v)) g.setAttribute('aPat', new THREE.Float32BufferAttribute(this.pat, 1));
     return g;
   }
 }
@@ -265,6 +288,78 @@ function torreBandas(T, C) {
   piezas.remate = r.geometria();
   return piezas;
 }
+// Casa pareada de población: dos pisos de muro, techo bajo a dos aguas con la cumbrera paralela a la calle y hastial claro
+// en las puntas de cada tira. Local de UNA casa: t de 0 a M (frente), s de -D/2 (calle) a D/2 (fondo), y desde el suelo.
+// Los muros pintados llevan rojo negativo y toman el color de cada casa (iCol). Las piezas de largo 1 en s ('lado',
+// 'cobertizo', 'anexo', 'crecido', 'atras') se estiran al antejardín o al fondo de cada casa; 'lejos' va de 0 a 1 en t.
+const PINTA = (f = 1) => [-1, f, 0], TECHO = [-2, 1, 0];
+function casa_pareada(T, C) {
+  const M = T.modulo, D = T.fondo, hp = T.alto_piso, H = 2 * hp, al = 0.4, tp = Math.tan((T.pendiente * Math.PI) / 180);
+  const yE = H - al * tp, yR = H + (D / 2) * tp, sF = -D / 2, V = T.ventana || {}, piezas = {}, nl = 1 / Math.hypot(1, tp);
+  const plano = (m, s, dir, a, b, y0, y1, col, luz = 0) => m.quad([a, y0, s], [b, y0, s], [b, y1, s], [a, y1, s], [0, 0, dir], col, luz);
+  const ventana = (m, s, dir, y, forma) => { // marco, vidrio y (si la ficha la vio) reja, sobre la cara s
+    const [w, h] = forma === 'vertical' ? [0.8, 1.25] : forma === 'grande' ? [1.8, 1.2] : [1.5, 1.0], c = M * (V.centro ?? 0.5);
+    plano(m, s + dir * 0.02, dir, c - w / 2 - 0.08, c + w / 2 + 0.08, y - 0.08, y + h + 0.08, C.marco || C.blanco);
+    plano(m, s + dir * 0.035, dir, c - w / 2, c + w / 2, y, y + h, C.ventana, 1);
+    if (V.reja && dir < 0) { m.dibujo = 1; plano(m, s + dir * 0.07, dir, c - w / 2 - 0.04, c + w / 2 + 0.04, y - 0.04, y + h + 0.04, C.reja); m.dibujo = 0; }
+  };
+  const aguas = (m, t0, t1) => { // dos aguas de plancha ondulada
+    m.dibujo = 5;
+    m.quad([t0, yE, sF - al], [t1, yE, sF - al], [t1, yR, 0], [t0, yR, 0], [0, nl, -tp * nl], TECHO);
+    m.quad([t1, yE, -sF + al], [t0, yE, -sF + al], [t0, yR, 0], [t1, yR, 0], [0, nl, tp * nl], TECHO);
+    m.dibujo = 0;
+  };
+  const triangulo = (m, t, col, pat = 0) => { m.dibujo = pat; m.quad([t, H, sF], [t, H, -sF], [t, yR, 0], [t, yR, 0], [-1, 0, 0], col); m.dibujo = 0; };
+  const hastialCol = { plancha: C.plancha, estuco: C.blanco, entramado: C.crema || C.blanco, pintado: PINTA(1.04) }[T.hastial] || C.blanco;
+  const cuerpo = (muro, pat) => {
+    const m = new Pieza(); m.dibujo = pat; m.caja(0, M, 0, H, sF, -sF, muro, { arriba: C.techo }); m.dibujo = 0;
+    if (T.faja) plano(m, sF - 0.02, -1, 0, M, hp - 0.1, hp + 0.15, C[T.faja]);
+    if (T.franja) plano(m, sF - 0.025, -1, 0, 0.28, 0, H, C[T.franja]);
+    ventana(m, sF, -1, hp + (V.forma === 'vertical' ? 0.75 : 0.9), V.forma);
+    ventana(m, -sF, 1, hp + 0.9, 'apaisada');
+    plano(m, sF - 0.02, -1, M * 0.18, M * 0.18 + 0.85, 0, 2.0, C.puerta || C.madera); // planta baja simple: casi siempre la tapa el cierre
+    plano(m, sF - 0.02, -1, M * 0.55, M * 0.55 + 1.2, 0.9, 2.0, C.ventana, 1);
+    return m.geometria();
+  };
+  piezas.cuerpo = cuerpo(PINTA(), 0);
+  piezas.cuerpo_ladrillo = cuerpo(C.ladrillo, 3);
+  const t = new Pieza(); aguas(t, 0, M);
+  plano(t, sF - al - 0.01, -1, 0, M, yE - 0.18, yE + 0.02, C[T.tapacan] || C.blanco); plano(t, -sF + al + 0.01, 1, 0, M, yE - 0.18, yE + 0.02, C[T.tapacan] || C.blanco);
+  piezas.techo = t.geometria();
+  // hastial de la punta de la tira (hacia -t; la otra punta va espejada) con el alero del techo
+  const h = new Pieza(); triangulo(h, -0.03, hastialCol, T.hastial === 'plancha' ? 4 : 0); aguas(h, -0.3, 0);
+  if (T.hastial === 'entramado') { // falso entramado café sobre fondo claro
+    const b = (sa, ya, sb, yb, e = 0.12) => { const L = Math.hypot(sb - sa, yb - ya), ns = (-(yb - ya) / L) * e / 2, ny = ((sb - sa) / L) * e / 2; h.quad([-0.05, ya + ny, sa + ns], [-0.05, ya - ny, sa - ns], [-0.05, yb - ny, sb - ns], [-0.05, yb + ny, sb + ns], [-1, 0, 0], C.cafe); };
+    b(sF, H + 0.06, -sF, H + 0.06); b(sF, H, 0, yR); b(-sF, H, 0, yR); b(0, H, 0, yR - 0.1); b(sF * 0.5, H, 0, (H + yR) / 2); b(-sF * 0.5, H, 0, (H + yR) / 2);
+  }
+  piezas.hastial = h.geometria();
+  // cierres de unos 2 m en el borde del antejardín, de 0 a M en t sobre s = 0
+  const hc = T.alto_cierre || 2.0;
+  const cierre = (tipo) => {
+    const m = new Pieza(), q = (y0, y1, col, pat) => { m.dibujo = pat; plano(m, 0, -1, 0, M, y0, y1, col); m.dibujo = 0; };
+    if (tipo === 'tablas') q(0, hc, C.madera, 2);
+    else if (tipo === 'pandereta') q(0, hc, C.pandereta || C.gris, 0);
+    else {
+      if (tipo === 'mixto') { q(0, 1.25, C.madera, 2); q(1.25, hc, C.reja, 1); } else if (tipo === 'zocalo') { q(0, 0.45, C.ladrillo, 3); q(0.45, hc, C.reja, 1); } else q(0, hc, C.reja, 1);
+      q(hc - 0.07, hc, C.reja, 0); q(0.02, 0.1, C.reja, 0);
+    }
+    m.caja(-0.06, 0.06, 0, hc + 0.06, -0.06, 0.06, tipo === 'tablas' ? C.madera : tipo === 'pandereta' ? C.pandereta || C.gris : C.reja);
+    return m.geometria();
+  };
+  for (const k of Object.keys(T.cierre || { barrotes: 1 })) piezas['cierre_' + k] = cierre(k);
+  const lado = new Pieza(); lado.dibujo = 1; lado.quad([0, 0, -1], [0, 0, 0], [0, hc - 0.1, 0], [0, hc - 0.1, -1], [1, 0, 0], C.reja); piezas.lado = lado.geometria();
+  const cob = new Pieza(); cob.dibujo = 5; cob.quad([0, 2.25, -1], [M, 2.25, -1], [M, 2.6, 0], [0, 2.6, 0], [0, 1, 0.3], C.cobertizo || C.techo); piezas.cobertizo = cob.geometria();
+  const an = new Pieza(); an.caja(0.2, M - 0.2, 0, 2.5, -1, 0, PINTA(0.94), { arriba: C.techo }); plano(an, -1.01, -1, M * 0.3, M * 0.3 + 1.4, 0.9, 2.0, C.ventana, 1); piezas.anexo = an.geometria();
+  const cr = new Pieza(); cr.caja(0, M, hp - 0.1, H - 0.05, -1, 0, PINTA(0.97), { arriba: C.techo, abajo: true }); plano(cr, -1.01, -1, M * 0.5 - 0.75, M * 0.5 + 0.75, hp + 0.8, hp + 1.8, C.ventana, 1); piezas.crecido = cr.geometria();
+  const at = new Pieza(); at.caja(0.05, M - 0.05, 0, 2.5, 0, 1, PINTA(0.88), { arriba: C.techo }); piezas.atras = at.geometria();
+  // lejos: cada casa (t de 0 a 1) con su color y su techo; por tira, los dos hastiales y el cierre
+  const lj = new Pieza(); lj.caja(0, 1, 0, H, sF, -sF, PINTA(), { arriba: TECHO });
+  lj.quad([0, yE, sF - al], [1, yE, sF - al], [1, yR, 0], [0, yR, 0], [0, nl, -tp * nl], TECHO); lj.quad([1, yE, -sF + al], [0, yE, -sF + al], [0, yR, 0], [1, yR, 0], [0, nl, tp * nl], TECHO);
+  piezas.lejos = lj.geometria();
+  const lh = new Pieza(); triangulo(lh, -0.01, hastialCol); triangulo(lh, 1.01, hastialCol); piezas.lejos_hastial = lh.geometria();
+  const lc = new Pieza(); plano(lc, 0, -1, 0, 1, 0, hc, C.cierre_lejos || C.madera); piezas.lejos_cierre = lc.geometria();
+  return piezas;
+}
 const FAMILIAS = { block, torre };
 
 export class Conjuntos {
@@ -278,7 +373,7 @@ export class Conjuntos {
   }
   constructor({ hf, env, villas }) {
     this.villas = villas; this.group = new THREE.Group(); this.group.name = 'conjuntos'; this.bloques = []; this.ed = []; this.lejos = [];
-    const X = villas.flatMap((v) => v.edificios.map((e) => e.x)), Z = villas.flatMap((v) => v.edificios.map((e) => e.z));
+    const X = villas.flatMap((v) => [...(v.edificios || []).map((e) => e.x), ...(v.casas || []).map((c) => c[0])]), Z = villas.flatMap((v) => [...(v.edificios || []).map((e) => e.z), ...(v.casas || []).map((c) => c[1])]);
     this.ax = Math.round((Math.min(...X) + Math.max(...X)) / 2); this.az = Math.round((Math.min(...Z) + Math.max(...Z)) / 2);
     this.group.position.set(this.ax, 0, this.az);
     this.uniforms = { ...env, uAnchorRel: { value: new THREE.Vector3() }, uCamY: { value: 0 }, uNight: { value: 0 } };
@@ -289,7 +384,8 @@ export class Conjuntos {
       m.setPosition(e.x - this.ax + ux * t - uz * s, e.y0 + y, e.z - this.az + uz * t + ux * s);
       return m.multiply(new THREE.Matrix4().makeScale(sx * e.ex, 1, e.es));
     };
-    for (const v of villas) {
+    for (const [vi, v] of villas.entries()) {
+      if (v.casas) { this._casas(v, vi, hf); continue; }
       const C = v.colores, cerca = v.cerca_m || 600, desde = this.ed.length;
       const mat = new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, uVar: { value: v.variacion_ventanas ?? 0 } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
       for (const [nombre, T] of Object.entries(v.tipos)) {
@@ -336,11 +432,77 @@ export class Conjuntos {
       this.group.add(mesh); this.lejos.push({ mesh, eds });
     }
     this.cerca = new Uint8Array(this.ed.length).fill(2); this._t = 0;
-    this.tris = this.mallas.reduce((s, { mesh, lista }) => s + (mesh.geometry.attributes.position.count / 3) * lista.length, 0);
+    this.tris = this.mallas.reduce((s, { mesh, lista, lejos }) => s + (lejos ? 0 : (mesh.geometry.attributes.position.count / 3) * lista.length), 0);
+    this.rejilla = new Map(); // huellas por celda de 32 m, para en(): las casas son miles
+    for (const e of this.ed) {
+      const R = (e.largo + e.ancho) / 2 + 2;
+      for (let i = Math.floor((e.x - R) / 32); i <= Math.floor((e.x + R) / 32); i++) for (let j = Math.floor((e.z - R) / 32); j <= Math.floor((e.z + R) / 32); j++) {
+        const k = i * 65536 + j, l = this.rejilla.get(k); if (l) l.push(e); else this.rejilla.set(k, [e]);
+      }
+    }
+  }
+  // Casas pareadas (familia casa_pareada): cada casa de cada tira con su color, su cierre y, en parte, una ampliación;
+  // todo sale del número del elemento, así que no cambia al recargar. Lejos, una pieza por tira.
+  _casas(v, vi, hf) {
+    const C = v.colores, cerca = v.cerca_m || 150, nombres = Object.keys(v.tipos);
+    const mat = new THREE.ShaderMaterial({ defines: { CASA: 1 }, uniforms: { ...this.uniforms, uVar: { value: v.variacion_ventanas ?? 0 } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
+    const azar = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b + 1, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    const piezas = nombres.map((n) => casa_pareada(v.tipos[n], { ...C, ...(v.tipos[n].colores || {}) })), usos = nombres.map(() => ({}));
+    const pon = (ti, k, ed, m, c, r = c) => (usos[ti][k] ||= []).push([ed, m, c, r]);
+    const techos = v.techos || [['techo', 1]];
+    const M4 = (e, t, y, s, ex, es, sx = 1) => {
+      const m = new THREE.Matrix4().makeRotationY(Math.atan2(-e.uz, e.ux));
+      m.setPosition(e.x - this.ax + e.ux * t - e.uz * s, e.y0 + y, e.z - this.az + e.uz * t + e.ux * s);
+      return m.multiply(new THREE.Matrix4().makeScale(sx * ex, 1, es));
+    };
+    for (const [x, z, L, F, r, n, a10, ti, num, ei10 = 0, ed10 = 0] of v.casas) {
+      const T = v.tipos[nombres[ti]], ux = Math.cos(r / 1000), uz = Math.sin(r / 1000), l = L / 2, f = F / 2, ante = a10 / 10, H = 2 * T.alto_piso, ei = ei10 / 10, ed2 = ed10 / 10;
+      let y0 = Infinity; for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) y0 = Math.min(y0, hf.height(x + ux * l * i - uz * f * j, z + uz * l * i + ux * f * j));
+      const ed = { x, z, largo: L, ancho: F, rumbo: r / 1000, ux, uz, y0: y0 - 0.15, cerca, i: this.ed.length, villa: vi, alto: H };
+      this.ed.push(ed);
+      const D = Math.min(F, T.fondo), es = D / T.fondo, sC = -f + D / 2, sF = -f, mod = L / n, ex = mod / T.modulo, pal = T.colores_casa, am = T.ampliaciones || {};
+      let prev = -1, c0, c1, r0, r1, k0, k1;
+      for (let k = 0; k < n; k++) {
+        const h = (s) => azar(num * 16 + k, s), t0 = -l + k * mod;
+        let ci = Math.floor(h(1) * pal.length); if (ci === prev) ci = (ci + 1) % pal.length; prev = ci; // la vecina, de otro color
+        const lad = h(2) < (T.ladrillo_vista || 0), col = lad ? C.ladrillo : C[pal[ci]];
+        let u6 = h(6), tec = C[techos[0][0]]; for (const [q, p] of techos) { if (u6 < p) { tec = C[q]; break; } u6 -= p; }
+        if (k === 0) { c0 = col; r0 = tec; } c1 = col; r1 = tec;
+        pon(ti, lad ? 'cuerpo_ladrillo' : 'cuerpo', ed, M4(ed, t0, 0, sC - D / 2 + D / 2, ex, es), col);
+        pon(ti, 'techo', ed, M4(ed, t0, 0, sC, ex, es), col, tec);
+        pon(ti, 'lejos', ed, M4(ed, t0, 0, sC, mod, es), col, tec);
+        if (F - D > 1.5) pon(ti, 'atras', ed, M4(ed, t0, 0, sC + D / 2, ex, F - D), col);
+        let u = h(3), tipo = Object.keys(T.cierre)[0]; for (const [q, p] of Object.entries(T.cierre)) { if (u < p) { tipo = q; break; } u -= p; }
+        pon(ti, 'cierre_' + tipo, ed, M4(ed, t0, 0, sF - ante, ex, 1), col);
+        if (k === 0) k0 = tipo; k1 = tipo;
+        pon(ti, 'lado', ed, M4(ed, t0, 0, sF, 1, ante), col);
+        const w = h(4);
+        if (ante >= 2.2 && w < (am.anexo || 0)) pon(ti, 'anexo', ed, M4(ed, t0, 0, sF, ex, Math.min(3, ante - 0.6)), col);
+        else if (ante >= 1.5 && w < (am.anexo || 0) + (am.crecido || 0)) pon(ti, 'crecido', ed, M4(ed, t0, 0, sF, ex, Math.min(2.5, ante - 0.4)), col);
+        else if (h(5) < (T.cobertizo || 0)) pon(ti, 'cobertizo', ed, M4(ed, t0, 0, sF, ex, ante), col);
+      }
+      pon(ti, 'lado', ed, M4(ed, l, 0, sF, 1, ante), c1);
+      if (ei) pon(ti, 'cierre_' + k0, ed, M4(ed, -l - ei, 0, sF - ante, ei / T.modulo, 1), c0); // el cierre sigue hasta la tira vecina
+      if (ed2) pon(ti, 'cierre_' + k1, ed, M4(ed, l, 0, sF - ante, ed2 / T.modulo, 1), c1);
+      pon(ti, 'hastial', ed, M4(ed, -l, 0, sC, 1, es), c0, r0); pon(ti, 'hastial', ed, M4(ed, l, 0, sC, 1, es, -1), c1, r1);
+      pon(ti, 'lejos_hastial', ed, M4(ed, -l, 0, sC, L, es), c0); pon(ti, 'lejos_cierre', ed, M4(ed, -l - ei, 0, sF - ante, L + ei + ed2, 1), c0);
+      // choque: la huella completa y el cierre
+      const nt = [ux, uz], ns = [-uz, ux], sc = sF - ante;
+      this.bloques.push({ x, z, nt, ns, S: f, vuelo: 0, izq: 0, der: 0, T: [[-l, ed.y0 + H], [l, ed.y0 + H]] });
+      this.bloques.push({ x: x - uz * sc, z: z + ux * sc, nt, ns, S: 0.06, vuelo: 0, izq: 0, der: 0, T: [[-l - ei, ed.y0 + 2], [l + ed2, ed.y0 + 2]] });
+    }
+    usos.forEach((u, ti) => {
+      for (const [k, lista] of Object.entries(u)) {
+        const g = piezas[ti][k], col = new THREE.InstancedBufferAttribute(new Float32Array(lista.length * 3), 3), tec = new THREE.InstancedBufferAttribute(new Float32Array(lista.length * 3), 3);
+        g.setAttribute('iCol', col); g.setAttribute('iTec', tec);
+        const mesh = new THREE.InstancedMesh(g, mat, lista.length); mesh.frustumCulled = false; mesh.name = `${v.id}:${nombres[ti]}:${k}`; mesh.count = 0;
+        this.group.add(mesh); this.mallas.push({ mesh, lista, col, tec, lejos: k.startsWith('lejos'), villa: vi });
+      }
+    });
   }
   // Dentro de una huella de conjunto (con margen m)
   en(x, z, m = 1) {
-    for (const e of this.ed) {
+    for (const e of this.rejilla.get(Math.floor(x / 32) * 65536 + Math.floor(z / 32)) || []) {
       const dx = x - e.x, dz = z - e.z; if (dx * dx + dz * dz > (e.largo + e.ancho) ** 2) continue;
       const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo), t = dx * ux + dz * uz, s = -dx * uz + dz * ux;
       if (Math.abs(t) < e.largo / 2 + m && Math.abs(s) < e.ancho / 2 + m) return true;
@@ -350,8 +512,9 @@ export class Conjuntos {
   // Saca de los datos de una zona las casas genéricas (y los árboles) que caen dentro de las huellas.
   filtra(d) {
     if (!this.ed.some((e) => e.x > d.x0 - 100 && e.x < d.x0 + 4196 && e.z > d.z0 - 100 && e.z < d.z0 + 4196)) return d;
-    const saca = (A, n, m) => { if (!A) return A; const o = []; for (let k = 0; k < A.length; k += n) if (!this.en(A[k], A[k + 1], m)) for (let i = 0; i < n; i++) o.push(A[k + i]); return o.length === A.length ? A : new Float32Array(o); };
-    return { ...d, bld: saca(d.bld, 6, 1), trees: saca(d.trees, 4, 0.3) };
+    const saca = (A, n, m, fuera = () => false) => { if (!A) return A; const o = []; for (let k = 0; k < A.length; k += n) if (!this.en(A[k], A[k + 1], m) && !fuera(A[k], A[k + 1])) for (let i = 0; i < n; i++) o.push(A[k + i]); return o.length === A.length ? A : new Float32Array(o); };
+    const despeje = this.villas.flatMap((v) => v.sin_arboles || []); // árboles que no están en la foto tomada desde ese mismo punto
+    return { ...d, bld: saca(d.bld, 6, 1), trees: saca(d.trees, 4, 0.3, (x, z) => despeje.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < r * r)) };
   }
   // Los edificios de 5 pisos o más de skyline.json que ya dibuja el conjunto.
   sinTorres(skyline) { return (skyline || []).filter(([x, z]) => !this.en(x, z, 1)); }
@@ -364,13 +527,15 @@ export class Conjuntos {
     this.uniforms.uNight.value = Math.min(1, Math.max(0, (9 - sunElevation) / 11));
     if (Math.abs(c.x - (this._cx ?? 1e9)) + Math.abs(c.z - this._cz) + Math.abs(c.y - this._cy) < 15) return;
     this._cx = c.x; this._cz = c.z; this._cy = c.y;
-    let cambia = false;
-    for (const e of this.ed) { const k = Math.hypot(e.x - c.x, e.z - c.z, (e.y0 - c.y) * 0.5) < e.cerca ? 1 : 0; if (k !== this.cerca[e.i]) { this.cerca[e.i] = k; cambia = true; } }
-    if (!cambia) return;
-    for (const { mesh, lista } of this.mallas) { // cerca: las piezas; lejos: la caja
-      let n = 0; for (const [e, m] of lista) if (this.cerca[e.i]) mesh.setMatrixAt(n++, m);
-      mesh.count = n; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true;
+    const cambia = new Set();
+    for (const e of this.ed) { const k = Math.hypot(e.x - c.x, e.z - c.z, (e.y0 - c.y) * 0.5) < e.cerca ? 1 : 0; if (k !== this.cerca[e.i]) { this.cerca[e.i] = k; cambia.add(e.villa ?? -1); } }
+    if (!cambia.size) return;
+    for (const { mesh, lista, col, tec, lejos, villa } of this.mallas) { // cerca: las piezas; lejos: la caja (o la pieza lejana de las casas)
+      if (villa !== undefined && !cambia.has(villa)) continue;
+      let n = 0; for (const [e, m, q, r] of lista) if (lejos ? !this.cerca[e.i] : this.cerca[e.i]) { mesh.setMatrixAt(n, m); if (col) { col.setXYZ(n, q[0], q[1], q[2]); tec.setXYZ(n, r[0], r[1], r[2]); } n++; }
+      mesh.count = n; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true; if (col) { col.needsUpdate = true; tec.needsUpdate = true; }
     }
+    if (!cambia.has(-1)) return;
     const m = new THREE.Matrix4();
     for (const { mesh, eds } of this.lejos) {
       let n = 0; const par = mesh.geometry.attributes.aPar;

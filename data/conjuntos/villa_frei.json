@@ -4,6 +4,8 @@
  "fuente": "huellas OSM; tipos y pisos del decreto de zona típica (2015); fachadas medidas en fotos de Commons CC BY-SA (Villa Frei, Ñuñoa, Santiago 20230422 01-07)",
  "cerca_m": 650,
  "variacion_ventanas": 0.3,
+ "sin_arboles": [[20363.5, 45115.0, 1.0], [20305.8, 45317.6, 1.0]],
+ "_sin_arboles": "x, z, radio: árboles del juego que no aparecen en las fotos 4 y 6, tomadas desde ese mismo punto",
  "colores": {
   "blanco": [
    0.74,
