@@ -20,14 +20,14 @@
    0.0513
   ],
   "concreto": [
-   0.4678,
-   0.402,
-   0.314
+   0.3813,
+   0.2961,
+   0.2086
   ],
   "panel": [
-   0.6172,
-   0.5841,
-   0.5089
+   0.5395,
+   0.4793,
+   0.3813
   ],
   "cierre": [
    0.7305,
@@ -40,19 +40,24 @@
    0.2016
   ],
   "panel_b": [
-   0.5029,
-   0.4793,
-   0.4233
+   0.4342,
+   0.3813,
+   0.305
   ],
   "crema_iglesia": [
-   0.7305,
-   0.5906,
-   0.3916
+   0.552,
+   0.4452,
+   0.305
   ],
   "ladrillo_iglesia": [
-   0.3419,
-   0.0844,
-   0.0423
+   0.2623,
+   0.117,
+   0.0723
+  ],
+  "madera": [
+   0.2307,
+   0.0976,
+   0.0369
   ],
   "portal": [
    0.0296,
@@ -65,9 +70,9 @@
    0.2705
   ],
   "ladrillo_cafe": [
-   0.2874,
-   0.162,
-   0.1022
+   0.1878,
+   0.1221,
+   0.0887
   ],
   "zocalo_jazz": [
    0.5271,
@@ -228,7 +233,11 @@
     "alto": 3.2,
     "tipo": "vitrina",
     "color": "oscuro",
-    "modulo": 5
+    "modulo": 5,
+    "retiro": 2.5,
+    "pilar": "concreto",
+    "cielo": "concreto",
+    "paso_pilar": 6
    },
    "fachada": {
     "tipo": "ciega"
@@ -348,7 +357,11 @@
     "alto": 3.2,
     "tipo": "vitrina",
     "color": "oscuro",
-    "modulo": 5
+    "modulo": 5,
+    "retiro": 2.5,
+    "pilar": "concreto",
+    "cielo": "concreto",
+    "paso_pilar": 6
    },
    "fachada": {
     "tipo": "ciega"
@@ -968,35 +981,35 @@
       45046.0
      ],
      "rumbo": 274,
-     "y": 0,
-     "ancho": 2.6,
-     "alto": 4.8,
-     "color": "portal"
+     "y": 5.8,
+     "ancho": 1.0,
+     "alto": 2.0,
+     "color": "oscuro"
     },
     {
      "tipo": "arco",
      "p": [
-      19189.5,
-      45046.0
+      19185.5,
+      45045.86
      ],
      "rumbo": 274,
-     "y": 5.6,
-     "ancho": 1.0,
-     "alto": 2.2,
-     "color": "oscuro"
+     "y": 0,
+     "ancho": 2.2,
+     "alto": 3.8,
+     "color": "portal"
     }
    ],
    "cuerpos": [
     {
      "c": [
-      19193.0,
-      45038.3
+      19189.9,
+      45032.5
      ],
-     "largo": 5.6,
-     "ancho": 5.6,
+     "largo": 4.3,
+     "ancho": 4.3,
      "rumbo": 94,
      "y0": 0,
-     "alto": 17.0,
+     "alto": 18.0,
      "color": "crema_iglesia",
      "bandas": {
       "alto": 0.45,
@@ -1005,25 +1018,58 @@
      },
      "huecos": [
       {
-       "y": 21.6,
-       "alto": 3.0,
+       "y": 23.0,
+       "alto": 2.6,
        "n": 3,
-       "ancho": 0.9
+       "ancho": 0.7
       },
       {
-       "y": 17.8,
+       "y": 19.4,
        "alto": 2.6,
-       "n": 2,
-       "ancho": 1.0
+       "n": 3,
+       "ancho": 0.7
       }
      ],
      "reloj": {
-      "y": 15.6,
-      "r": 0.85
+      "y": 16.4,
+      "r": 0.75
      },
      "cornisa": 0.5,
-     "punta": 1.0,
-     "cruz": 2.2
+     "punta": 0.6,
+     "cruz": 2.0
+    },
+    {
+     "c": [
+      19187.6,
+      45046.0
+     ],
+     "largo": 4.0,
+     "ancho": 4.6,
+     "rumbo": 94,
+     "y0": 0,
+     "alto": -4.2,
+     "hastial": 2.2,
+     "color": "crema_iglesia",
+     "bandas": {
+      "alto": 0.45,
+      "color": "ladrillo_iglesia",
+      "desde": 0.3
+     },
+     "cruz": 1.0,
+     "cruz_t": -2.0
+    },
+    {
+     "c": [
+      19189.45,
+      45046.0
+     ],
+     "largo": 0.3,
+     "ancho": 0.3,
+     "rumbo": 94,
+     "y0": 14.8,
+     "alto": 6.1,
+     "color": "crema_iglesia",
+     "cruz": 1.6
     }
    ]
   }

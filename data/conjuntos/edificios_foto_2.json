@@ -1,0 +1,587 @@
+{
+ "id": "edificios_foto_2",
+ "nombre": "Segunda tanda de edificios con foto útil: San Cristóbal, Recoleta, La Florida y Puente Alto",
+ "fuente": "contornos y pisos de OpenStreetMap (ODbL) y catálogo; fachadas medidas en fotos de Mapillary (kaart_360 y ariellopez, CC BY-SA 4.0); lados que no salen en la foto, estimados; letreros sin texto ni marcas",
+ "variacion_ventanas": 0.25,
+ "colores": {
+  "ventana": [
+   0.0482,
+   0.0612,
+   0.0762
+  ],
+  "techo": [
+   0.1812,
+   0.1812,
+   0.1714
+  ],
+  "oscuro": [
+   0.0612,
+   0.0578,
+   0.0513
+  ],
+  "concreto": [
+   0.3813,
+   0.2961,
+   0.2086
+  ],
+  "panel": [
+   0.5395,
+   0.4793,
+   0.3813
+  ],
+  "cierre": [
+   0.7305,
+   0.7157,
+   0.6584
+  ],
+  "vidrio_medio": [
+   0.162,
+   0.1878,
+   0.2016
+  ],
+  "panel_b": [
+   0.4342,
+   0.3813,
+   0.305
+  ],
+  "crema_iglesia": [
+   0.552,
+   0.4452,
+   0.305
+  ],
+  "ladrillo_iglesia": [
+   0.2623,
+   0.117,
+   0.0723
+  ],
+  "madera": [
+   0.2307,
+   0.0976,
+   0.0369
+  ],
+  "portal": [
+   0.0296,
+   0.016,
+   0.0103
+  ],
+  "cortina": [
+   0.305,
+   0.2961,
+   0.2705
+  ],
+  "ladrillo_cafe": [
+   0.1878,
+   0.1221,
+   0.0887
+  ],
+  "zocalo_jazz": [
+   0.5271,
+   0.4564,
+   0.3515
+  ],
+  "losa_gris": [
+   0.5149,
+   0.491,
+   0.4452
+  ],
+  "baranda_vidrio": [
+   0.1559,
+   0.2016,
+   0.2232
+  ],
+  "crema_plaza": [
+   0.6308,
+   0.5457,
+   0.4125
+  ],
+  "salmon": [
+   0.4125,
+   0.15,
+   0.1119
+  ],
+  "podio": [
+   0.305,
+   0.1022,
+   0.0762
+  ],
+  "pilastra": [
+   0.2086,
+   0.0482,
+   0.0343
+  ],
+  "blanco_68": [
+   0.7011,
+   0.6724,
+   0.6172
+  ],
+  "ladrillo_68": [
+   0.2542,
+   0.0802,
+   0.0513
+  ],
+  "zocalo_68": [
+   0.552,
+   0.491,
+   0.4233
+  ],
+  "crema_70": [
+   0.6724,
+   0.6038,
+   0.5029
+  ],
+  "losa_70": [
+   0.8228,
+   0.7913,
+   0.7157
+  ],
+  "cafe_70": [
+   0.2159,
+   0.107,
+   0.0648
+  ],
+  "toldo_70": [
+   0.4342,
+   0.305,
+   0.1812
+  ],
+  "pardo_nsm": [
+   0.1022,
+   0.0844,
+   0.0685
+  ],
+  "costilla_nsm": [
+   0.4342,
+   0.3712,
+   0.2874
+  ],
+  "vidrio_osc": [
+   0.0482,
+   0.0545,
+   0.0612
+  ],
+  "cafe_37": [
+   0.1221,
+   0.1022,
+   0.0887
+  ],
+  "claro_37": [
+   0.6172,
+   0.5776,
+   0.5029
+  ],
+  "crema_86": [
+   0.7605,
+   0.7305,
+   0.6584
+  ],
+  "teal": [
+   0.117,
+   0.2961,
+   0.2874
+  ],
+  "gris_86": [
+   0.305,
+   0.305,
+   0.2874
+  ],
+  "vidrio_gris": [
+   0.1812,
+   0.2086,
+   0.2232
+  ],
+  "montante": [
+   0.0452,
+   0.0482,
+   0.0513
+  ],
+  "azul_tienda": [
+   0.0212,
+   0.0648,
+   0.305
+  ],
+  "naranja": [
+   0.6172,
+   0.1946,
+   0.0273
+  ],
+  "muro_claro": [
+   0.5776,
+   0.5647,
+   0.5271
+  ],
+  "rojo_hiper": [
+   0.2623,
+   0.0685,
+   0.0423
+  ],
+  "ladrillo_hiper": [
+   0.1946,
+   0.0545,
+   0.0319
+  ],
+  "negro": [
+   0.016,
+   0.016,
+   0.016
+  ],
+  "azul_cortina": [
+   0.0232,
+   0.0685,
+   0.3515
+  ],
+  "crema_100": [
+   0.6724,
+   0.6038,
+   0.4564
+  ],
+  "azul_marino": [
+   0.0103,
+   0.0212,
+   0.0976
+  ]
+ },
+ "fichas": [
+  {
+   "fila": 36,
+   "numero": 457497,
+   "osm": 605952015,
+   "nombre": "Nueva Santa María (Los Conquistadores 1730)",
+   "contorno": [
+    [
+     16485.48,
+     41339.39
+    ],
+    [
+     16512.09,
+     41367.45
+    ],
+    [
+     16530.73,
+     41351.8
+    ],
+    [
+     16502.64,
+     41322.5
+    ]
+   ],
+   "pisos": 33,
+   "alto_piso": 3.1,
+   "muro": "vidrio_osc",
+   "fachada": {
+    "tipo": "ciega",
+    "pilares": {
+     "paso": 1.6,
+     "ancho": 0.95,
+     "vuelo": 0.6,
+     "color": "costilla_nsm",
+     "desde": 0
+    }
+   },
+   "remate": {
+    "parapeto": 1.0,
+    "color": "costilla_nsm"
+   }
+  },
+  {
+   "fila": 37,
+   "numero": 459907,
+   "osm": 1282316755,
+   "nombre": "Perú 880",
+   "contorno": [
+    [
+     14788.67,
+     41420.33
+    ],
+    [
+     14796.17,
+     41419.38
+    ],
+    [
+     14792.56,
+     41390.73
+    ],
+    [
+     14765.23,
+     41394.17
+    ],
+    [
+     14767.96,
+     41415.82
+    ],
+    [
+     14787.78,
+     41413.32
+    ]
+   ],
+   "pisos": 22,
+   "alto_piso": 2.7,
+   "muro": "cafe_37",
+   "zocalo": {
+    "alto": 3.0,
+    "tipo": "mixto",
+    "color": "claro_37",
+    "modulo": 4.5
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.6,
+    "ancho": 0.35
+   },
+   "lados": [
+    {
+     "hacia": 353,
+     "tol": 30,
+     "muro": "claro_37",
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 1.0,
+      "losa": "claro_37",
+      "baranda": "claro_37"
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 1.6,
+    "color": "claro_37"
+   }
+  },
+  {
+   "fila": 86,
+   "numero": 925216,
+   "osm": 1371642702,
+   "nombre": "Torre B de la clínica de Vespucio (Serafín Zamora 190)",
+   "contorno": [
+    [
+     18895.88,
+     51951.07
+    ],
+    [
+     18904.79,
+     51965.56
+    ],
+    [
+     18910.41,
+     51974.7
+    ],
+    [
+     18847.21,
+     52013.74
+    ],
+    [
+     18843.8,
+     52008.53
+    ],
+    [
+     18842.03,
+     52005.88
+    ],
+    [
+     18833.08,
+     51989.91
+    ]
+   ],
+   "pisos": 17,
+   "alto_piso": 2.9,
+   "muro": "crema_86",
+   "zocalo": {
+    "alto": 5.6,
+    "tipo": "vitrina",
+    "color": "gris_86",
+    "modulo": 5
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.2,
+    "ancho": 0.45,
+    "dintel": 0.5
+   },
+   "lados": [
+    {
+     "lados": [
+      0
+     ],
+     "tipo": "ciega",
+     "losa": "crema_86",
+     "franjas": [
+      [
+       0.22,
+       0.36,
+       "teal"
+      ],
+      [
+       0.68,
+       0.96,
+       "teal"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      1
+     ],
+     "tipo": "ciega",
+     "losa": "crema_86",
+     "franjas": [
+      [
+       0.4,
+       0.58,
+       "teal"
+      ]
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 1.2,
+    "color": "crema_86"
+   }
+  },
+  {
+   "fila": 97,
+   "numero": 1307219,
+   "osm": 207040253,
+   "nombre": "supermercado de José Manuel Balmaceda 354",
+   "contorno": [
+    [
+     20764.68,
+     61927.85
+    ],
+    [
+     20775.56,
+     61926.31
+    ],
+    [
+     20776.12,
+     61929.93
+    ],
+    [
+     20812.34,
+     61924.4
+    ],
+    [
+     20816.22,
+     61923.64
+    ],
+    [
+     20815.69,
+     61920.33
+    ],
+    [
+     20821.7,
+     61919.37
+    ],
+    [
+     20822.95,
+     61927.08
+    ],
+    [
+     20821.04,
+     61927.39
+    ],
+    [
+     20828.9,
+     61975.91
+    ],
+    [
+     20773.91,
+     61984.77
+    ]
+   ],
+   "pisos": 2,
+   "alto_piso": 4.2,
+   "muro": "rojo_hiper",
+   "zocalo": {
+    "alto": 3.2,
+    "tipo": "muro",
+    "color": "rojo_hiper"
+   },
+   "fachada": {
+    "tipo": "ciega"
+   },
+   "lados": [
+    {
+     "hacia": 261,
+     "tol": 20,
+     "min": 20,
+     "fajas": [
+      [
+       5.0,
+       7.4,
+       "negro"
+      ]
+     ],
+     "pilares": {
+      "paso": 11,
+      "ancho": 1.0,
+      "vuelo": 0.5,
+      "color": "ladrillo_hiper",
+      "desde": 0,
+      "sobre": 1.6
+     },
+     "zocalo": {
+      "tipo": "cortina",
+      "cortina": "azul_cortina",
+      "modulo": 5
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 0.5,
+    "color": "rojo_hiper"
+   }
+  },
+  {
+   "fila": 100,
+   "numero": 1312271,
+   "osm": 447101156,
+   "nombre": "banco de Concha y Toro 198",
+   "contorno": [
+    [
+     20748.8,
+     62106.24
+    ],
+    [
+     20751.14,
+     62119.16
+    ],
+    [
+     20760.71,
+     62117.47
+    ],
+    [
+     20767.87,
+     62116.23
+    ],
+    [
+     20765.9,
+     62104.94
+    ],
+    [
+     20762.71,
+     62103.73
+    ]
+   ],
+   "pisos": 2,
+   "alto_piso": 3.6,
+   "muro": "crema_100",
+   "zocalo": {
+    "alto": 3.6,
+    "tipo": "vitrina",
+    "color": "crema_100",
+    "modulo": 3,
+    "marquesina": 1.0,
+    "marquesina_color": "azul_marino"
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 1.8,
+    "antepecho": 1.0,
+    "dintel": 0.6,
+    "min_ventanas": 2.0
+   },
+   "remate": {
+    "parapeto": 1.5,
+    "color": "azul_marino"
+   }
+  }
+ ]
+}

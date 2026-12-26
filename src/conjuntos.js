@@ -415,25 +415,30 @@ function ficha(F, C, ax, az, y0) {
     };
     const mur = col(R.muro, muro), zc = { ...Z, ...(R.zocalo || {}) }, hzi = zc.alto ?? hz;
     q(0, L, hzi, H, 0, mur); // muro
-    for (const [f0, f1, c] of R.franjas || []) q(f0 * L, f1 * L, hzi, H + hpar, 0.02, col(c)); // franjas verticales hasta el parapeto
-    if (F.bandas) for (let y = F.bandas.desde ?? 0.5; y < H; y += 2 * F.bandas.alto) q(0, L, y, Math.min(H, y + F.bandas.alto), 0.015, col(F.bandas.color)); // hiladas de otro color
+    for (const [f0, f1, c] of R.franjas || []) q(f0 * L, f1 * L, hzi, H + hpar, 0.12, col(c)); // franjas verticales hasta el parapeto (separadas del muro: la profundidad por vértice no distingue 2 cm a 50 m)
+    for (const [f0, f1, c] of R.panos || []) q(f0 * L, f1 * L, hzi, H, 0.01, col(c)); // paños de otro color, con sus ventanas encima
+    if (F.bandas) for (let y = F.bandas.desde ?? 0.5; y < H; y += 2 * F.bandas.alto) q(0, L, y, Math.min(H, y + F.bandas.alto), 0.04, col(F.bandas.color)); // hiladas de otro color
     const enFranja = (t) => (R.franjas || []).some(([f0, f1]) => t > f0 * L - 0.2 && t < f1 * L + 0.2);
     // zócalo: muro, vitrinas o cortinas por módulo, pilastras y marquesina
+    const ro = -(zc.retiro || 0); // planta baja retirada bajo el volumen, con pilares a plomo
     if (hzi > 0) {
-      q(0, L, 0, hzi, 0.01, col(zc.color, mur));
+      q(0, L, 0, hzi, 0.01 + ro, col(zc.color, mur));
+      if (ro) { g.quad(pt(0, hzi, ro), pt(L, hzi, ro), pt(L, hzi, 0), pt(0, hzi, 0), [0, -1, 0], col(zc.cielo, mur)); for (let t = 0; t <= L + 0.01; t += L / Math.max(1, Math.round(L / (zc.paso_pilar || 6)))) caja(Math.max(0, t - 0.3), Math.min(L, t + 0.3), 0, hzi, -0.6, 0, col(zc.pilar, mur)); }
       const Mz = zc.modulo || 4.5, kz = Math.max(1, Math.round(L / Mz)), mz = L / kz;
       if (L > 2.5 && zc.tipo !== 'muro') for (let k = 0; k < kz; k++) {
         const a = k * mz + 0.35, b = (k + 1) * mz - 0.35, tipo = zc.tipo === 'mixto' ? (hash(F.numero, k) < 0.5 ? 'vitrina' : 'cortina') : zc.tipo;
-        q(a, b, 0.15, Math.min(hzi - 0.5, 3.2), 0.04, tipo === 'cortina' ? col(zc.cortina, [0.25, 0.25, 0.24]) : vid, tipo === 'cortina' ? 0 : 1);
-        if (zc.pilastras) caja(k * mz - 0.25, k * mz + 0.25, 0, hzi, 0, 0.3, col(zc.pilastras));
-        if (hzi > 4.5) q(a, b, hp + 0.9, hzi - 0.4, 0.04, vid, 1); // segundo piso del zócalo
+        q(a, b, 0.15, Math.min(hzi - 0.5, 3.2), 0.04 + ro, tipo === 'cortina' ? col(zc.cortina, [0.25, 0.25, 0.24]) : vid, tipo === 'cortina' ? 0 : 1);
+        if (zc.pilastras) caja(Math.max(0, k * mz - 0.25), k * mz + 0.25, 0, hzi, ro, ro + 0.3, col(zc.pilastras));
+        if (hzi > 4.5) q(a, b, hp + 0.9, hzi - 0.4, 0.04 + ro, vid, 1); // segundo piso del zócalo
       }
       if (zc.marquesina && L > 2.5) caja(0, L, hzi - 0.45, hzi - 0.1, 0, zc.marquesina, col(zc.marquesina_color, [0.2, 0.2, 0.2]));
     }
+    if (R.pilares) { const pp = R.pilares, k2 = Math.max(1, Math.round(L / pp.paso)), st = L / k2; for (let k = 0; k <= k2; k++) { const t = k * st; caja(Math.max(0, t - pp.ancho / 2), Math.min(L, t + pp.ancho / 2), pp.desde ?? hzi, H + hpar + (pp.sobre || 0), 0, pp.vuelo, col(pp.color, mur)); } } // costillas o pilastras
+    for (const [fa, fb, c] of R.fajas || []) q(0, L, fa, fb, 0.12, col(c)); // fajas horizontales (letrero sin texto)
     // losas
     const f1 = Math.max(1, Math.round(hzi / hp));
     const lo = R.losa === undefined ? losa : R.losa ? col(R.losa) : null;
-    if (lo) for (let f = f1; f <= n; f++) q(0, L, f * hp - 0.1, f * hp + 0.18, 0.03, lo);
+    if (lo) for (let f = f1; f <= n; f++) q(0, L, f * hp - 0.1, f * hp + 0.18, R.franjas ? 0.14 : 0.03, lo); // sobre las franjas, si las hay: ventanas por piso
     // ventanas y balcones por piso y módulo
     const M = R.modulo || 3, K = Math.max(1, Math.round(L / M)), m = L / K, bal = R.balcon, mez = (R.mezcla || []).map((c) => col(c));
     const conBalcon = (k) => {
@@ -488,6 +493,7 @@ function ficha(F, C, ax, az, y0) {
   for (const a of F.adornos || []) {
     const W = plano(a.p[0], a.p[1], a.rumbo), c = col(a.color, [0.05, 0.05, 0.05]);
     if (a.tipo === 'disco') { disco(W, 0, a.y, a.r, c, a.luz || 0); if (a.aro) disco((u, y) => W(u, y, 0.04), 0, a.y, a.r + a.aro, col(a.aro_color, muro)); }
+    else if (a.tipo === 'rect') { const hw = a.ancho / 2; g.quad(W(-hw, a.y), W(hw, a.y), W(hw, a.y + a.alto), W(-hw, a.y + a.alto), [0, 0, 1], c, a.luz || 0); }
     else { const hw = a.ancho / 2, yr = a.y + a.alto - hw; g.quad(W(-hw, a.y), W(hw, a.y), W(hw, yr), W(-hw, yr), [0, 0, 1], c, a.luz || 0); disco((u, y) => W(u, y), 0, yr, hw, c, a.luz || 0, 12); }
   }
   // cuerpos: cajas (con punta opcional) apoyadas desde y0 (m sobre el suelo; por defecto el techo)
@@ -509,9 +515,10 @@ function ficha(F, C, ax, az, y0) {
       if (c.reloj) for (let i = 0; i < 16; i++) { const a0 = (i / 16) * 2 * Math.PI, a1 = ((i + 1) / 16) * 2 * Math.PI, R2 = c.reloj.r; g.quad(enCara(K, 0.5, c.reloj.y, 0.04), enCara(K, 0.5 + (R2 * Math.cos(a0)) / Lc, c.reloj.y + R2 * Math.sin(a0), 0.04), enCara(K, 0.5 + (R2 * Math.cos(a1)) / Lc, c.reloj.y + R2 * Math.sin(a1), 0.04), enCara(K, 0.5 + (R2 * Math.cos(a1)) / Lc, c.reloj.y + R2 * Math.sin(a1), 0.04), [0, 0, 1], col(c.reloj.color, [0.85, 0.85, 0.8])); }
       if (c.cornisa) g.quad(enCara(K, -0.04, yb - c.cornisa, 0.25), enCara(K, 1.04, yb - c.cornisa, 0.25), enCara(K, 1.04, yb, 0.25), enCara(K, -0.04, yb, 0.25), [0, 0, 1], col(c.cornisa_color, cc));
     }
-    if (c.cruz) { const yc = yb + (c.punta || 0), e = 0.12; for (const [t0, t1, ya2, yb2] of [[-e, e, yc, yc + c.cruz], [-c.cruz * 0.3, c.cruz * 0.3, yc + c.cruz * 0.6, yc + c.cruz * 0.6 + 2 * e]]) { g.quad(V(t0, 0, ya2), V(t1, 0, ya2), V(t1, 0, yb2), V(t0, 0, yb2), [uz, 0, -ux], col('cruz', [0.1, 0.1, 0.1])); g.quad(V(0, t0, ya2), V(0, t1, ya2), V(0, t1, yb2), V(0, t0, yb2), [ux, 0, uz], col('cruz', [0.1, 0.1, 0.1])); } }
+    if (c.cruz) { const yc = yb + (c.punta || c.hastial || 0), e = 0.12, tc2 = c.cruz_t || 0; for (const [t0, t1, ya2, yb2] of [[-e, e, yc, yc + c.cruz], [-c.cruz * 0.3, c.cruz * 0.3, yc + c.cruz * 0.6, yc + c.cruz * 0.6 + 2 * e]]) { g.quad(V(tc2 + t0, 0, ya2), V(tc2 + t1, 0, ya2), V(tc2 + t1, 0, yb2), V(tc2 + t0, 0, yb2), [uz, 0, -ux], col('cruz', [0.1, 0.1, 0.1])); g.quad(V(tc2, t0, ya2), V(tc2, t1, ya2), V(tc2, t1, yb2), V(tc2, t0, yb2), [ux, 0, uz], col('cruz', [0.1, 0.1, 0.1])); } }
     const top = V(0, 0, yb + (c.punta || 0));
-    if (c.punta) for (const [p, q2] of [[[-l, -w], [l, -w]], [[l, -w], [l, w]], [[l, w], [-l, w]], [[-l, w], [-l, -w]]]) g.quad(V(...p, yb), V(...q2, yb), top, top, [0, 1, 0], cc);
+    if (c.hastial) { const h3 = yb + c.hastial, tt3 = col(rem.techo || 'techo'); g.quad(V(-l, -w, yb), V(l, -w, yb), V(l, 0, h3), V(-l, 0, h3), [0, 1, 0], tt3); g.quad(V(l, w, yb), V(-l, w, yb), V(-l, 0, h3), V(l, 0, h3), [0, 1, 0], tt3); for (const t of [-l, l]) g.quad(V(t, -w, yb), V(t, w, yb), V(t, 0, h3), V(t, 0, h3), [ux, 0, uz], cc); }
+    else if (c.punta) for (const [p, q2] of [[[-l, -w], [l, -w]], [[l, -w], [l, w]], [[l, w], [-l, w]], [[-l, w], [-l, -w]]]) g.quad(V(...p, yb), V(...q2, yb), top, top, [0, 1, 0], cc);
     else g.quad(V(-l, -w, yb), V(l, -w, yb), V(l, w, yb), V(-l, w, yb), [0, 1, 0], col(rem.techo || 'techo'));
   }
   return g;
