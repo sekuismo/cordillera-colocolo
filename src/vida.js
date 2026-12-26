@@ -168,7 +168,7 @@ void main() {
   vec2 q = abs(vQ - vF * t) - vS.xy * (1.0 - 0.25 * t), c = abs(vQ) - vS.xy; // barrido de la planta a lo largo de la sombra
   float tendida = (1.0 - smoothstep(-b, b, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0))) * vSol * smoothstep(0.03, 0.12, uSunDir.y) * 0.62;
   float toca = (1.0 - smoothstep(-0.12, 0.12, length(max(c, 0.0)) + min(max(c.x, c.y), 0.0))) * 0.45;
-  float a = max(tendida, toca) * vS.w * (1.0 - fogAmount(cameraPosition.y, vRel, length(vRel)));
+  float a = max(tendida, toca) * vS.w * airTransmit(cameraPosition.y, vRel, length(vRel)).g;
   if (a < 0.01) discard;
   gl_FragColor = vec4(0.0, 0.0, 0.0, a);
 }`;
