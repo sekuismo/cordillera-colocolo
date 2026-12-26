@@ -310,7 +310,7 @@ function torreBandas(T, C) {
 // 'cobertizo', 'anexo', 'crecido', 'atras') se estiran al antejardín o al fondo de cada casa; 'lejos' va de 0 a 1 en t.
 const PINTA = (f = 1) => [-1, f, 0], TECHO = [-2, 1, 0];
 function casa_pareada(T, C) {
-  const M = T.modulo, D = T.fondo, hp = T.alto_piso, H = 2 * hp, al = T.alero ?? 0.4, tp = Math.tan((T.pendiente * Math.PI) / 180);
+  const M = T.modulo, D = T.fondo, hp = T.alto_piso, np = T.pisos ?? 2, H = np * hp, al = T.alero ?? 0.4, tp = Math.tan((T.pendiente * Math.PI) / 180);
   const par = T.pareja === 2, calle = !!T.hastial_calle, yE = H - al * tp, yR = par ? H + M * tp : H + (D / 2) * tp, sF = -D / 2, V = T.ventana || {}, piezas = {}, nl = 1 / Math.hypot(1, tp);
   const plano = (m, s, dir, a, b, y0, y1, col, luz = 0) => m.quad([a, y0, s], [b, y0, s], [b, y1, s], [a, y1, s], [0, 0, dir], col, luz);
   const ventana = (m, s, dir, y, forma) => { // marco, vidrio y (si la ficha la vio) reja, sobre la cara s
@@ -338,10 +338,10 @@ function casa_pareada(T, C) {
     if (T.bajo) plano(m, sF - 0.02, -1, 0, M, 0, hp, C[T.bajo] || C.ladrillo);
     if (T.faja) plano(m, sF - 0.02, -1, 0, M, hp - 0.1, hp + 0.15, C[T.faja]);
     if (T.franja) plano(m, sF - 0.025, -1, 0, 0.28, 0, H, C[T.franja]);
-    ventana(m, sF, -1, hp + (V.forma === 'vertical' ? 0.75 : 0.9), V.forma);
-    ventana(m, -sF, 1, hp + 0.9, 'apaisada');
+    if (np > 1) ventana(m, sF, -1, hp + (V.forma === 'vertical' ? 0.75 : 0.9), V.forma); // de un piso: solo la ventana de abajo, con su marco y reja
+    ventana(m, -sF, 1, (np > 1 ? hp : 0) + 0.9, 'apaisada');
     plano(m, sF - 0.02, -1, M * 0.18, M * 0.18 + 0.85, 0, 2.0, C.puerta || C.madera); // planta baja simple: casi siempre la tapa el cierre
-    if (V.division > 1) ventana(m, sF, -1, 0.9, V.forma);
+    if (V.division > 1 || np === 1) ventana(m, sF, -1, 0.9, V.forma);
     else plano(m, sF - 0.02, -1, M * 0.55, M * 0.55 + 1.2, 0.9, 2.0, C.ventana, 1);
     return m.geometria();
   };
@@ -356,7 +356,7 @@ function casa_pareada(T, C) {
   plano(t, sF - al - 0.01, -1, 0, M, yE - 0.18, yE + 0.02, C[T.tapacan] || C.blanco); plano(t, -sF + al + 0.01, 1, 0, M, yE - 0.18, yE + 0.02, C[T.tapacan] || C.blanco);
   piezas.techo = t.geometria();
   if (par) { // un hastial bajo cubre DOS casas; pendiente suave, puntas apenas quebradas, alero corto
-    const W = 2 * M, tm = M, yK = yE + (yR - yE) * 0.18, tK0 = M * 0.2, tK1 = W - M * 0.2, gcol = C.crema || C.blanco;
+    const W = 2 * M, tm = M, yK = yE + (yR - yE) * 0.18, tK0 = M * 0.2, tK1 = W - M * 0.2, gcol = C[T.hastial_par_color] || C.crema || C.blanco, gpat = T.hastial_par_tablas ? 2 : 0;
     const tp2 = new Pieza(); tp2.dibujo = 5;
     tp2.quad([0, yE, sF - al], [0, yE, -sF + al], [tK0, yK, -sF + al], [tK0, yK, sF - al], [-nl, nl * 0.5, 0], TECHO);
     tp2.quad([tK0, yK, sF - al], [tK0, yK, -sF + al], [tm, yR, -sF + al], [tm, yR, sF - al], [-nl, nl, 0], TECHO);
@@ -365,9 +365,11 @@ function casa_pareada(T, C) {
     tp2.dibujo = 0;
     plano(tp2, sF - al - 0.01, -1, 0, W, yE - 0.08, yE + 0.02, C[T.tapacan] || C.techo_oscuro || C.techo);
     piezas.techo_par = tp2.geometria();
-    const hp2 = new Pieza();
+    const hp2 = new Pieza(); hp2.dibujo = gpat; // tablas verticales si la ficha las vio
     hp2.quad([0, H, sF - 0.01], [W, H, sF - 0.01], [tm, yR, sF - 0.01], [tm, yR, sF - 0.01], [0, 0, -1], gcol);
     hp2.quad([0, H, -sF + 0.01], [W, H, -sF + 0.01], [tm, yR, -sF + 0.01], [tm, yR, -sF + 0.01], [0, 0, 1], gcol);
+    hp2.dibujo = 0;
+    if (T.franja_hastial) plano(hp2, sF - 0.02, -1, 0, W, H - 0.06, H + 0.24, C[T.franja_hastial]); // franja clara entre el hastial y el muro
     piezas.hastial_par = hp2.geometria();
     const lj2 = new Pieza(); lj2.dibujo = 7; lj2.caja(0, W, 0, H, sF, -sF, PINTA(), { arriba: TECHO }); lj2.dibujo = 0;
     lj2.quad([0, yE, sF - al], [0, yE, -sF + al], [tm, yR, -sF + al], [tm, yR, sF - al], [-nl, nl, 0], TECHO);
@@ -751,7 +753,7 @@ export class Conjuntos {
       return m.multiply(new THREE.Matrix4().makeScale(sx * ex, 1, es));
     };
     for (const [x, z, L, F, r, n, a10, ti, num, ei10 = 0, ed10 = 0, al10 = 0, , ci10 = 0, cd10 = 0] of v.casas) {
-      const T = v.tipos[nombres[ti]], ux = Math.cos(r / 1000), uz = Math.sin(r / 1000), l = L / 2, f = F / 2, ante = a10 / 10, H = 2 * T.alto_piso, ei = ei10 / 10, ed2 = ed10 / 10;
+      const T = v.tipos[nombres[ti]], ux = Math.cos(r / 1000), uz = Math.sin(r / 1000), l = L / 2, f = F / 2, ante = a10 / 10, H = (T.pisos ?? 2) * T.alto_piso, ei = ei10 / 10, ed2 = ed10 / 10;
       const al = al10 / 10, ci = ci10 / 10, cd = cd10 / 10, hl = al < 0 ? -l - al : -l, hr = al > 0 ? l - al : l;
       let y0 = Infinity; for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) y0 = Math.min(y0, hf.height(x + ux * l * i - uz * f * j, z + uz * l * i + ux * f * j));
       const ed = { x, z, largo: L, ancho: F, rumbo: r / 1000, ux, uz, y0: y0 - 0.15, cerca, i: this.ed.length, villa: v.id, alto: H };
