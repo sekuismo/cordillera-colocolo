@@ -7,16 +7,16 @@ const LEJOS = 2500; // m: desde aquí se sugiere volar o viajar por el mapa
 // Dónde parte una partida. yaw: hacia dónde mira el animal.
 const PLAZA = { lat: -33.43773, lon: -70.65081, yaw: -1.824 };   // piso de la plaza, de frente a la Catedral
 const MAHUIDA = { lat: -33.4546, lon: -70.5176, yaw: 1.75 };           // al pie de la Sierra de Ramón, mirando al oriente
-// r: a cuántos metros se da por cumplida. En las comunas, el punto es el mismo al que lleva el mapa.
+// r: a cuántos metros se da por cumplida. Donde hay un lugar reconocible construido, el punto queda frente a él.
 export const ETAPAS = [
   { n: 'Plaza de Armas', c: 'la Catedral', lat: -33.43762, lon: -70.65117, r: 14, t: 'Pedro de Valdivia fundó Santiago en 1541, y las calles se trazaron a partir de esta plaza. La Catedral que tienes al frente se empezó a construir en 1748.' },
   { n: 'Paseo Ahumada', lat: -33.4405, lon: -70.65091, r: 45, t: 'Se convirtió en paseo peatonal a partir de 1977. Une la Plaza de Armas con la Alameda, en pleno centro.' },
   { n: 'Bellavista', lat: -33.4335, lon: -70.6345, r: 130, t: 'Barrio entre el río Mapocho y el cerro San Cristóbal. Aquí está La Chascona, una de las casas de Pablo Neruda.' },
   { n: 'Cerro San Cristóbal', lat: -33.4253, lon: -70.6333, r: 90, t: 'Un cerro isla: roca que sobresale del valle, unos 300 m sobre la ciudad. La Virgen de la cumbre es de 1908.' },
-  { n: 'Providencia', lat: -33.43218, lon: -70.60953, r: 300, t: 'Comuna desde 1897. Su nombre viene de las Hermanas de la Providencia, que tenían aquí su casa.' },
-  { n: 'Ñuñoa', lat: -33.4567, lon: -70.5937, r: 420, t: 'El nombre viene del mapudungun y suele traducirse como lugar de ñuños, una planta.' },
+  { n: 'Providencia', c: 'la iglesia de la Divina Providencia', lat: -33.42723, lon: -70.61656, r: 60, t: 'Comuna desde 1897. Su nombre viene de las Hermanas de la Providencia, que tenían aquí su casa.' },
+  { n: 'Ñuñoa', c: 'la Plaza Ñuñoa', lat: -33.45565, lon: -70.59395, r: 70, t: 'El nombre viene del mapudungun y suele traducirse como lugar de ñuños, una planta.' },
   { n: 'La Florida', lat: -33.5195, lon: -70.5995, r: 420, t: 'Hasta hace pocas décadas era campo y viñas. Hoy es una de las comunas más pobladas de Santiago, al pie de la cordillera.' },
-  { n: 'Puente Alto', lat: -33.6095, lon: -70.5757, r: 420, t: 'La comuna más poblada del país. Desde aquí salía el tren que subía por el Cajón del Maipo hasta El Volcán.' },
+  { n: 'Puente Alto', c: 'la Plaza de Puente Alto', lat: -33.6095, lon: -70.5757, r: 70, t: 'La comuna más poblada del país. Desde aquí salía el tren que subía por el Cajón del Maipo hasta El Volcán.' },
   { n: 'San José de Maipo', lat: -33.6410, lon: -70.3520, r: 420, t: 'Fundado en 1792 por la minería de la plata. Desde aquí el Cajón se angosta y empieza la alta montaña.' },
 ];
 const T = ETAPAS.length;

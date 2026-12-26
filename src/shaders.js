@@ -375,7 +375,7 @@ void main() {
       float paso = h < verde + 0.13 ? 0.4 : 1.5; vec2 jq = abs(fract(xz / paso) - 0.5);
       lote *= 1.0 - 0.22 * smoothstep(0.5 - 0.035 / paso, 0.5, max(jq.x, jq.y)) * (1.0 - smoothstep(0.03, 0.12, length(dRx) + length(dRy)));
     } else lote *= 1.0 + t4.w * 0.28 * near; // pasto y tierra, moteados
-    lote = mix(lote, mix(cemento, pasto, verde), smoothstep(0.7, 4.0, length(dRx) + length(dRy))); // lejos, el promedio: sin centelleo
+    lote = mix(lote, mix(cemento, pasto, verde), max(smoothstep(0.7, 4.0, length(dRx) + length(dRy)), 0.85 * smoothstep(25.0, 110.0, dist))); // lejos, el promedio: sin centelleo ni damero
     lote *= 1.0 + cvar * 0.16 + (t4.w * 0.12 + t5.w * 0.14) * close;
     patio *= 1.0 - 0.65 * smoothstep(250.0, 1500.0, dist);
     alb = mix(alb, lote, patio * (1.0 - 0.75 * sat));
