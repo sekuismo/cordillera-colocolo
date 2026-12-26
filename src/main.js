@@ -13,6 +13,7 @@ import { ANIMALS } from './animals.js';
 import { GameAudio } from './audio.js';
 import { COMMON_VERT } from './shaders.js';
 import { Player } from './player.js';
+import { Pausa } from './pausa.js';
 import { Input } from './input.js';
 import { Labels } from './labels.js';
 import { UI } from './ui.js';
@@ -29,6 +30,7 @@ import { Zones } from './zones.js';
 import { Sat } from './sat.js';
 import { StreetNames } from './streetnames.js';
 import { Progress } from './progreso.js';
+import { Recorrido } from './recorrido.js';
 import { corregirCumbres } from './cumbres.js';
 import { Senderos } from './senderos.js';
 import { Mirador } from './mirador.js';
@@ -44,7 +46,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-25u';
+const VERSION = '2026-12-25v';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -228,6 +230,7 @@ vec3 CustomToneMapping(vec3 color) {
   ui.refreshProgress(); player.free = !!ui.saved.libre;
   let offT = 0;
   ui.pickAnimal(ui.saved.animal, false);
+  const recorrido = (ui.recorrido = new Recorrido({ ui, player, hf, audio, input })); // también deja al animal en el punto de partida
   const isWater = () => !player.onDeck && hf.slope2(player.x, player.z) < 2.5e-5;
   player.onEvent = (n, v) => {
     if (n === 'jump' || n === 'jump2') audio.play(player.animal.fly ? 'flap' : 'jump', { gain: n === 'jump2' ? 0.7 : 1 });
@@ -321,9 +324,10 @@ vec3 CustomToneMapping(vec3 color) {
   const askResize = () => { pendingResize = true; };
   addEventListener('resize', askResize); addEventListener('orientationchange', askResize); resize();
 
-  const clock = new THREE.Clock();
+  const clock = new THREE.Clock(), pausa = (ui.pausa = new Pausa({ ui, input, player, audio }));
   const idle = { move: { x: 0, y: 0 }, boost: false, lastLook: -10, pointers: new Map() };
   const frame = () => {
+    if (!pausa.corre()) return;
     const raw = clock.getDelta(), dt = Math.min(raw, 0.1), t = clock.elapsedTime;
     if (raw > 0.4 || document.hidden) stalled = true; // pestaña en segundo plano: el navegador frena los cuadros, no es lentitud real
     // Al girar el teléfono, el evento de orientación a veces llega antes de que cambien las medidas: se comparan en cada cuadro.
@@ -451,7 +455,7 @@ vec3 CustomToneMapping(vec3 color) {
   $('#start').hidden = false; $('#animals').hidden = false;
   $('#start').addEventListener('click', () => {
     started = true; $('#intro').classList.add('gone'); $('#hud').hidden = false; audio.start(); audio.play('discover', { gain: 0.6 });
-    player.camYaw = START.yaw; ui.intro(); canvas.focus();
+    recorrido.comienza(); ui.intro(); recorrido.presenta(); canvas.focus();
   }, { once: true });
 }
 boot().catch(fail);

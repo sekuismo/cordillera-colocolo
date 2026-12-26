@@ -1,7 +1,7 @@
 // Entrada unificada: teclado + mouse en escritorio, joystick virtual + arrastre + pellizco en pantallas táctiles,
 // y control de consola (Gamepad API, mapeo estándar: Xbox, PlayStation, Switch Pro y la mayoría de los genéricos).
 // Botones del control → la misma acción que su tecla. Los que se mantienen apretados (saltar, bajar, acelerar) se leen aparte.
-const PAD = { 0: 'PadA', 1: 'PadB', 2: 'KeyQ', 3: 'KeyM', 4: 'GearDown', 5: 'GearUp', 8: 'KeyT', 9: 'KeyH', 10: 'KeyF', 11: 'KeyV', 14: 'PadLeft', 15: 'PadRight' };
+const PAD = { 0: 'PadA', 1: 'PadB', 2: 'KeyQ', 3: 'KeyM', 4: 'GearDown', 5: 'GearUp', 8: 'KeyT', 9: 'KeyH', 10: 'KeyF', 11: 'KeyV', 12: 'PadUp', 13: 'PadDown', 14: 'PadLeft', 15: 'PadRight' };
 const dead = (v) => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84); // zona muerta: los sticks nunca vuelven al cero exacto
 
 export class Input {
@@ -105,7 +105,9 @@ export class Input {
         if (d && !P[i]) {
           if (i === 0) this.jump = true;
           if (i === 10) this.auto = !this.auto;
-          if (PAD[i]) this.handlers[PAD[i]]?.();
+          this.dePad = true; // quien atiende puede saber que vino del control
+          if (i === 9 && this.handlers.Pausa) this.handlers.Pausa(); else if (PAD[i]) this.handlers[PAD[i]]?.();
+          this.dePad = false;
         }
         P[i] = d;
       }

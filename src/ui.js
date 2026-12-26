@@ -339,10 +339,12 @@ export class UI {
       // Próximo lugar sin visitar, con rumbo y distancia: ayuda a dimensionar cuánto falta de verdad.
       let nextL = null, nd = Infinity;
       for (const l of this.lugares) { if (this.seen.has(l.id)) continue; const d = Math.hypot(l.x - p.x, l.z - p.z); if (d < nd) { nd = d; nextL = l; } }
+      const etapa = this.recorrido && this.recorrido.meta; // con el recorrido en marcha, la meta es la etapa
+      if (etapa) { nextL = etapa; nd = Math.hypot(etapa.x - p.x, etapa.z - p.z); }
       if (nextL) {
         const brg = ((Math.atan2(nextL.x - p.x, -(nextL.z - p.z)) * 180) / Math.PI + 360) % 360, dir = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(brg / 45) % 8];
         const eta = p.speed > 1 ? nd / p.speed : 0;
-        $('#place-next').textContent = `Próximo: ${nextL.n} · ${(nd / 1000).toFixed(nd < 1e4 ? 1 : 0).replace('.', ',')} km al ${dir}${eta > 5 ? ` · ${eta > 5400 ? (eta / 3600).toFixed(1).replace('.', ',') + ' h' : eta > 90 ? Math.round(eta / 60) + ' min' : Math.round(eta) + ' s'}` : ''}`;
+        $('#place-next').textContent = `${etapa ? etapa.rotulo : 'Próximo: '}${nextL.n} · ${etapa && nd < 950 ? Math.round(nd / 10) * 10 + ' m' : (nd / 1000).toFixed(nd < 1e4 ? 1 : 0).replace('.', ',') + ' km'} al ${dir}${eta > 5 ? ` · ${eta > 5400 ? (eta / 3600).toFixed(1).replace('.', ',') + ' h' : eta > 90 ? Math.round(eta / 60) + ' min' : Math.round(eta) + ' s'}` : ''}`;
       } else $('#place-next').textContent = '';
       this.nextPlace = nextL;
       // Recarga de la habilidad: el botón se va destapando.
@@ -361,6 +363,7 @@ export class UI {
         }
         inside ? this.inside.add(l.id) : this.inside.delete(l.id);
       }
+      if (this.recorrido) this.recorrido.update(0.3);
       const piso = PISOS.findIndex((s) => p.y >= s.min && p.y < s.max);
       if (piso >= 0 && !this.pisos.has(piso) && p.speed < 80) {
         this.pisos.add(piso); this.save();
