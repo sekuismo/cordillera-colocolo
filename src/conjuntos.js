@@ -386,6 +386,12 @@ function casa_pareada(T, C) {
     const hc = new Pieza();
     hc.quad([0, H, sF - 0.01], [M, H, sF - 0.01], [tm, yC, sF - 0.01], [tm, yC, sF - 0.01], [0, 0, -1], PINTA(1.04));
     hc.quad([0, H, -sF + 0.01], [M, H, -sF + 0.01], [tm, yC, -sF + 0.01], [tm, yC, sF - 0.01], [0, 0, 1], PINTA(1.04));
+    if (T.hastial_calle_lineas) { // maderos a la vista en el hastial de la calle: opción por datos
+      const col = C[T.hastial_calle_lineas] || C.madera, z = sF - 0.03;
+      const b = (ta, ya, tb, yb) => { const k = 0.05 / Math.hypot(tb - ta, yb - ya), u = (ya - yb) * k, v = (tb - ta) * k; hc.quad([ta + u, ya + v, z], [ta - u, ya - v, z], [tb - u, yb - v, z], [tb + u, yb + v, z], [0, 0, -1], col); };
+      b(0, H, M, H); b(0, H, tm, yC); b(tm, yC, M, H);
+      for (const f of [0.25, 0.5, 0.75]) b(f * M, H, f * M, H + (1 - Math.abs(2 * f - 1)) * (yC - H));
+    }
     piezas.hastial_frente = hc.geometria();
     const lj = new Pieza(); lj.dibujo = 7; lj.caja(0, M, 0, H, sF, -sF, PINTA(), { arriba: TECHO }); lj.dibujo = 0;
     lj.quad([0, H, sF - al], [0, H, -sF + al], [tm, yC, -sF + al], [tm, yC, sF - al], [-nlc, nlc, 0], TECHO);
