@@ -1,8 +1,10 @@
 // Época y material de cada casa según el SII (data/epoca/<i>_<j>.bin, uno por zona; ver investigacion/sectores/epoca_material).
 // Cada archivo trae solo la clase de cada casa, nada más: 1 pareada de albañilería de 1980 a 1999, 2 albañilería de 2000 en
-// adelante (ambas de calidad económica). La clase elige el tipo de casa y su paleta, siempre el mismo: no hay sorteo.
+// adelante (ambas de calidad económica), 3 albañilería de 1960 a 1979 y 5 adobe anterior a 1960. La clase elige el tipo de casa y su paleta, siempre el mismo: no hay sorteo.
 // Lo que no está en el archivo queda como antes.
-const TIPO = [0, 2, 2]; // clase → tipo de casa: 2 pareada de población, con la paleta gastada de ladrillo (casas_tipos.js, ep). La clase 2 usa el mismo dibujo
+const TIPO = [0, 2, 2, 5, 0, 1]; // clase → tipo de casa (casas_tipos.js): 1 y 2 pareada con paleta de ladrillo, 3 casa de 1 piso de los 60-70, 5 adobe de fachada continua
+const MARCA = [0, 12, 12, 14, 0, 13]; // cómo lo distingue el sombreador (props.js)
+const VEREDA = 4.5; // el adobe va pegado a la vereda: frente a no más de esto del borde de la calzada (vereda y error de la huella)
 
 export class Epoca {
   constructor(size, indice) { this.size = size; this.hay = new Set(indice); this.zonas = new Map(); }
@@ -32,4 +34,16 @@ export class Epoca {
     return 0;
   }
   tipo(x, z) { return TIPO[this.clase(x, z)] || 0; }
+  // [tipo, marca] de la casa, o null si no tiene clase o su huella no admite el tipo: 3 y 5 solo de 1 piso, 5 solo junto a la calle.
+  tipoDe(x, z, pisos, calles, L, W, rumbo) {
+    const c = this.clase(x, z); if (!TIPO[c] || pisos > (c >= 3 ? 1 : 2)) return null;
+    if (c === 5 && !junto(calles, x, z, L, W, rumbo)) return null;
+    return [TIPO[c], MARCA[c]];
+  }
+}
+// ¿El frente de la huella (x, z, largo L, ancho W, rumbo como en zones.js) está a menos de VEREDA m del borde de la calzada?
+export function junto(calles, x, z, L, W, rumbo) {
+  const q = calles && calles.nearest(x, z, 40); if (!q) return false;
+  const co = Math.cos(-rumbo), si = Math.sin(-rumbo), hd = Math.abs(q.nx * co - q.nz * si) * L / 2 + Math.abs(q.nx * si + q.nz * co) * W / 2;
+  return q.d - q.hw - hd <= VEREDA;
 }

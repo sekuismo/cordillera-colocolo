@@ -164,7 +164,7 @@ void main() {
       // Casas con techo a dos aguas; galpones y naves, con poca pendiente; de 3 pisos para arriba, techo plano.
       float roofK = floors > 2.5 ? 0.04 : Wd < 13.0 ? min(1.2, Wd / 5.4) * (0.7 + 0.55 * fract(iSV.y * 3.17)) : min(2.2, Wd * 0.07);
       float kc = floor(floor(max(0.0, floor(0.02 - iPR.w / 6.2831853)) / 200.0 + 0.001) - 9.5); // tipo de casa (casas_tipos.js)
-      roofK = techoTipo(kc < 0.0 ? 0 : kc > 11.5 ? 2 : int(mod(kc, 6.0)) + 1, Wd, roofK); // 12: la casa pareada de epoca.js
+      roofK = techoTipo(kc < 0.0 ? 0 : kc > 13.5 ? 5 : kc > 12.5 ? 1 : kc > 11.5 ? 2 : int(mod(kc, 6.0)) + 1, Wd, roofK); if (kc > 12.5 && kc < 13.5) H *= 1.3; // 12: la casa pareada de epoca.js
       p.y = uv.x > 0.5 ? H + (p.y - 2.7) * roofK : p.y / 2.7 * H;
       p *= fade * vec3(L / 7.0, 1.0, Wd / 5.4);
       vAlong = abs(normal.x) > 0.5 ? p.z : p.x; // metros a lo largo del muro: para repartir las ventanas
@@ -216,7 +216,7 @@ void main() {
   #if TYPE == 5
     vMat = max(0.0, floor(0.02 - giro / 6.2831853)); giro += 6.2831853 * vMat; vCod = 0.0; vPano = 0.0; vTipo = 0.0;
     if (vMat > 1999.5) { // desde las 2000 vueltas, tipo de casa (1 a 6, y 8 más si su tono se vio en una foto)
-      float k = floor((vMat + 0.5) / 200.0); vMat -= 200.0 * k; k -= 10.0; vTipo = k < 5.5 ? k + 1.0 : k < 11.5 ? k + 3.0 : 18.0;
+      float k = floor((vMat + 0.5) / 200.0); vMat -= 200.0 * k; k -= 10.0; vTipo = k < 5.5 ? k + 1.0 : k < 11.5 ? k + 3.0 : k < 12.5 ? 18.0 : k < 13.5 ? 17.0 : 21.0; // 18, 17, 21: tipos 2, 1 y 5 con la marca de epoca.js
     }
     if (vMat > 199.5) { // cada 200 vueltas, un tipo de fachada
       float q = -iSV.x, L = floor(q / 1000.0) * 0.1, W = (q - floor(q / 1000.0) * 1000.0) * 0.1, tp = floor(vMat / 200.0); vMat -= 200.0 * tp; tp -= 1.0;
@@ -972,13 +972,13 @@ export class Props {
       // Tipo de casa (casas_tipos.js): por comuna, tamaño y si está pegada a otra. Los edificios relevados quedan como se vieron.
       if (!job.pegada) job.pegada = pegadas(B);
       const casa = rv ? { tipo: 0, pisos: floors } : casaDe(x, z, { area, pisos: floors, pegada: job.pegada(n), sinDato: !B[n + 5], u: hash2(Math.round(x * 4), Math.round(z * 4), 71), w: hash2(Math.round(x * 4), Math.round(z * 4), 72) });
-      const te = !rv && !(zr && zr.casa) && this.epoca ? this.epoca.tipo(x, z) : 0; // época y material del SII (epoca.js): fija el tipo y la paleta, no los pisos
-      if (te && casa.pisos <= 2 && area >= 16 && area <= 420) { casa.tipo = te; casa.epoca = true; }
+      const te = !rv && !(zr && zr.casa) && this.epoca && area >= 16 && area <= 420 ? this.epoca.tipoDe(x, z, casa.pisos, this.streets, L, W, B[n + 4]) : null; // época y material del SII (epoca.js): fija el tipo y la paleta, no los pisos
+      if (te) { casa.tipo = te[0]; casa.epoca = te[1]; }
       floors = casa.pisos;
       const seed = rv && rv.tono >= 0 ? (rv.tono + 0.15 + r * 0.7) / 16 : (r * COMUNES) / 16;
       // El material va sumado al giro como vueltas completas: no cambia ni la forma ni el tamaño de ninguna casa.
       const mt = this.materiales && this.materiales.en(x, z, { area, pisos: floors, tono: rv ? rv.tono : -1 });
-      const kc = casa.tipo ? 200 * (casa.epoca && tonoVisto(x, z) < 0 ? 22 : 9 + casa.tipo + (tonoVisto(x, z) >= 0 ? 6 : 0)) : 0; // 22: clase 1 y 2 de epoca.js
+      const kc = casa.tipo ? 200 * (casa.epoca && tonoVisto(x, z) < 0 ? 10 + casa.epoca : 9 + casa.tipo + (tonoVisto(x, z) >= 0 ? 6 : 0)) : 0; // 22: clase 1 y 2 de epoca.js
       const vueltas = (mt ? 1 + (mt.tono < 0 ? Math.floor(seed * 16) : mt.tono) * 10 + mt.color : 0) + kc;
       const li = this.canal ? this.canal.libra(x, z, -B[n + 4], L / 2, W / 2) : CERO; if (!li) continue; // encima de un cauce entre muros no hay casas
       const altoCasa = zr && zr.casa && floors < 2 ? 0.72 + r * 0.16 : Math.min(99, floors) + seed * 0.999;
@@ -993,7 +993,7 @@ export class Props {
         }
       }
       // Cierro del antejardín: se arma después, por cuadra, cuando ya están las casas de la zona (ver _cierra).
-      const cierre = (rv && rv.cierre) || cierreRural(x, z) || cierroVisto(x, z);
+      const cierre = (rv && rv.cierre) || cierreRural(x, z) || cierroVisto(x, z) || (casa.epoca === 13 ? 'ninguno' : null); // el adobe de fachada continua no tiene antejardín ni reja
       job.casas.push(x + li[0], z + li[1], -B[n + 4], L, W, cierre, !cierre && (floors > 4 || area > 2500));
     }
     job.b = bEnd; return bEnd >= B.length;

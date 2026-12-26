@@ -65,11 +65,11 @@ export const CASAS_GLSL = /* glsl */ `
 float tramo(float a, float b, float x, float w) { return smoothstep(a - w, a + w, x) - smoothstep(b - w, b + w, x); }
 float azarC(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 vec3 casaTipo(int t, float a, float up, float tw, float fl, float v, float aw, float speck, bool visto, bool conTecho, vec3 base, inout vec3 roof, bool ep) {
-  const float P = 3.0; // m por piso
+  float P = ep && t == 1 ? 3.9 : 3.0; // m por piso; el adobe de fachada continua (clase 5 de epoca.js) tiene el piso más alto
   float y = up * P, piso = floor(min(up, fl - 0.001)), yy = y - piso * P, ay = fwidth(y) * 0.8 + 1e-3, ax = aw * 0.8;
   float s = fract(v * 17.31), s2 = fract(v * 29.77), s3 = fract(v * 53.13), cerca = 1.0 - smoothstep(0.03, 0.12, aw);
   float unidad = t == 2 ? 5.4 : t == 1 ? 7.2 : 60.0, au = a + v * 11.0, iu = floor(au / unidad), ru = azarC(iu + floor(v * 61.0)); // casas en tira: cada una con su pintura
-  if ((t == 1 || t == 2) && !ep) { s = fract(s + ru); s2 = fract(s2 + ru * 3.7); } // ep: un color por casa, también en costados y medianeras
+  if ((t == 1 || t == 2) && !(ep && t == 2)) { s = fract(s + ru); s2 = fract(s2 + ru * 3.7); } // ep: un color por casa, también en costados y medianeras
   vec3 muro, marco = vec3(0.66, 0.65, 0.61), puerta = vec3(0.15, 0.095, 0.06), pie, fierro = vec3(0.02, 0.022, 0.022);
   if (t == 1) muro = s < 0.2 ? vec3(0.47, 0.33, 0.13) : s < 0.38 ? vec3(0.36, 0.14, 0.085) : s < 0.54 ? vec3(0.27, 0.40, 0.47) : s < 0.72 ? vec3(0.53, 0.49, 0.38) : s < 0.86 ? vec3(0.27, 0.36, 0.24) : vec3(0.62, 0.61, 0.57);
   else if (t == 2) muro = s < 0.24 ? vec3(0.56, 0.47, 0.22) : s < 0.44 ? vec3(0.62, 0.61, 0.56) : s < 0.6 ? vec3(0.30, 0.43, 0.52) : s < 0.74 ? vec3(0.54, 0.30, 0.22) : s < 0.88 ? vec3(0.38, 0.47, 0.34) : vec3(0.40, 0.39, 0.37);
@@ -79,7 +79,7 @@ vec3 casaTipo(int t, float a, float up, float tw, float fl, float v, float aw, f
   else muro = s < 0.25 ? vec3(0.60, 0.58, 0.52) : s < 0.45 ? vec3(0.50, 0.40, 0.19) : s < 0.62 ? vec3(0.32, 0.42, 0.50) : s < 0.78 ? vec3(0.48, 0.28, 0.22) : vec3(0.40, 0.39, 0.36);
   if (visto) muro = base;
   bool vista = false; // ep: clase 1 de epoca.js, con la paleta gastada y la hilada de casas_puente_alto (data/conjuntos)
-  if (ep) {
+  if (ep && t == 2) {
     vista = s < 0.18;
     muro = vista ? vec3(0.195, 0.054, 0.034) : s < 0.34 ? vec3(0.515, 0.181, 0.114) : s < 0.42 ? vec3(0.305, 0.065, 0.045) : s < 0.56 ? vec3(0.565, 0.205, 0.133)
       : s < 0.66 ? vec3(0.181, 0.045, 0.045) : s < 0.76 ? vec3(0.503, 0.305, 0.107) : s < 0.86 ? vec3(0.604, 0.515, 0.352) : s < 0.92 ? vec3(0.456, 0.216, 0.181)
@@ -92,12 +92,15 @@ vec3 casaTipo(int t, float a, float up, float tw, float fl, float v, float aw, f
     else muro *= 1.0 - 0.08 * j; // la hilada se adivina bajo la pintura
     if (!conTecho) roof = s2 < 0.35 ? vec3(0.195, 0.195, 0.188) : s2 < 0.6 ? vec3(0.098, 0.1, 0.098) : s2 < 0.88 ? vec3(0.162, 0.051, 0.032) : vec3(0.305, 0.305, 0.287);
   }
-  if (!conTecho && !ep) roof = t == 4 ? (s2 < 0.6 ? vec3(0.23, 0.085, 0.052) : vec3(0.12, 0.09, 0.075)) : t == 3 || t == 5 ? (s2 < 0.6 ? vec3(0.27, 0.11, 0.065) : vec3(0.12, 0.12, 0.13)) : t == 6 ? (s2 < 0.6 ? vec3(0.34, 0.35, 0.36) : vec3(0.22, 0.12, 0.075)) : (s2 < 0.7 ? vec3(0.27, 0.28, 0.28) : vec3(0.23, 0.11, 0.08));
+  if (ep && t == 1) // adobe de fachada continua (fotos 87, 92, 101 y 104 de fotos_epocas): estuco crema, blanco, celeste, amarillo o rojo oscuro, cada vecina distinta
+    muro = s < 0.28 ? vec3(0.617, 0.591, 0.527) : s < 0.54 ? vec3(0.604, 0.515, 0.352) : s < 0.68 ? vec3(0.27, 0.40, 0.47) : s < 0.82 ? vec3(0.604, 0.434, 0.162) : s < 0.94 ? vec3(0.36, 0.14, 0.085) : vec3(0.456, 0.216, 0.181);
+  if (!conTecho && !(ep && t == 2)) roof = t == 4 ? (s2 < 0.6 ? vec3(0.23, 0.085, 0.052) : vec3(0.12, 0.09, 0.075)) : t == 3 || t == 5 ? (s2 < 0.6 ? vec3(0.27, 0.11, 0.065) : vec3(0.12, 0.12, 0.13)) : t == 6 ? (s2 < 0.6 ? vec3(0.34, 0.35, 0.36) : vec3(0.22, 0.12, 0.075)) : (s2 < 0.7 ? vec3(0.27, 0.28, 0.28) : vec3(0.23, 0.11, 0.08));
   pie = muro * 0.62;
+  if (ep && t == 1) pie = s2 < 0.35 ? vec3(0.25, 0.07, 0.05) : s2 < 0.6 ? vec3(0.24, 0.23, 0.21) : muro * 0.55; // zócalo de otro color
 
   // Vanos: módulo (m), medio ancho de la ventana, antepecho y dintel (m sobre el piso), dónde va la puerta
   float mod_ = 3.4, hw = 0.6, y0 = 1.3, y1 = 2.45, cada = 3.0, dhw = 0.45, dy = 2.6, rejas = 0.4, hojas = 2.0;
-  if (t == 1) { mod_ = 2.4; hw = 0.45; y0 = 1.05; y1 = 2.75; cada = 3.0; dhw = 0.55; dy = 2.85; rejas = 0.6; }
+  if (t == 1) { mod_ = 2.4; hw = 0.45; y0 = 1.05; y1 = 2.75; cada = 3.0; dhw = 0.55; dy = 2.85; rejas = 0.6; if (ep) { hw = 0.42; y0 = 1.3; y1 = 3.3; dy = 3.2; rejas = 1.0; } } // adobe: ventana alta y angosta con protección, puerta alta
   else if (t == 2) { mod_ = 2.7; hw = piso > 0.5 ? 0.5 : 0.65; y0 = 1.4; y1 = 2.4; cada = 2.0; dhw = 0.42; rejas = 0.92; marco = s3 < 0.5 ? marco : muro * 0.55; puerta = s3 < 0.33 ? vec3(0.16, 0.08, 0.05) : s3 < 0.66 ? vec3(0.04, 0.045, 0.05) : vec3(0.06, 0.11, 0.17); }
   else if (t == 3) { mod_ = 3.5; hw = piso > 0.5 ? 0.7 : 1.05; y0 = 1.25; y1 = 2.45; hojas = 3.0; rejas = 0.35; }
   else if (t == 4) { mod_ = 3.0; hw = 0.5; y0 = 1.2; y1 = 2.5; rejas = 0.25; marco = s3 < 0.6 ? vec3(0.68, 0.67, 0.63) : vec3(0.08, 0.05, 0.035); puerta = s3 < 0.4 ? vec3(0.05, 0.10, 0.065) : puerta; }
@@ -120,7 +123,7 @@ vec3 casaTipo(int t, float a, float up, float tw, float fl, float v, float aw, f
 
   vec3 wc = muro * (0.88 + 0.12 * tw) * (0.94 + 0.12 * speck);
   if (t == 1) { // zócalo alto pintado, cornisa y antetecho liso
-    wc = mix(wc, pie, 1.0 - smoothstep(1.25 - ay, 1.25 + ay, y));
+    float zh = ep ? 0.9 : 1.25; wc = mix(wc, pie, 1.0 - smoothstep(zh - ay, zh + ay, y));
     float alto = fl * P;
     wc = mix(wc, muro * 0.9, smoothstep(alto - 0.3 - ay, alto - 0.3 + ay, y));
     wc = mix(wc, vec3(0.62, 0.60, 0.55), tramo(alto - 0.42, alto - 0.24, y, ay));
@@ -163,7 +166,7 @@ vec3 casaTipo(int t, float a, float up, float tw, float fl, float v, float aw, f
     if (t == 1) wc = mix(wc, vidrio, tramo(-dhw + 0.1, dhw - 0.1, x, ax) * tramo(dy - 0.55, dy - 0.12, y, ay)); // sobreluz
     if (t == 3 || t == 4) { wc = mix(wc, roof * 0.9, tramo(-dhw - 0.45, dhw + 0.45, x, ax) * tramo(dy + 0.14, dy + 0.36, y, ay)); wc *= 1.0 - 0.3 * tramo(-dhw - 0.4, dhw + 0.4, x, ax) * tramo(dy - 0.2, dy + 0.14, y, ay); }
   }
-  if (t == 5) { // corredor con dos pilares en un tramo de cada tres
+  if (t == 5 && !ep) { // clase 3 de epoca.js (fotos 14, 18, 20 y 21): sin corredor, que no sale en las fotos. Corredor con dos pilares en un tramo de cada tres
     if (mod(im + floor(s2 * 5.0), 3.0) < 0.5) {
       float hueco = tramo(-1.75, 1.75, x, ax) * (1.0 - smoothstep(2.6 - ay, 2.6 + ay, y));
       wc = mix(wc, wc * 0.42, hueco);
