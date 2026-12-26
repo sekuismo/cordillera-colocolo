@@ -128,10 +128,10 @@ export class PlazaSanJose {
     this.hf = hf; this.props = props; this.hitos = hitos; this.group = new THREE.Group(); this.built = false;
     this.uniforms = { ...env, uShadow: { value: shadowTex }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uLado: { value: new THREE.Vector2(W, H) }, uMascara: { value: null }, uOrigen: { value: new THREE.Vector2(X0, Z0) } };
   }
-  // ¿Hay ahí, a ese lado de Comercio (1, oriente; -1, poniente), una cuadra modelada (cuadra.js)? Trae su vereda desde los 4,5 m del eje: aquí solo
+  // ¿Hay ahí, a ese lado de la calle (1, oriente; -1, poniente), una cuadra modelada (cuadra.js)? Trae su vereda desde los 4,5 m del eje: aquí solo
   // va la calzada hasta ese borde. Sin cuadras, hitos.omite no existe.
   _cuadra(c, z, s) {
-    const omite = this.hitos && (s > 0 ? this.hitos.omite : this.hitos.frente); if (!omite || c.adoquin) return false;
+    const omite = this.hitos && (s > 0 && !c.adoquin ? this.hitos.omite : this.hitos.frente); if (!omite) return false;
     const K = Math.hypot(1, c.p); return omite(c.x0 + c.p * (z - c.z0) + (5 * s) / K, z - (5 * s * c.p) / K);
   }
   // Calzada o vereda bajo (x, z): su altura sobre el relieve, o 0.

@@ -29,4 +29,6 @@ import pollos_pio from './cuadras/pollos_pio.js';
 import providencia from './cuadras/providencia.js';
 import puente_alto from './cuadras/puente_alto.js';
 import sanatorio from './cuadras/sanatorio.js';
-export const CUADRAS = [adobe_norte, bellavista, bellavista_norte, bellavista_sur, bomberos, casona_amarilla, comercio, cuatro_sur, don_drinks, donde_ramos, estacion_mapocho, farmacia, funeraria, jardin_maipo, mercado_central, muro_ladrillo, nunoa, obelisco_norte, obelisco_sur, pannus, pio_nono_a_oriente, pio_nono_a_poniente, pio_nono_derecho, plaza_norte, plaza_poniente, plaza_sur, pollos_pio, providencia, puente_alto, sanatorio];
+import volcan_adobe from './cuadras/volcan_adobe.js';
+import volcan_wiken from './cuadras/volcan_wiken.js';
+export const CUADRAS = [adobe_norte, bellavista, bellavista_norte, bellavista_sur, bomberos, casona_amarilla, comercio, cuatro_sur, don_drinks, donde_ramos, estacion_mapocho, farmacia, funeraria, jardin_maipo, mercado_central, muro_ladrillo, nunoa, obelisco_norte, obelisco_sur, pannus, pio_nono_a_oriente, pio_nono_a_poniente, pio_nono_derecho, plaza_norte, plaza_poniente, plaza_sur, pollos_pio, providencia, puente_alto, sanatorio, volcan_adobe, volcan_wiken];
