@@ -314,7 +314,7 @@ function casa_pareada(T, C) {
   const par = T.pareja === 2, calle = !!T.hastial_calle, yE = H - al * tp, yR = par ? H + M * tp : H + (D / 2) * tp, sF = -D / 2, V = T.ventana || {}, piezas = {}, nl = 1 / Math.hypot(1, tp);
   const plano = (m, s, dir, a, b, y0, y1, col, luz = 0) => m.quad([a, y0, s], [b, y0, s], [b, y1, s], [a, y1, s], [0, 0, dir], col, luz);
   const ventana = (m, s, dir, y, forma) => { // marco, vidrio y (si la ficha la vio) reja, sobre la cara s
-    const [w, h] = forma === 'vertical' ? [0.8, 1.25] : forma === 'grande' ? [1.8, 1.2] : [1.5, 1.0];
+    const [w0, h] = forma === 'vertical' ? [0.8, 1.25] : forma === 'grande' ? [1.8, 1.2] : [1.5, 1.0], w = V.ancho ?? w0; // ancho en m: opción por datos
     const nV = V.n > 1 ? V.n : 1, cs = nV > 1 ? Array.from({ length: nV }, (_, i) => M * (0.32 + (0.36 * i) / (nV - 1))) : [M * (V.centro ?? 0.5)];
     for (const c of cs) {
       plano(m, s + dir * 0.02, dir, c - w / 2 - 0.08, c + w / 2 + 0.08, y - 0.08, y + h + 0.08, C.marco || C.blanco);

@@ -180,6 +180,7 @@
    "pendiente": 18,
    "ventana": {
     "forma": "apaisada",
+    "ancho": 1.2,
     "n": 1,
     "division": 2
    },
