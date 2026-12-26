@@ -135,22 +135,24 @@ export class Mesher {
   }
 }
 
-// Puentes relevados (Street View y satélite, 2023–2025): los que no son "una losa con baranda". El resto lleva el modelo
-// común del Cajón del Maipo: vereda angosta a cada lado y baranda de barras blancas sobre postes rojo-anaranjado.
-//   jersey: barrera de hormigón tipo New Jersey al borde de la calzada · arch: arco de hormigón de tablero superior ·
-//   truss: cerchas metálicas a los costados (color) de alto th · wood: tablero de tablones · walk: ancho de vereda (m) ·
-//   hw: semiancho real de la calzada · girder: pasarela sobre vigas y pilas, sin cables (ex puente ferroviario)
-const GREEN = [20, 50, 28], GALV = [98, 100, 102], SIDEWALK = [86, 84, 78];
+// Puentes con medidas o fotos libres. El resto lleva el modelo común del Cajón del Maipo (baranda de barras blancas sobre
+// postes rojos, como en El Toyo y El Manzano). En el Cajón el borde depende del ancho de la calzada, que es un criterio general;
+// fuera de él es de 1,05 m.
+// Fuentes: ariellopez en Mapillary (CC BY-SA 4.0), Nelson Pérez en Wikimedia Commons, inventario y proyectos de puentes del MOP.
+//   jersey: barrera de hormigón tipo New Jersey al borde de la calzada · truss: cerchas metálicas a los costados (color) de
+//   alto th · walk: ancho de vereda (m) · hw: semiancho de la calzada · losa: pasarela peatonal sobre losa, sin mástiles ni cables
+const GALV = [98, 100, 102], SIDEWALK = [86, 84, 78];
 const BRIDGE_STYLES = [
-  { lat: -33.58064, lon: -70.40812, jersey: true },                                   // El Manzano: New Jersey con grafitis y, por fuera, la vereda con su baranda
-  { lat: -33.59386, lon: -70.37087, arch: true },                                     // Río Colorado: arco de hormigón sobre la garganta
-  { lat: -33.68497, lon: -70.33851, jersey: true, walk: 0 },                          // al norte de El Melocotón
-  { lat: -33.73409, lon: -70.30112, truss: GALV, th: 1.8, walk: 0 },                  // San Alfonso: puente mecano galvanizado
-  { lat: -33.76824, lon: -70.27401, truss: GREEN, th: 1.7, wood: true, walk: 0, hw: 1.9 }, // El Ingenio: reticulado verde de una pista con tablones
-  { lat: -33.67890, lon: -70.34201, walk: 0.9, hw: 3.0 },                             // El Toyo: calzada angosta sin eje pintado
-  { lat: -33.82649, lon: -70.06451, walk: 0, hw: 2.0 },                               // Baños Morales: una pista
-  { lat: -33.59537, lon: -70.37326, girder: true },                                   // ex puente ferroviario del río Colorado
+  { lat: -33.58064, lon: -70.40812, jersey: true, hw: 4.5, walk: 1.25 },              // El Manzano: foto y MOP (calzada 9, total 11,5)
+  { lat: -33.68497, lon: -70.33851, jersey: true, walk: 0 },                          // al norte de El Melocotón: foto
+  { lat: -33.73409, lon: -70.30112, truss: GALV, th: 2.1, walk: 0, hw: 3.65 },        // San Alfonso, mecano: foto (alto a ojo) y MOP (calzada 7,3)
+  { lat: -33.76824, lon: -70.27401, walk: 0.65, hw: 2.0 },                            // El Ingenio: MOP (calzada 4, total 5,3); sin foto libre
+  { lat: -33.67890, lon: -70.34201, walk: 1.05, hw: 3.05 },                           // El Toyo: foto y MOP (calzada 6,1)
+  { lat: -33.82649, lon: -70.06451, walk: 0, hw: 1.6 },                               // Baños Morales: MOP (calzada 3,15)
+  { lat: -33.59337, lon: -70.37020, losa: true },                                     // pasarela del río Colorado: sin foto libre, va como losa con baranda
 ];
+// Borde a cada lado de la calzada (m). En el Cajón, por semiancho: medianas de 83 fichas de puentes del MOP.
+const borde = (hw, lat, lon) => (lat > -33.57 || lon < -70.45 ? 1.05 : hw < 3 ? 0.5 : hw < 3.75 ? 0.92 : 1.32);
 
 // Andariveles por tipo: alto del cable, brazo, separación entre postes, asiento cada tantos metros, lados y casetas (m).
 const TECHO = [30, 32, 36], CABINA = [70, 18, 14], ASIENTO = [22, 24, 28], DOS = [1, -1], LIFTS = [
@@ -180,11 +182,11 @@ export class Infra {
 
     // --- puentes: además de dibujarse, se pueden pisar; por eso llevan un índice espacial propio
     this.bridges = data.bridges.map(([w, flat]) => ({ foot: w < 0, hw: Math.abs(w) / 20, pts: unpack(flat), st: null, style: null, walk: 0 }));
-    for (const b of this.bridges) { // ¿es uno de los relevados? (su punto medio a menos de 90 m)
+    for (const b of this.bridges) { // ¿es uno de los relevados? (su punto medio a menos de 12 m)
       const n = b.pts.length / 2, mx = (b.pts[0] + b.pts[n * 2 - 2]) / 2, mz = (b.pts[1] + b.pts[n * 2 - 1]) / 2;
-      for (const s of BRIDGE_STYLES) if (Math.hypot((s.lon - manifest.core.west) * manifest.mPerDegLon - mx, (manifest.core.north - s.lat) * manifest.mPerDegLat - mz) < 90 && (!s.girder || b.foot)) b.style = s;
+      for (const s of BRIDGE_STYLES) if (Math.hypot((s.lon - manifest.core.west) * manifest.mPerDegLon - mx, (manifest.core.north - s.lat) * manifest.mPerDegLat - mz) < 12 && b.foot === !!s.losa) b.style = s;
       if (b.style && b.style.hw) b.hw = b.style.hw;
-      b.walk = b.foot ? 0 : b.style && b.style.walk !== undefined ? b.style.walk : 1.05;
+      b.walk = b.foot ? 0 : b.style && b.style.walk !== undefined ? b.style.walk : borde(b.hw, manifest.core.north - mz / manifest.mPerDegLat, manifest.core.west + mx / manifest.mPerDegLon);
     }
     this.hash = new Map();
     for (const b of this.bridges) {
@@ -272,10 +274,10 @@ export class Infra {
     const st = this._profile(b), hw = b.hw, foot = b.foot, T = foot ? 0.3 : Math.min(2.2, Math.max(0.9, b.L / 26)), S = b.style || {};
     const ow = hw + b.walk; // borde exterior del tablero: la calzada más la vereda
     const pt = (q, side, dy = 0, off = hw) => [q.x - q.tz * side * off, q.y + dy, q.z + q.tx * side * off];
-    const top = foot || S.wood ? WOOD : ASPHALT, body = foot ? RAIL : S.truss || CONCRETE;
+    const top = S.losa ? CONCRETE : foot ? WOOD : ASPHALT, body = S.losa ? CONCRETE : foot ? RAIL : S.truss || CONCRETE;
     for (let i = 0; i < st.length - 1; i++) {
       const a = st[i], c = st[i + 1];
-      M.quad(pt(a, 1), pt(a, -1), pt(c, -1), pt(c, 1), top, foot || S.wood ? 0 : 1, hw, -hw, a.s, c.s, hw);                // calzada
+      M.quad(pt(a, 1), pt(a, -1), pt(c, -1), pt(c, 1), top, foot ? 0 : 1, hw, -hw, a.s, c.s, hw);                // calzada
       M.quad(pt(a, 1, -T, ow), pt(c, 1, -T, ow), pt(c, -1, -T, ow), pt(a, -1, -T, ow), body);                              // fondo
       for (const side of [1, -1]) {
         M.quad(pt(a, side, -T, ow), pt(c, side, -T, ow), pt(c, side, 0, ow), pt(a, side, 0, ow), body);                      // costado de la viga
@@ -295,29 +297,7 @@ export class Infra {
       }
     }
     for (const q of [st[0], st[st.length - 1]]) M.quad(pt(q, 1, -T, ow), pt(q, -1, -T, ow), pt(q, -1, 0, ow), pt(q, 1, 0, ow), body); // tapas
-    if (S.arch) {
-      // Arco de tablero superior: dos costillas que arrancan abajo, en las paredes de la garganta, y tocan el tablero al
-      // centro; sobre ellas, columnas que lo sostienen. Sin cepas en el cauce.
-      const n = st.length, o = hw * 0.78;
-      let clear = 0; for (const q of st) clear = Math.max(clear, q.y - T - q.g);
-      const depth = Math.max(4, Math.min(clear * 0.85, b.L * 0.3));
-      const ya = (q) => { const t = (2 * q.s) / b.L - 1; return -T - 0.4 - depth * t * t; }; // relativo a la calzada
-      for (let i = 0; i < n - 1; i++) {
-        const a = st[i], c = st[i + 1], ya0 = ya(a), ya1 = ya(c);
-        for (const side of [1, -1]) {
-          M.quad(pt(a, side, ya0, o), pt(c, side, ya1, o), pt(c, side, ya1 - 1.4, o), pt(a, side, ya0 - 1.4, o), CONCRETE);
-          M.quad(pt(a, side, ya0, o - 0.9), pt(c, side, ya1, o - 0.9), pt(c, side, ya1 - 1.4, o - 0.9), pt(a, side, ya0 - 1.4, o - 0.9), CONCRETE);
-          M.quad(pt(a, side, ya0, o), pt(c, side, ya1, o), pt(c, side, ya1, o - 0.9), pt(a, side, ya0, o - 0.9), CONCRETE);
-          M.quad(pt(a, side, ya0 - 1.4, o), pt(c, side, ya1 - 1.4, o), pt(c, side, ya1 - 1.4, o - 0.9), pt(a, side, ya0 - 1.4, o - 0.9), CONCRETE);
-        }
-      }
-      for (let i = 1; i < n - 1; i++) {
-        const q = st[i], h = -T - ya(q); if (h < 0.7 || i % 2) continue;
-        for (const side of [1, -1]) { const p = pt(q, side, 0, o - 0.45); M.box(p[0], q.y + ya(q), p[2], q.tx, q.tz, 0.28, 0.4, h, CONCRETE); }
-      }
-      return;
-    }
-    if (foot && !S.girder) {
+    if (foot && !S.losa) {
       // Pasarela colgante: mástiles en los extremos y dos cables portantes que bajan casi hasta la baranda al centro.
       if (b.L < 28) return;
       const a = st[0], c = st[st.length - 1], mh = Math.min(7, 2.5 + b.L * 0.045);
