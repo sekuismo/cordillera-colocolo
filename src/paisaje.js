@@ -6,7 +6,11 @@ import * as THREE from 'three';
 import { Mesher } from './infra.js';
 import { ATMOS_GLSL } from './shaders.js';
 
-const CHUNK = 4096, BUILD = 5500, DROP = 8000;
+const CHUNK = 4096, BUILD = 5500, DROP = 8000, PRESUPUESTO = 4; // ms de armado por cuadro
+// Rampa de L5 en Pajaritos: entre las dos calzadas quedan unos 6 m libres, al costado del eje de OSM. Los últimos metros
+// del tablero se corren hacia ese hueco y se angostan (medido contra las calles del juego; no es la forma real).
+const RAMPAS = [{ x: (-70.73849 + 70.8) * 92700, z: (-33.05 + 33.45693) * 110922, corre: -2.25, hw: 2.6, entero: 115, desde: 155 }];
+const celda = (x, z) => Math.floor(x / CHUNK) * 8192 + Math.floor(z / CHUNK);
 export const SUPUESTO = {
   alturaViaducto: 8, rampa: 0.05, galibo: 4.5, viga: 2.1, capitel: 1.4, pila: { largo: 1.8, ancho: 1.8 }, pilaAngosta: 1.2, anchoVia: 4.8, // m
   torre: 16, cableEstacion: 5.5, despeje: 4, trocha: 2.6, cabinas: 46, // teleférico: alturas supuestas; las 46 cabinas son las publicadas
@@ -54,16 +58,28 @@ function cerca(x, z, a, c) {
   return [Math.hypot(x - a.x - ex * t, z - a.z - ez * t), t];
 }
 
+// Quita de una zona las casas-caja cuya planta se cruza con la de una estación (x, z, eje tx/tz, medio largo y medio ancho).
+export function sinCasas(d, estaciones) {
+  const cruza = (s, x, z, L, W, giro) => {
+    const co = Math.cos(giro), si = Math.sin(giro), ejes = [[s.tx, s.tz], [-s.tz, s.tx], [co, -si], [si, co]];
+    return ejes.every(([ux, uz]) => Math.abs((x - s.x) * ux + (z - s.z) * uz) <= s.largo * Math.abs(s.tx * ux + s.tz * uz) + s.ancho * Math.abs(-s.tz * ux + s.tx * uz) + (L / 2) * Math.abs(co * ux - si * uz) + (W / 2) * Math.abs(si * ux + co * uz));
+  };
+  const fuera = [];
+  for (let k = 0; k < d.bld.length; k += 6) if (estaciones.some((s) => Math.abs(d.bld[k] - s.x) < 80 && Math.abs(d.bld[k + 1] - s.z) < 80 && cruza(s, d.bld[k], d.bld[k + 1], d.bld[k + 2], d.bld[k + 3], -d.bld[k + 4]))) fuera.push(k);
+  return fuera.length ? { ...d, bld: d.bld.filter((_, i) => !fuera.includes(i - (i % 6))) } : d;
+}
+
 export class Paisaje {
   constructor({ hf, data, infra }) {
     this.hf = hf; this.infra = infra; this.lineMat = infra.lineMat;
     this.mat = new THREE.ShaderMaterial({ uniforms: infra.mat.uniforms, vertexShader: infra.mat.vertexShader, fragmentShader: FRAG, side: THREE.DoubleSide });
     this.group = new THREE.Group(); this.chunks = new Map(); this.features = new Map(); this.stats = { tris: 0, chunks: 0, fijos: 0 }; this.fijo = null;
     const feat = (p) => {
-      const k = Math.floor(p[0] / CHUNK) * 8192 + Math.floor(p[1] / CHUNK); let f = this.features.get(k);
-      if (!f) this.features.set(k, (f = { viaductos: [], telefericos: [] }));
+      const k = celda(p[0], p[1]); let f = this.features.get(k);
+      if (!f) this.features.set(k, (f = { tramos: new Map(), telefericos: [] }));
       return f;
     };
+    this.obra = null; // celda que se está armando por partes
     const est = data.estaciones.map(unpack).map((p) => p[0]);
     this.viaductos = data.vias.map(([n, flat, pil, bases]) => {
       const pts = unpack(flat), xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
@@ -74,16 +90,26 @@ export class Paisaje {
       // Un extremo que sigue en otro tramo elevado no baja en rampa.
       v.sigue = [v.pts[0], v.pts[v.pts.length - 1]].map((p) => cabos.some((c) => c.v !== v && Math.hypot(c.p[0] - p[0], c.p[1] - p[1]) < 30));
       v.est = est.filter((e) => v.pts.some((p, i) => i && cerca(e[0], e[1], { x: v.pts[i - 1][0], z: v.pts[i - 1][1] }, { x: p[0], z: p[1] })[0] < 30));
-      feat(v.pts[v.pts.length >> 1]).viaductos.push(v);
+      // cada tramo de 6 m se dibuja con la celda donde cae: así un viaducto largo no desaparece en las puntas
+      v.st0 = stations(v.pts, 6);
+      for (let i = 0; i < v.st0.length - 1; i++) { const a = v.st0[i], c = v.st0[i + 1], f = feat([(a.x + c.x) / 2, (a.z + c.z) / 2]); if (!f.tramos.has(v)) f.tramos.set(v, []); f.tramos.get(v).push(i); }
     }
     if (data.teleferico) { const t = { linea: unpack(data.teleferico.linea), torres: unpack(data.teleferico.torres) }; feat(t.linea[0]).telefericos.push(t); }
     this.antenas = data.antenas.map(([x, z, h]) => ({ x: x / 10, z: z / 10, h }));
+    // Planta de las estaciones del teleférico, para que no se levante encima una casa genérica.
+    const L = data.teleferico ? unpack(data.teleferico.linea) : [];
+    this.estaciones = L.map((p, i) => { const a = L[i + 1] ? p : L[i - 1], b = L[i + 1] || p, d = Math.hypot(b[0] - a[0], b[1] - a[1]); return { x: p[0], z: p[1], tx: (b[0] - a[0]) / d, tz: (b[1] - a[1]) / d, largo: 8.5, ancho: 6 }; });
   }
 
   _y(x, z) { return this.hf.height(x, z, true); }
 
   // Rasante y pilas de un viaducto; se calculan una vez.
   _perfil(v) {
+    const g = this._perfilPartes(v); let r; while (!(r = g.next()).done);
+    return r.value;
+  }
+  // El mismo cálculo con pausas (yield). Si otro lo termina entremedio (un choque lo pide entero), se usa ese.
+  *_perfilPartes(v) {
     if (v.perfil) return v.perfil;
     const st = stations(v.pts, 6), n = st.length, L = st[n - 1].s, corto = L < 150, T = corto ? 1 : SUPUESTO.viga;
     const g = st.map((q) => this._y(q.x, q.z));
@@ -95,8 +121,17 @@ export class Paisaje {
         const d = Math.min(v.sigue[0] ? 1e9 : q.s, v.sigue[1] ? 1e9 : L - q.s);
         q.y = Math.max(s / c + Math.min(SUPUESTO.alturaViaducto, 0.8 + d * SUPUESTO.rampa), g[i] + 0.8);
       }
-      q.g = g[i];
+      q.g = g[i]; q.hw = v.hw;
     }
+    for (const r of RAMPAS) for (const [fin, p] of [[0, v.pts[0]], [1, v.pts[v.pts.length - 1]]]) {
+      if (v.sigue[fin] || Math.hypot(p[0] - r.x, p[1] - r.z) > 20) continue;
+      for (const q of st) {
+        const w = Math.max(0, Math.min(1, (r.desde - (fin ? L - q.s : q.s)) / (r.desde - r.entero))); if (!w) continue;
+        q.x -= q.tz * r.corre * w; q.z += q.tx * r.corre * w; q.hw = v.hw + (r.hw - v.hw) * w;
+      }
+    }
+    yield;
+    if (v.perfil) return v.perfil;
     // Cruces con puentes ya dibujados: si no quedan separados en altura, el viaducto sube y pasa por encima. El puente no se toca.
     const alzas = [], [x0, z0, x1, z1] = v.caja;
     for (const b of this.infra.bridges) {
@@ -109,23 +144,25 @@ export class Paisaje {
         const y = st[i].y + (st[i + 1].y - st[i].y) * t;
         if (y - T < p.y + SUPUESTO.galibo && y + SUPUESTO.galibo > p.y - 2.2) alzas.push({ s: st[i].s + (st[i + 1].s - st[i].s) * t, y: p.y + SUPUESTO.galibo + T });
       }
+      yield;
+      if (v.perfil) return v.perfil;
     }
     for (const a of alzas) for (const q of st) q.y = Math.max(q.y, a.y - Math.max(0, Math.abs(q.s - a.s) - 6) * SUPUESTO.rampa);
     const P = (v.perfil = { st, L, T, corto, pilas: [], alzas: alzas.length });
     for (const [marca, off] of v.pilas) { // marca negativa: columna angosta, donde el bandejón no da para la normal
       const q = this._en(P, Math.abs(marca)), [x, , z] = side(q, off, 0), y0 = this._y(x, z) - 1, top = q.y - T;
-      if (top - y0 > 3.5) P.pilas.push({ x, z, tx: q.tx, tz: q.tz, y0, top, off, l: marca < 0 ? SUPUESTO.pilaAngosta : SUPUESTO.pila.largo, a: marca < 0 ? SUPUESTO.pilaAngosta : SUPUESTO.pila.ancho });
+      if (top - y0 > 3.5) P.pilas.push({ x, z, tx: q.tx, tz: q.tz, y0, top, off, hw: q.hw, s: Math.abs(marca), l: marca < 0 ? SUPUESTO.pilaAngosta : SUPUESTO.pila.largo, a: marca < 0 ? SUPUESTO.pilaAngosta : SUPUESTO.pila.ancho });
     }
     for (const [s0, s1] of v.bases) for (let s = s0; s < s1; s += 6) { // cuerpo de estación hasta el suelo
       const q = this._en(P, Math.min(s + 3, s1 - (s1 - s) / 2));
-      P.pilas.push({ x: q.x, z: q.z, tx: q.tx, tz: q.tz, y0: this._y(q.x, q.z) - 1, top: q.y - T, off: 0, base: true, l: Math.min(6, s1 - s), a: 7 });
+      P.pilas.push({ x: q.x, z: q.z, s: q.s === undefined ? s : q.s, tx: q.tx, tz: q.tz, y0: this._y(q.x, q.z) - 1, top: q.y - T, off: 0, base: true, l: Math.min(6, s1 - s), a: 7 });
     }
     return P;
   }
   _en(P, s) {
     let i = 0; while (i < P.st.length - 2 && P.st[i + 1].s < s) i++;
     const a = P.st[i], c = P.st[i + 1], t = Math.max(0, Math.min(1, (s - a.s) / (c.s - a.s || 1)));
-    return { x: a.x + (c.x - a.x) * t, z: a.z + (c.z - a.z) * t, y: a.y + (c.y - a.y) * t, tx: a.tx, tz: a.tz };
+    return { x: a.x + (c.x - a.x) * t, z: a.z + (c.z - a.z) * t, y: a.y + (c.y - a.y) * t, hw: a.hw + (c.hw - a.hw) * t, tx: a.tx, tz: a.tz };
   }
 
   // ---- choques: se camina sobre el tablero, y ni las pilas ni el canto del tablero se atraviesan ----
@@ -136,13 +173,13 @@ export class Paisaje {
       const P = this._perfil(v); let best = null;
       for (let i = 0; i < P.st.length - 1; i++) {
         const a = P.st[i], c = P.st[i + 1], [d, t] = cerca(x, z, a, c);
-        if (!best || d < best.d) best = { d, y: a.y + (c.y - a.y) * t, px: a.x + (c.x - a.x) * t, pz: a.z + (c.z - a.z) * t, nx: -a.tz, nz: a.tx };
+        if (!best || d < best.d) best = { d, hw: a.hw + (c.hw - a.hw) * t, y: a.y + (c.y - a.y) * t, px: a.x + (c.x - a.x) * t, pz: a.z + (c.z - a.z) * t, nx: -a.tz, nz: a.tx };
       }
       out.push({ v, P, ...best });
     }
     return out;
   }
-  deckAt(x, z) { return this._sobre(x, z).reduce((m, t) => (t.d <= t.v.hw ? Math.max(m, t.y) : m), -Infinity); }
+  deckAt(x, z) { return this._sobre(x, z).reduce((m, t) => (t.d <= t.hw ? Math.max(m, t.y) : m), -Infinity); }
   // Saca (x, z), a la altura y, de las pilas y del canto del tablero. null si no toca nada.
   choque(x, z, y, r = 0.38) {
     let hit = null;
@@ -153,9 +190,9 @@ export class Paisaje {
         const nx = eu < ew ? p.tx * Math.sign(u || 1) : -p.tz * Math.sign(w || 1), nz = eu < ew ? p.tz * Math.sign(u || 1) : p.tx * Math.sign(w || 1), e = Math.min(eu, ew);
         x += nx * e; z += nz * e; hit = { x, z, nx, nz };
       }
-      if (t.d < t.v.hw + r && y > t.y - t.P.T - 0.8 && y < t.y - 1.3) { // más arriba ya se está encima (deckAt)
+      if (t.d < t.hw + r && y > t.y - t.P.T - 0.8 && y < t.y - 1.3) { // más arriba ya se está encima (deckAt)
         const s = Math.sign((x - t.px) * t.nx + (z - t.pz) * t.nz) || 1;
-        x = t.px + t.nx * s * (t.v.hw + r); z = t.pz + t.nz * s * (t.v.hw + r); hit = { x, z, nx: t.nx * s, nz: t.nz * s };
+        x = t.px + t.nx * s * (t.hw + r); z = t.pz + t.nz * s * (t.hw + r); hit = { x, z, nx: t.nx * s, nz: t.nz * s };
       }
     }
     return hit;
@@ -225,28 +262,27 @@ export class Paisaje {
     M.box(x, b + 2.1, z, tx, tz, 0.09, 0.09, 1.55, ACERO); M.box(x, y - 0.15, z, tx, tz, 0.45, 0.1, 0.25, ACERO);
   }
 
-  _viaducto(M, v) {
-    const P = this._perfil(v), { st, T } = P, n = st.length, hw = v.hw;
-    for (let i = 0; i < n - 1; i++) {
-      const a = st[i], c = st[i + 1], cara = (o0, y0, o1, y1, color) => M.quad(side(a, o0, a.y + y0), side(c, o0, c.y + y0), side(c, o1, c.y + y1), side(a, o1, a.y + y1), color);
-      ribbon(M, a, c, hw, -hw, a.y, c.y, BALASTO);
-      ribbon(M, a, c, -hw * 0.46, hw * 0.46, a.y - T, c.y - T, HORMIGON); // fondo del cajón
+  // Un tramo de 6 m (del punto i al i + 1) con sus andenes si cae en una estación.
+  _tramo(M, v, i) {
+    const P = v.perfil, { st, T } = P, n = st.length;
+    {
+      const a = st[i], c = st[i + 1], ha = a.hw, hc = c.hw, par = (p, q, o0, o1, ya, yc, color) => M.quad(side(p, o0 * ha, ya), side(p, o1 * ha, ya), side(q, o1 * hc, yc), side(q, o0 * hc, yc), color);
+      const cara = (o0, y0, o1, y1, color) => M.quad(side(a, o0 * ha, a.y + y0), side(c, o0 * hc, c.y + y0), side(c, o1 * hc, c.y + y1), side(a, o1 * ha, a.y + y1), color);
+      par(a, c, 1, -1, a.y, c.y, BALASTO);
+      par(a, c, -0.46, 0.46, a.y - T, c.y - T, HORMIGON); // fondo del cajón
       for (const k of [1, -1]) {
-        cara(k * hw * 0.46, -T, k * hw * 0.62, -0.85, HORMIGON);  // alma inclinada
-        cara(k * hw * 0.62, -0.85, k * hw, -0.6, HORMIGON);       // ala
-        cara(k * hw, -0.6, k * hw, 1, CLARO);                     // canto y antepecho
-        M.line(side(a, k * hw, a.y + 1.7), side(c, k * hw, c.y + 1.7), 1800);
+        cara(k * 0.46, -T, k * 0.62, -0.85, HORMIGON);  // alma inclinada
+        cara(k * 0.62, -0.85, k, -0.6, HORMIGON);       // ala
+        cara(k, -0.6, k, 1, CLARO);                     // canto y antepecho
+        M.line(side(a, k * ha, a.y + 1.7), side(c, k * hc, c.y + 1.7), 1800);
       }
-      for (const off of v.n === 2 ? [-3.1, -1.66, 1.66, 3.1] : [-0.72, 0.72]) ribbon(M, a, c, off + 0.07, off - 0.07, a.y + 0.14, c.y + 0.14, RIEL);
+      for (const off of v.n === 2 ? [-3.1, -1.66, 1.66, 3.1] : [-0.72, 0.72]) { const u = off / v.hw; M.quad(side(a, u * ha + 0.07, a.y + 0.14), side(a, u * ha - 0.07, a.y + 0.14), side(c, u * hc - 0.07, c.y + 0.14), side(c, u * hc + 0.07, c.y + 0.14), RIEL); }
     }
-    for (const p of P.pilas) {
-      if (p.base) { M.box(p.x, p.y0, p.z, p.tx, p.tz, p.l / 2, p.a / 2, p.top - p.y0, HORMIGON); continue; }
-      this._pila(M, p, hw);
-    }
+    const hw = v.hw;
     for (const e of v.est) { // andenes y cubierta: forma supuesta
       let at = 0, best = 1e9; for (let i = 0; i < n; i++) { const d = Math.hypot(st[i].x - e[0], st[i].z - e[1]); if (d < best) { best = d; at = st[i].s; } }
       const A = SUPUESTO.anden, W = hw + A.ancho;
-      for (let i = 0; i < n - 1; i++) {
+      {
         const a = st[i], c = st[i + 1]; if (Math.abs((a.s + c.s) / 2 - at) > A.largo / 2) continue;
         for (const k of [1, -1]) {
           ribbon(M, a, c, k * W, k * hw, a.y + 1.1, c.y + 1.1, HORMIGON);
@@ -304,10 +340,19 @@ export class Paisaje {
     return c;
   }
 
-  _build(key, f) {
+  // Arma una celda con pausas; update() la avanza unos milisegundos por cuadro y recién al final la pone en la escena.
+  *_armar(key, f) {
     const cx = Math.floor(key / 8192), cz = key - cx * 8192, ax = (cx + 0.5) * CHUNK, az = (cz + 0.5) * CHUNK, M = new Mesher(ax, az);
-    for (const v of f.viaductos) this._viaducto(M, v);
-    for (const t of f.telefericos) this._teleferico(M, t);
+    for (const [v, tramos] of f.tramos) {
+      const P = yield* this._perfilPartes(v);
+      for (const i of tramos) { this._tramo(M, v, i); yield; }
+      for (const p of P.pilas) {
+        const q = this._en(P, p.s), k = celda(q.x, q.z); if (k !== key) continue;
+        if (p.base) M.box(p.x, p.y0, p.z, p.tx, p.tz, p.l / 2, p.a / 2, p.top - p.y0, HORMIGON); else this._pila(M, p, p.hw);
+        yield;
+      }
+    }
+    for (const t of f.telefericos) { this._teleferico(M, t); yield; }
     return this._place(M, ax, az);
   }
 
@@ -318,12 +363,17 @@ export class Paisaje {
       this.fijo = this._place(M, cam.x, cam.z); this.stats.fijos = this.fijo.tris;
     }
     let best = null, bd = BUILD;
-    for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
+    if (!this.obra) for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
       const key = (cx + dx) * 8192 + cz + dz; if (this.chunks.has(key) || !this.features.has(key)) continue;
       const d = Math.hypot((cx + dx + 0.5) * CHUNK - cam.x, (cz + dz + 0.5) * CHUNK - cam.z);
       if (d < bd) { bd = d; best = key; }
     }
-    if (best !== null) { const c = this._build(best, this.features.get(best)); this.chunks.set(best, c); this.stats.tris += c.tris; this.stats.chunks++; }
+    if (best !== null) this.obra = { key: best, pasos: this._armar(best, this.features.get(best)) };
+    if (this.obra) {
+      const fin = performance.now() + PRESUPUESTO; let r;
+      do r = this.obra.pasos.next(); while (!r.done && performance.now() < fin);
+      if (r.done) { this.chunks.set(this.obra.key, r.value); this.stats.tris += r.value.tris; this.stats.chunks++; this.obra = null; }
+    }
     for (const [key, c] of this.chunks) {
       const kx = Math.floor(key / 8192), kz = key - kx * 8192;
       if (Math.hypot((kx + 0.5) * CHUNK - cam.x, (kz + 0.5) * CHUNK - cam.z) < DROP) continue;

@@ -166,7 +166,7 @@ const TECHO = [30, 32, 36], CABINA = [70, 18, 14], ASIENTO = [22, 24, 28], DOS =
 // Apoyos en los nodos de OSM: 19 torres (cifra de MOP Concesiones), las 3 estaciones y el punto de quiebre (2 apoyos).
 // Los apoyos que pisaban calle o edificio del juego van corridos menos de 10 m (salvo dos estaciones, que no se resuelven así).
 // Supuestos: torres de 18 m (no encontré una altura verificable), su grosor y el tamaño y forma de las estaciones.
-const BICENTENARIO = [169328,377634,169584,377963,170097,378606,171623,380258,173420,382166,175322,384262,176722,385777,176815,385878,177289,386390,177551,386683,177576,386978,177699,388929,177825,390927,177937,392697,177969,393212,178079,394958,178252,397701,178370,399562,178565,402809,178748,405553,178941,405875,179740,406412,180314,406752,180681,406987], ESTACIONES = [0, 9, 23];
+const BICENTENARIO = [169328,377634,169584,377963,170097,378606,171623,380258,173420,382166,175322,384262,176722,385777,176815,385878,177289,386390,177671,386673,177576,386978,177699,388929,177825,390927,177937,392697,177969,393212,178079,394958,178252,397701,178370,399562,178565,402809,178748,405553,178941,405875,179740,406412,180314,406752,180767,406852], ESTACIONES = [0, 9, 23];
 const unpack = (flat) => { const p = new Float64Array(flat.length); for (let i = 0; i < flat.length; i++) p[i] = flat[i] / 10; return p; };
 const cellKey = (x, z, size) => Math.floor(x / size) * 8192 + Math.floor(z / size);
 
@@ -212,6 +212,7 @@ export class Infra {
     for (const flat of data.pipes) { const p = unpack(flat); feat(p[0], p[1]).pipes.push(p); }
     data.lifts.forEach((flat, i) => {
       const bi = Math.hypot(flat[0] - 169262, flat[1] - 377705) < 1000; // extremo norte, en Huechuraba (a menos de 100 m)
+      if (bi) this.estaciones = ESTACIONES.map((k) => { const n = BICENTENARIO.length / 2, a = k < n - 1 ? k : k - 1, dx = BICENTENARIO[2 * a + 2] - BICENTENARIO[2 * a], dz = BICENTENARIO[2 * a + 3] - BICENTENARIO[2 * a + 1], d = Math.hypot(dx, dz); return { x: BICENTENARIO[2 * k] / 10, z: BICENTENARIO[2 * k + 1] / 10, tx: dx / d, tz: dz / d, largo: 19, ancho: 7 }; });
       const p = unpack(bi ? BICENTENARIO : flat); [p.tipo, p.plazas] = bi ? [6, 10] : (data.liftKinds && data.liftKinds[i]) || [1, 2]; feat(p[0], p[1]).lifts.push(p);
     });
     this.labels = data.labels.map(([name, note, kind, x, z, rank]) => ({ name, note, kind, group: 'vias', x, z, rank, lift: kind === 'puente' ? 9 : 5 }));
