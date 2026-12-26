@@ -385,6 +385,138 @@ function casa_pareada(T, C) {
 }
 const FAMILIAS = { block, torre };
 
+// Edificio con ficha (data/conjuntos/*.json con `fichas`): uno por uno, con su contorno real (OSM) extruido y la fachada
+// armada por datos: zócalo, losas, ventanas por módulo (sueltas, corridas o ciega con columna), balcones (salientes,
+// logias o corridos), franjas verticales de otro material, parapeto y cuerpos sobre el techo (sala de máquinas, aguja).
+// Cada lado toma la `fachada` general y encima las reglas de `lados` que le calzan por rumbo (grados desde el norte de su
+// normal hacia afuera), por largo o por número. Coordenadas: relativas al ancla del grupo (ax, az).
+const enPoligono = (x, z, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < ((P[j][0] - P[i][0]) * (z - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+const aBorde = (x, z, P) => { let m = Infinity; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, az] = P[j], dx = P[i][0] - ax, dz = P[i][1] - az, L2 = dx * dx + dz * dz || 1, k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); m = Math.min(m, Math.hypot(x - ax - k * dx, z - az - k * dz)); } return m; };
+function ficha(F, C, ax, az, y0) {
+  const g = new Pieza(), P = F.contorno.map(([x, z]) => [x - ax, z - az]), N = P.length, hp = F.alto_piso, n = F.pisos, H = n * hp;
+  const col = (k, d) => (k == null ? d : Array.isArray(k) ? k : C[k] || d), muro = col(F.muro), vid = col(F.ventana || 'ventana'), losa = F.losa ? col(F.losa) : null;
+  const Z = F.zocalo || {}, hz = Z.alto ?? 0, rem = F.remate || {}, hpar = rem.parapeto ?? 0.9;
+  let A2 = 0; for (let i = 0; i < N; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % N]; A2 += x1 * z2 - x2 * z1; }
+  const hash = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b + 1, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  for (let i = 0; i < N; i++) {
+    const A = P[i], B = P[(i + 1) % N], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 0.05) continue;
+    const d = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], nn = A2 > 0 ? [d[1], -d[0]] : [-d[1], d[0]], rumbo = ((Math.atan2(nn[0], -nn[1]) * 180) / Math.PI + 360) % 360;
+    const R = { ...F.fachada }; // reglas del lado
+    for (const r of F.lados || []) {
+      const dif = r.hacia == null ? 0 : Math.min(...[].concat(r.hacia).map((h) => Math.abs(((rumbo - h + 540) % 360) - 180)));
+      if (dif <= (r.tol ?? 45) && L >= (r.min ?? 0) && L <= (r.max ?? 1e9) && (!r.lados || r.lados.includes(i))) Object.assign(R, r);
+    }
+    const pt = (t, y, o) => [A[0] + d[0] * t + nn[0] * o, y0 + y, A[1] + d[1] * t + nn[1] * o], N3 = [nn[0], 0, nn[1]];
+    const q = (t0, t1, ya, yb, o, c, luz = 0) => { if (t1 > t0 && yb > ya) g.quad(pt(t0, ya, o), pt(t1, ya, o), pt(t1, yb, o), pt(t0, yb, o), N3, c, luz); };
+    const caja = (t0, t1, ya, yb, o0, o1, c) => {
+      q(t0, t1, ya, yb, o1, c);
+      g.quad(pt(t0, yb, o0), pt(t1, yb, o0), pt(t1, yb, o1), pt(t0, yb, o1), [0, 1, 0], c); g.quad(pt(t0, ya, o1), pt(t1, ya, o1), pt(t1, ya, o0), pt(t0, ya, o0), [0, -1, 0], c);
+      g.quad(pt(t0, ya, o0), pt(t0, ya, o1), pt(t0, yb, o1), pt(t0, yb, o0), [-d[0], 0, -d[1]], c); g.quad(pt(t1, ya, o1), pt(t1, ya, o0), pt(t1, yb, o0), pt(t1, yb, o1), [d[0], 0, d[1]], c);
+    };
+    const mur = col(R.muro, muro), zc = { ...Z, ...(R.zocalo || {}) }, hzi = zc.alto ?? hz;
+    q(0, L, hzi, H, 0, mur); // muro
+    for (const [f0, f1, c] of R.franjas || []) q(f0 * L, f1 * L, hzi, H + hpar, 0.02, col(c)); // franjas verticales hasta el parapeto
+    if (F.bandas) for (let y = F.bandas.desde ?? 0.5; y < H; y += 2 * F.bandas.alto) q(0, L, y, Math.min(H, y + F.bandas.alto), 0.015, col(F.bandas.color)); // hiladas de otro color
+    const enFranja = (t) => (R.franjas || []).some(([f0, f1]) => t > f0 * L - 0.2 && t < f1 * L + 0.2);
+    // zócalo: muro, vitrinas o cortinas por módulo, pilastras y marquesina
+    if (hzi > 0) {
+      q(0, L, 0, hzi, 0.01, col(zc.color, mur));
+      const Mz = zc.modulo || 4.5, kz = Math.max(1, Math.round(L / Mz)), mz = L / kz;
+      if (L > 2.5 && zc.tipo !== 'muro') for (let k = 0; k < kz; k++) {
+        const a = k * mz + 0.35, b = (k + 1) * mz - 0.35, tipo = zc.tipo === 'mixto' ? (hash(F.numero, k) < 0.5 ? 'vitrina' : 'cortina') : zc.tipo;
+        q(a, b, 0.15, Math.min(hzi - 0.5, 3.2), 0.04, tipo === 'cortina' ? col(zc.cortina, [0.25, 0.25, 0.24]) : vid, tipo === 'cortina' ? 0 : 1);
+        if (zc.pilastras) caja(k * mz - 0.25, k * mz + 0.25, 0, hzi, 0, 0.3, col(zc.pilastras));
+        if (hzi > 4.5) q(a, b, hp + 0.9, hzi - 0.4, 0.04, vid, 1); // segundo piso del zócalo
+      }
+      if (zc.marquesina && L > 2.5) caja(0, L, hzi - 0.45, hzi - 0.1, 0, zc.marquesina, col(zc.marquesina_color, [0.2, 0.2, 0.2]));
+    }
+    // losas
+    const f1 = Math.max(1, Math.round(hzi / hp));
+    const lo = R.losa === undefined ? losa : R.losa ? col(R.losa) : null;
+    if (lo) for (let f = f1; f <= n; f++) q(0, L, f * hp - 0.1, f * hp + 0.18, 0.03, lo);
+    // ventanas y balcones por piso y módulo
+    const M = R.modulo || 3, K = Math.max(1, Math.round(L / M)), m = L / K, bal = R.balcon, mez = (R.mezcla || []).map((c) => col(c));
+    const conBalcon = (k) => {
+      if (!bal) return false; const w = bal.n || 1, c0 = Math.floor((K - w) / 2);
+      return bal.donde === 'centro' ? k >= c0 && k < c0 + w : bal.donde === 'izq' ? k < w : bal.donde === 'der' ? k >= K - w : bal.donde === 'extremos' ? k < w || k >= K - w : k % (bal.cada || 1) === (bal.desfase || 0);
+    };
+    if (L < (R.min_ventanas ?? 2.4)) continue;
+    for (let f = f1; f < n; f++) {
+      const y = f * hp, ya = y + (R.antepecho ?? 0.9), yb = y + hp - (R.dintel ?? 0.35);
+      if (R.tipo === 'ciega') { if (R.columna) q(L / 2 - R.columna / 2, L / 2 + R.columna / 2, ya, yb, 0.03, vid, 1); continue; }
+      if (bal && bal.tipo === 'corrido') { // losa-balcón por todo el lado, antepecho y ventanal corrido detrás
+        const v = bal.vuelo ?? 1.2; caja(0, L, y - 0.05, y + 0.15, 0, v, col(bal.losa, losa || mur));
+        q(0, L, y + 0.15, y + 1.0, v, col(bal.baranda, losa || mur)); q(0.2, L - 0.2, y + 0.2, y + hp - 0.3, 0.03, vid, 1);
+        if (bal.toldos) for (let k = 0; k < K; k++) if (hash(F.numero * 64 + i, f * 131 + k) < bal.toldos) q(k * m + 0.1, (k + 1) * m - 0.1, y + hp - 1.1, y + hp - 0.2, v * 0.6, col(bal.toldo, [0.4, 0.3, 0.2])); // toldos o cortinas de terraza
+        continue;
+      }
+      for (let k = 0; k < K; k++) {
+        const t0 = k * m, t1 = t0 + m, c = (t0 + t1) / 2; if (enFranja(c)) continue;
+        if (conBalcon(k) && f >= (bal.desde ?? 1)) {
+          const a = t0 + 0.15, b = t1 - 0.15;
+          if (bal.tipo === 'logia') { q(a, b, y + 0.1, y + hp - 0.15, 0.025, col(bal.fondo, [0.08, 0.08, 0.08])); q(a + 0.3, b - 0.3, y + 1.0, y + hp - 0.3, 0.03, vid, 1); q(a, b, y + 0.1, y + 1.0, 0.045, col(bal.baranda, losa || mur)); }
+          else { const v = bal.vuelo ?? 1.2; caja(a, b, y - 0.05, y + 0.15, 0, v, col(bal.losa, losa || mur)); q(a, b, y + 0.15, y + 1.0, v, col(bal.baranda, losa || mur)); q(a + 0.2, b - 0.2, y + 0.2, y + hp - 0.3, 0.03, vid, 1); }
+          continue;
+        }
+        if (R.tipo === 'corrida') q(t0 + 0.08, t1 - 0.08, ya, yb, 0.03, mez.length ? mez[Math.floor(hash(F.numero * 64 + i, f * 97 + k) * mez.length)] : vid, 1);
+        else { const w = m * (R.ancho ?? 0.5); q(c - w / 2, c + w / 2, ya, yb, 0.03, vid, 1); if (R.marco) caja(c - w / 2 - 0.08, c + w / 2 + 0.08, ya - 0.12, ya, 0, 0.1, col(R.marco)); }
+      }
+    }
+    // parapeto (o baranda) con su canto
+    q(0, L, H, H + hpar, 0, col(rem.color, mur)); g.quad(pt(0, H + hpar, 0), pt(L, H + hpar, 0), pt(L, H + hpar, -0.25), pt(0, H + hpar, -0.25), [0, 1, 0], col(rem.color, mur));
+  }
+  // techo plano
+  const tri = THREE.ShapeUtils.triangulateShape(P.map(([x, z]) => new THREE.Vector2(x, z)), []), tc = col(rem.techo || 'techo');
+  for (const [a, b, c] of tri) { const v = [a, b, c].map((k) => [P[k][0], y0 + H + 0.05, P[k][1]]); g.quad(v[0], v[1], v[2], v[2], [0, 1, 0], tc); }
+  // Techo a dos aguas sobre un rectángulo (cumbrera a lo largo), con sus hastiales y las mismas hiladas.
+  const plano = (cx, cz, b) => { const r = (b * Math.PI) / 180, nx = Math.sin(r), nz = -Math.cos(r); return (u, y, o = 0.05) => [cx - ax - nz * u + nx * o, y0 + y, cz - az + nx * u + nz * o]; }; // en un plano vertical que mira al rumbo b
+  const disco = (W, u, y, r, c, luz = 0, k = 16) => { for (let i = 0; i < k; i++) { const a0 = (i / k) * 2 * Math.PI, a1 = ((i + 1) / k) * 2 * Math.PI; g.quad(W(u, y), W(u + r * Math.cos(a0), y + r * Math.sin(a0)), W(u + r * Math.cos(a1), y + r * Math.sin(a1)), W(u + r * Math.cos(a1), y + r * Math.sin(a1)), [0, 0, 1], c, luz); } };
+  const T2 = F.dos_aguas;
+  if (T2) {
+    const r = (T2.rumbo * Math.PI) / 180, ux = Math.sin(r), uz = -Math.cos(r), l = T2.largo / 2, w = T2.ancho / 2, x = T2.c[0] - ax, z = T2.c[1] - az, cc = col(T2.color, muro), tt = col(T2.techo || rem.techo || 'techo');
+    const V = (t, s, y) => [x + ux * t - uz * s, y0 + y, z + uz * t + ux * s], h2 = H + T2.alto;
+    g.quad(V(-l, -w, H), V(l, -w, H), V(l, 0, h2), V(-l, 0, h2), [0, 1, 0], tt); g.quad(V(l, w, H), V(-l, w, H), V(-l, 0, h2), V(l, 0, h2), [0, 1, 0], tt);
+    for (const t of [-l, l]) {
+      g.quad(V(t, -w, H), V(t, w, H), V(t, 0, h2), V(t, 0, h2), [ux, 0, uz], cc);
+      if (F.bandas) for (let y = H + (F.bandas.alto * 2 - ((H - (F.bandas.desde ?? 0.5)) % (2 * F.bandas.alto))) % (2 * F.bandas.alto); y < h2; y += 2 * F.bandas.alto) {
+        const y2 = Math.min(h2, y + F.bandas.alto), wa = w * (1 - (y - H) / T2.alto), wb = w * (1 - (y2 - H) / T2.alto), o = Math.sign(t) * 0.015;
+        g.quad(V(t + o, -wa, y), V(t + o, wa, y), V(t + o, wb, y2), V(t + o, -wb, y2), [ux, 0, uz], col(F.bandas.color));
+      }
+    }
+  }
+  // Adornos en un plano de fachada: discos (rosetón, reloj) y arcos (portal).
+  for (const a of F.adornos || []) {
+    const W = plano(a.p[0], a.p[1], a.rumbo), c = col(a.color, [0.05, 0.05, 0.05]);
+    if (a.tipo === 'disco') { disco(W, 0, a.y, a.r, c, a.luz || 0); if (a.aro) disco((u, y) => W(u, y, 0.04), 0, a.y, a.r + a.aro, col(a.aro_color, muro)); }
+    else { const hw = a.ancho / 2, yr = a.y + a.alto - hw; g.quad(W(-hw, a.y), W(hw, a.y), W(hw, yr), W(-hw, yr), [0, 0, 1], c, a.luz || 0); disco((u, y) => W(u, y), 0, yr, hw, c, a.luz || 0, 12); }
+  }
+  // cuerpos: cajas (con punta opcional) apoyadas desde y0 (m sobre el suelo; por defecto el techo)
+  for (const c of F.cuerpos || []) {
+    const r = ((c.rumbo ?? 0) * Math.PI) / 180, ux = Math.sin(r), uz = -Math.cos(r), l = c.largo / 2, w = c.ancho / 2, x = c.c[0] - ax, z = c.c[1] - az, ya = c.y0 ?? H, yb = H + c.alto, cc = col(c.color, muro);
+    const V = (t, s, y) => [x + ux * t - uz * s, y0 + y, z + uz * t + ux * s], cara = (p, q2, nrm) => g.quad(V(...p, ya), V(...q2, ya), V(...q2, yb), V(...p, yb), nrm, cc);
+    cara([-l, -w], [l, -w], [uz, 0, -ux]); cara([l, -w], [l, w], [ux, 0, uz]); cara([l, w], [-l, w], [-uz, 0, ux]); cara([-l, w], [-l, -w], [-ux, 0, -uz]);
+    if (c.columna) for (let f = Math.ceil(ya / hp); f < n + c.alto / hp - 0.5; f++) { const yv = f * hp; g.quad(V(-c.columna / 2, -w - 0.03, yv + 0.8), V(c.columna / 2, -w - 0.03, yv + 0.8), V(c.columna / 2, -w - 0.03, yv + hp - 0.4), V(-c.columna / 2, -w - 0.03, yv + hp - 0.4), [uz, 0, -ux], vid, 1); }
+    const caras = [[-l, -w, l, -w], [l, -w, l, w], [l, w, -l, w], [-l, w, -l, -w]].map(([t0, s0, t1, s1]) => { const tm = (t0 + t1) / 2, sm = (s0 + s1) / 2, k = Math.hypot(tm, sm) || 1; return [t0, s0, t1, s1, tm / k, sm / k]; });
+    const enCara = ([t0, s0, t1, s1, nt2, ns2], f, y, o) => { const t = t0 + (t1 - t0) * f + nt2 * o, s = s0 + (s1 - s0) * f + ns2 * o; return V(t, s, y); };
+    for (const K of caras) {
+      const Lc = Math.hypot(K[2] - K[0], K[3] - K[1]);
+      if (c.bandas) for (let y = Math.max(ya, c.bandas.desde ?? 0.5); y < yb; y += 2 * c.bandas.alto) g.quad(enCara(K, 0, y, 0.015), enCara(K, 1, y, 0.015), enCara(K, 1, Math.min(yb, y + c.bandas.alto), 0.015), enCara(K, 0, Math.min(yb, y + c.bandas.alto), 0.015), [0, 0, 1], col(c.bandas.color));
+      for (const hq of c.huecos || []) for (let k = 0; k < hq.n; k++) { // vanos en arco del campanario
+        const fc = (k + 0.5) / hq.n, hw = hq.ancho / 2 / Lc, yr = hq.y + hq.alto - hq.ancho / 2;
+        g.quad(enCara(K, fc - hw, hq.y, 0.03), enCara(K, fc + hw, hq.y, 0.03), enCara(K, fc + hw, yr, 0.03), enCara(K, fc - hw, yr, 0.03), [0, 0, 1], col(hq.color, [0.04, 0.04, 0.04]));
+        for (let i = 0; i < 8; i++) { const a0 = (i / 8) * Math.PI, a1 = ((i + 1) / 8) * Math.PI, R2 = hq.ancho / 2; g.quad(enCara(K, fc, yr, 0.03), enCara(K, fc + (R2 * Math.cos(a0)) / Lc, yr + R2 * Math.sin(a0), 0.03), enCara(K, fc + (R2 * Math.cos(a1)) / Lc, yr + R2 * Math.sin(a1), 0.03), enCara(K, fc + (R2 * Math.cos(a1)) / Lc, yr + R2 * Math.sin(a1), 0.03), [0, 0, 1], col(hq.color, [0.04, 0.04, 0.04])); }
+      }
+      if (c.reloj) for (let i = 0; i < 16; i++) { const a0 = (i / 16) * 2 * Math.PI, a1 = ((i + 1) / 16) * 2 * Math.PI, R2 = c.reloj.r; g.quad(enCara(K, 0.5, c.reloj.y, 0.04), enCara(K, 0.5 + (R2 * Math.cos(a0)) / Lc, c.reloj.y + R2 * Math.sin(a0), 0.04), enCara(K, 0.5 + (R2 * Math.cos(a1)) / Lc, c.reloj.y + R2 * Math.sin(a1), 0.04), enCara(K, 0.5 + (R2 * Math.cos(a1)) / Lc, c.reloj.y + R2 * Math.sin(a1), 0.04), [0, 0, 1], col(c.reloj.color, [0.85, 0.85, 0.8])); }
+      if (c.cornisa) g.quad(enCara(K, -0.04, yb - c.cornisa, 0.25), enCara(K, 1.04, yb - c.cornisa, 0.25), enCara(K, 1.04, yb, 0.25), enCara(K, -0.04, yb, 0.25), [0, 0, 1], col(c.cornisa_color, cc));
+    }
+    if (c.cruz) { const yc = yb + (c.punta || 0), e = 0.12; for (const [t0, t1, ya2, yb2] of [[-e, e, yc, yc + c.cruz], [-c.cruz * 0.3, c.cruz * 0.3, yc + c.cruz * 0.6, yc + c.cruz * 0.6 + 2 * e]]) { g.quad(V(t0, 0, ya2), V(t1, 0, ya2), V(t1, 0, yb2), V(t0, 0, yb2), [uz, 0, -ux], col('cruz', [0.1, 0.1, 0.1])); g.quad(V(0, t0, ya2), V(0, t1, ya2), V(0, t1, yb2), V(0, t0, yb2), [ux, 0, uz], col('cruz', [0.1, 0.1, 0.1])); } }
+    const top = V(0, 0, yb + (c.punta || 0));
+    if (c.punta) for (const [p, q2] of [[[-l, -w], [l, -w]], [[l, -w], [l, w]], [[l, w], [-l, w]], [[-l, w], [-l, -w]]]) g.quad(V(...p, yb), V(...q2, yb), top, top, [0, 1, 0], cc);
+    else g.quad(V(-l, -w, yb), V(l, -w, yb), V(l, w, yb), V(-l, w, yb), [0, 1, 0], col(rem.techo || 'techo'));
+  }
+  return g;
+}
+
 export class Conjuntos {
   static async carga({ hf, env, manifest }) {
     try {
@@ -396,7 +528,7 @@ export class Conjuntos {
   }
   constructor({ hf, env, villas }) {
     this.villas = villas; this.group = new THREE.Group(); this.group.name = 'conjuntos'; this.bloques = []; this.ed = []; this.lejos = [];
-    const X = villas.flatMap((v) => [...(v.edificios || []).map((e) => e.x), ...(v.casas || []).map((c) => c[0])]), Z = villas.flatMap((v) => [...(v.edificios || []).map((e) => e.z), ...(v.casas || []).map((c) => c[1])]);
+    const X = villas.flatMap((v) => [...(v.edificios || []).map((e) => e.x), ...(v.casas || []).map((c) => c[0]), ...(v.fichas || []).map((f) => f.contorno[0][0])]), Z = villas.flatMap((v) => [...(v.edificios || []).map((e) => e.z), ...(v.casas || []).map((c) => c[1]), ...(v.fichas || []).map((f) => f.contorno[0][1])]);
     this.ax = Math.round((Math.min(...X) + Math.max(...X)) / 2); this.az = Math.round((Math.min(...Z) + Math.max(...Z)) / 2);
     this.group.position.set(this.ax, 0, this.az);
     this.uniforms = { ...env, uAnchorRel: { value: new THREE.Vector3() }, uCamY: { value: 0 }, uNight: { value: 0 } };
@@ -409,6 +541,7 @@ export class Conjuntos {
     };
     for (const [vi, v] of villas.entries()) {
       if (v.casas) { this._casas(v, vi, hf); continue; }
+      if (v.fichas) { this._fichas(v, vi, hf); continue; }
       const C = v.colores, cerca = v.cerca_m || 600, desde = this.ed.length;
       const mat = new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, uVar: { value: v.variacion_ventanas ?? 0 } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
       for (const [nombre, T] of Object.entries(v.tipos)) {
@@ -455,7 +588,7 @@ export class Conjuntos {
       this.group.add(mesh); this.lejos.push({ mesh, eds });
     }
     this.cerca = new Uint8Array(this.ed.length).fill(2); this._t = 0;
-    this.tris = this.mallas.reduce((s, { mesh, lista, lejos }) => s + (lejos ? 0 : (mesh.geometry.attributes.position.count / 3) * lista.length), 0);
+    this.tris = this.mallas.reduce((s, { mesh, lista, lejos }) => s + (lejos ? 0 : (mesh.geometry.attributes.position.count / 3) * lista.length), 0) + (this.trisFichas || 0);
     this.rejilla = new Map(); // huellas por celda de 32 m, para en(): las casas son miles
     for (const e of this.ed) {
       const R = (e.largo + e.ancho) / 2 + 2;
@@ -537,10 +670,42 @@ export class Conjuntos {
       }
     });
   }
+  // Edificios con ficha: una malla fija por edificio (siempre a la vista: son pocos y livianos), su contorno para en()
+  // y, para el choque y el techo, franjas de 3 m a lo largo del eje mayor con el ancho que el contorno tiene en cada una.
+  _fichas(v, vi, hf) {
+    const mat = new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, uVar: { value: v.variacion_ventanas ?? 0 } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
+    for (const F of v.fichas) {
+      const P = F.contorno, N = P.length; let y0 = Infinity, cx = 0, cz = 0;
+      for (const [x, z] of P) { y0 = Math.min(y0, hf.height(x, z)); cx += x / N; cz += z / N; }
+      y0 -= 0.15;
+      let L = 0, r = 0; for (let i = 0; i < N; i++) { const [a, b] = P[i], [c, d] = P[(i + 1) % N], l = Math.hypot(c - a, d - b); if (l > L) { L = l; r = Math.atan2(d - b, c - a); } } // eje mayor
+      const nt = [Math.cos(r), Math.sin(r)], ns = [-nt[1], nt[0]], T = P.map(([x, z]) => (x - cx) * nt[0] + (z - cz) * nt[1]), S = P.map(([x, z]) => (x - cx) * ns[0] + (z - cz) * ns[1]);
+      const t0 = Math.min(...T), t1 = Math.max(...T), s0 = Math.min(...S), s1 = Math.max(...S), alto = F.pisos * F.alto_piso + (F.remate?.parapeto ?? 0.9);
+      const ed = { x: cx + nt[0] * (t0 + t1) / 2 + ns[0] * (s0 + s1) / 2, z: cz + nt[1] * (t0 + t1) / 2 + ns[1] * (s0 + s1) / 2, largo: t1 - t0, ancho: s1 - s0, rumbo: r, poly: P, y0, cerca: 1e9, i: this.ed.length, villa: vi, alto };
+      this.ed.push(ed);
+      const g = ficha(F, v.colores, this.ax, this.az, y0).geometria(), mesh = new THREE.InstancedMesh(g, mat, 1);
+      mesh.setMatrixAt(0, new THREE.Matrix4()); mesh.frustumCulled = false; mesh.name = `${v.id}:${F.numero}`;
+      this.group.add(mesh); this.trisFichas = (this.trisFichas || 0) + g.attributes.position.count / 3;
+      const k = Math.max(1, Math.round((t1 - t0) / 3)), w = (t1 - t0) / k;
+      for (let j = 0; j < k; j++) { // ancho del contorno en cada franja: cortes del borde con la franja
+        const a = t0 + j * w, b = a + w; let lo = Infinity, hi = -Infinity;
+        for (let i = 0; i < N; i++) {
+          const ta = T[i], tb = T[(i + 1) % N], sa = S[i], sb = S[(i + 1) % N];
+          let u0 = 0, u1 = 1;
+          if (Math.abs(tb - ta) < 1e-6) { if (ta < a || ta > b) continue; } else { const p = (a - ta) / (tb - ta), q = (b - ta) / (tb - ta); u0 = Math.max(0, Math.min(p, q)); u1 = Math.min(1, Math.max(p, q)); if (u0 > u1) continue; }
+          for (const u of [u0, u1]) { const s = sa + (sb - sa) * u; lo = Math.min(lo, s); hi = Math.max(hi, s); }
+        }
+        if (hi <= lo) continue;
+        const tm = (a + b) / 2, sm = (lo + hi) / 2;
+        this.bloques.push({ x: cx + nt[0] * tm + ns[0] * sm, z: cz + nt[1] * tm + ns[1] * sm, nt, ns, S: (hi - lo) / 2, vuelo: 0, izq: 0, der: 0, T: [[-w / 2, y0 + alto], [w / 2, y0 + alto]] });
+      }
+    }
+  }
   // Dentro de una huella de conjunto (con margen m)
   en(x, z, m = 1) {
     for (const e of this.rejilla.get(Math.floor(x / 32) * 65536 + Math.floor(z / 32)) || []) {
       const dx = x - e.x, dz = z - e.z; if (dx * dx + dz * dz > (e.largo + e.ancho) ** 2) continue;
+      if (e.poly) { if (enPoligono(x, z, e.poly) || aBorde(x, z, e.poly) < m) return true; continue; }
       const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo), t = dx * ux + dz * uz, s = -dx * uz + dz * ux;
       if (Math.abs(t) < e.largo / 2 + m && Math.abs(s) < e.ancho / 2 + m) return true;
     }
