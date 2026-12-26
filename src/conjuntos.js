@@ -770,11 +770,13 @@ export class Conjuntos {
       const pon = (k, m, c, r2 = c) => (ch.usos[ti + ':' + k] ||= []).push([ed, m, c, r2]);
       const D = Math.min(F, T.fondo), es = D / T.fondo, sC = -f + D / 2, sF = -f, mod = (hr - hl) / n, ex = mod / T.modulo, pal = T.colores_casa, am = T.ampliaciones || {};
       const techos = v.techos || [['techo', 1]];
-      let prev = -1, c0, c1, r0, r1, k0, k1;
+      let prev = -1, lad1, c0, c1, r0, r1, k0, k1;
       for (let k = 0; k < n; k++) {
         const h = (s) => azar(num * 16 + k, s), t0 = hl + k * mod;
-        let coli = Math.floor(h(1) * pal.length); if (coli === prev) coli = (coli + 1) % pal.length; prev = coli;
-        const lad = h(2) < (T.ladrillo_vista || 0), col = lad ? C.ladrillo : C[pal[coli]];
+        let coli = Math.floor(h(1) * pal.length); if (coli === prev) coli = (coli + 1) % pal.length;
+        const igual = T.pareja === 2 && k % 2 === 1 && h(8) < (T.pareja_color || 0); // las dos casas del mismo hastial
+        if (igual) coli = prev; prev = coli;
+        const lad = igual ? lad1 : h(2) < (T.ladrillo_vista || 0), col = lad ? C.ladrillo : C[pal[coli]]; lad1 = lad;
         let u6 = h(6), tec = C[techos[0][0]]; for (const [q, p] of techos) { if (u6 < p) { tec = C[q]; break; } u6 -= p; }
         if (k === 0) { c0 = col; r0 = tec; } c1 = col; r1 = tec;
         pon(lad ? 'cuerpo_ladrillo' : 'cuerpo', M4(ed, t0, 0, sC, ex, es), col);

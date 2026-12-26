@@ -245,7 +245,7 @@
    },
    "cobertizo": 0.1,
    "alero": 0.45,
-   "pareja": 2,
+   "pareja": 2, "pareja_color": 1,
    "hastial_par_color": "hastial_claro"
   }
  },
