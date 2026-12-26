@@ -1,0 +1,163 @@
+// Seis tipos de casa de uno y dos pisos, definidos mirando fotos libres de Ñuñoa, Providencia, La Florida y Puente Alto
+// (lista en data/casas_tipos_creditos.csv). Todo se resuelve en el sombreador de las casas (props.js, TYPE 5): sin geometría
+// ni llamadas de dibujo nuevas. El reparto es por comuna, tamaño y si la casa está pegada a otra: no es un dato de cada casa.
+//   1 fachada continua antigua · 2 pareada de población · 3 de villa con antejardín · 4 chalet · 5 bungalow · 6 ampliada
+// Fuera de las cuatro comunas (tipo 0) las casas se ven como antes.
+import { COMUNAS } from './fachadas_datos.js';
+
+const dentro = (x, z, o) => { let c = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const [ax, az] = o[i], [bx, bz] = o[j]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) c = !c; } return c; };
+// 0 Providencia · 1 Ñuñoa · 2 La Florida · 3 Puente Alto (límites de OSM) · -1 otra
+export function comunaDe(x, z) {
+  const c = COMUNAS.find(([, o]) => dentro(x, z, o)); return c ? [0, 1, -1, -1, 2, 3][c[0]] ?? -1 : -1; // los grupos de fachadas_datos.js
+}
+
+// Peso de cada tipo (1 a 6), por comuna: [pegada, suelta]
+const PESOS = [
+  [[35, 0, 10, 50, 5, 0], [0, 0, 25, 55, 20, 0]],
+  [[30, 10, 15, 30, 0, 15], [0, 0, 25, 35, 35, 5]],
+  [[5, 45, 15, 0, 0, 35], [0, 0, 60, 5, 10, 25]],
+  [[15, 45, 5, 0, 0, 35], [5, 15, 40, 0, 5, 35]],
+];
+
+// Casas pegadas: otra huella a menos de 0,8 m de alguna de las cuatro caras. B: edificios de la zona, de a 6 (x, z, largo, ancho, giro, pisos).
+export function pegadas(B) {
+  const C = 40, g = new Map();
+  for (let n = 0; n < B.length; n += 6) { const k = Math.floor(B[n] / C) * 65536 + Math.floor(B[n + 1] / C); let l = g.get(k); if (!l) g.set(k, (l = [])); l.push(n); }
+  const toca = (x, z, yo) => {
+    const i = Math.floor(x / C), j = Math.floor(z / C);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const n of g.get((i + a) * 65536 + j + b) || []) {
+      if (n === yo) continue;
+      const dx = x - B[n], dz = z - B[n + 1], co = Math.cos(-B[n + 4]), si = Math.sin(-B[n + 4]);
+      if (Math.abs(co * dx - si * dz) < B[n + 2] / 2 + 0.2 && Math.abs(si * dx + co * dz) < B[n + 3] / 2 + 0.2) return true;
+    }
+    return false;
+  };
+  return (n) => {
+    const co = Math.cos(-B[n + 4]), si = Math.sin(-B[n + 4]), hx = B[n + 2] / 2 + 0.6, hz = B[n + 3] / 2 + 0.6;
+    return [[hx, 0], [-hx, 0], [0, hz], [0, -hz]].some(([u, v]) => toca(B[n] + co * u + si * v, B[n + 1] - si * u + co * v, n));
+  };
+}
+
+// Tipo (0: como antes) y pisos. u, w: dos sorteos en [0, 1). sinDato: los pisos son estimados y el tipo puede fijarlos.
+export function casaDe(x, z, { area, pisos, pegada, sinDato, u, w }) {
+  const com = comunaDe(x, z); if (com < 0 || pisos > 2 || area > 420 || area < 16) return { tipo: 0, pisos };
+  const p = PESOS[com][pegada ? 0 : 1].slice();
+  if (area < 65) { p[1] += p[3] + p[4]; p[3] = p[4] = 0; if (com >= 2) p[5] *= 1.4; }
+  if (area > 170) { p[1] *= 0.6; p[3] *= 1.3; p[4] *= 1.5; } // huella grande en población: varias pareadas fundidas
+  if (pisos > 1) p[4] = 0;
+  let s = u * p.reduce((m, e) => m + e, 0), t = 0; while (t < 5 && s >= p[t]) s -= p[t++];
+  const tipo = t + 1;
+  if (sinDato) { if (tipo === 6 || (tipo === 4 && w < 0.65) || (tipo === 3 && w < 0.3) || (tipo === 1 && w < 0.25)) pisos = 2; else if (tipo === 5) pisos = 1; }
+  return { tipo, pisos };
+}
+
+// Pendiente del techo de cada tipo (multiplica el prisma de la casa) para el vertex shader.
+export const TECHO_GLSL = /* glsl */ `
+float techoTipo(int t, float Wd, float antes) {
+  if (t == 0) return antes;
+  float k = t == 1 ? 0.18 : t == 2 ? 0.42 : t == 3 ? 0.78 : t == 4 ? 1.35 : t == 5 ? 0.55 : 0.28;
+  return min(1.3, Wd / 5.4) * k;
+}`;
+
+// Fachada. a: metros a lo largo del muro; up: pisos sobre la base (0..fl); tw: alto 0..1; aw: metros por píxel; visto: el muro
+// trae un tono visto en foto (base) y manda sobre los del tipo. Devuelve el color del muro y deja en roof el del techo.
+export const CASAS_GLSL = /* glsl */ `
+float tramo(float a, float b, float x, float w) { return smoothstep(a - w, a + w, x) - smoothstep(b - w, b + w, x); }
+float azarC(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+vec3 casaTipo(int t, float a, float up, float tw, float fl, float v, float aw, float speck, bool visto, bool conTecho, vec3 base, inout vec3 roof) {
+  const float P = 3.0; // m por piso
+  float y = up * P, piso = floor(min(up, fl - 0.001)), yy = y - piso * P, ay = fwidth(y) * 0.8 + 1e-3, ax = aw * 0.8;
+  float s = fract(v * 17.31), s2 = fract(v * 29.77), s3 = fract(v * 53.13), cerca = 1.0 - smoothstep(0.03, 0.12, aw);
+  float unidad = t == 2 ? 5.4 : t == 1 ? 7.2 : 60.0, au = a + v * 11.0, iu = floor(au / unidad), ru = azarC(iu + floor(v * 61.0)); // casas en tira: cada una con su pintura
+  if (t == 1 || t == 2) { s = fract(s + ru); s2 = fract(s2 + ru * 3.7); }
+  vec3 muro, marco = vec3(0.66, 0.65, 0.61), puerta = vec3(0.15, 0.095, 0.06), pie, fierro = vec3(0.02, 0.022, 0.022);
+  if (t == 1) muro = s < 0.2 ? vec3(0.47, 0.33, 0.13) : s < 0.38 ? vec3(0.36, 0.14, 0.085) : s < 0.54 ? vec3(0.27, 0.40, 0.47) : s < 0.72 ? vec3(0.53, 0.49, 0.38) : s < 0.86 ? vec3(0.27, 0.36, 0.24) : vec3(0.62, 0.61, 0.57);
+  else if (t == 2) muro = s < 0.24 ? vec3(0.56, 0.47, 0.22) : s < 0.44 ? vec3(0.62, 0.61, 0.56) : s < 0.6 ? vec3(0.30, 0.43, 0.52) : s < 0.74 ? vec3(0.54, 0.30, 0.22) : s < 0.88 ? vec3(0.38, 0.47, 0.34) : vec3(0.40, 0.39, 0.37);
+  else if (t == 3) muro = s < 0.35 ? vec3(0.62, 0.58, 0.49) : s < 0.55 ? vec3(0.52, 0.43, 0.29) : s < 0.7 ? vec3(0.66, 0.65, 0.61) : s < 0.85 ? vec3(0.45, 0.24, 0.15) : vec3(0.40, 0.40, 0.38);
+  else if (t == 4) muro = s < 0.45 ? vec3(0.68, 0.66, 0.60) : s < 0.7 ? vec3(0.56, 0.49, 0.34) : s < 0.82 ? vec3(0.36, 0.44, 0.49) : s < 0.92 ? vec3(0.46, 0.22, 0.14) : vec3(0.40, 0.40, 0.38);
+  else if (t == 5) muro = s < 0.35 ? vec3(0.58, 0.51, 0.34) : s < 0.6 ? vec3(0.64, 0.61, 0.53) : s < 0.8 ? vec3(0.34, 0.15, 0.09) : vec3(0.46, 0.44, 0.39);
+  else muro = s < 0.25 ? vec3(0.60, 0.58, 0.52) : s < 0.45 ? vec3(0.50, 0.40, 0.19) : s < 0.62 ? vec3(0.32, 0.42, 0.50) : s < 0.78 ? vec3(0.48, 0.28, 0.22) : vec3(0.40, 0.39, 0.36);
+  if (visto) muro = base;
+  if (!conTecho) roof = t == 4 ? (s2 < 0.6 ? vec3(0.23, 0.085, 0.052) : vec3(0.12, 0.09, 0.075)) : t == 3 || t == 5 ? (s2 < 0.6 ? vec3(0.27, 0.11, 0.065) : vec3(0.12, 0.12, 0.13)) : t == 6 ? (s2 < 0.6 ? vec3(0.34, 0.35, 0.36) : vec3(0.22, 0.12, 0.075)) : (s2 < 0.7 ? vec3(0.27, 0.28, 0.28) : vec3(0.23, 0.11, 0.08));
+  pie = muro * 0.62;
+
+  // Vanos: módulo (m), medio ancho de la ventana, antepecho y dintel (m sobre el piso), dónde va la puerta
+  float mod_ = 3.4, hw = 0.6, y0 = 1.3, y1 = 2.45, cada = 3.0, dhw = 0.45, dy = 2.6, rejas = 0.4, hojas = 2.0;
+  if (t == 1) { mod_ = 2.4; hw = 0.45; y0 = 1.05; y1 = 2.75; cada = 3.0; dhw = 0.55; dy = 2.85; rejas = 0.6; }
+  else if (t == 2) { mod_ = 2.7; hw = piso > 0.5 ? 0.5 : 0.65; y0 = 1.4; y1 = 2.4; cada = 2.0; dhw = 0.42; rejas = 0.92; marco = s3 < 0.5 ? marco : muro * 0.55; puerta = s3 < 0.33 ? vec3(0.16, 0.08, 0.05) : s3 < 0.66 ? vec3(0.04, 0.045, 0.05) : vec3(0.06, 0.11, 0.17); }
+  else if (t == 3) { mod_ = 3.5; hw = piso > 0.5 ? 0.7 : 1.05; y0 = 1.25; y1 = 2.45; hojas = 3.0; rejas = 0.35; }
+  else if (t == 4) { mod_ = 3.0; hw = 0.5; y0 = 1.2; y1 = 2.5; rejas = 0.25; marco = s3 < 0.6 ? vec3(0.68, 0.67, 0.63) : vec3(0.08, 0.05, 0.035); puerta = s3 < 0.4 ? vec3(0.05, 0.10, 0.065) : puerta; }
+  else if (t == 5) { mod_ = 4.3; hw = 1.3; y0 = 1.25; y1 = 2.4; hojas = 3.0; rejas = 0.3; dhw = 0.5; }
+  else { mod_ = 2.9; hw = 0.55; y0 = 1.4; y1 = 2.35; cada = 3.0; rejas = 0.85; puerta = vec3(0.05, 0.055, 0.06); }
+
+  float m = a / mod_ + v * 3.0, im = floor(m), x = (fract(m) - 0.5) * mod_, h = azarC(im * 3.1 + piso * 7.7 + v * 78.233);
+  float esPuerta = piso < 0.5 && mod(im + floor(s3 * 7.0), cada) < 0.5 ? 1.0 : 0.0;
+  bool arriba = t == 6 && piso > 0.5; // lo ampliado: otro material y ventanas chicas puestas donde cupieron
+  if (arriba) {
+    mod_ = 2.3; m = a / mod_ + v * 5.0; im = floor(m); h = azarC(im * 5.3 + v * 41.0);
+    x = (fract(m) - 0.5) * mod_ - (h - 0.5) * 0.7; hw = h < 0.2 ? 0.0 : 0.3 + 0.25 * fract(h * 7.0); y0 = 1.0 + 0.3 * fract(h * 13.0); y1 = y0 + 0.75; rejas = 0.3;
+    if (s2 < 0.4) muro = vec3(0.20, 0.11, 0.06) * (0.85 + 0.3 * speck) * (1.0 - 0.3 * cerca * step(fract(y / 0.2), 0.12)); // tablas
+    else if (s2 < 0.75) muro = vec3(0.34, 0.36, 0.37) * (1.0 - 0.22 * cerca * step(fract(a / 0.25), 0.35));             // calamina parada
+    else muro = vec3(0.42, 0.41, 0.38) * (1.0 - 0.3 * cerca * step(fract(a / 1.2), 0.012));                              // fibrocemento sin pintar
+    marco = muro * 0.55;
+  }
+  // La villa de dos pisos a menudo lleva el primero de ladrillo y el segundo pintado
+  if (t == 3 && !visto && fl > 1.5 && s2 > 0.55 && piso < 0.5) muro = vec3(0.36, 0.16, 0.09) * (1.0 - 0.25 * cerca * step(fract(y / 0.09), 0.16));
+
+  vec3 wc = muro * (0.88 + 0.12 * tw) * (0.94 + 0.12 * speck);
+  if (t == 1) { // zócalo alto pintado, cornisa y antetecho liso
+    wc = mix(wc, pie, 1.0 - smoothstep(1.25 - ay, 1.25 + ay, y));
+    float alto = fl * P;
+    wc = mix(wc, muro * 0.9, smoothstep(alto - 0.3 - ay, alto - 0.3 + ay, y));
+    wc = mix(wc, vec3(0.62, 0.60, 0.55), tramo(alto - 0.42, alto - 0.24, y, ay));
+    wc *= 1.0 - 0.35 * tramo(alto - 0.52, alto - 0.42, y, ay);
+  } else {
+    wc *= 1.0 - 0.28 * (1.0 - smoothstep(0.75, 0.9, y));
+    wc *= 1.0 - (t == 5 ? 0.45 : 0.22) * smoothstep(fl * P - (t == 5 ? 0.55 : 0.25), fl * P - 0.05, y); // sombra del alero; el bungalow lo tiene ancho
+  }
+  if (t == 4 && piso < 0.5) { // zócalo de piedra o ladrillo
+    vec3 lad = s2 < 0.5 ? vec3(0.22, 0.20, 0.17) : vec3(0.30, 0.13, 0.08);
+    wc = mix(wc, lad * (1.0 + cerca * 0.5 * (azarC(floor(a / 0.4) + floor(y / 0.2) * 9.0) - 0.5)), 1.0 - smoothstep(1.0 - ay, 1.0 + ay, y));
+  }
+  // Ventana
+  float hay = 1.0 - (esPuerta > 0.5 ? 1.0 : 0.0);
+  float tope = y1; if (t == 4 && piso < 0.5 && s3 > 0.45) tope = y1 + 0.28 * sqrt(max(0.0, 1.0 - x * x / (hw * hw + 1e-3))); // de medio punto
+  float win = tramo(-hw, hw, x, ax) * tramo(y0, tope, yy, ay) * hay;
+  float cerco = tramo(-hw - 0.09, hw + 0.09, x, ax) * tramo(y0 - 0.1, tope + 0.1, yy, ay) * hay;
+  wc = mix(wc, marco, clamp(cerco - win, 0.0, 1.0));
+  if (t == 4 && s2 < 0.7) { // postigos de madera a los lados
+    float postigo = tramo(hw + 0.09, hw + 0.52, abs(x), ax) * tramo(y0, y1, yy, ay) * hay;
+    wc = mix(wc, (s3 < 0.5 ? vec3(0.045, 0.11, 0.07) : vec3(0.13, 0.07, 0.04)) * (1.0 - 0.3 * cerca * step(fract(yy / 0.11), 0.3)), postigo);
+  }
+  vec3 vidrio = mix(vec3(0.03, 0.04, 0.05), vec3(0.15, 0.19, 0.24), smoothstep(y0, y1, yy) * 0.8);
+  vidrio = mix(vidrio, t == 2 || t == 6 ? vec3(0.42, 0.35, 0.28) : vec3(0.40, 0.39, 0.34), step(0.6, fract(h * 9.7)) * 0.65); // cortinas
+  float ancho = 2.0 * hw / hojas, div = 1.0 - smoothstep(0.02, 0.035 + ax, abs(fract((x + hw) / ancho + 0.5) - 0.5) * ancho);
+  if (t == 1 || t == 4) div = max(div, 1.0 - smoothstep(0.015, 0.03 + ay, abs(yy - y1 + 0.42))); // montante
+  vidrio = mix(vidrio, marco, div * cerca);
+  wc = mix(wc, vidrio, win * 0.95);
+  if (fract(h * 3.3 + s3) < rejas && piso < 1.5) { // protecciones de fierro, algo más anchas que el vano
+    float caja = tramo(-hw - 0.06, hw + 0.06, x, ax) * tramo(y0 - 0.05, y1 + 0.05, yy, ay) * hay;
+    float raya = max(step(fract(x / 0.14), 0.16), step(abs(yy - (y0 + y1) * 0.5), 0.025));
+    wc = mix(wc, s2 < 0.25 && t == 2 ? vec3(0.55, 0.54, 0.50) : fierro, caja * mix(0.28, raya, cerca) * 0.9);
+  }
+  // Puerta, con su alero en las casas de villa
+  if (esPuerta > 0.5 && !arriba) {
+    float d = tramo(-dhw, dhw, x, ax) * (1.0 - smoothstep(dy - ay, dy + ay, y));
+    float dm = tramo(-dhw - 0.1, dhw + 0.1, x, ax) * (1.0 - smoothstep(dy + 0.1 - ay, dy + 0.1 + ay, y));
+    wc = mix(wc, t == 1 || t == 4 ? marco : muro * 0.6, clamp(dm - d, 0.0, 1.0));
+    wc = mix(wc, puerta * (0.85 + 0.3 * azarC(floor(x / 0.18))), d);
+    if (t == 1) wc = mix(wc, vidrio, tramo(-dhw + 0.1, dhw - 0.1, x, ax) * tramo(dy - 0.55, dy - 0.12, y, ay)); // sobreluz
+    if (t == 3 || t == 4) { wc = mix(wc, roof * 0.9, tramo(-dhw - 0.45, dhw + 0.45, x, ax) * tramo(dy + 0.14, dy + 0.36, y, ay)); wc *= 1.0 - 0.3 * tramo(-dhw - 0.4, dhw + 0.4, x, ax) * tramo(dy - 0.2, dy + 0.14, y, ay); }
+  }
+  if (t == 5) { // corredor con dos pilares en un tramo de cada tres
+    if (mod(im + floor(s2 * 5.0), 3.0) < 0.5) {
+      float hueco = tramo(-1.75, 1.75, x, ax) * (1.0 - smoothstep(2.6 - ay, 2.6 + ay, y));
+      wc = mix(wc, wc * 0.42, hueco);
+      wc = mix(wc, vec3(0.66, 0.64, 0.58), hueco * tramo(1.45, 1.65, abs(x), ax));
+    }
+  }
+  // Raya entre casa y casa de una tira
+  if (t == 1 || t == 2) wc *= 1.0 - 0.35 * (1.0 - smoothstep(0.03, 0.06 + aw, min(fract(au / unidad), 1.0 - fract(au / unidad)) * unidad));
+  if (t == 6 && fl > 1.5) wc *= 1.0 - 0.4 * tramo(P - 0.05, P + 0.1, y, ay); // la junta de la ampliación
+  return wc;
+}`;

@@ -11,6 +11,8 @@ import * as THREE from 'three';
 import { tipoBajo, TIPOS_GLSL, MODULO } from './fachadas_tipos.js';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { PAREDES, COMUNES } from './pueblos.js';
+import { casaDe, pegadas, TECHO_GLSL, CASAS_GLSL } from './casas_tipos.js';
+import { tonoVisto } from './muro_color.js';
 import { anotar, cuadra, choque, barre } from './cierros.js';
 import { cierroVisto } from './cierros_vistos.js';
 import { hilera } from './hileras.js';
@@ -73,6 +75,9 @@ uniform vec2 uAnchor, uCoreSize;
 uniform float uTime, uRange;
 uniform vec3 uLeaf; // x: hoja en los caducos (0 = invierno), y: color de otoño, z: floración
 uniform sampler2D uCoreAlb, uShadow;
+#if TYPE == 5
+${TECHO_GLSL}
+#endif
 #if TYPE == 3
 uniform vec4 uCopa[16]; // x, y: ancho abajo y arriba; z: aplanado vertical; w: caduca (tabla de especies, desde la 5)
 varying float vDentro;  // 1: la cámara está metida en la copa de este árbol
@@ -97,6 +102,7 @@ varying vec2 vPie;      // altura sobre el origen de la casa (m); 1 si lleva zó
 const float MODULO_PANO[${MODULO.length}] = float[${MODULO.length}](${MODULO.map((m) => m.toFixed(1)).join(', ')});
 flat varying float vCod; // fachada de 3 y 4 pisos (fachadas_tipos.js); 0 si es casa
 varying float vPano; // paños a lo largo del muro
+varying float vTipo;
 varying float vMat; // material del edificio (materiales.js): 1 + tono × 10 + color de techo; 0 si no hay dato
 #endif
 varying vec3 vRel, vN, vGround;
@@ -149,6 +155,8 @@ void main() {
       float floors = max(1.0, floor(iSV.y)), H = floors * 2.9 + 0.3 + (floors < 2.5 ? (fract(iSV.y * 7.31) - 0.35) * 0.9 : 0.0);
       // Casas con techo a dos aguas; galpones y naves, con poca pendiente; de 3 pisos para arriba, techo plano.
       float roofK = floors > 2.5 ? 0.04 : Wd < 13.0 ? min(1.2, Wd / 5.4) * (0.7 + 0.55 * fract(iSV.y * 3.17)) : min(2.2, Wd * 0.07);
+      float kc = floor(floor(max(0.0, floor(0.02 - iPR.w / 6.2831853)) / 200.0 + 0.001) - 9.5); // tipo de casa (casas_tipos.js)
+      roofK = techoTipo(kc < 0.0 ? 0 : int(mod(kc, 6.0)) + 1, Wd, roofK);
       p.y = uv.x > 0.5 ? H + (p.y - 2.7) * roofK : p.y / 2.7 * H;
       p *= fade * vec3(L / 7.0, 1.0, Wd / 5.4);
       vAlong = abs(normal.x) > 0.5 ? p.z : p.x; // metros a lo largo del muro: para repartir las ventanas
@@ -180,7 +188,10 @@ void main() {
   #endif
   float giro = iPR.w;
   #if TYPE == 5
-    vMat = max(0.0, floor(0.02 - giro / 6.2831853)); giro += 6.2831853 * vMat; vCod = 0.0; vPano = 0.0;
+    vMat = max(0.0, floor(0.02 - giro / 6.2831853)); giro += 6.2831853 * vMat; vCod = 0.0; vPano = 0.0; vTipo = 0.0;
+    if (vMat > 1999.5) { // desde las 2000 vueltas, tipo de casa (1 a 6, y 8 más si su tono se vio en una foto)
+      float k = floor((vMat + 0.5) / 200.0); vMat -= 200.0 * k; k -= 10.0; vTipo = k < 5.5 ? k + 1.0 : k + 3.0;
+    }
     if (vMat > 199.5) { // cada 200 vueltas, un tipo de fachada
       float q = -iSV.x, L = floor(q / 1000.0) * 0.1, W = (q - floor(q / 1000.0) * 1000.0) * 0.1, tp = floor(vMat / 200.0); vMat -= 200.0 * tp; tp -= 1.0;
       float lado = step(0.5, abs(normal.x)), largo = mix(L, W, lado), n = max(1.0, floor(largo / MODULO_PANO[int(tp)] + 0.5));
@@ -258,7 +269,7 @@ varying vec4 vRoof;
 varying vec2 vPie;
 flat varying float vCod;
 varying float vPano;
-varying float vMat;
+varying float vMat, vTipo;
 uniform vec3 uTecho[10];
 #endif
 // Hash sin seno: el moteado del follaje llama a esto 16 veces por píxel.
@@ -272,6 +283,7 @@ float vnoise(vec3 p) {
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 ${TIPOS_GLSL}
 const vec3 PAL[16] = vec3[16](${PAREDES.map((p) => `vec3(${p.map((c) => c.toFixed(3)).join(', ')})`).join(', ')});
+${CASAS_GLSL}
 #endif
 void main() {
   // La cámara en tercera persona se mete a cada rato dentro de un arbusto o una copa: lo que queda a menos de
@@ -400,6 +412,12 @@ void main() {
     if (vCod > 0.5 && vUv.x < 0.5 && isWall > 0.5 && up >= 1.0) { // del segundo piso hacia arriba; el primero queda como estaba, con sus puertas y vitrinas
       float luces = 0.0; wc = wall * (0.94 + 0.12 * speck);
       fachadaTipo(vec2(vPano, up * 3.1 + 1.5), vCod, vRel / dcam, normalize(vN), wc, N, sol, luces);
+    }
+    int codigo = int(vTipo + 0.5), tipoC = codigo - (codigo / 8) * 8;
+    if (tipoC > 0) { // uno de los seis tipos de casas_tipos.js; el zócalo de piedra de las laderas se mantiene
+      vec3 pared = casaTipo(tipoC, vAlong, up, tw, fl, v, aw, speck, codigo >= 8, mat >= 0, wall, roof);
+      if (!(vPie.y > 0.5 && vPie.x < 0.0)) wc = pared;
+      if (mat < 0) roof = mix(roof, vRoof.rgb * 0.62, vRoof.a * 0.85);
     }
     col = vUv.x > 0.5 ? roof * (0.85 + 0.3 * speck) * rib : wc;
   #elif TYPE == 8    // cierro del antejardín (cierros.js): 0 reja, 1 muro, 2 tablas; portones: 3 de reja, 4 de plancha, 5 de tablas; 6 muro bajo con reja
@@ -833,10 +851,15 @@ export class Props {
       const rv = this.relevados && this.relevados.at(x, z, L, W, -B[n + 4]);
       if (rv && rv.hito) continue; // los hitos (la iglesia) se construyen aparte, a mano: hitos_pueblo.js
       if (rv && rv.pisos) floors = rv.pisos;
+      // Tipo de casa (casas_tipos.js): por comuna, tamaño y si está pegada a otra. Los edificios relevados quedan como se vieron.
+      if (!job.pegada) job.pegada = pegadas(B);
+      const casa = rv ? { tipo: 0, pisos: floors } : casaDe(x, z, { area, pisos: floors, pegada: job.pegada(n), sinDato: !B[n + 5], u: hash2(Math.round(x * 4), Math.round(z * 4), 71), w: hash2(Math.round(x * 4), Math.round(z * 4), 72) });
+      floors = casa.pisos;
       const seed = rv && rv.tono >= 0 ? (rv.tono + 0.15 + r * 0.7) / 16 : (r * COMUNES) / 16;
       // El material va sumado al giro como vueltas completas: no cambia ni la forma ni el tamaño de ninguna casa.
       const mt = this.materiales && this.materiales.en(x, z, { area, pisos: floors, tono: rv ? rv.tono : -1 });
-      const vueltas = mt ? 1 + (mt.tono < 0 ? Math.floor(seed * 16) : mt.tono) * 10 + mt.color : 0;
+      const kc = casa.tipo ? 200 * (9 + casa.tipo + (tonoVisto(x, z) >= 0 ? 6 : 0)) : 0;
+      const vueltas = (mt ? 1 + (mt.tono < 0 ? Math.floor(seed * 16) : mt.tono) * 10 + mt.color : 0) + kc;
       const li = this.canal ? this.canal.libra(x, z, -B[n + 4], L / 2, W / 2) : CERO; if (!li) continue; // encima de un cauce entre muros no hay casas
       push(5, x + li[0], z + li[1], -B[n + 4] - (vueltas + 200 * (tipoBajo(x, z, L, W, floors, !!rv) + 1)) * 2 * Math.PI, -(Math.min(3200, Math.round(L * 10)) * 1000 + Math.min(999, Math.round(W * 10))), Math.min(99, floors) + seed * 0.999);
       // Cierro del antejardín: se arma después, por cuadra, cuando ya están las casas de la zona (ver _cierra).
