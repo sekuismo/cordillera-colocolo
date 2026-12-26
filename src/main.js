@@ -31,6 +31,7 @@ import { Rio } from './rio.js';
 import { Paisaje, sinCasas } from './paisaje.js';
 import { Carve, makeBase, CLASSES as CARVE_CLASSES } from './carve.js';
 import { Zones } from './zones.js';
+import { corregir } from './correccion.js';
 import { Sat } from './sat.js';
 import { StreetNames } from './streetnames.js';
 import { Letreros } from './letreros.js';
@@ -62,7 +63,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26ax';
+const VERSION = '2026-12-26ay';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -164,6 +165,7 @@ vec3 CustomToneMapping(vec3 color) {
   signs.extra = EDIFICIOS.filter((e) => e.cartel).map((e) => ({ n: e.cartel, k: e.tipo ?? 0, x: (e.lon - manifest.core.west) * manifest.mPerDegLon, z: (manifest.core.north - e.lat) * manifest.mPerDegLat }));
   // Locales confirmados del recorrido, en las fachadas.
   const comercios = new Comercios({ env: env.uniforms, hf, props, urban, manifest, skyline: data.skyline, signs });
+  await corregir(zones, data.skyline); // pisos por zona, data/correccion
   const skyTodo = data.skyline; if (conjuntos) data.skyline = conjuntos.sinTorres(skyTodo); // city.js no dibuja lo que ya trae el conjunto
   const city = new City({ hf, manifest, env: env.uniforms, skyline: cuadra ? cuadra.sinTorres(data.skyline) : data.skyline, urban });
   data.skyline = skyTodo; if (conjuntos) conjuntos.suma(city); // los demás siguen viendo las huellas; el choque va con el de las torres

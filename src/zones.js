@@ -73,6 +73,7 @@ export class Zones {
     const buf = new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     this.stats.bytes += buf.length; this.stats.bin++;
     const data = decodeZone(buf, key, this.size);
+    if (this.preBin) await this.preBin(key, data);
     this.bins.set(key, data);
     if (this.onBin) this.onBin(key, data);
   }
