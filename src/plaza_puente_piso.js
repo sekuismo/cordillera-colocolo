@@ -1,4 +1,4 @@
-// Pavimentos de Puente Alto y Ñuñoa, adaptados de plaza_cultura.js.
+// Pavimentos de Puente Alto, Ñuñoa y Plaza Baquedano, adaptados de plaza_cultura.js.
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 
@@ -7,7 +7,31 @@ const ESTACION = { o: [20780, 62038], u: [0.98438, 0.17606] };
 const local = (m, x, z) => { const a = x - m.o[0], b = z - m.o[1]; return [a * m.u[0] + b * m.u[1], a * m.u[1] - b * m.u[0]]; };
 const mundo = (m, s, d) => [m.o[0] + s * m.u[0] + d * m.u[1], m.o[1] + s * m.u[1] - d * m.u[0]];
 const NUNOA = { o: [19102.5, 44837.6], u: [1, 0] };
-// Distintos paños dejan césped lateral y mantienen Irarrázaval libre.
+// Plaza Baquedano: origen en el centro del óvalo; +s hacia el oriente por su eje mayor y +d hacia el norte.
+const BAQUEDANO = { o: [15335, 42916.2], u: [0.998342, 0.05756] }, TURRI_PISO = { ...BAQUEDANO };
+const PLAZA_BAQ = [
+  [-65.0, 41.3], [-22.7, 45.5], [12.3, 46.5], [47.4, 47.2], [78.0, 53.6], [97.6, 61.4], [123.8, 76.0],
+  [151.3, 34.4], [141.9, 29.4], [97.4, 2.7], [93.8, 0.1], [61.9, -14.6], [31.1, -23.2], [-1.9, -25.8],
+  [-33.8, -23.6], [-50.3, -22.2], [-54.1, -14.4], [-57.8, -1.6], [-60.6, 15.6], [-64.5, 33.0],
+];
+const VEREDA_TURRI = [
+  [-41.2, -49.4], [-28.9, -49.1], [-6.6, -49.9], [21.3, -48.1], [41.9, -45.1], [53.7, -41.7], [70.8, -36.6],
+  [72.3, -37.4], [87.9, -62.6], [96.4, -78.4], [100.2, -86.1], [87.3, -89.4], [48.8, -99.2], [11.3, -108.8],
+  [-18.9, -114.6], [-25.4, -108.8], [-26.9, -102.3], [-29.2, -94.6], [-30.6, -89.2], [-31.2, -82.4],
+  [-34.3, -72.9], [-37.2, -63.3], [-40.2, -53.8],
+];
+const distOval = (s, d) => {
+  const qx = s / 42.5, qy = d / 23.0, r = Math.hypot(qx, qy) || 1e-4;
+  return ((r - 1) * r) / Math.hypot(qx / 42.5, qy / 23.0);
+};
+const elevOval = (s, d) => {
+  const e = distOval(s, d);
+  if (e > 5.0) { const w = Math.min(1, (e - 5.0) / 8.0); return 0.085 * w * w * (3 - 2 * w); }
+  if (e >= 0.14) return 0;
+  const u = Math.min(1, Math.max(0, (0.14 - e) / 0.36));
+  return 0.13 * u * u * (3 - 2 * u);
+};
+// Distintos paños dejan césped lateral y mantienen las calzadas libres.
 const rect = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
 const PISOS = [
   { P: rect(0, 71, 6, -58), m: ESTACION, zona: 0, tipo: 0 },
@@ -16,8 +40,10 @@ const PISOS = [
   { P: rect(15, 21, -143, -174), m: NUNOA, zona: 1, tipo: 3 },
   { P: rect(12, 23, -179, -193), m: NUNOA, zona: 1, tipo: 3 },
   { P: rect(15, 21, -193, -225), m: NUNOA, zona: 1, tipo: 3 },
+  { P: PLAZA_BAQ, m: BAQUEDANO, zona: 2, tipo: 4 },
+  { P: VEREDA_TURRI, m: TURRI_PISO, zona: 2, tipo: 5 },
 ];
-const CENTROS = [[20812, 62064], [19120, 44960]];
+const CENTROS = [[20812, 62064], [19120, 44960], [15350, 42945]];
 const ALTO = 0.07, PASO = 1.5, MALLA = 0.75; // m sobre el relieve, celda de alturas y celda dibujada
 const dentro = (P, x, z) => {
   let d = false;
@@ -40,15 +66,15 @@ const area = (P) => P.reduce((t, p, i) => { const q = P[(i + 1) % P.length]; ret
 
 const VERT = /* glsl */ `
 ${COMMON_VERT}
-attribute vec3 sdt; // s, d y qué piso: 0 plaza, 1 explanada, 2 vereda del Mercado
+attribute vec3 sdt; // s, d y qué piso: 0 Puente Alto, 1..3 Ñuñoa, 4 Plaza Baquedano, 5 vereda Turri
 varying vec3 vRel, vN, vSdt;
 varying vec2 vXZ;
 void main() {
   vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz;
   vRel = wp - cameraPosition; vN = normal; vXZ = wp.xz; vSdt = sdt;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  // Profundidad 6 cm más cerca: va por vértice y, junto a la cámara, el relieve de abajo le ganaba por el tamaño de sus triángulos.
-  float bias = sdt.z < 0.5 ? 0.55 : 0.94;
+  // Profundidad más cerca: va por vértice y, junto a la cámara, el relieve o la franja genérica de abajo le ganaban.
+  float bias = sdt.z < 0.5 ? 0.55 : (sdt.z > 3.5 ? 0.80 : 0.94);
   gl_Position.z = (log2(max(1e-6, bias + gl_Position.w)) * uLogF - 1.0) * gl_Position.w;
 }`;
 const FRAG = /* glsl */ `
@@ -66,6 +92,7 @@ float junta(vec2 q, vec2 ancho) {
   vec2 f = fwidth(q); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 h = 0.5 - abs(fract(q) - 0.5);
   return max(1.0 - smoothstep(ancho.x, ancho.x + f.x, h.x), 1.0 - smoothstep(ancho.y, ancho.y + f.y, h.y)) * (1.0 - smoothstep(0.2, 0.7, max(f.x, f.y)));
 }
+float seg(vec2 p, vec2 a, vec2 b) { vec2 e = b - a; return length(p - a - e * clamp(dot(p - a, e) / dot(e, e), 0.0, 1.0)); }
 void main() {
   float dist = length(vRel), mancha = ruido(vXZ * 0.09) - 0.5, grano = ruido(vXZ * 1.7) - 0.5;
   vec2 p = vSdt.xy; vec3 alb;
@@ -83,7 +110,64 @@ void main() {
     float band = max(1.0 - smoothstep(0.12, 0.17, abs(mod(p.x + 1.0, 8.0) - 4.0)), 1.0 - smoothstep(0.12, 0.17, abs(mod(p.y + 1.0, 8.0) - 4.0)));
     alb = mix(alb, vec3(0.14, 0.14, 0.13), band);
   } else if (vSdt.z < 2.5) alb = vec3(0.30, 0.31, 0.29);
-  else alb = vec3(0.27, 0.22, 0.16);
+  else if (vSdt.z < 3.5) alb = vec3(0.27, 0.22, 0.16);
+  else if (vSdt.z < 4.5) {
+    // Plaza Baquedano: explanada gris, prados de enlace a Balmaceda y óvalo central con su borde, pasto parejo, senderos y piso del plinto.
+    float px = clamp(length(fwidth(p)), 0.004, 0.35);
+    vec2 bq = p / 0.60;
+    float j60 = junta(bq, vec2(0.025)) * (1.0 - smoothstep(0.22, 0.65, max(fwidth(bq.x), fwidth(bq.y))));
+    float faja = max(1.0 - smoothstep(0.16, 0.16 + px, abs(mod(p.x + 3.6, 7.2) - 3.6)), 1.0 - smoothstep(0.16, 0.16 + px, abs(mod(p.y + 3.6, 7.2) - 3.6)));
+    vec3 baldosa = mix(vec3(0.148, 0.150, 0.153), vec3(0.104, 0.106, 0.110), 0.65 * faja) * (1.0 - 0.18 * j60);
+    vec3 pasto = mix(vec3(0.050, 0.090, 0.027), vec3(0.069, 0.114, 0.036), ruido(vXZ * 0.45)) * (0.96 + 0.08 * ruido(vXZ * 3.2));
+
+    // Prados laterales hacia Parque Balmaceda (oriente) y borde poniente, cruzados por el paseo peatonal diagonal.
+    float paseoE = abs(p.y - (21.5 + 0.36 * (p.x - 56.0))) - 2.4;
+    float dPradoE = max(58.0 - p.x, -paseoE);
+    float dPradoO = max(p.x + 50.0, abs(p.y - 4.0) - 16.5);
+    float dPradoExt = min(dPradoE, dPradoO);
+    alb = mix(baldosa, vec3(0.24, 0.24, 0.23), 1.0 - smoothstep(0.0, 0.20 + px, abs(dPradoExt)));
+    alb = mix(alb, pasto, 1.0 - smoothstep(-0.18 - px, -0.18, dPradoExt));
+
+    // Óvalo principal (42,5 x 23,0 m, época foto 05) con borde de piedra, pasto parejo hacia el oriente, senderos de acceso y piso del plinto.
+    vec2 qOv = vec2(p.x / 42.5, p.y / 23.0);
+    float rOv = max(length(qOv), 1e-4);
+    float dOv = ((rOv - 1.0) * rOv) / length(vec2(qOv.x / 42.5, qOv.y / 23.0));
+
+    vec2 rPl = p - vec2(13.26, -3.29);
+    vec2 qAp = vec2(rPl.x / 11.4, rPl.y / 7.9);
+    float rAp = max(length(qAp), 1e-4);
+    float dAp = ((rAp - 1.0) * rAp) / length(vec2(qAp.x / 11.4, qAp.y / 7.9));
+    float dNS = seg(p, vec2(14.2, -22.2), vec2(17.2, 21.8)) - 1.85;
+    float dNO = seg(p, vec2(-25.2, 19.0), vec2(5.2, -2.2)) - 1.75;
+    float dSO = seg(p, vec2(-25.2, -19.0), vec2(5.2, -4.4)) - 1.75;
+    float dO = seg(p, vec2(-43.0, -1.2), vec2(5.2, -3.3)) - 1.85;
+    float dSend = min(min(dAp, dNS), min(min(dNO, dSO), dO));
+
+    // Interior del óvalo: pasto parejo + solerilla gris + maicillo en senderos y losa clara alrededor del plinto.
+    vec3 maicillo = vec3(0.245, 0.202, 0.142) * (0.96 + 0.08 * ruido(vXZ * 4.5));
+    vec3 losaPlinto = vec3(0.255, 0.250, 0.236) * (1.0 - 0.16 * j60);
+    vec3 pisoSend = mix(maicillo, losaPlinto, 1.0 - smoothstep(-2.4, -1.1, dAp));
+    vec3 intOval = pasto;
+    intOval = mix(intOval, vec3(0.21, 0.21, 0.205), 1.0 - smoothstep(-0.24 - px, -0.24, dSend));
+    intOval = mix(intOval, pisoSend, 1.0 - smoothstep(-0.02 - px, -0.02, dSend));
+
+    // Borde del óvalo: contrahuella oscura exterior + coronación ancha de piedra clara (62 cm) con juntas radiales.
+    float ang = atan(p.y, p.x) * 34.0;
+    float jCurb = (1.0 - smoothstep(0.04, 0.09, abs(fract(ang) - 0.5))) * (1.0 - smoothstep(18.0, 58.0, dist));
+    vec3 piedraBorde = vec3(0.39, 0.385, 0.365) * (1.0 - 0.20 * jCurb);
+    vec3 caraExt = vec3(0.055, 0.057, 0.060);
+
+    alb = mix(alb, caraExt, 1.0 - smoothstep(0.09, 0.14 + px, dOv));
+    alb = mix(alb, piedraBorde, 1.0 - smoothstep(-0.06 - px, -0.06, dOv));
+    alb = mix(alb, intOval, 1.0 - smoothstep(-0.68 - px, -0.68, dOv));
+  } else {
+    // Vereda pavimentada continua delante de los Edificios Turri: baldosas grises con juntas suaves y fajas cada 6 m.
+    float px = clamp(length(fwidth(p)), 0.004, 0.35);
+    vec2 vq = p / 0.50;
+    float j50 = junta(vq, vec2(0.028)) * (1.0 - smoothstep(0.22, 0.65, max(fwidth(vq.x), fwidth(vq.y))));
+    float fajaV = max(1.0 - smoothstep(0.14, 0.14 + px, abs(mod(p.x, 6.0) - 3.0)), 1.0 - smoothstep(0.14, 0.14 + px, abs(mod(p.y, 6.0) - 3.0)));
+    alb = mix(vec3(0.165, 0.162, 0.155), vec3(0.118, 0.117, 0.113), 0.55 * fajaV) * (1.0 - 0.18 * j50);
+  }
   alb *= 1.0 + 0.05 * mancha + 0.035 * grano;
   float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r; vec3 N = normalize(vN);
   vec3 c = alb * (uSunColor * max(dot(N, uSunDir), 0.0) * shade + uAmbient * (0.55 + 0.45 * N.y));
@@ -93,7 +177,7 @@ void main() {
 }`;
 
 export class PlazaPuentePiso {
-  // sigue: el otro piso construido (San José de Maipo); props.js pregunta a uno solo y este le pasa lo que no es suyo.
+  // sigue: el otro piso construido (Plaza de la Cultura / San José de Maipo); props.js pregunta a uno solo y este le pasa lo que no es suyo.
   constructor({ hf, env, shadowTex, manifest, sigue }) {
     this.hf = hf; this.sigue = sigue; this.group = new THREE.Group(); this.built = new Set();
     // Texture stores linear RGB; the shader and renderer handle lighting and output conversion.
@@ -111,9 +195,17 @@ export class PlazaPuentePiso {
   _piso(x, z) { return PISOS.find((q) => Math.abs(x - q.m.o[0]) < 250 && Math.abs(z - q.m.o[1]) < 300 && dentro(q.P, ...local(q.m, x, z))); }
   orilla(x, z) { return !!this._piso(x, z) || this.sigue.orilla(x, z); }
   pisado(x, z) {
-    const [s, d] = local(NUNOA, x, z);
-    // Matas y piedras no deben invadir la plataforma o sus tres peldaños.
-    return !!this._piso(x, z) || (s > 9 && s < 26 && d < -169 && d > -191) || this.sigue.pisado(x, z);
+    if (this._piso(x, z)) return true;
+    if (Math.abs(x - 19118) < 30 && Math.abs(z - 45018) < 30) {
+      const [s, d] = local(NUNOA, x, z);
+      if (s > 9 && s < 26 && d < -169 && d > -191) return true;
+    }
+    // Plaza Baquedano y franjas de parque vecinas (Forestal, Balmaceda, Bustamante y bandejón Alameda): sin arbustos ni piedras de potrero.
+    if (x > 15100 && x < 15690 && z > 42730 && z < 43050) {
+      const [sb, db] = local(BAQUEDANO, x, z);
+      if ((sb > -240 && sb < 350 && db > -30 && db < 135) || (sb > -185 && sb < -40 && db > -85 && db < -30) || (sb > 75 && sb < 195 && db > -130 && db < -5)) return true;
+    }
+    return this.sigue.pisado(x, z);
   }
   // El relieve tiene arrugas más finas que una celda y asomaban por el adoquín: cada nudo toma lo más alto que haya a 1,5 m.
   _nudo(m, i, j) {
@@ -121,24 +213,37 @@ export class PlazaPuentePiso {
     return guarda((i + 500) * 2048 + j + 500, () => {
       let t = -Infinity;
       for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const p = i * 2 + a, q = j * 2 + b; t = Math.max(t, guarda(-((p + 1000) * 4096 + q + 1000), () => this.hf.height(...mundo(m, (p * PASO) / 2, (q * PASO) / 2), true))); }
-      return t + ALTO;
+      return t + (m === TURRI_PISO ? 0.155 : ALTO);
     });
   }
-  _alto(m, s, d) { const a = s / PASO, b = d / PASO, i = Math.floor(a + 1e-6), j = Math.floor(b + 1e-6), u = a - i, v = b - j; return (this._nudo(m, i, j) * (1 - u) + this._nudo(m, i + 1, j) * u) * (1 - v) + (this._nudo(m, i, j + 1) * (1 - u) + this._nudo(m, i + 1, j + 1) * u) * v; }
+  _alto(m, s, d) {
+    const a = s / PASO, b = d / PASO, i = Math.floor(a + 1e-6), j = Math.floor(b + 1e-6), u = a - i, v = b - j;
+    const h = (this._nudo(m, i, j) * (1 - u) + this._nudo(m, i + 1, j) * u) * (1 - v) + (this._nudo(m, i, j + 1) * (1 - u) + this._nudo(m, i + 1, j + 1) * u) * v;
+    return m === BAQUEDANO ? h + elevOval(s, d) : h;
+  }
   cota(x, z) { const q = this._piso(x, z); return q ? this._alto(q.m, ...local(q.m, x, z)) : -Infinity; }
   update(px, pz) {
     const zona = CENTROS.findIndex(([x, z], i) => !this.built.has(i) && Math.hypot(px - x, pz - z) <= 1500);
     if (zona < 0) return;
     this.built.add(zona);
-    const pisos = PISOS.filter((p) => p.zona === zona), O = pisos[0].m.o;
+    const pisos = PISOS.filter((p) => p.zona === zona), O = pisos[0].m.o, celda = zona === 2 ? 0.6 : MALLA;
     const pos = [], nrm = [], sdt = [];
-    const pon = ([s, d], t) => { const m = pisos[t].m, [x, z] = mundo(m, s, d); pos.push(x - O[0], this._alto(m, s, d), z - O[1]); nrm.push(0, 1, 0); sdt.push(s, d, pisos[t].tipo); };
+    const pon = ([s, d], t) => {
+      const m = pisos[t].m, [x, z] = mundo(m, s, d), y = this._alto(m, s, d);
+      pos.push(x - O[0], y, z - O[1]);
+      if (m === BAQUEDANO && Math.abs(distOval(s, d) + 0.08) < 0.35) {
+        const ds = elevOval(s - 0.16, d) - elevOval(s + 0.16, d), dd = elevOval(s, d - 0.16) - elevOval(s, d + 0.16);
+        const nx = ds * m.u[0] + dd * m.u[1], nz = ds * m.u[1] - dd * m.u[0], ny = 0.22, l = Math.hypot(nx, ny, nz) || 1;
+        nrm.push(nx / l, ny / l, nz / l);
+      } else nrm.push(0, 1, 0);
+      sdt.push(s, d, pisos[t].tipo);
+    };
     const triangulos = (P) => THREE.ShapeUtils.triangulateShape(P.map((p) => new THREE.Vector2(...p)), []).map((t) => t.map((i) => P[i]));
     pisos.forEach(({ P }, t) => {
       for (const T of triangulos(P)) { // cada triángulo del contorno, partido en celdas para que siga el relieve
         const S = T.map((p) => p[0]), D = T.map((p) => p[1]), signo = Math.sign(area(T));
-        for (let i = Math.floor(Math.min(...S) / MALLA); i * MALLA < Math.max(...S); i++) for (let j = Math.floor(Math.min(...D) / MALLA); j * MALLA < Math.max(...D); j++) {
-          const a = i * MALLA, b = j * MALLA, C = recorta([[a, b], [a + MALLA, b], [a + MALLA, b + MALLA], [a, b + MALLA]], T, signo);
+        for (let i = Math.floor(Math.min(...S) / celda); i * celda < Math.max(...S); i++) for (let j = Math.floor(Math.min(...D) / celda); j * celda < Math.max(...D); j++) {
+          const a = i * celda, b = j * celda, C = recorta([[a, b], [a + celda, b], [a + celda, b + celda], [a, b + celda]], T, signo);
           for (let k = 2; k < C.length; k++) { pon(C[0], t); pon(C[k - 1], t); pon(C[k], t); }
         }
       }
