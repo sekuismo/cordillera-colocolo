@@ -313,16 +313,14 @@ export class Cerros {
       }
     };
     via(L, A, true);
+    // Carro inferior: usa la vía ya ajustada al terreno, sin duplicar rieles.
+    { const p = L[4], a = L[3], b = L[5], yaw = Math.atan2(-(b[1] - a[1]), b[0] - a[0]), inc = (b[2] - a[2]) / Math.hypot(b[0] - a[0], b[1] - a[1]), verde = [0.016, 0.16, 0.062];
+      M.marco(p[0], p[1], yaw, () => { for (let k = 0; k < 4; k++) { const x = (k - 1.5) * 1.6, y = p[2] + inc * x + 0.24; M.box(x, y, 0, 1.58, 0.85, 1.85, 0, verde); for (const z of [-0.88, 0.88]) M.box(x - 0.73, y + 0.85, z, 0.09, 1.2, 0.09, 0, verde); for (let j = 0; j < 8; j++) { const z = -1.05 + j * 0.3, h = 2.1 + 0.28 * Math.sin(Math.PI * (j + 0.5) / 8); M.box(x, y + h, z, 1.6, 0.12, 0.31, 0, verde); } } }); }
     // Dos carros verdes de techo blanco curvo, detenidos en el cruce, uno en cada vía.
     const m = L.reduce((b, p, i) => (Math.hypot(p[0] - 15333, p[1] - 41943) < Math.hypot(L[b][0] - 15333, L[b][1] - 41943) ? i : b), 0), a = L[m - 1], b = L[m + 1], p = L[m], yaw = Math.atan2(-(b[1] - a[1]), b[0] - a[0]), inc = (b[2] - a[2]) / Math.hypot(b[0] - a[0], b[1] - a[1]);
     M.marco(p[0], p[1], yaw, () => { this._tramo(...M.f.w(-4.3, 0), p[2] - inc * 4.3 + 3, ...M.f.w(4.3, 0), p[2] + inc * 4.3 + 3, 1.15); for (let k = -2; k <= 2; k++) { const x = k * 1.7, y = p[2] + inc * x + 0.35; M.box(x, y, 0, 1.72, 1.15, 2.1, 0, VERDE); M.box(x, y + 1.15, 0, 1.72, 0.08, 2.14, 0, AMARILLO); for (const s of [-1, 1]) M.box(x - 0.8, y + 1.2, s, 0.1, 1.15, 0.1, 0, VERDE); M.box(x, y + 2.35, 0, 1.76, 0.16, 2.3, 0, BLANCO); M.box(x, y + 2.5, 0, 1.76, 0.14, 1.4, 0, BLANCO); } });
     // Estaciones: Pío Nono, castillete de piedra con portal en arco; Cumbre, galpón de madera a dos aguas sobre piedra.
-    const u = L[0], v = L[3], g = Math.atan2(-(v[1] - u[1]), v[0] - u[0]), yp = this.y(u[0], u[1]);
-    M.marco(u[0], u[1], g, () => {
-      for (const s of [-1, 1]) { M.box(-4, yp - 6, s * 4.6, 13, 13, 3.6, 0, ROSA); for (let i = -2; i <= 2; i++) { M.box(-4 + i * 2.5, yp + 7, s * 6.2, 1.2, 0.8, 0.5, 0, ROSA); M.box(-4 + i * 2.5, yp + 3.2, s * 6.42, 0.8, 1.8, 0.1, 0, SOMBRA); } this._cajaSolida(M, -4, s * 4.6, 13, 3.6, yp - 6, yp + 6.5); this._losa(M, -4, s * 4.6, 13, 3.6, yp + 7); }
-      this._losa(M, -10.2, 0, 0.9, 12.8, yp + 8.2); this._aguas(M, -3.6, 0, 12.4, 6.4, yp + 6.8, 1.8);
-      M.arco(-10.2, yp - 6, 0, 12.8, 0.9, yp + 8.2, 4.4, yp + 3.4, 2.2, Math.PI / 2, ROSA); for (let i = -4; i <= 4; i++) M.box(-10.2, yp + 8.2, i * 1.45, 0.9, 0.8, 0.8, 0, ROSA); M.techo(-3.6, yp + 6.8, 0, 12.4, 6.4, 1.8, 0, TEJA);
-    });
+    // Pío Nono se modela en la ficha exenta castillo_pio_nono.
     const w = L[L.length - 1], q = L[L.length - 3], h = Math.atan2(-(w[1] - q[1]), w[0] - q[0]);
     M.marco(w[0], w[1], h, () => { for (const s of [-1, 1]) { M.box(3, w[2] - 5, s * 3.6, 13, 6.2, 1.2, 0, PIEDRA); for (let i = -2; i <= 2; i++) M.box(3 + i * 3, w[2] + 1.2, s * 3.6, 0.3, 2.6, 0.3, 0, MADERA); this._cajaSolida(M, 3, s * 3.6, 13, 1.2, w[2] - 5, w[2] + 3); } M.box(9.3, w[2] - 5, 0, 0.6, 8.8, 7.4, 0, PIEDRA); M.techo(3, w[2] + 3.8, 0, 15, 9.6, 2.6, 0, MADERA, MADERA); this._aguas(M, 3, 0, 15, 9.6, w[2] + 3.8, 2.6); });
   }

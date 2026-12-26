@@ -61,7 +61,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26ad';
+const VERSION = '2026-12-26ae';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -141,7 +141,8 @@ vec3 CustomToneMapping(vec3 color) {
   let cat = null; // el modelo del animal en juego
   const props = new Props({ hf, manifest, env: env.uniforms, coreAlb: tex.coreAlb, land: data.land, streets: new StreetIndex(overlay), amount: quality.props, labels: data.labels, shadowTex: shadows.tex, formas: especies.formas, reglas: especies.reglas, materiales });
   const cuadra = qc === '0' ? null : new Cuadras({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, aniso, liviana: qc === 'tel' || quality.tier !== 'hi' });
-  if (cuadra) { props.plantado = (x, z) => cuadra.plantado(x, z); props.deFoto = (x, z) => cuadra.deFoto(x, z); }
+  if (cuadra) { props.plantado = (x, z) => cuadra.plantado(x, z); props.deFoto = (x, z) => cuadra.deFoto(x, z);
+    const cls = props._cls; props._cls = (x, z) => cuadra.explanada(x, z) ? 8 : cls.call(props, x, z); }
   const armas = new PlazaArmas({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, liviana: quality.tier !== 'hi' });
   { const cls = props._cls; props._cls = (x, z) => (armas.dentro(x, z) ? 8 : cls.call(props, x, z)); } // clase 8: ahí no se siembra pasto alto, matas ni piedras
   if (zones && zones.hasBin.size) {

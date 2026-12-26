@@ -77,10 +77,12 @@ export class Cuadras {
     this.u = { ...env, uShadow: { value: shadowTex }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uNight: this.noche };
     this._p = [0, 0]; this._q = { x: 0, z: 0 }; this._g = { x: 0, z: 0, nx: 0, nz: 0 }; // respuestas de choca y vuela, siempre las mismas
     this.L = CUADRAS.map((c) => { const [cx, cz] = this.punto(c, c.largo / 2, 0); return this._planta({ ...c, cx, cz, estado: 0 }); });
+    this.explanadas = this.L.filter((c) => c.explanada);
   }
   // s: metros por la calle, de izquierda a derecha para quien mira la cuadra; d: metros del eje de la calle hacia las casas.
   punto(c, s, d) { const [a, b] = c.u; return [c.o[0] + a * s + b * d, c.o[1] + b * s - a * d]; }
   local(c, x, z) { const [a, b] = c.u, dx = x - c.o[0], dz = z - c.o[1]; return [dx * a + dz * b, dx * b - dz * a]; }
+  explanada(x, z) { return this.explanadas.some((c) => { if (Math.abs(x - c.cx) > 160 || Math.abs(z - c.cz) > 160) return false; const [s, d] = this.local(c, x, z), [a, b, p, q] = c.explanada; return s > a - 1 && s < b + 1 && d > p - 1 && d < q + 1; }); }
   hueco(c, s) { return (c.huecos || []).some(([a, b]) => s > a && s < b); } // tramo que la cuadra deja como estaba (una iglesia, un pasaje)
   // Saca de los datos de la zona las casas y los árboles que caen donde va la cuadra.
   filtra(d, formas = []) {
