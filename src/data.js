@@ -73,6 +73,12 @@ export async function loadAll(manifest, quality, onProgress) {
     return createImageBitmap(new Blob(chunks, { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   };
 
+  // Descargas independientes comienzan mientras se decodifican el relieve y las líneas.
+  const optional = (f) => fetch(new URL(f, base)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const extras = Promise.all([optional('pistas.json'), optional('pistas_ski.json'), optional('superficie.json'),
+    fetch(new URL(`terraplenes_${quality.tier}.bin`, base)).then(async (r) => r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null),
+    fetch(new URL(tier.land, base)).then(async (r) => { if (!r.ok) throw new Error(`${tier.land}: HTTP ${r.status}`); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }),
+    optional('aguas.json'), manifest.infra ? optional(manifest.infra) : null, manifest.skyline ? optional(manifest.skyline) : null, manifest.paisaje ? optional(manifest.paisaje) : null]);
   // Zonas urbanas a nivel de calle (opcionales; manifest.urban es un archivo o una lista). Traen el suelo corregido, que
   // tiene que entrar al decodificar el DEM. La que no carga se omite.
   const zonas = await Promise.all([].concat(manifest.urban || []).map((f) => fetch(new URL(f, base)).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
@@ -88,11 +94,10 @@ export async function loadAll(manifest, quality, onProgress) {
   ]);
   for (const s of await streetsP) Object.assign(lines, s); // calles menores: mismas estructuras, otras clases
   worker.terminate();
+  const [pistas, ski, superficie, terr, landBuffer, aguas, infra, skyline, paisaje] = await extras;
   // Pistas declaradas en OSM de las vías de más de 10 m (opcional). Va por índice de polilínea: si los binarios cambian, se ignora.
-  const pistas = await fetch(new URL('pistas.json', base)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   for (const [n, p] of Object.entries(pistas || {})) if (lines[n] && lines[n].types.length === p.n) lines[n].pistas = p.v;
   // Pistas de esquí pisadas (opcional; tools/pistas_ski.py): [ancho m, x0, z0, dx, dz…] en decímetros. Entran como una clase más de líneas.
-  const ski = await fetch(new URL('pistas_ski.json', base)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (ski) {
     const types = [], offsets = [0], coords = [];
     for (const p of ski.pistas) {
@@ -104,24 +109,17 @@ export async function loadAll(manifest, quality, onProgress) {
   }
   // Tramos cuya superficie en OSM no es la de su clase (opcional): [línea, desde, hasta) por clase. No mueve líneas: aguas y pistas
   // siguen calzando por índice. Igual que las pistas, se ignora si cambia la cantidad de líneas.
-  const superficie = await fetch(new URL('superficie.json', base)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   for (const [n, s] of Object.entries(superficie || {})) if (lines[n] && lines[n].types.length === s.n) lines[n].superficie = s.v;
   // El camino sigue el terreno también entre vértices (opcional; tools/build_terraplenes.mjs).
-  const terr = await fetch(new URL(`terraplenes_${quality.tier}.bin`, base));
-  if (terr.ok) ponerTerraplenes(lines, await new Response(terr.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  if (terr) ponerTerraplenes(lines, terr);
   // Cobertura de suelo: 1 byte por texel, gzip. Decide qué vegetación crece en cada punto.
-  const lres = await fetch(new URL(tier.land, base));
-  if (!lres.ok) throw new Error(`${tier.land}: HTTP ${lres.status}`);
-  const land = { data: new Uint8Array(await new Response(lres.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), w: tier.w, h: tier.h };
+  const land = { data: new Uint8Array(landBuffer), w: tier.w, h: tier.h };
   land.patio = patioUrbano(land, manifest);
   // Cauces entre muros y canales (opcional: tools/build_aguas.mjs).
-  sumarAguas(lines, await fetch(new URL('aguas.json', base)).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  sumarAguas(lines, aguas);
   // Puentes, alta tensión, tuberías y andariveles (opcional: existe si se corrió extract_infra + build_infra).
-  const infra = manifest.infra ? await fetch(new URL(manifest.infra, base)).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
   // Edificios de 5 pisos o más sobre su huella real (opcional: lo genera build_zones.mjs).
-  const skyline = manifest.skyline ? await fetch(new URL(manifest.skyline, base)).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
   // Viaductos de Metro, antenas y teleférico (tools/build_paisaje.py, de OSM).
-  const paisaje = manifest.paisaje ? await fetch(new URL(manifest.paisaje, base)).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
   return { core, ctx, lines, coreImg, ctxImg, labels, land, infra, skyline, urban, paisaje };
 }
 

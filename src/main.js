@@ -60,7 +60,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26t';
+const VERSION = '2026-12-26u';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -94,12 +94,11 @@ vec3 CustomToneMapping(vec3 color) {
   const quality = pickQuality(renderer.capabilities.maxTextureSize); quality.antialias = antialias;
 
   const manifest = await (await fetch(new URL('../data/manifest.json', import.meta.url))).json();
+  const extra = Promise.all([cargarEspecies(manifest), cargarMateriales(), cargarVerde(quality.props < 1), cargarCerros()]);
   const data = await loadAll(manifest, quality, (p) => { $('#bar i').style.width = (p * 100).toFixed(1) + '%'; $('#status').textContent = `Cargando relieve e imagen satelital… ${(p * 100) | 0}%`; });
-  const [especies, materiales] = await Promise.all([cargarEspecies(manifest), cargarMateriales()]); // qué especie es cada árbol y de qué son las casas, donde hay dato
+  const [especies, materiales, verde, obras] = await extra; // qué especie es cada árbol y de qué son las casas, donde hay dato
   $('#status').textContent = 'Levantando la cordillera…';
   await new Promise((r) => setTimeout(r, 40)); // deja pintar el estado antes del trabajo pesado (sin rAF: no corre con la pestaña oculta)
-  const verde = await cargarVerde(quality.props < 1); // árboles de los cerros que faltan en los datos por zona
-  const obras = await cargarCerros(); // relieve fino y obras de los cerros Santa Lucía y San Cristóbal
 
   const noise = makeNoise();
   const hf = new Heightfield(manifest, data.core, data.ctx, noise);
