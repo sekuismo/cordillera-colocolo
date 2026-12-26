@@ -5,6 +5,7 @@ import { cargarMateriales } from './materiales.js';
 import { pickQuality, pickAntialias, loadAll, demTexture, normalTexture, albedoTexture, landTexture } from './data.js';
 import { Heightfield, makeNoise, noiseTexture } from './heightfield.js';
 import { Environment, FAR } from './env.js';
+import { cargarVerde, ArbolesLejos } from './cerros_verde.js';
 import { Overlay } from './overlay.js';
 import { Terrain } from './terrain.js';
 import { Cat } from './cat.js';
@@ -88,6 +89,7 @@ vec3 CustomToneMapping(vec3 color) {
   const [especies, materiales] = await Promise.all([cargarEspecies(manifest), cargarMateriales()]); // qué especie es cada árbol y de qué son las casas, donde hay dato
   $('#status').textContent = 'Levantando la cordillera…';
   await new Promise((r) => setTimeout(r, 40)); // deja pintar el estado antes del trabajo pesado (sin rAF: no corre con la pestaña oculta)
+  const verde = await cargarVerde(); // árboles de los cerros que faltan en los datos por zona
 
   const noise = makeNoise();
   const hf = new Heightfield(manifest, data.core, data.ctx, noise);
@@ -129,7 +131,11 @@ vec3 CustomToneMapping(vec3 color) {
   const props = new Props({ hf, manifest, env: env.uniforms, coreAlb: tex.coreAlb, land: data.land, streets: new StreetIndex(overlay), amount: quality.props, labels: data.labels, shadowTex: shadows.tex, formas: especies.formas, reglas: especies.reglas, materiales });
   if (zones && zones.hasBin.size) {
     props.useZones(); props.zoneSize = zones.size;
-    zones.onBin = (key, d) => props.addZone(key, especies.marcar(urban ? urban.filtraZona(d) : d)); zones.onDrop = (key, d) => props.dropZone(key, d);
+    // Los mismos árboles, de lejos: siguen donde props.js los apaga (cerros_verde.js).
+    const lejos = (props.lejos = new ArbolesLejos({ hf, env: env.uniforms, manifest, shadowTex: shadows.tex, props }));
+    props.group.add(lejos.group);
+    zones.onBin = (key, d) => { d = especies.marcar(urban ? urban.filtraZona(d) : d); if (verde) d = verde.sumar(key, d); props.addZone(key, d); lejos.sumar(key, d); };
+    zones.onDrop = (key, d) => { props.dropZone(key, d); lejos.soltar(key); };
   }
   if (data.lines.river) props.river = new RiverIndex(data.lines.river);
   props.urban = urban;
@@ -412,7 +418,7 @@ vec3 CustomToneMapping(vec3 color) {
     terrain.update(camera);
     if (started) { roadside.update(camera); hitos.update(player.x, player.z); refugios.update(player.x, player.z); }
     props.nearU.value = fp ? 2.3 : Math.hypot(camera.position.x - player.x, camera.position.y - player.y, camera.position.z - player.z) * 0.92;
-    props.update(camera, player.speed);
+    props.update(camera, player.speed); props.lejos?.update(camera);
     let q = null;
     if (tq && queries.length < 6) { q = gl.createQuery(); gl.beginQuery(tq.TIME_ELAPSED_EXT, q); }
     renderer.render(scene, camera);

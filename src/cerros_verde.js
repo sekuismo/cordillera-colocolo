@@ -1,0 +1,151 @@
+// El verde de los cerros de la ciudad, en dos partes:
+//
+// 1. cargarVerde(): los árboles que el satélite ve y la altura de dosel no trae (data/cerros_verde.bin, de
+//    tools/build_cerros_verde.py). Se suman a los de cada zona y los dibuja props.js como a cualquier otro.
+// 2. ArbolesLejos: props.js deja de dibujar árboles a los ~560 m, así que un cerro boscoso se ve pelado apenas uno se
+//    aleja. Aquí los mismos árboles siguen hasta ~4,5 km como una sola tarjeta cada uno (2 triángulos), que crece justo
+//    donde la malla de cerca se achica. Se leen de props.real, ya con su especie y escala: cada tarjeta tiene en metros
+//    el ancho, el alto y el color de la malla que reemplaza. Más allá de 2 km se ralean, sin agrandarse.
+import * as THREE from 'three';
+import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
+
+const ZONA = 4096, LADO = 512, FIN = 4500, PLENO = 2000, POR_CUADRO = 2500;
+
+// Opcional: si el archivo no está o viene de otra versión, el juego sigue con los árboles de siempre.
+export async function cargarVerde() {
+  try {
+    const r = await fetch(new URL('../data/cerros_verde.bin', import.meta.url)); if (!r.ok) return null;
+    const b = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    const dv = new DataView(b.buffer), n = dv.getUint32(0, true), cab = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n)));
+    if (cab.v !== 1) return null;
+    const zonas = new Map(); let o = 4 + n;
+    for (const [i, j, c] of cab.zonas) {
+      const t = new Float32Array(c * 4);
+      for (let k = 0; k < c; k++) { t[k * 4] = i * ZONA + dv.getUint16(o + k * 2, true) / 16; t[k * 4 + 1] = j * ZONA + dv.getUint16(o + c * 2 + k * 2, true) / 16; t[k * 4 + 2] = b[o + c * 4 + k] / 4; t[k * 4 + 3] = 0.6 + 0.055 * b[o + c * 4 + k]; }
+      zonas.set(i + '_' + j, t); o += c * 5;
+    }
+    const quita = new Set((cab.quita || []).map((q) => q.join())); // árboles del dosel sobre el santuario del San Cristóbal
+    return { sumar(key, d) {
+      const t = zonas.get(key), n = d.trees.length, a = new Float32Array(n + (t ? t.length : 0)); let k = 0;
+      for (let i = 0; i < n; i += 4) if (!quita.has(Math.round(d.trees[i] * 16) + ',' + Math.round(d.trees[i + 1] * 16))) { a.set(d.trees.subarray(i, i + 4), k); k += 4; }
+      if (t) { a.set(t, k); k += t.length; }
+      return { ...d, trees: a.subarray(0, k) };
+    } };
+  } catch { return null; }
+}
+
+const VERT = /* glsl */ `
+${COMMON_VERT}
+attribute vec4 iT;    // posición relativa al trozo (x, y, z) y escala del árbol, la misma de props.js
+attribute vec3 iV;    // orden al azar (0 a 1: los de valor alto se van primero al alejarse), especie.tono y tipo de malla
+uniform float uCerca;
+uniform vec2 uCoreSize;
+uniform sampler2D uShadow;
+uniform vec4 uCopa[16], uPalma[8];
+uniform vec3 uLeaf;
+varying vec2 vQ; varying vec3 vRel; varying float vVar, vTipo, vSol, vAlto;
+void main() {
+  vec3 base = (modelMatrix * vec4(iT.xyz, 1.0)).xyz, r = base - cameraPosition;
+  float d = length(r), quedan = d < ${PLENO}.0 ? 1.0 : pow(${PLENO}.0 / d, 1.35), kind = floor(iV.y), f = fract(iV.y * 5.7);
+  float k = smoothstep(uCerca * 0.72, uCerca * 0.97, d) * (1.0 - smoothstep(quedan * 0.85, quedan * 0.85 + 0.12, iV.x)) * (1.0 - smoothstep(${(FIN * 0.82).toFixed(1)}, ${FIN.toFixed(1)}, d));
+  // Medio ancho, base y punta de la copa en la malla liviana de props.js (arbolFar, altoFar, palma), con su deformación por especie.
+  float w, y0, y1; vTipo = 0.0;
+  if (iV.z < 3.5) {
+    vec4 esp = uCopa[int(kind)]; float sy = kind < 0.5 ? 0.82 : 0.9 + f * 0.35, baja = kind < 2.5 ? 1.18 : kind > 4.5 ? esp.z : 1.0;
+    w = 1.08 * (kind > 4.5 ? mix(esp.x, esp.y, 0.45) : kind > 3.5 ? 0.96 : kind < 0.5 ? 1.25 : 1.0) * mix(1.0, 0.6, (kind > 4.5 ? esp.w : step(3.5, kind)) * (1.0 - uLeaf.x));
+    y1 = 2.6 * sy; y0 = (2.65 - 1.62 * baja) * sy;
+  } else if (iV.z < 6.5) {
+    w = 0.6 * (kind < 0.5 ? 0.42 * mix(0.7, 1.0, uLeaf.x) : kind < 1.5 ? 0.7 : kind < 2.5 ? 0.85 : 1.0); vTipo = kind > 0.5 && kind < 1.5 || kind > 2.5 ? 1.0 : 0.0;
+    y1 = 4.9 * (0.9 + f * 0.25); y0 = 0.95 * (0.9 + f * 0.25);
+  } else { w = 0.95 * uPalma[int(kind)].y; y0 = 1.75; y1 = 2.65; vTipo = 2.0; }
+  float e = iT.w * k;
+  vec3 lado = normalize(vec3(-r.z, 0.0, r.x)), arriba = normalize(cross(lado, r)); if (arriba.y < 0.0) arriba = -arriba;
+  arriba = normalize(mix(arriba, vec3(0.0, 1.0, 0.0), 0.5)); // vista desde arriba, la copa se acorta como la malla
+  vQ = position.xy; vVar = iV.y + (iV.z > 6.5 ? 64.0 : iV.z > 3.5 ? 32.0 : 0.0); vSol = textureLod(uShadow, base.xz / uCoreSize, 0.0).r;
+  vAlto = mix(y0, y1, position.y * 0.5 + 0.5) / (iV.z > 3.5 && iV.z < 6.5 ? 4.9 : 2.65);
+  vRel = r + (vec3(0.0, (y0 + y1) * 0.5, 0.0) + lado * position.x * w + arriba * position.y * (y1 - y0) * 0.5) * e;
+  gl_Position = k < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : logDepth(projectionMatrix * viewMatrix * vec4(vRel + cameraPosition, 1.0));
+}`;
+const FRAG = /* glsl */ `
+${ATMOS_GLSL}
+uniform vec4 uCopa[16];
+uniform vec3 uVerdeA[16], uVerdeB[16], uOtono[16], uPalmaA[8], uPalmaB[8];
+varying vec2 vQ; varying vec3 vRel; varying float vVar, vTipo, vSol, vAlto;
+void main() {
+  float a = atan(vQ.y, vQ.x), v = fract(vVar), kind = mod(floor(vVar), 32.0), x = vQ.x;
+  if (vTipo > 0.5 && vTipo < 1.5) x /= mix(1.0, 0.1, vQ.y * 0.5 + 0.5); // ciprés y pino: cono
+  float q = vTipo > 0.5 && vTipo < 1.5 ? x * x : dot(vQ, vQ); q *= 1.0 + 0.16 * sin(a * 5.0 + v * 40.0) + 0.1 * sin(a * 9.0 - v * 71.0);
+  if (q > 0.92) discard;
+  float d = length(vRel); vec3 V = vRel / d, L = normalize(vec3(-V.z, 0.0, V.x)), N = normalize(L * vQ.x + vec3(0.0, 1.0, 0.0) * (vQ.y + 0.25) - V * sqrt(max(0.0, 1.0 - dot(vQ, vQ))) * 0.7);
+  // Los mismos verdes de props.js.
+  vec3 leaf, decid = mix(mix(vec3(0.075, 0.062, 0.05), mix(vec3(0.04, 0.095, 0.022), vec3(0.075, 0.14, 0.035), v), uLeaf.x), vec3(0.36, 0.25, 0.035), uLeaf.y * 0.85);
+  if (vVar >= 64.0) leaf = mix(uPalmaA[int(kind)], uPalmaB[int(kind)], v);
+  else if (vVar >= 32.0) leaf = kind < 0.5 ? decid * 1.15 : kind < 1.5 ? mix(vec3(0.014, 0.032, 0.016), vec3(0.03, 0.055, 0.026), v) : kind < 2.5 ? mix(vec3(0.04, 0.062, 0.05), vec3(0.075, 0.10, 0.08), v) : mix(vec3(0.016, 0.035, 0.016), vec3(0.035, 0.06, 0.026), v);
+  else if (kind > 4.5) { int e = int(kind); vec3 g = mix(uVerdeA[e], uVerdeB[e], v); leaf = mix(g, mix(mix(vec3(0.075, 0.062, 0.05), g, uLeaf.x), uOtono[e], uLeaf.y * 0.85), uCopa[e].w); }
+  else leaf = kind < 0.5 ? mix(vec3(0.075, 0.088, 0.042), vec3(0.115, 0.125, 0.06), v) : kind < 1.5 ? mix(vec3(0.036, 0.058, 0.023), vec3(0.075, 0.095, 0.04), v) : kind < 2.5 ? mix(vec3(0.022, 0.043, 0.018), vec3(0.045, 0.07, 0.03), v) : decid;
+  vec3 col = leaf * (0.45 + 0.7 * vAlto);
+  float s = clamp((dot(N, uSunDir) + 0.6) / 1.6, 0.0, 1.0);
+  vec3 amb = mix(uAmbient, vec3(dot(uAmbient, vec3(0.333))), 0.4) * (0.55 + 0.45 * N.y);
+  vec3 c = applyFog(col * (uSunColor * s * vSol + amb), cameraPosition.y, vRel, d);
+  gl_FragColor = vec4(c, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+export class ArbolesLejos {
+  constructor({ hf, env, manifest, shadowTex, props }) {
+    Object.assign(this, { hf, props }); this.group = new THREE.Group(); this.zonas = new Map(); this.cola = [];
+    this.mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
+      uniforms: { ...env, ...props.types[3].uniforms, uCerca: { value: props.types[3].range }, uShadow: { value: shadowTex }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) } } });
+    this.quad = new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3); this.idx = new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1);
+    this.activo = true; this.stats = { trozos: 0, arboles: 0 };
+  }
+  sumar(key, d) { this.soltar(key); this.cola.push({ key, d, lista: null, k: 0, trozos: new Map() }); }
+  soltar(key) {
+    this.cola = this.cola.filter((c) => c.key !== key);
+    for (const m of this.zonas.get(key) || []) { this.group.remove(m); m.geometry.dispose(); }
+    this.zonas.delete(key);
+  }
+  _paso(c) { // de a poco: cada árbol pregunta su cota. Espera a que props.js termine la zona.
+    const P = this.props, hf = this.hf, { x0, z0 } = c.d;
+    if (!P.zoneCells.has(c.key)) return false;
+    if (!c.lista) {
+      c.lista = [];
+      for (const ti of [3, 6, 9]) { const C = P.types[ti].cell, m = P.real[ti]; for (let i = Math.floor(x0 / C); i * C < x0 + ZONA; i++) for (let j = Math.floor(z0 / C); j * C < z0 + ZONA; j++) { const l = m.get(i * 65536 + j); if (l) c.lista.push(ti, l); } }
+      return false;
+    }
+    for (let n = 0; c.k < c.lista.length && n < POR_CUADRO; c.k += 2) {
+      const ti = c.lista[c.k], l = c.lista[c.k + 1];
+      for (let k = 0; k < l.length; k += 5, n++) {
+        const x = l[k], z = l[k + 1]; if (x < x0 || z < z0 || x >= x0 + ZONA || z >= z0 + ZONA) continue; // las celdas del borde son de dos zonas
+        const i = Math.floor(x / LADO), j = Math.floor(z / LADO), id = i + ',' + j; let t = c.trozos.get(id); if (!t) c.trozos.set(id, (t = { i, j, a: [] }));
+        t.a.push([x - (i + 0.5) * LADO, hf.base(x, z) - 0.15, z - (j + 0.5) * LADO, l[k + 3], Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, l[k + 4], ti]);
+      }
+    }
+    return c.k >= c.lista.length;
+  }
+  _cierra(c) {
+    const ms = [];
+    for (const { i, j, a } of c.trozos.values()) {
+      a.sort((p, q) => p[4] - q[4]); // así basta dibujar los primeros
+      const g = new THREE.InstancedBufferGeometry(), t = new Float32Array(a.length * 4), v = new Float32Array(a.length * 3); let y0 = Infinity, y1 = -Infinity;
+      a.forEach((p, k) => { t.set(p.slice(0, 4), k * 4); v.set(p.slice(4), k * 3); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1] + p[3] * 5); });
+      g.setAttribute('position', this.quad); g.setIndex(this.idx); g.setAttribute('iT', new THREE.InstancedBufferAttribute(t, 4)); g.setAttribute('iV', new THREE.InstancedBufferAttribute(v, 3));
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, (y0 + y1) / 2, 0), Math.hypot(LADO * 0.71, (y1 - y0) / 2) + 12);
+      const m = new THREE.Mesh(g, this.mat); m.position.set((i + 0.5) * LADO, 0, (j + 0.5) * LADO); m.updateMatrixWorld(); m.matrixAutoUpdate = false; m.userData = { n: a.length, y: (y0 + y1) / 2 }; m.visible = false;
+      this.group.add(m); ms.push(m);
+    }
+    this.zonas.set(c.key, ms);
+  }
+  update(camera) {
+    if (this.cola.length && this._paso(this.cola[0])) this._cierra(this.cola.shift());
+    const p = camera.position, cerca = this.mat.uniforms.uCerca.value * 0.72; let nt = 0, na = 0;
+    for (const m of this.group.children) {
+      const dx = Math.max(0, Math.abs(m.position.x - p.x) - LADO / 2), dz = Math.max(0, Math.abs(m.position.z - p.z) - LADO / 2), dy = p.y - m.userData.y, d = Math.hypot(dx, dz, dy * 0.7);
+      const lejos = Math.hypot(Math.abs(m.position.x - p.x) + LADO / 2, Math.abs(m.position.z - p.z) + LADO / 2, dy);
+      m.visible = this.activo && d < FIN && lejos > cerca;
+      if (m.visible) { const f = d < PLENO ? 1 : Math.min(1, Math.pow(PLENO / d, 1.35) * 0.85 + 0.12); m.geometry.instanceCount = Math.ceil(m.userData.n * f); nt++; na += m.geometry.instanceCount; }
+    }
+    this.stats.trozos = nt; this.stats.arboles = na;
+  }
+}
