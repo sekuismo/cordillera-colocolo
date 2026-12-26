@@ -51,7 +51,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-25zd';
+const VERSION = '2026-12-25ze';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -162,7 +162,7 @@ vec3 CustomToneMapping(vec3 color) {
   scene.add(roadside.group);
   const hitos = new PuebloHitos({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest });
   scene.add(hitos.group);
-  const vida = new Vida({ hf, manifest, env: env.uniforms, urban, props, shadows, skyline: data.skyline, urbanData: data.urban, infra }); // gente, micros y autos en las calles
+  const vida = new Vida({ hf, manifest, env: env.uniforms, urban, props, shadows, skyline: data.skyline, urbanData: data.urban, infra, liviano: quality.tier !== 'hi' }); // gente, micros y autos en las calles
   scene.add(vida.group);
   const letreros = new Letreros({ env: env.uniforms, hf, props, renderer, liviano: quality.tier !== 'hi' }); // placas de calle y señales de tránsito
   scene.add(letreros.group);
