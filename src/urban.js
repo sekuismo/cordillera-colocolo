@@ -706,7 +706,7 @@ export class Urban {
       if (best && this._capa(best[0], best[1]) === 3) { // en un paseo peatonal el poste va junto a las fachadas, no al medio
         const w = this._cerca(best[0], best[1], 14, (s) => s.pano === 1), q = w && [w.x + w.nx * 1.8, w.z + w.nz * 1.8]; if (w && w.d > 1.8 && !this._edif(q[0], q[1]) && this._capa(q[0], q[1]) !== 1) best = q;
       }
-      if (!best) continue; const [px, pz] = best, m = en(px, pz), g = y(px, pz);
+      if (!best) continue; const [px, pz] = best, m = en(px, pz), g = y(px, pz); (this.semaforos ||= []).push([px + this.x0, pz + this.z0]); // para que la gente (vida.js) los esquive
       m.caja(px, g, pz, 0.12, 3.4, 0.12, 0, FE); m.caja(px, g + 2.5, pz, 0.34, 0.95, 0.3, 0, [0.03, 0.03, 0.03]); const roja = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1 < 0.5; // una sola luz encendida; las otras dos, lentes apagados
       m.caja(px, g + 3.16, pz, 0.2, 0.18, 0.36, 0, roja ? [0.6, 0.03, 0.02] : [0.05, 0.012, 0.01]); m.caja(px, g + 2.88, pz, 0.2, 0.18, 0.36, 0, [0.05, 0.035, 0.008]); m.caja(px, g + 2.6, pz, 0.2, 0.18, 0.36, 0, roja ? [0.008, 0.035, 0.014] : [0.02, 0.35, 0.08]);
     }

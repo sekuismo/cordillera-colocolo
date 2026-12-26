@@ -42,6 +42,7 @@ import { PuebloHitos } from './hitos_pueblo.js';
 import { Refugios, REFUGIOS } from './refugios.js';
 import { Relevados, EDIFICIOS } from './pueblos.js';
 import { UrbanSet, DROP } from './urban.js';
+import { Vida } from './vida.js';
 import { Npcs } from './npcs.js';
 import { ESRI_KEY } from './config.js';
 
@@ -49,7 +50,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-25zb';
+const VERSION = '2026-12-25zc';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -155,6 +156,8 @@ vec3 CustomToneMapping(vec3 color) {
   scene.add(roadside.group);
   const hitos = new PuebloHitos({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest });
   scene.add(hitos.group);
+  const vida = new Vida({ hf, manifest, env: env.uniforms, urban, props, shadows, skyline: data.skyline, urbanData: data.urban, infra }); // gente, micros y autos en las calles
+  scene.add(vida.group);
   const letreros = new Letreros({ env: env.uniforms, hf, props, renderer, liviano: quality.tier !== 'hi' }); // placas de calle y señales de tránsito
   scene.add(letreros.group);
   const refugios = new Refugios({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest });
@@ -200,7 +203,7 @@ vec3 CustomToneMapping(vec3 color) {
   const labels = new Labels($('#labels'), data.labels, hf, manifest, quality.maxLabels);
   const { renombres } = corregirCumbres(labels, manifest); // altitudes y posiciones revisadas de las cumbres emblemáticas
   labels.add(HITOS.map((h) => ({ name: h.n, x: h.x, z: h.z, y: h.top + 8, note: h.nota })));
-  player.collide = (x, z, y) => { const p = props.collide(x, z), c = hitos.choca(p[0], p[1], y); return urban ? urban.collide(c[0], c[1], y) : c; };
+  player.collide = (x, z, y) => { const v = vida.choca(x, z, y, 0.1 + 0.25 * player.size), p = props.collide(v[0], v[1]), c = hitos.choca(p[0], p[1], y); return urban ? urban.collide(c[0], c[1], y) : c; };
   // ¿Hay camino de vehículos bajo las patas? (calles, rutas y huellas; los senderos no cuentan.) Turbo e Híper dependen de esto.
   player.road = (x, z) => { if (urban && urban.dentro(x, z)) return urban.via(x, z); const s = props.streets.nearest(x, z, 16); return !!s && s.d < s.hw + 4.5; };
   roadside.calles(props.streets, props, data.skyline); // para que los postes no caigan en la calzada ni en un edificio
@@ -389,6 +392,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);
     if (urban) urban.update(camera, env.elevation);
+    vida.update(dt, camera, player, env.elevation);
     if (teselas) teselas.update(player, camera, dt, env.elevation);
     speedfx.update(camera, player.vx, player.vy, player.vz, started && !fp ? player.rush : player.rush * 0.6, dt, player.kick);
     requestCarve(player);
@@ -460,7 +464,7 @@ vec3 CustomToneMapping(vec3 color) {
     }
   };
   renderer.setAnimationLoop(frame);
-  window.__juego = { npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, roadside, hitos, refugios, speedfx, zones, carve, carveState, infra, paisaje, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
+  window.__juego = { vida, npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, roadside, hitos, refugios, speedfx, zones, carve, carveState, infra, paisaje, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
 
   $('#intro').classList.add('ready'); $('#bar').hidden = true; $('#status').textContent = '';
   window.__juego.letreros = letreros;
