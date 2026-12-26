@@ -125,7 +125,14 @@ void main() {
   #elif TYPE == 2
     // 0 matorral esclerófilo · 1 neneo (cojín bajo) · 2 llareta (cojín plano) · 3 frutal
     float sy = kind < 0.5 ? 0.85 + fract(iSV.y * 5.7) * 0.4 : kind < 1.5 ? 0.6 : kind < 2.5 ? 0.3 : 1.3;
-    p.xz += uv.y * sway * step(2.5, kind);
+    if (kind > 2.5) { // frutal: copa redondeada irregular, no rombo; las hileras no se mueven
+      float t = clamp(p.y / 1.05, 0.0, 1.0);
+      float ang = atan(p.z, p.x);
+      float r = 1.0 + 0.16 * sin(ang * 5.0 + iSV.y * 13.0) * smoothstep(0.22, 0.85, t);
+      r *= 1.0 - 0.08 * sin(ang * 3.0 + iSV.y * 7.1) * t;
+      p.xz *= mix(0.20, r, smoothstep(0.04, 0.20, t));
+      p.xz += uv.y * sway;
+    }
     p *= iSV.x * fade * vec3(1.0, sy, 1.0);
   #elif TYPE == 3
     // 0 espino (copa ancha y aplanada) · 1 quillay/litre · 2 peumo · 4 árbol urbano caduco
@@ -352,8 +359,9 @@ void main() {
     vec3 base = kind < 0.5 ? mix(vec3(0.03, 0.042, 0.016), vec3(0.075, 0.08, 0.032), v)   // matorral esclerófilo: oliva oscuro
       : kind < 1.5 ? mix(vec3(0.10, 0.105, 0.035), vec3(0.17, 0.155, 0.05), v)             // neneo: cojín amarillento del piso andino
       : kind < 2.5 ? mix(vec3(0.06, 0.14, 0.025), vec3(0.10, 0.19, 0.035), v)              // llareta: verde intenso, casi una roca viva
-      : decid;                                                                              // frutal
+      : mix(vec3(0.038, 0.062, 0.024), vec3(0.07, 0.10, 0.038), v);                        // frutal: oliva, no fosforescente
     col = base * (0.55 + 0.9 * speck) * (0.6 + 0.5 * vUv.y); wrap = 0.5;
+    if (kind > 2.5) col = mix(vec3(0.18, 0.13, 0.08) * (0.7 + 0.5 * speck), col, smoothstep(0.12, 0.28, vUv.y));
     col = mix(col, vec3(0.62, 0.50, 0.52), uLeaf.z * step(2.5, kind) * smoothstep(0.45, 0.7, speck)); // frutales en flor
   #elif TYPE == 3
     vec3 leaf = kind < 0.5 ? mix(vec3(0.075, 0.088, 0.042), vec3(0.115, 0.125, 0.06), v)  // espino: verde grisáceo, copa rala
@@ -1231,6 +1239,10 @@ export class Props {
           if (alt > 2950 + h0 * 400) { kind = 2; dens = (c === 6 ? 0.22 : cover * 0.4) * (1 - sm(3900, 4350, alt)); scale = 0.5 + v * 0.9; }
           else if (alt > 1900 + h1 * 350) { kind = 1; dens = Math.max(cover, c === 6 ? 0.3 : 0) * 0.8; scale = 0.35 + v * 0.5; }
           else { dens = cover * (1 - steep * 0.6); scale = 0.45 + v * 0.75; }
+        }
+        const dc = Math.hypot(x - 15450, z - 41630);
+        if (c !== 11 && dc < 1300 && alt > 605 && alt < 835) {
+          dens = Math.max(dens, 0.42 * (1 - steep)); scale = Math.min(scale, 0.38 + v * 0.42); // matorral liviano en las laderas del cerro
         }
         const ruS = zonaRural(x, z); if (ruS && ruS.suelo) dens *= ruS.suelo.arbusto;
       } else if (ti === 3) {  // árboles de copa redonda

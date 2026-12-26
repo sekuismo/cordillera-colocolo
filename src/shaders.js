@@ -395,6 +395,33 @@ void main() {
     patio *= 1.0 - 0.65 * smoothstep(250.0, 1500.0, dist);
     alb = mix(alb, lote, patio * (1.0 - 0.75 * sat));
   }
+  // San Cristóbal: manto de matorral y copas en el suelo (de media distancia y de lejos). No se cubre con más árboles.
+  // Ausente en cumbre, roca, caminos, funicular (vía en overlay) y construcciones; de cerca se desvanece.
+  {
+    float cerro = 1.0 - smoothstep(1050.0, 1780.0, length(xz - vec2(15450.0, 41630.0)));
+    if (cerro > 0.0) {
+      float via = min(1.0, ov.r * 1.75 + ov.g * 1.7);
+      float agua = clamp((ov.b - 0.35) * 2.5, 0.0, 1.0);
+      float libre = (1.0 - via) * (1.0 - patio) * (1.0 - agua) * (1.0 - smoothstep(0.15, 0.55, cv.y));
+      float ladera = smoothstep(595.0, 650.0, y) * (1.0 - smoothstep(822.0, 858.0, y));
+      float sur = mix(0.62, 1.0, smoothstep(-80.0, 180.0, xz.y - 41630.0));
+      float noRoca = 1.0 - smoothstep(0.14, 0.36, s2) * smoothstep(750.0, 825.0, y);
+      float grano = 0.48 + 0.52 * smoothstep(-0.4, 0.45, t0.w * 0.45 + t1.w * 0.4 + t2.w * 0.5);
+      float sombra = 0.64 + 0.36 * smoothstep(-0.45, 0.28, t1.x + t2.x * 0.55);
+      float parche = smoothstep(-0.05, 0.42, 0.55 + t0.w * 0.32 + t1.w * 0.38 + t2.w * 0.3 + 0.12 * sin(xz.x * 0.028) * sin(xz.y * 0.025));
+      float lejos = smoothstep(45.0, 190.0, dist);
+      vec3 mantoCol = mix(vec3(0.020, 0.038, 0.013), vec3(0.046, 0.068, 0.022), grano) * sombra;
+      float manto = cerro * ladera * libre * noRoca * lejos * sur;
+      alb = mix(alb, mantoCol, manto * mix(0.78, 0.94, parche));
+      vec3 seco = mix(alb * vec3(1.12, 1.03, 0.78), vec3(0.29, 0.265, 0.205), 0.26);
+      alb = mix(alb, seco, cerro * (1.0 - manto) * libre * 0.58);
+      float aflor = cerro * libre * smoothstep(755.0, 808.0, y) * (1.0 - smoothstep(862.0, 882.0, y));
+      aflor *= mix(smoothstep(0.05, 0.24, s2), 1.0, 0.45) * smoothstep(0.12, 0.55, t1.w * 0.55 + t2.w * 0.5);
+      alb = mix(alb, vec3(0.38, 0.35, 0.30) * (0.86 + 0.22 * cvar), aflor * 0.88);
+      float orilla = smoothstep(0.02, 0.18, ov.g) * (1.0 - smoothstep(0.45, 0.75, ov.g));
+      alb = mix(alb, vec3(0.040, 0.058, 0.020) * (0.75 + 0.4 * grano), cerro * (1.0 - lejos) * orilla * libre * 0.62);
+    }
+  }
   // Caminos (ver overlay.js): en rojo, la calzada (hasta 0,8) y su eje pintado (sobre 0,8); en verde, huellas de tierra y bermas (hasta 0,6) y la línea de borde.
   float road = min(1.0, ov.r * 1.75) * uShow.x, trail = min(1.0, ov.g * 1.7) * uShow.x, border = clamp((ov.a - 0.45) / 0.55, 0.0, 1.0) * uShow.y;
   float pista = smoothstep(0.08, 0.36, ov.a) * (1.0 - smoothstep(0.5, 0.6, ov.a)); // pista de esquí pisada (ver overlay.js); solo se nota con nieve

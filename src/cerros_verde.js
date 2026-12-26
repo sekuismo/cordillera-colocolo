@@ -55,7 +55,7 @@ void main() {
   if (iV.z < 3.5) {
     vec4 esp = uCopa[int(kind)]; float sy = kind < 0.5 ? 0.82 : 0.9 + f * 0.35, baja = kind < 2.5 ? 1.18 : kind > 4.5 ? esp.z : 1.0;
     w = 1.08 * (kind > 4.5 ? mix(esp.x, esp.y, 0.45) : kind > 3.5 ? 0.96 : kind < 0.5 ? 1.25 : 1.0) * (1.0 + 0.12 * iV.w) * mix(1.0, 0.6, (kind > 4.5 ? esp.w : step(3.5, kind)) * (1.0 - uLeaf.x));
-    y1 = 2.6 * sy; y0 = (2.65 - 1.62 * baja) * sy;
+    y1 = 2.6 * sy; y0 = (2.65 - 1.62 * baja) * sy * (kind < 2.5 ? 0.22 : 1.0); // nativos: nacen del manto, sin fuste de lejos
   } else if (iV.z < 6.5) {
     w = 0.6 * (kind < 0.5 ? 0.42 * mix(0.7, 1.0, uLeaf.x) : kind < 1.5 ? 0.7 : kind < 2.5 ? 0.85 : 1.0); vTipo = kind > 0.5 && kind < 1.5 || kind > 2.5 ? 1.0 : 0.0;
     y1 = 4.9 * (0.9 + f * 0.25); y0 = 0.95 * (0.9 + f * 0.25);
@@ -76,7 +76,7 @@ varying vec2 vQ; varying vec3 vRel; varying float vVar, vTipo, vSol, vAlto;
 void main() {
   float a = atan(vQ.y, vQ.x), v = fract(vVar), kind = mod(floor(vVar), 32.0), x = vQ.x;
   if (vTipo > 0.5 && vTipo < 1.5) x /= mix(1.0, 0.1, vQ.y * 0.5 + 0.5); // ciprés y pino: cono
-  float q = vTipo > 0.5 && vTipo < 1.5 ? x * x : dot(vQ, vQ); q *= 1.0 + 0.16 * sin(a * 5.0 + v * 40.0) + 0.1 * sin(a * 9.0 - v * 71.0);
+  float q = vTipo > 0.5 && vTipo < 1.5 ? x * x : dot(vQ, vQ); q *= 1.0 + 0.22 * sin(a * 5.0 + v * 40.0) + 0.12 * sin(a * 9.0 - v * 71.0) + 0.08 * sin(a * 3.0 + v * 19.0);
   if (q > 0.92) discard;
   float d = length(vRel); vec3 V = vRel / d, L = normalize(vec3(-V.z, 0.0, V.x)), N = normalize(L * vQ.x + vec3(0.0, 1.0, 0.0) * (vQ.y + 0.25) - V * sqrt(max(0.0, 1.0 - dot(vQ, vQ))) * 0.7);
   // Los mismos verdes de props.js.
