@@ -45,6 +45,8 @@ export class Player {
     this._t = new THREE.Vector3(); this._n = new THREE.Vector3();
     this.animal = ANIMALS.colocolo; this.size = this.animal.scale; this.camDist = this.animal.camDist;
     this.flying = false; this.flap = 0; this.airJumps = 0;
+    this._lado = 0;                         // hacia qué lado (1 o -1) sigue la ladera el cóndor cuando no puede subirla de frente; 0: ninguno
+    this._impulso = 0;                      // segundos que quedan de esa ayuda tras dejar de aletear
     this.surge = 0; this.thermal = 0;       // segundos que quedan de embestida (puma) y de térmica (cóndor)
     this.abilityReady = 0; this.abilityUntil = 0;
     this.slope = 0;                         // tangente de la pendiente bajo las patas
@@ -150,6 +152,9 @@ export class Player {
     }
     this.slope = tan;
     this.slide += ((slipping && this.speed > 1.5 ? 1 : 0) - this.slide) * (1 - Math.exp(-dt * 6));
+    const aletea = flying && input.jumpHeld && !this.exhausted;
+    this._impulso = aletea ? 3 : this._impulso - dt;
+    if (flying && this._impulso > 0 && !tumbling && !input.descend) [tx, tz] = this._ladera(tx, tz, aletea, m.x); else this._lado = 0;
 
     const dvx = tx - this.vx, dvz = tz - this.vz, dv = Math.hypot(dvx, dvz);
     if (dv > 1e-6) {
@@ -360,6 +365,26 @@ export class Player {
     if (Math.abs(camera.fov - this.fov) > 0.05) { camera.fov = this.fov; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
     return fp;
+  }
+  // Vuelo contra una ladera que sube más rápido que el cóndor: en vez de rozarla hasta quedar posado, vira y la sigue de costado
+  // sin perder velocidad, ganando altura con el viento que la remonta. Solo cerca del suelo, aleteando y hasta 3 s después: planeando o bajando con C se posa donde quiera.
+  // Si el jugador aprieta hacia un lado (mx), ese lado manda; el más bajo se elige solo cuando va derecho.
+  _ladera(tx, tz, aletea, mx) {
+    const hf = this.hf, v = Math.hypot(tx, tz), ax = this.x + this.vx * 0.5, az = this.z + this.vz * 0.5; // mira medio segundo adelante
+    const cerca = v < 1 ? 0 : smooth(2, 10, this.speed) * (1 - smooth(4, Math.max(20, v * 1.1), this.y - Math.max(hf.height(ax, az), hf.height(this.x, this.z))));
+    const n = cerca > 0 && hf.normal(ax, az, this._n, 6), gh = n ? Math.hypot(n.x, n.z) : 0;
+    if (gh < 1e-4) { this._lado = 0; return [tx, tz]; }
+    const dx = n.x / gh, dz = n.z / gh, sube = -(tx * dx + tz * dz); // (dx, dz): ladera abajo
+    const cabe = ((aletea ? 4 : 0.7) + (this.thermal > 0 ? 8 : 0)) * n.y / gh; // lo que puede avanzar cuesta arriba y aun así despegarse del suelo
+    if (sube <= cabe) { this._lado = 0; return [tx, tz]; }
+    const k = sube + (cabe - sube) * cerca, a = tz * dx - tx * dz; // a: lo que ya va de costado
+    if (Math.abs(mx) > 0.15) this._lado = -Math.sign(mx); // mirando cuesta arriba, su derecha es -1
+    else if (Math.abs(a) > 0.5 * v) this._lado = Math.sign(a);
+    else if (!this._lado) this._lado = hf.height(this.x - dz * 25, this.z + dx * 25) < hf.height(this.x + dz * 25, this.z - dx * 25) ? 1 : -1; // de frente: hacia el lado más bajo
+    const c = this._lado * Math.sqrt(Math.max(0, v * v - k * k));
+    const rx = -dx * k - dz * c, rz = -dz * k + dx * c;
+    if (this.vx * rx + this.vz * rz < 0 && this.vx * dx + this.vz * dz < 0.5 * this.speed) return [-dx * v * 0.75, -dz * v * 0.75]; // al cambiar de lado dobla de frente a la ladera, en curva: invertir el rumbo de golpe lo dejaría casi detenido
+    return [rx, rz];
   }
   // Tras una caída fatal: de vuelta al último punto seguro de hace unos segundos (no al borde mismo del que se cayó).
   respawn() {
