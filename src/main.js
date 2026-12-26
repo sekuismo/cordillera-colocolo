@@ -252,8 +252,14 @@ vec3 CustomToneMapping(vec3 color) {
     player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls ? airWalls(x, z, y, nx, nz, r) : null; return S.vuela(x, z, y, c ? c.x : nx, c ? c.z : nz, r) || c; };
   }
   if (cuadra) {
-    const { collide, deck } = player; player.collide = (x, z, y) => { const c = collide(x, z, y); return cuadra.choca(c[0], c[1], y); };
-    player.deck = (x, z) => Math.max(deck(x, z), cuadra.piso(x, z));
+    const { collide, deck, airWalls, roofAt } = player, techo = (x, z) => cuadra.techo(x, z, player.y); // muros y techos, con las mismas reglas
+    player.collide = (x, z, y) => {
+      const t = cuadra.techo(x, z, y); if (t > -Infinity && y > t - 1.3) return cuadra.choca(x, z, y, player.x, player.z); // sobre un techo no cuenta lo de abajo
+      const c = collide(x, z, y); return cuadra.choca(c[0], c[1], y, player.x, player.z);
+    };
+    player.deck = (x, z) => Math.max(deck(x, z), cuadra.piso(x, z), techo(x, z));
+    player.roofAt = (x, z) => Math.max(roofAt ? roofAt(x, z) : -Infinity, techo(x, z));
+    player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls ? airWalls(x, z, y, nx, nz, r) : null; return cuadra.vuela(x, z, y, c ? c.x : nx, c ? c.z : nz, r) || c; };
   }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();

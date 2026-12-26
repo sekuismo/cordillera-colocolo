@@ -68,11 +68,13 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+const PASO = 0.25; // m, celda de la grilla de techos
 export class Cuadras {
   constructor({ hf, env, shadowTex, manifest, aniso = 4, liviana = false }) {
     this.hf = hf; this.liviana = liviana; this.aniso = aniso; this.group = new THREE.Group(); this.noche = { value: 0 };
     this.u = { ...env, uShadow: { value: shadowTex }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uNight: this.noche };
-    this.L = CUADRAS.map((c) => { const [cx, cz] = this.punto(c, c.largo / 2, 0); return { ...c, cx, cz, estado: 0 }; });
+    this._p = [0, 0]; this._q = { x: 0, z: 0 }; this._g = { x: 0, z: 0, nx: 0, nz: 0 }; // respuestas de choca y vuela, siempre las mismas
+    this.L = CUADRAS.map((c) => { const [cx, cz] = this.punto(c, c.largo / 2, 0); return this._planta({ ...c, cx, cz, estado: 0 }); });
   }
   // s: metros por la calle, de izquierda a derecha para quien mira la cuadra; d: metros del eje de la calle hacia las casas.
   punto(c, s, d) { const [a, b] = c.u; return [c.o[0] + a * s + b * d, c.o[1] + b * s - a * d]; }
@@ -91,19 +93,122 @@ export class Cuadras {
   }
   plantado(x, z) { return this.L.some((c) => (c.arboles || []).some(([s, e]) => { const [a, b] = this.punto(c, s, c.fachada + e); return Math.abs(a - x) + Math.abs(b - z) < 0.3; })); } // árbol puesto por la ficha
   tapa(x, z) { return this.L.some((c) => { const [s, d] = this.local(c, x, z); return s > -2 && s < c.largo + 2 && d > 1 && d < 40 && !this.hueco(c, s); }); } // carteles genéricos que sobran
-  choca(x, z, y) {
-    for (const c of this.L) {
-      let [s, d] = this.local(c, x, z); if (s < -2 || s > c.largo + 2 || d < 2 || d > c.hasta + 2) continue; const m = 0.35, s0 = s, d0 = d, suelo = this.hf.height(x, z, true);
-      for (const B of c.cuerpos) {
-        const [a, b, f, h, r] = B, p = c.fachada + r - 0.1, q = c.fachada + r + f; if (s <= a - m || s >= b + m || d <= p - m || d >= q + m || (y !== undefined && y > suelo + h)) continue;
-        // sale por el lado más corto que no lo meta en el cuerpo vecino
-        const L = [[s - a, a - m, d], [b - s, b + m, d], [d - p, s, p - m], [q - d, s, q + m]].filter(([, S, D]) => !c.cuerpos.some((o) => o !== B && S > o[0] - m && S < o[1] + m && D > c.fachada + o[4] - 0.1 - m + 1e-6 && D < c.fachada + o[4] + o[2] + m - 1e-6));
-        if (L.length) [, s, d] = L.reduce((u, v) => (v[0] < u[0] ? v : u)); else d = p - m;
+  // --- Muros y techos. La cota de los techos sale de la malla ya cargada (aguas, parapetos, distintos altos), en una grilla de 25 cm por cuadra;
+  // los muros son los cuerpos de la ficha y llegan hasta esa cota. Nada de esto crea objetos por cuadro.
+  // _planta deja los cuerpos en una sola forma, [s0, s1, d0, d1, alto]: así vienen en las cuadras `libre` (edificios exentos); en las demás, [s0, s1, fondo, alto, retiro].
+  _planta(c) {
+    const B = c.B = c.libre ? c.cuerpos : c.cuerpos.map(([a, b, f, h, e]) => [a, b, c.fachada + e - 0.1, c.fachada + e + f, h]), m = c.largo / 2;
+    c.s0 = Math.min(...B.map((b) => b[0])); c.s1 = Math.max(...B.map((b) => b[1])); c.d0 = Math.min(...B.map((b) => b[2])); c.d1 = Math.max(...B.map((b) => b[3]));
+    c.R = Math.hypot(Math.max(Math.abs(c.s0 - m), Math.abs(c.s1 - m)), Math.max(Math.abs(c.d0), Math.abs(c.d1))) + 4; return c;
+  }
+  _techa(c) {
+    const s0 = c.s0 - 1.5, d0 = c.d0 - 1.1, ns = Math.ceil((c.s1 + 1.5 - s0) / PASO), nd = Math.ceil((c.d1 + 1.1 - d0) / PASO), T = new Float32Array(ns * nd).fill(-1e9), H = PASO / 2, v = new THREE.Vector3(), S = [0, 0, 0], D = [0, 0, 0], Y = [0, 0, 0];
+    const tope = Math.max(...c.B.map((b) => b[4])) + 5; c.g.updateMatrixWorld(true);
+    c.g.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh) return; const P = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : P.count;
+      for (let t = 0; t < n; t += 3) {
+        for (let k = 0; k < 3; k++) { v.fromBufferAttribute(P, I ? I.getX(t + k) : t + k).applyMatrix4(o.matrixWorld); const x = v.x - c.o[0], z = v.z - c.o[1]; S[k] = x * c.u[0] + z * c.u[1]; D[k] = x * c.u[1] - z * c.u[0]; Y[k] = v.y; }
+        const A = (S[1] - S[0]) * (D[2] - D[0]) - (S[2] - S[0]) * (D[1] - D[0]), ps = (S[1] - S[0]) * (Y[2] - Y[0]) - (S[2] - S[0]) * (Y[1] - Y[0]), pd = (D[1] - D[0]) * (Y[2] - Y[0]) - (D[2] - D[0]) * (Y[1] - Y[0]);
+        if (Math.abs(A) < 1e-4 || A * A < 0.12 * (ps * ps + pd * pd)) continue; // muros y caras casi verticales
+        const alto = Math.max(Y[0], Y[1], Y[2]) - this._base(c, S[0]); if (alto < 1.6 || alto > tope) continue;
+        const i1 = Math.floor((Math.max(S[0], S[1], S[2]) - s0) / H), j1 = Math.floor((Math.max(D[0], D[1], D[2]) - d0) / H); // dos muestras por lado de celda: un parapeto es más angosto que una celda
+        for (let i = Math.max(0, Math.floor((Math.min(S[0], S[1], S[2]) - s0) / H)); i <= i1 && i < ns * 2; i++) for (let j = Math.max(0, Math.floor((Math.min(D[0], D[1], D[2]) - d0) / H)); j <= j1 && j < nd * 2; j++) {
+          const s = s0 + (i + 0.5) * H - S[0], d = d0 + (j + 0.5) * H - D[0], a = (s * (D[2] - D[0]) - (S[2] - S[0]) * d) / A, b = ((S[1] - S[0]) * d - s * (D[1] - D[0])) / A;
+          if (a < -1e-3 || b < -1e-3 || a + b > 1.001) continue; const y = Y[0] + a * (Y[1] - Y[0]) + b * (Y[2] - Y[0]), q = (i >> 1) * nd + (j >> 1); if (y > T[q]) T[q] = y;
+        }
       }
-      for (const [fs, fd, g] of c.postes) { const u = s - fs, v = d - c.fachada - fd, r = Math.hypot(u, v), R = g + 0.22; if (r < R && r > 1e-4) { s = fs + (u / r) * R; d = c.fachada + fd + (v / r) * R; } }
-      if (s !== s0 || d !== d0) return this.punto(c, s, d);
+    });
+    c.nd = nd; c.ns = ns; c.T = T;
+  }
+  _cuerpo(c, s, d, r) { const B = c.B; for (let i = 0; i < B.length; i++) { const b = B[i]; if (s > b[0] - r && s < b[1] + r && d > b[2] - r && d < b[3] + r) return i; } return -1; }
+  _cota(c, s, d) { // techo en (s, d), o −1e9; entre celdas parejas se interpola para que las aguas no queden en escalones
+    const x = (s - c.s0 + 1.5) / PASO - 0.5, z = (d - c.d0 + 1.1) / PASO - 0.5, i = Math.floor(x), j = Math.floor(z), n = Math.round(x) * c.nd + Math.round(z); if (x < 0 || z < 0 || i >= c.ns - 1 || j >= c.nd - 1) return -1e9;
+    const T = c.T, k = i * c.nd + j, a = T[k], b = T[k + 1], e = T[k + c.nd], f = T[k + c.nd + 1], u = x - i, w = z - j;
+    return Math.max(a, b, e, f) - Math.min(a, b, e, f) < 0.45 ? (a * (1 - w) + b * w) * (1 - u) + (e * (1 - w) + f * w) * u : T[n];
+  }
+  _tope(c, i, s, d) { // hasta dónde sube el cuerpo i en el punto suyo más cercano a (s, d)
+    const b = c.B[i], f = b[3] - b[2], m = Math.min(0.3, f / 2), S = Math.max(b[0] + m, Math.min(b[1] - m, s)), h = this._cota(c, S, Math.max(b[2] + m, Math.min(b[3] - m, d)));
+    return h > -1e8 ? h : this._base(c, S) + b[4] - (c.libre ? 0 : f > 2.1 ? 1 : 0.3); // sin techo encima: el alto de la ficha, que trae ese margen
+  }
+  _toca(x, z, y, r) { // ¿hay muro a menos de r, a la altura y?
+    const L = this.L; for (let n = 0; n < L.length; n++) {
+      const c = L[n]; if (!c.T) continue; const dx = x - c.o[0], dz = z - c.o[1], s = dx * c.u[0] + dz * c.u[1], d = dx * c.u[1] - dz * c.u[0]; if (s < c.s0 - r || s > c.s1 + r || d < c.d0 - r || d > c.d1 + r) continue;
+      const B = c.B; for (let i = 0; i < B.length; i++) { const b = B[i]; if (s > b[0] - r && s < b[1] + r && d > b[2] - r && d < b[3] + r && y < this._tope(c, i, s, d) - 0.9) return true; }
     }
-    return [x, z];
+    return false;
+  }
+  _sobre(x, z, y) { // ¿está (x, z) dentro de la planta de un cuerpo, por encima de su techo?
+    for (let n = 0; n < this.L.length; n++) { const c = this.L[n]; if (!c.T) continue; const dx = x - c.o[0], dz = z - c.o[1], s = dx * c.u[0] + dz * c.u[1], d = dx * c.u[1] - dz * c.u[0], i = this._cuerpo(c, s, d, 0); if (i >= 0) return y >= this._tope(c, i, s, d) - 0.9; }
+    return false;
+  }
+  // Techo en (x, z). Dentro de los muros vale siempre; en el alero, solo para quien ya está a su altura.
+  techo(x, z, y = Infinity) {
+    let m = -Infinity; for (let n = 0; n < this.L.length; n++) {
+      const c = this.L[n]; if (!c.T) continue; const dx = x - c.o[0], dz = z - c.o[1], s = dx * c.u[0] + dz * c.u[1], d = dx * c.u[1] - dz * c.u[0]; if (s < c.s0 - 1.5 || s > c.s1 + 1.5 || d < c.d0 - 1.1 || d > c.d1 + 1.1) continue;
+      const i = this._cuerpo(c, s, d, 0), h = i >= 0 ? this._tope(c, i, s, d) : this._cota(c, s, d); if (h > m && h > -1e8 && (i >= 0 || y > h - 1.3)) m = h;
+    }
+    return m;
+  }
+  _saca(x, z, y, r) { // saca (x, z) por el muro más cercano que dé a un lugar libre; deja el resultado en this._q y dice si se movió
+    const q = this._q; q.x = x; q.z = z; let movio = false;
+    for (let k = 0; k < 4 && this._toca(q.x, q.z, y, r); k++) {
+      let mejor = Infinity, bx = q.x, bz = q.z;
+      for (let n = 0; n < this.L.length; n++) {
+        const c = this.L[n]; if (!c.T) continue; const u = c.u, dx = q.x - c.o[0], dz = q.z - c.o[1], s = dx * u[0] + dz * u[1], d = dx * u[1] - dz * u[0]; if (s < c.s0 - r || s > c.s1 + r || d < c.d0 - r || d > c.d1 + r) continue;
+        for (let i = 0; i < c.B.length; i++) {
+          const b = c.B[i], p = b[2], f = b[3], e = r + 0.002; if (s <= b[0] - r || s >= b[1] + r || d <= p - r || d >= f + r || y >= this._tope(c, i, s, d) - 0.9) continue;
+          for (let l = 0; l < 4; l++) {
+            const a = l === 0 ? b[0] - e - s : l === 1 ? b[1] + e - s : l === 2 ? p - e - d : f + e - d, px = q.x + a * (l < 2 ? u[0] : u[1]), pz = q.z + a * (l < 2 ? u[1] : -u[0]), costo = Math.abs(a) + (this._toca(px, pz, y, r) ? 2 : 0); // en un rincón son dos pasos cortos, no uno largo
+            if (costo < mejor) { mejor = costo; bx = px; bz = pz; }
+          }
+        }
+      }
+      if (mejor === Infinity) break; q.x = bx; q.z = bz; movio = true;
+    }
+    if (movio && this._toca(q.x, q.z, y, r)) for (let d = 0.4, listo = false; d < 60 && !listo; d += 0.4) for (let a = 0; a < 24; a++) { const px = x + Math.cos(a * 0.2618) * d, pz = z + Math.sin(a * 0.2618) * d; if (!this._toca(px, pz, y, r)) { q.x = px; q.z = pz; listo = true; break; } } // rincón: el punto libre más cercano
+    return movio;
+  }
+  // El que vuela o va muy rápido: el tramo se revisa de a 40 cm, para no saltarse un muro. Devuelve null o hasta dónde llega y la normal del muro (siempre el mismo objeto).
+  vuela(x, z, y, qx, qz, r = 0.8) {
+    const largo = Math.hypot(qx - x, qz - z); let cerca = false; for (let n = 0; n < this.L.length && !cerca; n++) { const c = this.L[n]; cerca = !!c.T && Math.hypot(x - c.cx, z - c.cz) < c.R + largo; } if (!cerca) return null;
+    const n = Math.max(1, Math.ceil(largo / 0.4)), dx = (qx - x) / n, dz = (qz - z) / n, q = this._q; let hit = false, nx = 0, nz = 0;
+    for (let i = 0; i < n; i++) {
+      const ax = x + dx, az = z + dz; if (!this._toca(ax, az, y, r)) { x = ax; z = az; continue; }
+      if (largo > 1e-6 && this._sobre(x, z, y) && this._toca(ax, az, y, 0.01)) { hit = true; nx = -dx * n / largo; nz = -dz * n / largo; break; } // ya sobre el techo, topó con su pendiente, un parapeto o el vecino más alto
+      this._saca(ax, az, y, r); const mx = q.x - ax, mz = q.z - az, m = Math.hypot(mx, mz); if (m > 0) { hit = true; nx = mx / m; nz = mz / m; }
+      if (Math.hypot(q.x - x, q.z - z) > 1.7 && !this._toca(x, z, y, 0.05)) break; // rincón sin salida: se queda donde cabía
+      x = q.x; z = q.z;
+    }
+    if (!hit) return null; const g = this._g; g.x = x; g.z = z; g.nx = nx; g.nz = nz; return g;
+  }
+  // A pie. (px, pz): dónde está el animal; andando por un techo, un muro lo devuelve hacia ahí y no hacia la calle.
+  choca(x, z, y, px = x, pz = z) {
+    const o = this._p; o[0] = x; o[1] = z;
+    if (y !== undefined && (px !== x || pz !== z) && this._sobre(px, pz, y)) {
+      if (this._toca(x, z, y, 0.01)) {
+        for (let n = 0; n < this.L.length; n++) { // primero, resbalar a lo largo de la cuadra; si no, a lo ancho; si no, se queda
+          const c = this.L[n]; if (!c.T) continue; const u = c.u, s = (x - c.o[0]) * u[0] + (z - c.o[1]) * u[1], d = (x - c.o[0]) * u[1] - (z - c.o[1]) * u[0], a = (px - c.o[0]) * u[0] + (pz - c.o[1]) * u[1], b = (px - c.o[0]) * u[1] - (pz - c.o[1]) * u[0]; if (this._cuerpo(c, a, b, 0) < 0) continue;
+          for (let m = 0; m < 3; m++) { const S = m === 0 ? s : a, D = m === 1 ? d : b, ex = px + u[0] * (S - a) + u[1] * (D - b), ez = pz + u[1] * (S - a) - u[0] * (D - b); if (m === 2 || !this._toca(ex, ez, y, 0.01)) { o[0] = ex; o[1] = ez; return o; } }
+        }
+      }
+      return o;
+    }
+    for (let n = 0; n < this.L.length; n++) {
+      const c = this.L[n], u = c.u, dx = x - c.o[0], dz = z - c.o[1]; let s = dx * u[0] + dz * u[1], d = dx * u[1] - dz * u[0]; if (s < c.s0 - 2 || s > c.s1 + 2 || d < Math.min(2, c.d0 - 1) || d > c.d1 + 2) continue; const m = 0.35, s0 = s, d0 = d, suelo = this.hf.height(x, z, true);
+      for (let i = 0; i < c.B.length; i++) {
+        const B = c.B[i], a = B[0], b = B[1], p = B[2], q = B[3]; if (s <= a - m || s >= b + m || d <= p - m || d >= q + m || (y !== undefined && y > (c.T ? this._tope(c, i, s, d) - 0.9 : suelo + B[4]))) continue;
+        let mejor = Infinity, S = s, D = p - m; // sale por el lado más corto; meterlo en el cuerpo vecino cuesta 2 m (en un rincón son dos pasos cortos, no uno largo)
+        for (let l = 0; l < 4; l++) {
+          const e = l === 0 ? s - a : l === 1 ? b - s : l === 2 ? d - p : q - d, S1 = l === 0 ? a - m : l === 1 ? b + m : s, D1 = l === 2 ? p - m : l === 3 ? q + m : d; if (e >= mejor) continue; let costo = e;
+          for (let k = 0; k < c.B.length; k++) { const v = c.B[k]; if (k !== i && S1 > v[0] - m && S1 < v[1] + m && D1 > v[2] - m + 1e-6 && D1 < v[3] + m - 1e-6) { costo = e + 2; break; } }
+          if (costo < mejor) { mejor = costo; S = S1; D = D1; }
+        }
+        s = S; d = D;
+      }
+      if (c.postes && (y === undefined || y < suelo + 5)) for (let i = 0; i < c.postes.length; i++) { const P = c.postes[i], e = s - P[0], v = d - c.fachada - P[1], h = Math.hypot(e, v), R = P[2] + 0.22; if (h < R && h > 1e-4) { s = P[0] + (e / h) * R; d = c.fachada + P[1] + (v / h) * R; } }
+      if (s !== s0 || d !== d0) { o[0] = c.o[0] + u[0] * s + u[1] * d; o[1] = c.o[1] + u[1] * s - u[0] * d; return o; }
+    }
+    return o;
   }
   // La vereda tiene piso: el animal camina sobre ella y no hundido en el relieve.
   piso(x, z) { for (const c of this.L) if (c.base) { const [s, d] = this.local(c, x, z); for (const [a, b, p, q, h] of c.pisos) if (s > a && s < b && d > c.fachada + p && d < c.fachada + q) return this._base(c, s) + h; if (s > -1.4 && s < c.largo + 1.4 && d > c.calzada && d < c.fachada + 0.4 && !this.hueco(c, s)) return this._base(c, s); } return -Infinity; }
@@ -136,6 +241,6 @@ export class Cuadras {
       else { for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) + this._base(c, P.getX(i)) - oy); G.computeBoundingSphere(); q = new THREE.Mesh(G, mat(os[0].material)); }
       c.stats.triangulos += (G.index.count / 3) * os.length; c.stats.mallas++; g.add(q);
     }
-    c.g = g; this.group.add(g); c.estado = 2; c.stats.ms = performance.now() - t0;
+    c.g = g; this.group.add(g); this._techa(c); c.estado = 2; c.stats.ms = performance.now() - t0;
   }
 }
