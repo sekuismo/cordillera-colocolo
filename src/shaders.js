@@ -354,7 +354,8 @@ void main() {
   float cut = smoothstep(0.03, 0.3, cv.y) * (1.0 - smoothstep(0.85, 1.0, cv.y)) * smoothstep(0.05, 0.3, s2);
   alb = mix(alb, vec3(0.20, 0.175, 0.14) * (0.8 + cvar * 0.45 + strata * 0.35), cut * 0.7);
   // Caminos (ver overlay.js): en rojo, la calzada (hasta 0,8) y su eje pintado (sobre 0,8); en verde, huellas de tierra y bermas (hasta 0,6) y la línea de borde.
-  float road = min(1.0, ov.r * 1.75) * uShow.x, trail = min(1.0, ov.g * 1.7) * uShow.x, border = ov.a * uShow.y;
+  float road = min(1.0, ov.r * 1.75) * uShow.x, trail = min(1.0, ov.g * 1.7) * uShow.x, border = clamp((ov.a - 0.45) / 0.55, 0.0, 1.0) * uShow.y;
+  float pista = smoothstep(0.08, 0.36, ov.a) * (1.0 - smoothstep(0.5, 0.6, ov.a)); // pista de esquí pisada (ver overlay.js); solo se nota con nieve
   // Agua (ver overlay.js): lecho de piedras del río, agua de río y lago.
   // Los ríos anchos (Maipo, Colorado) vienen en OSM como polígonos de agua: overlay.js los escribe con 0,75, no con 1.
   float water = clamp((ov.b - 0.35) * 2.5, 0.0, 1.0), lake = smoothstep(0.8, 0.95, ov.b);
@@ -381,11 +382,13 @@ void main() {
 
   // Nieve estacional: sobre la línea de nieve, con borde irregular, sin pegarse en los paredones y bajando
   // unos 300 m más en las laderas que miran al sur (en el hemisferio sur son las de umbría).
-  float sline = uSnowLine - 320.0 * clamp(nxz.y * 2.2, -1.0, 1.0);
+  // En la pista la nieve está compactada: aguanta algo más abajo y también en lo empinado.
+  float sline = uSnowLine - 320.0 * clamp(nxz.y * 2.2, -1.0, 1.0) - 120.0 * pista;
   float snow = smoothstep(sline - 140.0, sline + 240.0, y + (t0.w * 0.55 + t1.w * 0.45) * 170.0);
-  snow *= (1.0 - smoothstep(0.42, 0.78, s2)) * (1.0 - water) * (1.0 - road * 0.6);
-  alb = mix(alb, vec3(0.64, 0.68, 0.74) * (1.0 + cvar * 0.10 + t1.x * 0.05), snow); // no más claro: con el sol encima se quemaría y se perdería el relieve
-  vec2 g = gm + (gradD * amp * 0.85 + gradM * max(amp, 0.55) * 1.15) * (1.0 - 0.8 * flat_) * (1.0 - 0.45 * snow) * (1.0 - 0.85 * cv.y);
+  snow *= (1.0 - smoothstep(0.42, 0.78, s2) * (1.0 - 0.8 * pista)) * (1.0 - water) * (1.0 - road * 0.6);
+  float pisada = pista * snow, canto = 4.0 * pista * (1.0 - pista); // canto: el bordillo que deja la máquina a cada lado
+  alb = mix(alb, vec3(0.64, 0.68, 0.74) * (1.0 + (cvar * 0.10 + t1.x * 0.05) * (1.0 - 0.8 * pisada)) * (1.0 - 0.16 * pisada) * (1.0 - 0.3 * canto), snow); // no más claro: con el sol encima se quemaría y se perdería el relieve
+  vec2 g = gm + (gradD * amp * 0.85 + gradM * max(amp, 0.55) * 1.15) * (1.0 - 0.8 * flat_) * (1.0 - 0.45 * snow) * (1.0 - 0.85 * pisada) * (1.0 - 0.85 * cv.y);
   vec3 N = normalize(vec3(-g.x, 1.0, -g.y));
 
   float ndl = max(dot(N, uSunDir), 0.0);

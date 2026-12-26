@@ -88,6 +88,17 @@ export async function loadAll(manifest, quality, onProgress) {
   // Pistas declaradas en OSM de las vías de más de 10 m (opcional). Va por índice de polilínea: si los binarios cambian, se ignora.
   const pistas = await fetch(new URL('pistas.json', base)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   for (const [n, p] of Object.entries(pistas || {})) if (lines[n] && lines[n].types.length === p.n) lines[n].pistas = p.v;
+  // Pistas de esquí pisadas (opcional; tools/pistas_ski.py): [ancho m, x0, z0, dx, dz…] en decímetros. Entran como una clase más de líneas.
+  const ski = await fetch(new URL('pistas_ski.json', base)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (ski) {
+    const types = [], offsets = [0], coords = [];
+    for (const p of ski.pistas) {
+      let x = 0, z = 0;
+      for (let i = 1; i < p.length; i += 2) { x += p[i]; z += p[i + 1]; coords.push(x / 10, z / 10); }
+      types.push(p[0] * 10); offsets.push(coords.length / 2);
+    }
+    lines.ski = { types, offsets, coords };
+  }
   // Cobertura de suelo: 1 byte por texel, gzip. Decide qué vegetación crece en cada punto.
   const lres = await fetch(new URL(tier.land, base));
   if (!lres.ok) throw new Error(`${tier.land}: HTTP ${lres.status}`);

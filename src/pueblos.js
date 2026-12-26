@@ -1,4 +1,4 @@
-// Edificios relevados uno por uno (mirando la calle de verdad), para que cada pueblo se vea como es y no como un
+// Edificios relevados uno por uno (en fotos de calle libres: Mapillary, Commons), para que cada pueblo se vea como es y no como un
 // sorteo. El juego ya trae la huella de cada edificio; aquí va lo que la huella no dice: de qué color es el muro,
 // cuántos pisos tiene, cómo es su cierre y qué cartel lleva. Cada entrada se asigna al edificio cuya huella contiene
 // el punto (lat, lon). Campos:

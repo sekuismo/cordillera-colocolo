@@ -7,7 +7,7 @@ import * as THREE from 'three';
 const SIZES = [512, 4096, 16384, 65536];
 export const CELL = 2048;   // m: grilla espacial para dibujar solo los tramos cercanos a cada cascada
 const MAX_SEG = 400; // m: los tramos más largos se parten, así cada uno vive en una sola celda
-const CHANNEL = { pav: 0, ter: 0, res: 0.2, dirt: 1, path: 1, river: 2, border: 3 };
+const CHANNEL = { pav: 0, ter: 0, res: 0.2, dirt: 1, path: 1, river: 2, border: 3, ski: 4 }; // las pistas de esquí comparten el canal alfa con la frontera: 0,45 contra 1
 
 const LINE_VERT = /* glsl */ `
 attribute vec4 iSeg;  // x0, z0, x1, z1
@@ -22,7 +22,7 @@ varying float vPis, vW, vAlong; // pistas, semiancho real y metros a lo largo (f
 void main() {
   vec2 a = iSeg.xy, b = iSeg.zw;
   vec2 t = normalize(b - a + vec2(1e-5, 0.0)), n = vec2(-t.y, t.x);
-  float isBorder = step(2.5, iWC.y);
+  float isBorder = step(2.5, iWC.y) * step(iWC.y, 3.5);
   // Ancho mínimo de medio texel (uno para la frontera) para que la línea no parpadee de lejos; se compensa con transparencia.
   float vis = max(iWC.x, uTexel * mix(0.5, 1.0, isBorder));
   // Las rutas pavimentadas (7 m o más) llevan berma de ripio; las de una calzada, además, eje pintado.
@@ -36,6 +36,7 @@ void main() {
   vAlpha = mix(pow(iWC.x / vis, 0.6), 1.0, isBorder);
   vPis = mod(iPis, 256.0); vW = iWC.x; vAlong = dot(p, t);
   vChan = vec4(equal(vec4(floor(iWC.y + 0.5)), vec4(0.0, 1.0, 2.0, 3.0)));
+  if (iWC.y > 3.5) vChan = vec4(0.0, 0.0, 0.0, 0.45);
   gl_Position = vec4((p - uRect.xy) / uRect.z, 0.0, 1.0);
 }`;
 const LINE_FRAG = /* glsl */ `

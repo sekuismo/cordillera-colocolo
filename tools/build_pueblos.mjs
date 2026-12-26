@@ -1,5 +1,6 @@
 // Relevamientos de pueblos (tools/relevamientos/*.txt) → src/pueblos_data.js.
-// Cada relevamiento es un texto escrito mirando la calle de verdad, edificio por edificio, con una línea por edificio:
+// Cada relevamiento es un texto con una línea por edificio, leído en fotos de licencia abierta (Mapillary, Wikimedia Commons)
+// u OpenStreetMap. Google Maps, Street View y Earth no pueden ser fuente:
 //   lat, lon | calle y lado | qué es | cartel | pisos | color_muro #hex | material | techo | cierre | fachada | detalles | [V]/[I]
 // De cada línea se saca lo que el juego sabe dibujar: el color del muro, los pisos, el cierre y el cartel.
 // Los textos completos quedan en el repo: son la fuente, y sirven para lo que todavía no se modela.

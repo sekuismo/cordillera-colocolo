@@ -4,6 +4,7 @@
 // Todos los carteles cercanos se pintan en un solo lienzo (una casilla por cartel) y se dibujan con una sola malla
 // instanciada: cuesta una textura y una llamada de dibujo.
 import * as THREE from 'three';
+import { cartelRefugio } from './refugios.js';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 
 const ZONE = 4096, COLS = 8, ROWS = 16, CW = 256, CH = 64, MAX = COLS * ROWS, REACH = 230;
@@ -124,6 +125,11 @@ export class Signs {
       if (uf) {
         const kk = Math.round(uf.x / 2) + ',' + Math.round(uf.z / 2), r = used.get(kk) || 0; used.set(kk, r + 1);
         P[n * 4] = uf.x - ax; P[n * 4 + 1] = uf.y + r * (hgt + 0.1); P[n * 4 + 2] = uf.z - az; P[n * 4 + 3] = uf.yaw;
+        S[n * 3] = w; S[n * 3 + 1] = hgt; S[n * 3 + 2] = n; n++; continue;
+      }
+      const rf = cartelRefugio(this.refugios, this.hf, s.x, s.z, w);
+      if (rf) {
+        P[n * 4] = rf.x - ax; P[n * 4 + 1] = rf.y; P[n * 4 + 2] = rf.z - az; P[n * 4 + 3] = rf.yaw;
         S[n * 3] = w; S[n * 3 + 1] = hgt; S[n * 3 + 2] = n; n++; continue;
       }
       const b = this.props.buildingNear ? this.props.buildingNear(s.x, s.z, 9) : null, road = streets && streets.nearest(b ? b.x : s.x, b ? b.z : s.z, 40);

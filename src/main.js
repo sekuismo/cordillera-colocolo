@@ -20,6 +20,7 @@ import { UI } from './ui.js';
 import { Props, RiverIndex } from './props.js';
 import { Shadows } from './shadows.js';
 import { City, HITOS } from './city.js';
+import { pistaSki } from './pistas_ski.js';
 import { Caida } from './caida.js';
 import { SpeedFX } from './speedfx.js';
 import { StreetIndex } from './streets.js';
@@ -37,6 +38,7 @@ import { Mirador } from './mirador.js';
 import { Signs } from './signs.js';
 import { Roadside } from './roadside.js';
 import { PuebloHitos } from './hitos_pueblo.js';
+import { Refugios, REFUGIOS } from './refugios.js';
 import { Relevados, EDIFICIOS } from './pueblos.js';
 import { UrbanSet, DROP } from './urban.js';
 import { Npcs } from './npcs.js';
@@ -46,7 +48,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-25v';
+const VERSION = '2026-12-25w';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -129,11 +131,12 @@ vec3 CustomToneMapping(vec3 color) {
   }
   if (data.lines.river) props.river = new RiverIndex(data.lines.river);
   props.urban = urban;
-  props.relevados = new Relevados(manifest);
+  props.relevados = new Relevados(manifest, [...EDIFICIOS, ...REFUGIOS.filter((r) => r.hito)]);
   // Carteles: los de OpenStreetMap más los de los edificios relevados a mano.
   const signs = new Signs({ env: env.uniforms, hf, props });
   signs.extra = EDIFICIOS.filter((e) => e.cartel).map((e) => ({ n: e.cartel, k: e.tipo ?? 0, x: (e.lon - manifest.core.west) * manifest.mPerDegLon, z: (manifest.core.north - e.lat) * manifest.mPerDegLat }));
   const city = new City({ hf, manifest, env: env.uniforms, skyline: data.skyline, urban });
+  props.pistaSki = pistaSki(data.lines.ski);
   // El teleférico del San Cristóbal lo dibuja paisaje.js: aquí se vacía (sin correr los índices) para que no salga dos veces.
   const propio = (l) => { const t = data.paisaje && data.paisaje.teleferico && data.paisaje.teleferico.linea; return !!t && [0, 1, l.length - 2, l.length - 1].every((k, i) => Math.abs(l[k] - t[i < 2 ? i : t.length - 4 + i]) < 100); };
   const infra = data.infra ? new Infra({ hf, manifest, env: env.uniforms, data: { ...data.infra, lifts: data.infra.lifts.map((l) => (propio(l) ? [] : l)) }, shadowTex: shadows.tex }) : null;
@@ -149,6 +152,8 @@ vec3 CustomToneMapping(vec3 color) {
   scene.add(roadside.group);
   const hitos = new PuebloHitos({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest });
   scene.add(hitos.group);
+  const refugios = new Refugios({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest });
+  scene.add(refugios.group); signs.refugios = refugios.list;
   const camera = new THREE.PerspectiveCamera(60, 1, 0.12, FAR);
   // Imagen de alta resolución por streaming (si hay clave). En calidad liviana, un solo nivel intermedio.
   let sat = null;
@@ -190,7 +195,7 @@ vec3 CustomToneMapping(vec3 color) {
   const labels = new Labels($('#labels'), data.labels, hf, manifest, quality.maxLabels);
   const { renombres } = corregirCumbres(labels, manifest); // altitudes y posiciones revisadas de las cumbres emblemáticas
   labels.add(HITOS.map((h) => ({ name: h.n, x: h.x, z: h.z, y: h.top + 8, note: h.nota })));
-  player.collide = (x, z, y) => { const c = props.collide(x, z); return urban ? urban.collide(c[0], c[1], y) : c; };
+  player.collide = (x, z, y) => { const p = props.collide(x, z), c = hitos.choca(p[0], p[1], y); return urban ? urban.collide(c[0], c[1], y) : c; };
   // ¿Hay camino de vehículos bajo las patas? (calles, rutas y huellas; los senderos no cuentan.) Turbo e Híper dependen de esto.
   player.road = (x, z) => { if (urban && urban.dentro(x, z)) return urban.via(x, z); const s = props.streets.nearest(x, z, 16); return !!s && s.d < s.hw + 4.5; };
   roadside.calles(props.streets, props, data.skyline); // para que los postes no caigan en la calzada ni en un edificio
@@ -386,7 +391,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (zones) zones.update(renderer, player.x, player.z);
     overlay.update(renderer, camera.position);
     terrain.update(camera);
-    if (started) { roadside.update(camera); hitos.update(player.x, player.z); }
+    if (started) { roadside.update(camera); hitos.update(player.x, player.z); refugios.update(player.x, player.z); }
     props.nearU.value = fp ? 2.3 : Math.hypot(camera.position.x - player.x, camera.position.y - player.y, camera.position.z - player.z) * 0.92;
     props.update(camera, player.speed);
     let q = null;
@@ -449,7 +454,7 @@ vec3 CustomToneMapping(vec3 color) {
     }
   };
   renderer.setAnimationLoop(frame);
-  window.__juego = { npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, roadside, hitos, speedfx, zones, carve, carveState, infra, paisaje, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
+  window.__juego = { npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, roadside, hitos, refugios, speedfx, zones, carve, carveState, infra, paisaje, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
 
   $('#intro').classList.add('ready'); $('#bar').hidden = true; $('#status').textContent = '';
   $('#start').hidden = false; $('#animals').hidden = false;

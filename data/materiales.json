@@ -1,8 +1,7 @@
 {
  "fuentes": [
   "INE, Censo de Población y Vivienda 2024, base por manzana y entidad: material de techo y de muro, casas y departamentos",
-  "Huellas: Overture Maps (OSM, Google Open Buildings, Microsoft), ODbL",
-  "Tonos de pueblo: relevamiento propio de San José de Maipo (tools/relevamientos)"
+  "Huellas: Overture Maps (OSM, Google Open Buildings, Microsoft), ODbL"
  ],
  "grilla": {
   "lado": 128,
