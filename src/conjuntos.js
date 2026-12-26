@@ -405,6 +405,15 @@ function casa_pareada(T, C) {
     b(sF, H + 0.06, -sF, H + 0.06); b(sF, H, 0, yR); b(-sF, H, 0, yR); b(0, H, 0, yR - 0.1); b(sF * 0.5, H, 0, (H + yR) / 2); b(-sF * 0.5, H, 0, (H + yR) / 2);
   }
   piezas.hastial = h.geometria();
+  if (T.maderos_ventana) { // maderos cruzados bajo la ventana del piso alto: opción por datos {proporcion, color, forma: 'x' | 'v'}
+    const o = T.maderos_ventana, m = new Pieza(), col = C[o.color] || C.madera, w = (V.ancho ?? 1.5) / 2 + 0.08, c = M * (V.centro ?? 0.5), y0 = hp + 0.12, y1 = hp + 0.8, z = sF - 0.03;
+    const b = (ta, ya, tb, yb) => { const k = 0.035 / Math.hypot(tb - ta, yb - ya), u = (ya - yb) * k, v = (tb - ta) * k; m.quad([ta + u, ya + v, z], [ta - u, ya - v, z], [tb - u, yb - v, z], [tb + u, yb + v, z], [0, 0, -1], col); };
+    b(c - w, y0, c + w, y0); b(c - w, y1, c + w, y1);
+    for (const t of [c - w, c, c + w]) b(t, y0, t, y1);
+    if (o.forma === 'x') for (const p of [c - w, c]) { b(p, y0, p + w, y1); b(p, y1, p + w, y0); }
+    else { b(c - w, y0, c, y1); b(c, y1, c + w, y0); }
+    piezas.maderos = m.geometria();
+  }
   // cierres de unos 2 m en el borde del antejardín, de 0 a M en t sobre s = 0
   const hc = T.alto_cierre || 2.0;
   const cierre = (tipo) => {
@@ -780,6 +789,7 @@ export class Conjuntos {
         let u6 = h(6), tec = C[techos[0][0]]; for (const [q, p] of techos) { if (u6 < p) { tec = C[q]; break; } u6 -= p; }
         if (k === 0) { c0 = col; r0 = tec; } c1 = col; r1 = tec;
         pon(lad ? 'cuerpo_ladrillo' : 'cuerpo', M4(ed, t0, 0, sC, ex, es), col);
+        if (T.maderos_ventana && h(9) < T.maderos_ventana.proporcion) pon('maderos', M4(ed, t0, 0, sC, ex, es), col);
         if (T.hastial_calle) {
           pon('techo_calle', M4(ed, t0, 0, sC, ex, es), col, tec);
           pon('hastial_frente', M4(ed, t0, 0, sC, ex, es), col, tec);
