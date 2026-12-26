@@ -86,8 +86,8 @@ varying float vDentro;  // 1: la cámara está metida en la copa de este árbol
 #if TYPE == 9
 uniform vec4 uPalma[8]; // x: grosor del tronco, y: tamaño de la corona, z: anillos por metro
 #endif
-#if TYPE == 3 || TYPE == 6 || TYPE == 9
-attribute vec4 aC;    // hojas: x, y = esquina o coordenada en la hoja; z = medio ancho de la mata; w = su tono (< 0: corazón de la copa; 2 = fuste del álamo rural)
+#if TYPE == 3 || TYPE == 9 || (TYPE == 6 && ALAMO_CERCA)
+attribute vec4 aC;    // hojas: x, y = esquina o coordenada en la hoja; z = medio ancho de la mata; w = su tono (< 0: corazón de la copa; 2 = fuste del álamo)
 varying vec4 vCard;
 #endif
 #if TYPE == 9
@@ -172,14 +172,26 @@ void main() {
   #elif TYPE == 6
     // 0 álamo de campo · 1 ciprés · 2 eucalipto · 3 pino · 4 álamo rural (zona con "alamos")
     float rural = step(3.5, kind) * step(kind, 4.5);
+    float alamoK = max(rural, 1.0 - step(0.5, kind));
     float cone = step(0.5, kind) * step(kind, 1.5) + step(2.5, kind) * step(kind, 3.5);
-    float width = kind < 0.5 ? 0.42 * mix(0.7, 1.0, uLeaf.x) : kind < 1.5 ? 0.7 : kind < 2.5 ? 0.85 : rural > 0.5 ? mix(0.55, 0.82, fract(iSV.y * 11.3)) : 1.0;
-    float card = step(0.001, aC.z), pieA = step(1.5, aC.w);
+    float width = kind < 0.5 ? mix(0.55, 0.82, fract(iSV.y * 11.3)) : kind < 1.5 ? 0.7 : kind < 2.5 ? 0.85 : rural > 0.5 ? mix(0.55, 0.82, fract(iSV.y * 11.3)) : 1.0;
+    float card = 0.0;
+    #if ALAMO_CERCA
+    float pieA = step(1.5, aC.w);
+    card = step(0.001, aC.z);
     float aFar = smoothstep(48.0, 78.0, length(iPR.xyz - uCamRel));
-    if (rural < 0.5 && (card > 0.5 || pieA > 0.5)) { p = vec3(0.0); fade = 0.0; }
-    else if (rural > 0.5 && card < 0.5 && pieA < 0.5 && crown < 0.5 && aFar < 0.97) { p = vec3(0.0); fade = 0.0; } // poste gordo: solo de cerca lo reemplaza el fuste delgado
-    else if (rural > 0.5 && card < 0.5 && pieA < 0.5 && crown > 0.5) { p *= aFar; if (aFar < 0.08) { p = vec3(0.0); fade = 0.0; } } // blob solo al pasar a la malla lejana
-    p.xz *= mix(1.0, width * mix(1.0, mix(1.5, 0.12, smoothstep(0.25, 1.0, uv.y)), cone), crown * (1.0 - card));
+    if (alamoK < 0.5 && (card > 0.5 || pieA > 0.5)) { p = vec3(0.0); fade = 0.0; }
+    else if (alamoK > 0.5 && card < 0.5 && pieA < 0.5 && crown < 0.5 && aFar < 0.97) { p = vec3(0.0); fade = 0.0; }
+    else if (alamoK > 0.5 && card < 0.5 && pieA < 0.5 && crown > 0.5) { p *= aFar; if (aFar < 0.08) { p = vec3(0.0); fade = 0.0; } }
+    #endif
+    float wob = 1.0;
+    if (alamoK > 0.5 && crown > 0.5) {
+      float ang = atan(p.z, p.x);
+      wob = 0.80 + 0.28 * sin(ang * 5.0 + iSV.y * 17.0) * (1.0 - uv.y * 0.5);
+      wob *= 0.86 + 0.24 * fract(sin(uv.y * 31.0 + iSV.y * 9.1) * 43758.5);
+      wob *= mix(1.0, 0.52, smoothstep(0.62, 1.0, uv.y));
+    }
+    p.xz *= mix(1.0, width * wob * mix(1.0, mix(1.5, 0.12, smoothstep(0.25, 1.0, uv.y)), cone), crown * (1.0 - card));
     p.xz += uv.y * sway * 2.0;
     p *= iSV.x * fade * vec3(1.0, 0.9 + fract(iSV.y * 5.7) * 0.25, 1.0);
   #elif TYPE == 7
@@ -211,7 +223,7 @@ void main() {
   p = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
   vN = vec3(c * normal.x + s * normal.z, normal.y, -s * normal.x + c * normal.z);
   vec3 wp = p + iPR.xyz;
-  #if TYPE == 3 || TYPE == 6 || TYPE == 9
+  #if TYPE == 3 || TYPE == 9 || (TYPE == 6 && ALAMO_CERCA)
     vCard = aC;
   #endif
   #if TYPE == 3
@@ -228,11 +240,12 @@ void main() {
       wp += (rt * aC.x + upc * aC.y) * aC.z * step(0.15, fract(aC.w * 7.31 + iSV.y * 3.7)) * iSV.x * fade * (0.5 + 0.5 * anchura) * mix(1.0, mix(0.3, 1.0, uLeaf.x), deciduo);
     }
   #endif
-  #if TYPE == 6
+  #if TYPE == 6 && ALAMO_CERCA
     if (aC.z > 0.0) {
       vec3 dir = normalize(wp - uCamRel), rt = normalize(vec3(-dir.z, 0.0, dir.x) + vec3(1e-5, 0.0, 0.0)), upc = cross(rt, dir);
       float aFar = smoothstep(48.0, 78.0, length(iPR.xyz - uCamRel));
-      wp += (rt * aC.x + upc * aC.y) * aC.z * iSV.x * fade * (1.0 - aFar);
+      float cerca = 1.0 - smoothstep(1.8, 4.0, length(iPR.xyz - uCamRel));
+      wp += (rt * aC.x + upc * aC.y) * aC.z * iSV.x * fade * (1.0 - aFar) * mix(1.0, 0.40, cerca);
     }
   #endif
   vRel = wp - uCamRel; vUv = uv; vVar = iSV.y;
@@ -266,7 +279,7 @@ varying vec3 vRel, vN, vGround;
 varying vec2 vUv;
 flat varying float vVar; // semilla de la instancia: sin interpolar, o el hash de puertas y ventanas sale distinto en cada píxel (NVIDIA)
 varying float vShade, vAlong;
-#if TYPE == 3 || TYPE == 6 || TYPE == 9
+#if TYPE == 3 || TYPE == 9 || (TYPE == 6 && ALAMO_CERCA)
 varying vec4 vCard;
 #endif
 #if TYPE == 3
@@ -486,25 +499,33 @@ void main() {
   #elif TYPE == 6
     vec3 alamo = mix(vec3(0.035, 0.055, 0.022), vec3(0.07, 0.09, 0.032), fract(v * 4.1));
     alamo = mix(alamo, mix(vec3(0.16, 0.14, 0.04), decid, 0.35), step(0.82, fract(v * 9.7)) * uLeaf.y);
-    vec3 leaf = kind < 0.5 ? decid * 1.15                                                  // álamo de campo: como lo publicado
+    vec3 leaf = (kind < 0.5 || kind > 3.5) ? alamo
       : kind < 1.5 ? mix(vec3(0.014, 0.032, 0.016), vec3(0.03, 0.055, 0.026), v)
       : kind < 2.5 ? mix(vec3(0.04, 0.062, 0.05), vec3(0.075, 0.10, 0.08), v)
-      : kind < 3.5 ? mix(vec3(0.016, 0.035, 0.016), vec3(0.035, 0.06, 0.026), v)
-      : alamo;                                                                            // álamo rural: oliva, no fosforescente
-    vec3 bark = kind > 3.5 ? vec3(0.34, 0.33, 0.31) : kind > 1.5 && kind < 2.5 ? vec3(0.22, 0.20, 0.17) : vec3(0.06, 0.045, 0.032);
+      : mix(vec3(0.016, 0.035, 0.016), vec3(0.035, 0.06, 0.026), v);
+    vec3 bark = (kind < 0.5 || kind > 3.5) ? vec3(0.34, 0.33, 0.31) : kind > 1.5 && kind < 2.5 ? vec3(0.22, 0.20, 0.17) : vec3(0.06, 0.045, 0.032);
+    #if ALAMO_CERCA
     if (vCard.z > 0.0) {
       float lejos = smoothstep(35.0, 80.0, dcam);
+      float cerca = 1.0 - smoothstep(1.8, 4.0, dcam);
       vec2 q = vCard.xy;
-      float n = vnoise(vec3(q * 5.6, vCard.w * 37.0)), n2 = vnoise(vec3(q * 14.0, vCard.w * 91.0));
+      float n = vnoise(vec3(q * mix(5.6, 12.0, cerca), vCard.w * 37.0)), n2 = vnoise(vec3(q * mix(14.0, 22.0, cerca), vCard.w * 91.0));
       float borde = dot(q, q) + (n - 0.5) * 1.4 + (n2 - 0.5) * 0.65 * (1.0 - lejos);
       if (borde > 0.80 + 0.12 * lejos) discard;
-      if (n2 < mix(0.22, 0.0, lejos)) discard;
+      if (n2 < mix(0.22, 0.0, lejos) + 0.14 * cerca) discard;
       col = leaf * (0.70 + 0.5 * fract(vCard.w * 7.13)) * (0.8 + 0.4 * n2) * (0.55 + 0.7 * speck);
       wrap = 0.55;
     } else {
+    #endif
+      if ((kind < 0.5 || kind > 3.5) && vUv.x > 0.5) {
+        float hueco = vnoise(vec3(vUv * 8.5, v * 41.0));
+        if (hueco < 0.14 + 0.22 * vUv.y) discard;
+      }
       col = vUv.x < 0.5 ? bark * (0.7 + 0.6 * speck) : leaf * (0.5 + 1.0 * speck) * (0.5 + 0.6 * vUv.y);
       wrap = vUv.x < 0.5 ? 0.0 : 0.5;
+    #if ALAMO_CERCA
     }
+    #endif
   #elif TYPE == 9    // palmeras
     int e = int(kind);
     if (vUv.x < 0.5) { // tronco anillado
@@ -607,6 +628,17 @@ function alamoHojas(n) { // columna de matas recortadas: huecos de cielo, más a
   g.setAttribute('aC', new THREE.Float32BufferAttribute(ac, 4)); g.setIndex(idx);
   return g;
 }
+function armaAltoCerca() {
+  const tallTrunk = new THREE.CylinderGeometry(0.06, 0.11, 1.4, 6, 1, true); tallTrunk.translate(0, 0.6, 0);
+  const tallCrown = blob(1, 0.28, 5.5, 1, true); tallCrown.scale(0.62, 2.0, 0.62); tallCrown.translate(0, 2.9, 0);
+  const aTrunk = new THREE.CylinderGeometry(0.034, 0.050, 4.7, 5, 1, true); aTrunk.translate(0, 2.22, 0);
+  const aRamas = [0, 1, 2, 3, 4].map((i) => {
+    const g = new THREE.CylinderGeometry(0.009, 0.020, 1.45, 3, 1, true);
+    g.translate(0, 0.68, 0); g.rotateZ(0.10); g.rotateY(i * 1.256 + 0.18); g.translate(0, 0.92 + i * 0.50, 0);
+    return { geo: g, part: 0, core: 2 };
+  });
+  return merge([{ geo: tallTrunk, part: 0 }, { geo: tallCrown, part: 1 }, { geo: aTrunk, part: 0, core: 2 }, ...aRamas, { geo: alamoHojas(32), part: 1 }]);
+}
 function marcaAC(geo, w) {
   const n = geo.attributes.position.count, a = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) a[i * 4 + 3] = w;
@@ -673,13 +705,6 @@ function geometries() {
   // Árbol alto: tronco + copa alargada. En el vertex shader se vuelve columna (álamo) o cono (ciprés, pino).
   const tallTrunk = new THREE.CylinderGeometry(0.06, 0.11, 1.4, 6, 1, true); tallTrunk.translate(0, 0.6, 0);
   const tallCrown = blob(1, 0.28, 5.5, 1, true); tallCrown.scale(0.62, 2.0, 0.62); tallCrown.translate(0, 2.9, 0);
-  const aTrunk = new THREE.CylinderGeometry(0.034, 0.050, 4.7, 5, 1, true); aTrunk.translate(0, 2.22, 0);
-  const aRamas = [0, 1, 2, 3, 4].map((i) => {
-    const g = new THREE.CylinderGeometry(0.009, 0.020, 1.45, 3, 1, true);
-    g.translate(0, 0.68, 0); g.rotateZ(0.10); g.rotateY(i * 1.256 + 0.18); g.translate(0, 0.92 + i * 0.50, 0);
-    return { geo: g, part: 0, core: 2 };
-  });
-  const aHojas = alamoHojas(32);
   const vineRow = new THREE.BoxGeometry(0.6, 1.5, 9); vineRow.translate(0, 0.75, 0);
   const far = (g, x, y, z, sx = 1, sy = 1, sz = 1) => { g.scale(sx, sy, sz); g.translate(x, y, z); return g; };
   const col = (r, h, x, y, z) => { const g = new THREE.CapsuleGeometry(r, h, 3, 9); g.translate(x, y + h / 2 + r * 0.3, z); return g; };
@@ -692,12 +717,12 @@ function geometries() {
     quisco: merge([{ geo: col(0.17, 2.4, 0, -0.2, 0), ang: [0, 0] }, { geo: col(0.13, 1.3, 0.42, 0.5, 0.05), ang: [0.42, 0.05] }, { geo: col(0.12, 0.9, -0.3, 0.9, -0.22), ang: [-0.3, -0.22] }]),
     casa: merge([{ geo: walls, part: 0 }, { geo: roofGeo, part: 1 }]),
     reja: merge([{ geo: fence, part: 0 }]),
-    alto: merge([{ geo: tallTrunk, part: 0 }, { geo: tallCrown, part: 1 }, { geo: aTrunk, part: 0, core: 2 }, ...aRamas, { geo: aHojas, part: 1 }]),
+    alto: merge([{ geo: tallTrunk, part: 0 }, { geo: tallCrown, part: 1 }]),
     // Versiones livianas para lejos: icosaedro sin subdividir (20 caras) y tronco de 4 lados. A más de 100 m no se nota.
     rocaFar: merge([{ geo: far(blob(0, 0.42, 1.7), 0, 0.35, 0), part: 0 }]),
     arbustoFar: merge([{ geo: far(blob(0, 0.5, 4.2, 0.72, true), 0, 0.5, 0), part: 1 }]),
     arbolFar: merge([{ geo: far(new THREE.CylinderGeometry(0.065, 0.12, 1.75, 4, 1, true), 0, 0.72, 0), part: 0 }, { geo: far(blob(0, 0.75, 9.1, 0.8, true), 0, 1.96, 0, 1.05, 0.92, 1.05), part: 1 }]),
-    altoFar: merge([{ geo: far(new THREE.CylinderGeometry(0.06, 0.11, 1.4, 4, 1, true), 0, 0.6, 0), part: 0 }, { geo: far(blob(0, 0.28, 5.5, 1, true), 0, 2.9, 0, 0.62, 2.0, 0.62), part: 1 }]),
+    altoFar: merge([{ geo: far(new THREE.CylinderGeometry(0.06, 0.11, 1.4, 4, 1, true), 0, 0.6, 0), part: 0 }, { geo: far(blob(0, 0.52, 5.5, 1, true), 0, 2.9, 0, 0.62, 2.0, 0.62), part: 1 }]),
     vid: merge([{ geo: vineRow, part: 1 }]),
   };
 }
@@ -771,7 +796,7 @@ export class RiverIndex {
 const CERO = [0, 0];
 export class Props {
   constructor({ hf, manifest, env, coreAlb, land, amount, labels, shadowTex, streets, formas, reglas, materiales }) {
-    this._c = [0, 0]; this.streets = streets; this.river = null; this.canal = null; this.urban = null; this.relevados = null; this.zoneVersion = 0; // relevados: edificios descritos a mano (pueblos.js) // RiverIndex: para sembrar bolones en el lecho
+    this._c = [0, 0]; this._alamoOn = false; this.streets = streets; this.river = null; this.canal = null; this.urban = null; this.relevados = null; this.zoneVersion = 0; // relevados: edificios descritos a mano (pueblos.js) // RiverIndex: para sembrar bolones en el lecho
     this.nearU = { value: 2.3 }; // distancia cámara–animal: la vegetación más cerca que eso se hace transparente
     this.satU = { uSat: { value: null }, uSatA: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uSatB: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] } };
     this.hf = hf; this.m = manifest; this.land = land; this.amount = amount;
@@ -784,7 +809,7 @@ export class Props {
     this.types = TYPES.map((t, i) => {
       const range = t.range * (0.6 + 0.4 * amount), max = amount < 1 && t.liviano ? t.liviano : Math.ceil(t.max * amount);
       const uniforms = { ...env, ...this.satU, ...tabla.uniforms, uTecho: { value: Array.from({ length: 10 }, (_, k) => new THREE.Vector3(...((materiales && materiales.colores[k]) || [0.3, 0.31, 0.32]))) }, uNear: this.nearU, uCamRel: { value: new THREE.Vector3() }, uAnchor: { value: new THREE.Vector2() }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uRange: { value: range }, uCoreAlb: { value: coreAlb }, uShadow: { value: shadowTex }, uCamY: { value: 0 } };
-      const material = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, defines: { TYPE: i }, side: i === 0 || t.key === 'palma' ? THREE.DoubleSide : THREE.FrontSide });
+      const material = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, defines: { TYPE: i, ...(i === 6 ? { ALAMO_CERCA: 0 } : {}) }, side: i === 0 || t.key === 'palma' ? THREE.DoubleSide : THREE.FrontSide });
       const level = (geo) => { // un nivel de detalle = una malla instanciada con sus propios búferes
         const g = new THREE.InstancedBufferGeometry();
         for (const k of ['position', 'normal', 'uv', 'aC']) if (geo.attributes[k]) g.setAttribute(k, geo.attributes[k]);
@@ -1084,6 +1109,14 @@ export class Props {
     const st = this.streets.nearest(x, z, 18);
     if (st && st.d < st.hw + 3) { const k = st.hw + 3.05 - st.d; return [x + st.nx * k, z + st.nz * k]; }
     return [x, z];
+  }
+  _activaAlamoCerca() {
+    if (this._alamoOn) return;
+    this._alamoOn = true;
+    const t = this.types[6], full = armaAltoCerca(), g = t.lods[0].mesh.geometry;
+    for (const l of t.lods) { l.mesh.material.defines.ALAMO_CERCA = 1; l.mesh.material.needsUpdate = true; }
+    for (const k of ['position', 'normal', 'uv', 'aC']) if (full.attributes[k]) g.setAttribute(k, full.attributes[k]);
+    g.setIndex(full.index);
   }
   _sitioAlamo(x, z, out) {
     const ru = zonaRural(x, z);
@@ -1396,6 +1429,9 @@ export class Props {
       let c = t.cache.get(key);
       if (!c) { c = this._cell(t, ti, cx + dx, cz + dz); if (ti === 5 && c.length) c.pie = this._pies(c); }
       keep.set(key, c);
+      if (ti === 6 && !this._alamoOn) {
+        for (let i = 5; i < c.length; i += 6) { const k = Math.floor(c[i]); if (k === 0 || k === 4) { this._activaAlamoCerca(); break; } }
+      }
       for (let i = 0; i < c.length; i += 6) {
         const rx = c[i] - ax, rz = c[i + 2] - az, l = rx * rx + rz * rz > far2 ? lods[1] : lods[0], n = l.n;
         if (n >= t.max) continue;
