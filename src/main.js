@@ -45,6 +45,7 @@ import { Roadside } from './roadside.js';
 import { Veredas } from './veredas.js';
 import { PlazaSanJose } from './plaza_san_jose.js';
 import { PlazaCultura } from './plaza_cultura.js';
+import { PlazaPuentePiso } from './plaza_puente_piso.js';
 import { PuebloHitos } from './hitos_pueblo.js';
 import { PlazaArmas } from './plaza_armas.js';
 import { Cuadras } from './cuadra.js';
@@ -60,7 +61,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26ac';
+const VERSION = '2026-12-26ad';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -270,6 +271,9 @@ vec3 CustomToneMapping(vec3 color) {
   const cultura = new PlazaCultura({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, sigue: plaza });
   scene.add(cultura.group); props.piso = cultura;
   { const debajo = player.deck; player.deck = (x, z) => Math.max(debajo(x, z), cultura.cota(x, z)); }
+  const puentePiso = new PlazaPuentePiso({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, sigue: cultura });
+  scene.add(puentePiso.group); props.piso = puentePiso;
+  { const debajo = player.deck; player.deck = (x, z) => Math.max(debajo(x, z), puentePiso.cota(x, z)); }
   if (urban) { player.airWalls = (x, z, y, nx, nz, r) => urban.vuela(x, z, y, nx, nz, r); player.roofAt = (x, z) => urban.techo(x, z); }
   if (paisaje) { // viaductos de Metro: mismas reglas de choque, puentes y techos
     const { collide, deck, airWalls, roofAt } = player, viaducto = (x, z) => { const y = paisaje.deckAt(x, z); return player.y > y - 1.3 ? y : -Infinity; }; // solo cuenta para quien ya está arriba: abajo puede haber otro puente
@@ -500,7 +504,7 @@ vec3 CustomToneMapping(vec3 color) {
     terrain.update(camera);
     if (cuadra) cuadra.update(camera, env.elevation);
     armas.update(camera, env.elevation);
-    if (started) { roadside.update(camera); hitos.update(player.x, player.z); refugios.update(player.x, player.z); plaza.update(player.x, player.z); cultura.update(player.x, player.z); cerros?.update(camera); }
+    if (started) { roadside.update(camera); hitos.update(player.x, player.z); refugios.update(player.x, player.z); plaza.update(player.x, player.z); cultura.update(player.x, player.z); puentePiso.update(player.x, player.z); cerros?.update(camera); }
     props.nearU.value = fp ? 2.3 : Math.hypot(camera.position.x - player.x, camera.position.y - player.y, camera.position.z - player.z) * 0.92;
     props.update(camera, player.speed); props.lejos?.update(camera);
     let q = null;

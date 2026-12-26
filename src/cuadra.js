@@ -89,7 +89,9 @@ export class Cuadras {
       if (c.cx < d.x0 - 200 || c.cx > d.x0 + 4296 || c.cz < d.z0 - 200 || c.cz > d.z0 + 4296) continue;
       if (c.libre) { // edificios exentos: solo sale lo que cae dentro de cada uno, y quedan los árboles del jardín
         const en = (x, z, m) => { const [s, e] = this.local(c, x, z); return c.cuerpos.some((q) => s > q[0] - m && s < q[1] + m && e > q[2] - m && e < q[3] + m); };
-        bld = saca(bld, 6, (x, z) => en(x, z, 1) || (c.quita || []).some(([a, b]) => Math.hypot(x - a, z - b) < 3)); trees = saca(trees, 4, (x, z) => en(x, z, 0.8)); continue;
+        bld = saca(bld, 6, (x, z) => en(x, z, 1) || (c.quita || []).some(([a, b]) => Math.hypot(x - a, z - b) < 3)); trees = saca(trees, 4, (x, z) => en(x, z, 0.8));
+        for (const [s, e, h, f] of c.arboles || []) { const [x, z] = this.punto(c, s, c.fachada + e), k = formas.findIndex((q) => q.id === f) + 1; if (x >= d.x0 && x < d.x0 + 4096 && z >= d.z0 && z < d.z0 + 4096) trees = new Float32Array([...trees, x, z, h, k ? -k : 2]); }
+        continue;
       }
       const en = (x, z, a, b, m) => { const [s, e] = this.local(c, x, z); return s > -m && s < c.largo + m && e > a && e < b && !this.hueco(c, s); };
       bld = saca(bld, 6, (x, z) => en(x, z, 2, c.despeja, 1)); trees = saca(trees, 4, (x, z) => en(x, z, 3, c.hasta + 0.5, 1.5));
