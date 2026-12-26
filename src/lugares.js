@@ -19,7 +19,7 @@ export const LUGARES = [
     d: 'La sede del gobierno nació como casa de moneda colonial: la diseñó el arquitecto Joaquín Toesca y se terminó en 1805. Es baja y maciza a propósito, pensada para resistir terremotos. Fue bombardeada durante el golpe de Estado del 11 de septiembre de 1973.' },
   { id: 'estadio', n: 'Estadio Nacional', t: 'Hito urbano', lat: -33.4645, lon: -70.6106, r: 600,
     d: 'Inaugurado en 1938, aquí se jugó la final del Mundial de 1962. Tras el golpe de 1973 funcionó como centro de detención y hoy una parte de sus graderías se conserva como sitio de memoria. Desde la precordillera se reconoce por su anillo ovalado en medio de Ñuñoa.' },
-  { id: 'bahai', n: 'Templo Bahá’í', t: 'Hito urbano', lat: -33.4720, lon: -70.5090, r: 600,
+  { id: 'bahai', n: 'Templo Bahá’í', t: 'Hito urbano', lat: -33.47638, lon: -70.51172, r: 600, llega: [-33.47623, -70.51235], // junto al espejo de agua, no sobre la cúpula
     d: 'Inaugurado en 2016 en plena precordillera de Peñalolén, es el templo bahá’í de Sudamérica. Sus nueve "velas" de mármol y vidrio dejan pasar la luz y se encienden al atardecer. Está casi encima de la traza de la falla San Ramón.' },
 
   // ---- Sierra de Ramón

@@ -15,7 +15,7 @@ export class UI {
     this.saved = { seen: [], pisos: [], layers: {}, hour: 9.5, year: 0.04, auto: true, epocas: [], tormenta: false, animal: 'colocolo', vol: { music: 0.7, sfx: 0.8 }, mute: false, sat: true, estilo: 0, mejor: 0, libre: false };
     try { Object.assign(this.saved, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch { /* almacenamiento bloqueado: se juega igual */ }
     this.seen = new Set(this.saved.seen); this.pisos = new Set(this.saved.pisos);
-    this.lugares = LUGARES.map((l) => ({ ...l, x: (l.lon - manifest.core.west) * manifest.mPerDegLon, z: (manifest.core.north - l.lat) * manifest.mPerDegLat }));
+    this.lugares = LUGARES.map((l) => ({ ...l, x: (l.lon - manifest.core.west) * manifest.mPerDegLon, z: (manifest.core.north - l.lat) * manifest.mPerDegLat, ...(l.llega && { lx: (l.llega[1] - manifest.core.west) * manifest.mPerDegLon, lz: (manifest.core.north - l.llega[0]) * manifest.mPerDegLat }) }));
     this.info = true; this.queue = []; this.cardTimer = 0; this.inside = new Set();
     this.country = 'cl'; this.tick = 0; this.hudTick = 0; this.miniTick = 0; this.edgeToast = 0; this.target = null;
 

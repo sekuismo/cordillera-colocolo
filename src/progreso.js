@@ -60,9 +60,9 @@ export class Progress {
   // que tienen camino. Devuelve el destino permitido más cercano al punto tocado, o null.
   travelTarget(x, z, r = 1600) {
     let best = null, bd = r;
-    const tryIt = (px, pz, name) => { const d = Math.hypot(px - x, pz - z); if (d < bd) { bd = d; best = { x: px, z: pz, name }; } };
+    const tryIt = (px, pz, name, lx = px, lz = pz) => { const d = Math.hypot(px - x, pz - z); if (d < bd) { bd = d; best = { x: lx, z: lz, name }; } };
     for (const it of this.labels.items) if (!it.far && it.group === 'localidades' && it.rank <= 2) tryIt(it.x, it.z, it.name);
-    for (const l of this.ui.lugares) if (this.ui.seen.has(l.id)) tryIt(l.x, l.z, l.n);
+    for (const l of this.ui.lugares) if (this.ui.seen.has(l.id)) tryIt(l.x, l.z, l.n, l.lx, l.lz); // hay lugares con su punto de llegada
     for (const it of this.cumbres) if (this.data.cumbres[it.name]) tryIt(it.x, it.z, it.name);
     for (const s of this.secretos) if (this.found.has(s.id)) tryIt(s.x, s.z, s.n);
     return best;

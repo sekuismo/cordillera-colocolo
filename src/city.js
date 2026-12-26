@@ -7,14 +7,14 @@ import { CENTROS, dibujarCentro, Solidos } from './centros_ski.js';
 
 export const HITOS = [
   { id: 'costanera', n: 'Gran Torre Costanera', nota: '300 m', lat: -33.4170, lon: -70.6065 },
-  { id: 'titanium', n: 'Torre Titanium', nota: '194 m', lat: -33.4135, lon: -70.6040 },
+  { id: 'titanium', n: 'Torre Titanium', nota: '194 m', lat: -33.41317, lon: -70.60377 }, // OSM way 462463899
   { id: 'entel', n: 'Torre Entel', nota: '127 m', lat: -33.444671, lon: -70.656068 }, // OSM: -33.444650, -70.656077; corrida 2,4 m para no meterse en el edificio al que está adosada
-  { id: 'telefonica', n: 'Torre Telefónica', nota: '143 m', lat: -33.4372, lon: -70.6347 },
+  { id: 'telefonica', n: 'Torre Telefónica', nota: '143 m', lat: -33.43703, lon: -70.63225 }, // OSM way 39928382
   { id: 'moneda', n: 'Palacio de La Moneda', nota: '', lat: -33.4430, lon: -70.6537 },
   { id: 'estadio', n: 'Estadio Nacional', nota: '', lat: -33.4645, lon: -70.6106 },
-  { id: 'bahai', n: 'Templo Bahá’í', nota: '', lat: -33.4720, lon: -70.5090 },
+  { id: 'bahai', n: 'Templo Bahá’í', nota: '', lat: -33.47638, lon: -70.51172 }, // OSM way 268450155
   { id: 'virgen', n: 'Virgen del San Cristóbal', nota: '', lat: -33.4254, lon: -70.6329 },
-  { id: 'votivo', n: 'Templo Votivo de Maipú', nota: '88 m', lat: -33.5103, lon: -70.7570 },
+  { id: 'votivo', n: 'Templo Votivo de Maipú', nota: '88 m', lat: -33.5108, lon: -70.76616 }, // OSM way 175940910
 ];
 
 const VERT = /* glsl */ `
@@ -110,7 +110,7 @@ export class City {
     this.towers = [];
     const centros = CENTROS.map((e) => dibujarCentro(B, e, { X, Z, ax, az, suelo: (x, z) => hf.base(x, z) }));
     for (const c of centros) this.towers.push(c.x, c.z, c.r);
-    this.solidos = new Solidos(centros.flatMap((c) => c.bloques)); // para que no se atraviesen (main.js)
+    const bloques = centros.flatMap((c) => c.bloques); // para que no se atraviesen (main.js)
     for (const [x, z, L, W, a, floors] of skyline || []) {
       if (urban && urban.dentro(x, z)) continue; // ahí los edificios los dibuja urban.js, con su huella completa
       if (HITOS.some((k) => Math.hypot(X(k.lon) - x, Z(k.lat) - z) < 45)) continue; // los hitos tienen su propio modelo
@@ -131,25 +131,57 @@ export class City {
 
     // --- hitos, a escala real
     const at = (id) => { const h = HITOS.find((k) => k.id === id), x = X(h.lon), z = Z(h.lat); return [x - ax, ground(x, z), z - az, h, x, z]; };
+    // Hitos puestos sobre su huella de OSM. Cuerpo de (w, d) metros con el eje w a `az` grados (0 = oriente, 90 = sur) y centro a
+    // (du, dv) del punto del hito. Llega hasta el terreno más bajo de sus esquinas y choca igual que se ve (Solidos).
+    this.huellas = []; // plantas que no pueden compartir lugar con las casas de la zona (sinCasas, main.js)
+    const cuerpo = (id, du, dv, w, d, alto, az, color, tipo, { desde = 0, choca = true, casas = true, techo = ROOF } = {}) => {
+      const [hx, y, hz, , mx, mz] = at(id), a = (az * Math.PI) / 180, co = Math.cos(a), si = Math.sin(a), nt = [co, si], ns = [-si, co], cx = mx + du, cz = mz + dv;
+      let y0 = y + desde;
+      if (!desde) for (const i of [-1, 1]) for (const j of [-1, 1]) y0 = Math.min(y0, ground(cx + (co * w * i - si * d * j) / 2, cz + (si * w * i + co * d * j) / 2));
+      B.box(hx + du, y0, hz + dv, w, d, y + alto - y0, -a, color, tipo, techo);
+      if (choca) bloques.push({ x: cx, z: cz, nt, ns, S: d / 2, vuelo: 0, izq: 0, der: 0, T: [[-w / 2, y + alto], [w / 2, y + alto]] });
+      if (casas && !desde) this.huellas.push({ x: cx, z: cz, tx: co, tz: si, largo: w / 2, ancho: d / 2 });
+    };
     let [x, y, z, h] = at('costanera'); // torre de vidrio que se afina: 300 m, la más alta de Sudamérica
     B.prism(x, y, z, 33, 23, 262, 4, 0.5, [0.11, 0.17, 0.22], 1); B.prism(x, y + 262, z, 23, 17, 38, 4, 0.5, [0.16, 0.22, 0.27], 1); h.top = y + 300;
-    [x, y, z, h] = at('titanium'); B.prism(x, y, z, 26, 26, 190, 10, 0.4, [0.09, 0.13, 0.19], 1, 1, 0.62); h.top = y + 194;
+    [x, y, z, h] = at('titanium'); B.prism(x, y, z, 31, 31, 190, 10, -1.85, [0.09, 0.13, 0.19], 1, 1, 0.69); h.top = y + 194;
     [x, y, z, h] = at('entel'); // fuste de hormigón, plataformas de antenas y mástil
     B.prism(x, y, z, 6.5, 5.5, 88, 12, 0, [0.42, 0.41, 0.39], 2); B.prism(x, y + 88, z, 11, 11, 14, 12, 0, [0.30, 0.30, 0.31], 0); B.prism(x, y + 102, z, 4.5, 3, 14, 12, 0, [0.42, 0.41, 0.39], 2); B.prism(x, y + 116, z, 0.9, 0.5, 11, 6, 0, [0.5, 0.15, 0.12], 2); h.top = y + 127;
-    [x, y, z, h] = at('telefonica'); // dos cuerpos desfasados: el "celular" de Plaza Baquedano
-    B.box(x, y, z, 24, 30, 143, 0.2, [0.12, 0.16, 0.22], 1, ROOF); B.box(x + 14, y, z + 6, 12, 30, 112, 0.2, [0.33, 0.33, 0.34], 0, ROOF); h.top = y + 143;
+    [x, y, z, h] = at('telefonica'); // el "celular" de Plaza Baquedano: las partes de OSM con su alto (torre 122 y 143 m, cuerpo bajo 38 m)
+    const PLACA = [0.30, 0.32, 0.35];
+    cuerpo('telefonica', -36.1, 3.1, 51.3, 29.3, 122, 158, PLACA, 2); cuerpo('telefonica', -37, 0.9, 47, 24, 143, 158, PLACA, 2, { casas: false });
+    cuerpo('telefonica', -41.7, -10.8, 34, 1.4, 137, 158, [0.10, 0.14, 0.19], 1, { desde: 8, choca: false }); // vidrio que mira al río
+    cuerpo('telefonica', 19.9, -19.2, 69.5, 37.9, 38, 158, PLACA, 0);
+    cuerpo('telefonica', 13.7, 9.8, 102.7, 20.8, 7.7, 158, [0.36, 0.36, 0.37], 0); // OSM no da alto: dos pisos, supuesto
+    cuerpo('telefonica', -44.5, 35.7, 24.7, 16.6, 20.1, 158, PLACA, 0); h.top = y + 143; h.wx = X(h.lon) - 36.1; h.wz = Z(h.lat) + 3.1; // el nombre va sobre la torre
     [x, y, z, h] = at('moneda'); if (!(urban && urban.dentro(X(h.lon), Z(h.lat)))) B.box(x, y, z, 112, 96, 15, 0.07, [0.52, 0.50, 0.45], 0, [0.30, 0.29, 0.27]); h.top = y + 15;
     [x, y, z, h] = at('estadio'); // coliseo elíptico: graderías como anillo de prismas y la cancha al centro
     for (let i = 0; i < 30; i++) { const a = (i / 30) * Math.PI * 2; B.box(x + Math.sin(a) * 118, y, z + Math.cos(a) * 142, 30, 26, 22, a, [0.40, 0.39, 0.37], 2, [0.30, 0.30, 0.32]); }
     B.box(x, y + 1.6, z, 70, 106, 0.4, 0, [0.07, 0.17, 0.05], 2, [0.07, 0.17, 0.05]); h.top = y + 22;
-    [x, y, z, h] = at('bahai'); B.prism(x, y, z, 16, 5, 27, 9, 0, [0.62, 0.62, 0.60], 2); B.prism(x, y + 27, z, 5, 0.5, 4, 9, 0, [0.62, 0.62, 0.60], 2); h.top = y + 31;
+    [x, y, z, h] = at('bahai'); { // nueve velas: 32 m de planta en OSM, unos 30 de alto; panza baja y remate cerrado, como en las fotos
+      const P = [[0, 13], [3, 14.6], [9, 16.3], [15, 15.6], [21, 12.6], [26, 8], [30, 2.6], [31, 0.3]], cx = X(h.lon), cz = Z(h.lat); let y0 = y;
+      for (let i = 0; i < 9; i++) y0 = Math.min(y0, ground(cx + Math.sin(i * 0.698) * 15, cz + Math.cos(i * 0.698) * 15));
+      for (let i = 1; i < P.length; i++) { const b = i === 1 ? y0 : y + P[i - 1][0]; B.prism(x, b, z, P[i - 1][1], P[i][1], y + P[i][0] - b, 9, 0, [0.62, 0.62, 0.60], 2); }
+      const alto = (r) => { let i = 3; while (i < P.length - 1 && P[i][1] > r) i++; const [h0, r0] = P[i - 1], [h1, r1] = P[i]; return y + h0 + (h1 - h0) * Math.min(1, Math.max(0, (r0 - r) / (r0 - r1))); };
+      for (let i = -8; i < 8; i++) { const s = (i + 0.5) * 2, L = Math.sqrt(Math.max(0, 16.2 ** 2 - s * s)), T = []; for (let k = 0; k <= 10; k++) { const t = L * (k / 5 - 1); T.push([t, alto(Math.hypot(s, t))]); } bloques.push({ x: cx, z: cz + s, nt: [1, 0], ns: [0, 1], S: 1, vuelo: 0, izq: 0, der: 0, T }); }
+      this.huellas.push({ x: cx, z: cz, tx: 1, tz: 0, largo: 14, ancho: 14 }); h.top = y + 31;
+    }
     { // la Virgen va en la cumbre real: se busca el punto más alto del cerro alrededor de la coordenada
       const hh = HITOS.find((k) => k.id === 'virgen'); let bx = X(hh.lon), bz = Z(hh.lat), best = -1;
       for (let dz = -350; dz <= 350; dz += 35) for (let dx = -350; dx <= 350; dx += 35) { const e = hf.base(X(hh.lon) + dx, Z(hh.lat) + dz); if (e > best) { best = e; bx = X(hh.lon) + dx; bz = Z(hh.lat) + dz; } }
       hh.wx = bx; hh.wz = bz;
       B.prism(bx - ax, best - 1, bz - az, 4.5, 3.6, 8.5, 8, 0, [0.5, 0.48, 0.44], 2); B.prism(bx - ax, best + 7.5, bz - az, 1.9, 1.0, 12, 8, 0, [0.72, 0.72, 0.70], 2); B.prism(bx - ax, best + 19.5, bz - az, 1.1, 0.3, 2.5, 8, 0, [0.72, 0.72, 0.70], 2); hh.top = best + 22;
     }
-    [x, y, z, h] = at('votivo'); B.box(x, y, z, 34, 70, 24, 0, [0.55, 0.54, 0.50], 2, [0.36, 0.35, 0.33]); B.prism(x, y, z - 30, 11, 6, 88, 4, Math.PI / 4, [0.58, 0.57, 0.53], 2); h.top = y + 88;
+    [x, y, z, h] = at('votivo'); { // la fachada mira al oriente; anchos y altos escalados de las fotos de frente, el fondo de la nave es supuesto
+      const PIEDRA = [0.56, 0.50, 0.40], V = (...p) => cuerpo('votivo', ...p), techo = [0.36, 0.35, 0.33];
+      V(13, 0, 24, 62, 19, -2, PIEDRA, 2, { techo }); V(-8, 1, 58, 42, 26, -2, PIEDRA, 2, { techo }); V(10, 0, 22, 50, 35, -2, PIEDRA, 2, { techo }); V(13, 0, 25, 37, 41, -2, PIEDRA, 2, { techo });
+      V(15, 0, 24, 28, 66, -2, PIEDRA, 2, { techo }); V(27.2, -0.4, 0.8, 12.5, 57, -2, [0.30, 0.29, 0.27], 2, { desde: 24, choca: false }); // vitral
+      V(15, 0, 13.5, 13.5, 78, -2, PIEDRA, 2, { techo: [0.22, 0.27, 0.25] });
+      B.prism(x + 15, y + 78, z, 7, 1.2, 5, 8, 0, [0.22, 0.27, 0.25], 2); B.box(x + 15, y + 83, z, 0.5, 0.5, 5, 0.04, [0.2, 0.2, 0.2], 2); B.box(x + 15, y + 85.6, z, 0.5, 3, 0.5, 0.04, [0.2, 0.2, 0.2], 2);
+      this.huellas.push({ x: X(h.lon) + 95, z: Z(h.lat), tx: 1, tz: 0, largo: 52, ancho: 42 }); // la explanada: en las fotos no hay casas frente al templo
+      h.top = y + 88; h.wx = X(h.lon) + 15;
+    }
+    this.solidos = new Solidos(bloques);
     for (const k of HITOS) { k.x = k.wx ?? X(k.lon); k.z = k.wz ?? Z(k.lat); }
 
     this.uniforms = { ...env, uAnchorRel: { value: new THREE.Vector3() }, uCamY: { value: 0 }, uNight: { value: 0 } };
