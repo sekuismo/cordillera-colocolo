@@ -152,7 +152,7 @@ void main() {
       if (bajo > 0.5 && (modo > 0.5 || clase < 5.5)) col = f4.rgb * trama;
       // chorreo y hollín: más oscuro bajo cornisas y hacia abajo
       col *= 0.90 + 0.10 * smoothstep(0.0, 9.0, v) + 0.05 * texture2D(uNoise, vec2(u / 9.0, v / 60.0)).w;
-      if (medianero < 0.5 && v > 0.0 && v < H && canto < 0.5) {
+      if (medianero < 0.5 && v > (f8.x > 0.5 && frente > 0.5 ? -1.5 : 0.0) && v < H && canto < 0.5) { // un frente con portada lleva una sola cota: el zócalo y las puertas siguen hasta el suelo
         vec3 vidrio = mix(vec3(0.030, 0.038, 0.045), vec3(0.16, 0.15, 0.13), step(0.6, rnd) * 0.7) + cielo * (0.10 + 0.55 * fres);
         if (clase > 7.5 && (bajo < 0.5 || modo < 0.5)) {                                                      // muro cortina: vidrio espejo del color de la torre, con retícula fina
           vec2 g = abs(vec2(x / an, fract(y / alto * 2.0) - 0.5)); float my = alto * 0.5, l = max(smoothstep(0.5 * an - 0.05 - mp, 0.5 * an - 0.05, g.x * an), smoothstep(0.5 * my - 0.05 - mp, 0.5 * my - 0.05, g.y * my)) * (1.0 - smoothstep(0.25, 0.9, mp));
@@ -425,7 +425,8 @@ export class Urban {
     const w = this._cerca(x - this.x0, z - this.z0, 26, (s) => s.pano === 1 && s.L > 2.2); if (!w) return null;
     const s = w.s, half = Math.min(ancho / 2 + 0.2, s.L / 2), t = Math.max(half, Math.min(s.L - half, (w.x - s.ax) * s.dx + (w.z - s.az) * s.dz));
     const px = s.ax + s.dx * t + s.nx * 0.12 + this.x0, pz = s.az + s.dz * t + s.nz * 0.12 + this.z0;
-    const b = this.b[s.e], e = F_(b).e, [alto, sale] = e && b.portico && Math.hypot(px - this.x0 - b.portico[0], pz - this.z0 - b.portico[1]) < 8 ? e : [3.35, 0]; // con pórtico, el letrero va sobre él y no detrás de las columnas
+    const b = this.b[s.e], e = F_(b).e; if (e === 0) return { no: 1 };
+    const [alto, sale] = e && b.portico && Math.hypot(px - this.x0 - b.portico[0], pz - this.z0 - b.portico[1]) < 8 ? e : [3.35, 0]; // con pórtico, el letrero va sobre él y no detrás de las columnas
     return { x: px + s.nx * sale, z: pz + s.nz * sale, y: this.suelo(px + s.nx, pz + s.nz) + alto, yaw: Math.atan2(s.nx, s.nz) };
   }
   collide(x, z, y, r = 0.38) {
@@ -575,11 +576,12 @@ export class Urban {
           // Hacia dónde mira el paño: otro edificio pegado (medianero, hasta la altura de ese vecino), la vía pública o un patio.
           const vecino = (x, z) => { const v = this._edif(x + n[0] * 0.9, z + n[2] * 0.9); return v && v !== e + 1 ? v : 0; };
           const mira = (x, z) => { for (const d of [1.5, 3, 5]) if (TRANSITABLE[this._capa(x + n[0] * d, z + n[2] * d)]) return 1; else if (this._edif(x + n[0] * d, z + n[2] * d)) break; return 0; };
-          const pano = vecino(mx, mz) ? 2 : mira(mx, mz), ya = cubre(ax, az), yb = cubre(bx, bz), top = b.techo + pret, borde = b.techo;
-          const fr = frentes.findIndex((k) => k[0] * n[0] + k[1] * n[2] > 0.72), calle = !frentes.length || fr >= 0 ? 1.25 : 1; if (fr >= 0 && h === 0 && (!mejor[fr] || co.c.L > mejor[fr].c.L)) mejor[fr] = { c: co.c, r, n };
+          const pano = vecino(mx, mz) ? 2 : F.r && F.r[0][0] === 'V' ? 1 : mira(mx, mz), // un cuerpo redondo se dibuja entero como calle
+            ya = cubre(ax, az), yb = cubre(bx, bz), top = b.techo + pret, borde = b.techo;
+          const fr = frentes.findIndex((k) => k[0] * n[0] + k[1] * n[2] > 0.72), calle = !frentes.length || fr >= 0 ? 1.25 : 1; if (fr >= 0 && h === 0 && !co.canto && (!mejor[fr] || co.c.L > mejor[fr].c.L)) mejor[fr] = { c: co.c, r, n };
           const s = { ax, az, dx, dz, L, nx: n[0], nz: n[2], e, pano, y0: borde + ya, y1: borde + yb };
           for (let t = 0, k0 = -1; t <= L + 4; t += 4) { const q = Math.min(t, L), k = Math.floor((az + dz * q) / 8) * 4096 + Math.floor((ax + dx * q) / 8); if (k !== k0) { const l = this.segs.get(k); if (l) l.push(s); else this.segs.set(k, [s]); k0 = k; } }
-          const piso = F.d ? b.techo - H : (F.f && co.c.l.length > 1 ? (co.c.y ??= co.c.l.reduce((t, i) => t + this.cota(r[i][0], r[i][1]), 0) / co.c.l.length) : this.cota(mx, mz)) + this.alza, // un frente con portada lleva una sola cota: si no, el dibujo se corta en cada quiebre
+          const piso = F.d ? b.techo - H : ((F.f || F.r && F.r[0][0] === 'V') && co.c.l.length > 1 ? (co.c.y ??= co.c.l.reduce((t, i) => t + this.cota(r[i][0], r[i][1]), 0) / co.c.l.length) : this.cota(mx, mz)) + this.alza, // un frente con portada lleva una sola cota: si no, el dibujo se corta en cada quiebre
             v0 = base - piso, v1 = top - piso;
           // Un medianero largo puede tocar a su vecino solo en una parte: se corta donde cambia lo que tiene al frente
           // (vecinos que difieren en menos de 1 m cuentan como uno, para no gastar triángulos). Lo que
@@ -638,6 +640,11 @@ export class Urban {
     else if (pie !== null) tramo(pie, y0, 1.25);
     tramo(y0, y0 + h, 1.25); tramo(y0 + h, y1 - h, 0.94); tramo(y1 - h, y1, 1.3);
   }
+  _urna(m, x, z, y, h, c) { // pie, vaso, cuello y remate fino, en seis caras
+    const K = [[0.15, 0], [0.15, 0.26], [0.055, 0.32], [0.155, 0.52], [0.05, 0.68], [0.075, 0.76], [0, 1]], N = 6;
+    for (let i = 0; i < N; i++) { const am = ((i + 0.5) / N) * 6.28319; for (let j = 0; j + 1 < K.length; j++) { const p = (a, q) => [x + Math.cos((a / N) * 6.28319) * h * q[0], y + h * q[1], z + Math.sin((a / N) * 6.28319) * h * q[0]], nr = K[j + 1][1] - K[j][1], ny = K[j][0] - K[j + 1][0], s = Math.hypot(nr, ny), n = [(Math.cos(am) * nr) / s, ny / s, (Math.sin(am) * nr) / s];
+      this._cara(m, K[j + 1][0] ? [p(i, K[j]), p(i + 1, K[j]), p(i + 1, K[j + 1]), p(i, K[j + 1])] : [p(i, K[j]), p(i + 1, K[j]), p(i, K[j + 1])], n, c); } }
+  }
   // Faja que sobresale alrededor de un cuerpo, con su cara de abajo y la de arriba.
   _cornisa(m, b, y0, y1, sale, c) {
     const r = this._retira(b.rings[0], 0, 0), o = this._retira(b.rings[0], 0, -sale), N = o.length;
@@ -658,12 +665,21 @@ export class Urban {
       } else if (R[0] === 'G') this._cornisa(m, b, y - b.alto + R[1], y - b.alto + R[2], R[3], cm);
       else if (R[0] === 'A') { // una columna en cada vértice del cuerpo: torres
         const [, r, a, z] = R, o = this._retira(b.rings[0], 0, -r * 0.55); for (const [px, pz] of o) this._columna(m, px, pz, y - b.alto + a, y - b.alto + z, r, 6, 0, cm);
+      } else if (R[0] === 'V') { // galería curva: [V, x, z, grados desde y hasta, losas [desde, hasta, radio de adentro y de afuera], columnas [radio, desde, hasta, grosor, grados], baranda [radio, desde, hasta, pedestales]]
+        const [, x, z, a0, a1, losas, cols, [rb, b0, b1, ped]] = R, yb = y - b.alto, N = 24, G = Math.PI / 180, p = (r, a, v) => [x + r * Math.cos(a * G), yb + v, z + r * Math.sin(a * G)];
+        for (let i = 0; i < N; i++) { const A = a0 + ((a1 - a0) * i) / N, B = a0 + ((a1 - a0) * (i + 1)) / N, M = ((A + B) / 2) * G, n = [Math.cos(M), 0, Math.sin(M)];
+          for (const [v0, v1, r0, r1] of losas) { this._cara(m, [p(r1, A, v0), p(r1, B, v0), p(r1, B, v1), p(r1, A, v1)], n, cm); this._cara(m, [p(r0, A, v0), p(r0, B, v0), p(r1, B, v0), p(r1, A, v0)], [0, -1, 0], cm); this._cara(m, [p(r0, A, v1), p(r0, B, v1), p(r1, B, v1), p(r1, A, v1)], [0, 1, 0], cm); }
+          for (const k of [0.17, 0.5, 0.83]) { const g = A + (B - A) * k, d = ((B - A) / 3) * 0.24, q = [p(rb, g - d, b0), p(rb, g + d, b0), p(rb, g + d, b1), p(rb, g - d, b1)]; this._cara(m, q, n, cm); this._cara(m, q, n.map((v) => -v), cm); } }
+        for (const [r, v0, v1, g, an] of cols) for (const a of an) { const q = p(r, a, 0); this._columna(m, q[0], q[2], yb + v0, yb + v1, g, 8, Math.PI / 2 - a * G, cm); }
+        for (const a of ped) { const q = p(rb, a, 0); this._columna(m, q[0], q[2], yb + b0 - 0.1, yb + b1 + 0.2, 0.3, 0, Math.PI / 2 - a * G, cm); this._urna(m, q[0], q[2], yb + b1 + 0.2, 1.5, cm); }
       } else for (const g of mejor) {
         if (!g) continue; const [k, t, w, h, dy = 0] = R, d = t * g.c.L; let P = null, n = g.n, a = 0; // el punto de la fachada a esa distancia
         for (const i of g.c.l) { const p = g.r[i], q = g.r[(i + 1) % g.r.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d <= a + L + 1e-6) { P = [p[0] + ((q[0] - p[0]) * (d - a)) / L, p[1] + ((q[1] - p[1]) * (d - a)) / L]; n = [(q[1] - p[1]) / L, 0, -(q[0] - p[0]) / L]; break; } a += L; } if (!P) continue;
         const tx = [-n[2], n[0]], T = (s, v, o) => [P[0] + tx[0] * s + n[0] * o, y + dy + v, P[1] + tx[1] * s + n[2] * o], s = Math.hypot(h, w / 2);
         if (k === 'K') { // columnas o pilastras a plomo del frente: [K, dónde, [corrimientos], desde, hasta, radio, cuánto salen, lados]
           const [, , , y0, y1, r, sale = 0.5, lados = 8] = R; b.portico = P; for (const s of w) { const q = T(s, 0, sale); this._columna(m, q[0], q[2], y - b.alto + y0, y - b.alto + y1, r, lados, Math.atan2(n[0], n[2]), cm, y0 < 2.5 ? y - b.alto - 1.5 : null); }
+        } else if (k === 'U') { // copones torneados a plomo del frente: [U, dónde, [corrimientos], desde, alto, cuánto salen]
+          const [, , , y0, hu, sale = -0.25] = R; for (const s of w) { const q = T(s, 0, sale); this._urna(m, q[0], q[2], y - b.alto + y0, hu, cm); }
         } else if (k === 'D') { // cuerpo sobre el techo: [D, dónde, ancho, alto, dy, cuánto sale, fondo, vanos]
           const [, , , , , sale = 0.1, fondo = 2, vanos = 0] = R, c4 = (s, o) => [[s, 0, o], [s, h, o]], [A, B, C, E] = [c4(-w / 2, sale), c4(w / 2, sale), c4(w / 2, sale - fondo), c4(-w / 2, sale - fondo)], P4 = (p, q) => [T(...p[0]), T(...q[0]), T(...q[1]), T(...p[1])], lado = [tx[0], 0, tx[1]];
           this._cara(m, P4(A, B), n, c); this._cara(m, P4(B, C), lado, c); this._cara(m, P4(C, E), n.map((v) => -v), c); this._cara(m, P4(E, A), lado.map((v) => -v), c); this._cara(m, [A, B, C, E].map((p) => T(...p[1])), [0, 1, 0], cm); if (dy < 0) this._cara(m, [A, B, C, E].map((p) => T(...p[0])), [0, -1, 0], c);

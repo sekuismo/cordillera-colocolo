@@ -167,6 +167,7 @@ export class Signs {
     g.clearRect(0, 0, this.cv.width, this.cv.height);
     let n = 0, np = 0; const puestos = [];
     for (const s of list) {
+      const U = this.props.urban, W = Math.min(6.4, Math.max(2.3, s.n.length * 0.27)), uf = U && U.dentro(s.x, s.z) ? U.fachada(s.x, s.z, W) : null; if (uf && uf.no) continue; // fachada que en la realidad no lleva letreros
       // --- tablero: color según el tipo, letra que se achica hasta caber
       const h = [...s.n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), st = STYLE[s.k] || STYLE[6], [bg, fg] = s.col || st[h % st.length];
       const X = (n % COLS) * CW, Y = Math.floor(n / COLS) * CH, text = s.k === 2 || (h & 3) === 0 ? s.n.toUpperCase() : s.n;
@@ -178,7 +179,6 @@ export class Signs {
       // --- dónde va: en la fachada que da a la calle del edificio más cercano; si no hay, en un poste junto a la vereda
       const w = Math.min(6.4, Math.max(2.3, text.length * 0.27)), hgt = w * (CH / CW);
       let x = s.x, z = s.z, y = 2.5, yaw = 0;
-      const U = this.props.urban, uf = U && U.dentro(s.x, s.z) ? U.fachada(s.x, s.z, w) : null;
       if (uf) {
         const kk = Math.round(uf.x / 2) + ',' + Math.round(uf.z / 2), r = used.get(kk) || 0; used.set(kk, r + 1);
         P[n * 4] = uf.x - ax; P[n * 4 + 1] = uf.y + r * (hgt + 0.1); P[n * 4 + 2] = uf.z - az; P[n * 4 + 3] = uf.yaw;
