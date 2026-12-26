@@ -64,12 +64,12 @@ float techoTipo(int t, float Wd, float antes) {
 export const CASAS_GLSL = /* glsl */ `
 float tramo(float a, float b, float x, float w) { return smoothstep(a - w, a + w, x) - smoothstep(b - w, b + w, x); }
 float azarC(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
-vec3 casaTipo(int t, float a, float up, float tw, float fl, float v, float aw, float speck, bool visto, bool conTecho, vec3 base, inout vec3 roof) {
+vec3 casaTipo(int t, float a, float up, float tw, float fl, float v, float aw, float speck, bool visto, bool conTecho, vec3 base, inout vec3 roof, bool ep) {
   const float P = 3.0; // m por piso
   float y = up * P, piso = floor(min(up, fl - 0.001)), yy = y - piso * P, ay = fwidth(y) * 0.8 + 1e-3, ax = aw * 0.8;
   float s = fract(v * 17.31), s2 = fract(v * 29.77), s3 = fract(v * 53.13), cerca = 1.0 - smoothstep(0.03, 0.12, aw);
   float unidad = t == 2 ? 5.4 : t == 1 ? 7.2 : 60.0, au = a + v * 11.0, iu = floor(au / unidad), ru = azarC(iu + floor(v * 61.0)); // casas en tira: cada una con su pintura
-  if (t == 1 || t == 2) { s = fract(s + ru); s2 = fract(s2 + ru * 3.7); }
+  if ((t == 1 || t == 2) && !ep) { s = fract(s + ru); s2 = fract(s2 + ru * 3.7); } // ep: un color por casa, también en costados y medianeras
   vec3 muro, marco = vec3(0.66, 0.65, 0.61), puerta = vec3(0.15, 0.095, 0.06), pie, fierro = vec3(0.02, 0.022, 0.022);
   if (t == 1) muro = s < 0.2 ? vec3(0.47, 0.33, 0.13) : s < 0.38 ? vec3(0.36, 0.14, 0.085) : s < 0.54 ? vec3(0.27, 0.40, 0.47) : s < 0.72 ? vec3(0.53, 0.49, 0.38) : s < 0.86 ? vec3(0.27, 0.36, 0.24) : vec3(0.62, 0.61, 0.57);
   else if (t == 2) muro = s < 0.24 ? vec3(0.56, 0.47, 0.22) : s < 0.44 ? vec3(0.62, 0.61, 0.56) : s < 0.6 ? vec3(0.30, 0.43, 0.52) : s < 0.74 ? vec3(0.54, 0.30, 0.22) : s < 0.88 ? vec3(0.38, 0.47, 0.34) : vec3(0.40, 0.39, 0.37);
@@ -78,7 +78,21 @@ vec3 casaTipo(int t, float a, float up, float tw, float fl, float v, float aw, f
   else if (t == 5) muro = s < 0.35 ? vec3(0.58, 0.51, 0.34) : s < 0.6 ? vec3(0.64, 0.61, 0.53) : s < 0.8 ? vec3(0.34, 0.15, 0.09) : vec3(0.46, 0.44, 0.39);
   else muro = s < 0.25 ? vec3(0.60, 0.58, 0.52) : s < 0.45 ? vec3(0.50, 0.40, 0.19) : s < 0.62 ? vec3(0.32, 0.42, 0.50) : s < 0.78 ? vec3(0.48, 0.28, 0.22) : vec3(0.40, 0.39, 0.36);
   if (visto) muro = base;
-  if (!conTecho) roof = t == 4 ? (s2 < 0.6 ? vec3(0.23, 0.085, 0.052) : vec3(0.12, 0.09, 0.075)) : t == 3 || t == 5 ? (s2 < 0.6 ? vec3(0.27, 0.11, 0.065) : vec3(0.12, 0.12, 0.13)) : t == 6 ? (s2 < 0.6 ? vec3(0.34, 0.35, 0.36) : vec3(0.22, 0.12, 0.075)) : (s2 < 0.7 ? vec3(0.27, 0.28, 0.28) : vec3(0.23, 0.11, 0.08));
+  bool vista = false; // ep: clase 1 de epoca.js, con la paleta gastada y la hilada de casas_puente_alto (data/conjuntos)
+  if (ep) {
+    vista = s < 0.18;
+    muro = vista ? vec3(0.195, 0.054, 0.034) : s < 0.34 ? vec3(0.515, 0.181, 0.114) : s < 0.42 ? vec3(0.305, 0.065, 0.045) : s < 0.56 ? vec3(0.565, 0.205, 0.133)
+      : s < 0.66 ? vec3(0.181, 0.045, 0.045) : s < 0.76 ? vec3(0.503, 0.305, 0.107) : s < 0.86 ? vec3(0.604, 0.515, 0.352) : s < 0.92 ? vec3(0.456, 0.216, 0.181)
+      : s < 0.97 ? vec3(0.617, 0.591, 0.527) : vec3(0.332, 0.296, 0.254);
+    float n = azarC(floor(a / 1.3) + floor(y / 0.9) * 17.0 + v * 31.0) * 0.4 + speck * 0.6, lum = dot(muro, vec3(0.3, 0.59, 0.11));
+    muro = mix(muro, vec3(lum), 0.05 + 0.12 * n) * (0.9 + 0.17 * n); // gastado por el sol
+    float fy = y / 0.095, fila = floor(fy), uu = a / 0.29 + 0.5 * mod(fila, 2.0);
+    float j = max(1.0 - smoothstep(0.0, 0.07 + ay / 0.095, min(fract(fy), 1.0 - fract(fy))), 1.0 - smoothstep(0.0, 0.035 + ax / 0.29, min(fract(uu), 1.0 - fract(uu)))) * cerca;
+    if (vista) muro = mix(muro * mix(1.0, 0.86 + 0.28 * azarC(floor(uu) + fila * 31.0), cerca), vec3(0.3, 0.29, 0.26), j * 0.75); // hilada de ladrillo
+    else muro *= 1.0 - 0.08 * j; // la hilada se adivina bajo la pintura
+    if (!conTecho) roof = s2 < 0.35 ? vec3(0.195, 0.195, 0.188) : s2 < 0.6 ? vec3(0.098, 0.1, 0.098) : s2 < 0.88 ? vec3(0.162, 0.051, 0.032) : vec3(0.305, 0.305, 0.287);
+  }
+  if (!conTecho && !ep) roof = t == 4 ? (s2 < 0.6 ? vec3(0.23, 0.085, 0.052) : vec3(0.12, 0.09, 0.075)) : t == 3 || t == 5 ? (s2 < 0.6 ? vec3(0.27, 0.11, 0.065) : vec3(0.12, 0.12, 0.13)) : t == 6 ? (s2 < 0.6 ? vec3(0.34, 0.35, 0.36) : vec3(0.22, 0.12, 0.075)) : (s2 < 0.7 ? vec3(0.27, 0.28, 0.28) : vec3(0.23, 0.11, 0.08));
   pie = muro * 0.62;
 
   // Vanos: módulo (m), medio ancho de la ventana, antepecho y dintel (m sobre el piso), dónde va la puerta
