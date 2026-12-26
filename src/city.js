@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { CENTROS, dibujarCentro, Solidos } from './centros_ski.js';
+import { tipoDe, levanta, TIPOS_GLSL } from './fachadas_tipos.js';
 import { APARTE } from './san_jose.js';
 
 export const HITOS = [
@@ -24,10 +25,12 @@ const PISAN_CALLE = new Set(['3177,48918', '3169,48979', '12874,46696', '12433,4
 const VERT = /* glsl */ `
 ${COMMON_VERT}
 attribute vec3 color;
-attribute vec3 aInfo; // u a lo largo del muro (m), altura sobre la base (m), tipo: 0 hormigón, 1 vidrio, 2 liso
+attribute vec3 aInfo; // u a lo largo del muro (m), altura sobre la base (m), tipo: 0 hormigón, 1 vidrio, 2 liso; de 1024 en adelante, un tipo de fachadas_tipos.js (u va en paños)
 uniform vec3 uAnchorRel;
 varying vec3 vRel, vN, vCol, vInfo;
+flat varying float vCod;
 void main() {
+  vCod = aInfo.z;
   vRel = position + uAnchorRel; vN = normal; vCol = color; vInfo = aInfo;
   gl_Position = logDepth(projectionMatrix * modelViewMatrix * vec4(position, 1.0));
 }`;
@@ -35,13 +38,16 @@ const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
 uniform float uCamY, uNight;
 varying vec3 vRel, vN, vCol, vInfo;
+flat varying float vCod;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+${TIPOS_GLSL}
 void main() {
   vec3 N = normalize(vN);
   float dist = length(vRel);
   vec3 V = vRel / dist, col = vCol;
-  float wall = step(abs(N.y), 0.5), lit = 0.0;
-  if (vInfo.z < 1.5) {
+  float wall = step(abs(N.y), 0.5), lit = 0.0, sol = 1.0;
+  if (vCod > 1000.0) fachadaTipo(vInfo.xy, vCod, V, normalize(vN), col, N, sol, lit);
+  else if (vCod < 1.5) {
     // Fachada: pisos de 3,1 m y módulos de 3 m. Hormigón: ventanas recortadas en el muro, cada una con su cortina o su
     // reflejo; vidrio: muro cortina de perfiles delgados que refleja el cielo. La planta baja es zócalo. De lejos se promedia sola.
     vec2 cell = vec2(vInfo.x / 3.0, vInfo.y / 3.1), f = fract(cell);
@@ -57,7 +63,7 @@ void main() {
   }
   // Nieve en los techos: misma regla que las casas (props.js).
   col = mix(col, vec3(0.62, 0.66, 0.72), 0.85 * smoothstep(uSnowLine - 40.0, uSnowLine + 220.0, vRel.y + uCamY) * smoothstep(0.5, 0.8, N.y));
-  float ndl = max(dot(N, uSunDir), 0.0);
+  float ndl = max(dot(N, uSunDir), 0.0) * sol;
   // Las caras sin sol directo reciben luz del cielo (azulada) más el rebote cálido del suelo iluminado.
   vec3 amb = mix(uAmbient, vec3(dot(uAmbient, vec3(0.333))), 0.45) * (0.6 + 0.4 * N.y);
   vec3 c = col * (uSunColor * ndl + amb + uSunColor * vec3(1.0, 0.92, 0.8) * 0.11 * max(uSunDir.y, 0.0) * (1.0 - 0.5 * N.y));
@@ -120,12 +126,15 @@ export class City {
       if (HITOS.some((k) => Math.hypot(X(k.lon) - x, Z(k.lat) - z) < 45)) continue; // los hitos tienen su propio modelo
       if (centros.some((c) => Math.hypot(c.x - x, c.z - z) < 3)) continue; // hoteles y torres de los centros de esquí: centros_ski.js
       const r = ((Math.imul(x, 73856093) ^ Math.imul(z, 19349663)) >>> 0) / 4294967296, isGlass = floors > 12 && r < 0.45;
+      const T = tipoDe(x, z, L, W, floors); let azotea = null; // Providencia y Ñuñoa: fachada según su tipo
       // box() usa (w, d) como semiejes del cuadrado unitario girado: la huella va con su rumbo real.
-      B.box(x - ax, ground(x, z), z - az, L, W, floors * 3.1 + 1.5, -a / 1000, (isGlass ? GLASS : CONCRETE)[Math.floor(r * 97) % (isGlass ? 3 : 4)], isGlass ? 1 : 0, ROOF);
+      if (T) azotea = levanta(B, x - ax, ground(x, z), z - az, L, W, floors, -a / 1000, T);
+      else B.box(x - ax, ground(x, z), z - az, L, W, floors * 3.1 + 1.5, -a / 1000, (isGlass ? GLASS : CONCRETE)[Math.floor(r * 97) % (isGlass ? 3 : 4)], isGlass ? 1 : 0, ROOF);
       this.towers.push(x, z, Math.max(L, W) * 0.6);
       if (PISAN_CALLE.has(x + ',' + z)) continue;
       const co = Math.cos(a / 1000), si = Math.sin(a / 1000), y = ground(x, z) + floors * 3.1 + 1.5; // la misma caja, para chocar y posarse
       bloques.push({ x, z, nt: [co, si], ns: [-si, co], S: W / 2, vuelo: 0, izq: 0, der: 0, T: [[-L / 2, y], [L / 2, y]] });
+      if (azotea) bloques.push({ x: azotea.x + ax, z: azotea.z + az, nt: [co, si], ns: [-si, co], S: azotea.w / 2, vuelo: 0, izq: 0, der: 0, T: [[-azotea.l / 2, azotea.y], [azotea.l / 2, azotea.y]] });
     }
 
     // Dónde hay torres, en cajas de a lo más 8 km: con un solo punto de referencia se escondían las de otras ciudades (Rancagua).

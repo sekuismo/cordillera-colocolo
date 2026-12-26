@@ -40,6 +40,7 @@ import { corregirCumbres } from './cumbres.js';
 import { Senderos } from './senderos.js';
 import { Mirador } from './mirador.js';
 import { Signs } from './signs.js';
+import { Comercios } from './comercios.js';
 import { Roadside } from './roadside.js';
 import { Veredas } from './veredas.js';
 import { PlazaSanJose } from './plaza_san_jose.js';
@@ -58,7 +59,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26j';
+const VERSION = '2026-12-26k';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -157,6 +158,8 @@ vec3 CustomToneMapping(vec3 color) {
   // Carteles: los de OpenStreetMap más los de los edificios relevados a mano.
   const signs = new Signs({ env: env.uniforms, hf, props });
   signs.extra = EDIFICIOS.filter((e) => e.cartel).map((e) => ({ n: e.cartel, k: e.tipo ?? 0, x: (e.lon - manifest.core.west) * manifest.mPerDegLon, z: (manifest.core.north - e.lat) * manifest.mPerDegLat }));
+  // Locales confirmados del recorrido, en las fachadas.
+  const comercios = new Comercios({ env: env.uniforms, hf, props, urban, manifest, skyline: data.skyline, signs });
   const city = new City({ hf, manifest, env: env.uniforms, skyline: cuadra ? cuadra.sinTorres(data.skyline) : data.skyline, urban });
   props.pistaSki = pistaSki(data.lines.ski);
   // El teleférico del San Cristóbal lo dibuja paisaje.js: aquí se vacía (sin correr los índices) para que no salga dos veces.
@@ -174,7 +177,7 @@ vec3 CustomToneMapping(vec3 color) {
   if (rio) { scene.add(rio.group); infra.rio = rio; }
   if (paisaje) scene.add(paisaje.group);
   if (urban) scene.add(urban.group);
-  scene.add(signs.mesh);
+  scene.add(signs.mesh, comercios.mesh);
   const roadside = new Roadside({ hf, env: env.uniforms, overlay, shadowTex: shadows.tex, manifest, cls: (x, z) => props._cls(x, z) });
   scene.add(roadside.group);
   const hitos = new PuebloHitos({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest });
@@ -259,6 +262,7 @@ vec3 CustomToneMapping(vec3 color) {
   player.deck = (x, z) => Math.max(infra ? infra.deckAt(x, z) : -Infinity, urban ? urban.techo(x, z) : -Infinity);
   if (veredas) { const debajo = player.deck; player.deck = (x, z) => Math.max(debajo(x, z), veredas.cota(x, z)); }
   // Piso de la plaza, la explanada y las veredas del centro de San José de Maipo.
+  if (cuadra) hitos.frente = (x, z) => cuadra.tapa(x, z, true); // frentes continuos de calle Comercio, para sus veredas
   const plaza = new PlazaSanJose({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, props, hitos });
   scene.add(plaza.group); props.piso = plaza; plaza.armas = armas;
   { const debajo = player.deck; player.deck = (x, z) => Math.max(debajo(x, z), plaza.cota(x, z)); }
@@ -511,6 +515,7 @@ vec3 CustomToneMapping(vec3 color) {
       senderos.update(dt);
       mirador.update(dt, camera);
       signs.update(dt, player.x, player.z, camera);
+      comercios.update(dt, player.x, player.z, camera);
       if (player.offroad && (offT -= dt) <= 0) { offT = 9; ui.toast('Turbo e Híper solo corren por caminos: el cerro se sube a pata', 3200); }
       streetNames.update(dt, player.x, player.z, Math.sin(player.camYaw), Math.cos(player.camYaw), player.speed);
       if ((labelTick -= dt) <= 0) { labelTick = 0.25; labels.refresh(camera); }
@@ -572,7 +577,7 @@ vec3 CustomToneMapping(vec3 color) {
       padre.add(g);
     }
   })();
-  window.__juego = { armas, cuadra, vida, npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, roadside, hitos, refugios, speedfx, zones, carve, carveState, infra, paisaje, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
+  window.__juego = { armas, cuadra, vida, npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, comercios, roadside, hitos, refugios, speedfx, zones, carve, carveState, infra, paisaje, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
 
   $('#intro').classList.add('ready'); $('#bar').hidden = true; $('#status').textContent = '';
   window.__juego.letreros = letreros;

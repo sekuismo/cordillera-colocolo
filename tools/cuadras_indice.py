@@ -17,15 +17,18 @@ for n in N:
                 sys.exit(f'falta data/cuadras/{n}{f}')
 
 
-def dentro(c, x, z):  # ¿el punto cae en el terreno de la cuadra?
+def cuerpos(c):  # todos como [s0, s1, d0, d1]
+    return [k[:4] for k in c['cuerpos']] if c.get('libre') else [[k[0], k[1], c['fachada'] + k[4], c['fachada'] + k[4] + k[2]] for k in c['cuerpos']]
+
+
+def dentro(c, x, z):  # ¿el punto cae dentro de un edificio de la cuadra?
     a, b = c['u']; dx, dz = x - c['o'][0], z - c['o'][1]; s, d = dx * a + dz * b, dx * b - dz * a
-    if c.get('libre'): return any(k[0] + 0.5 < s < k[1] - 0.5 and k[2] + 0.5 < d < k[3] - 0.5 for k in c['cuerpos'])
-    return 1 < s < c['largo'] - 1 and c['fachada'] + 0.5 < d < c['hasta'] - 1
+    return any(k[0] + 0.5 < s < k[1] - 0.5 and k[2] + 0.5 < d < k[3] - 0.5 for k in cuerpos(c))
 
 
 for n in N:  # dos cuadras sobre el mismo sitio se tapan una a otra
     c = D[n]; a, b = c['u']
-    L = [(s, d) for s in range(1, int(c['largo'])) for d in (c['fachada'] + 1, (c['fachada'] + c['hasta']) / 2, c['hasta'] - 1)] if not c.get('libre') else [(k[0] + (k[1] - k[0]) * i / 6, k[2] + (k[3] - k[2]) * j / 6) for k in c['cuerpos'] for i in range(1, 6) for j in range(1, 6)]
+    L = [(k[0] + (k[1] - k[0]) * i / 24, k[2] + (k[3] - k[2]) * j / 6) for k in cuerpos(c) for i in range(1, 24) for j in range(1, 6)]
     P = [(c['o'][0] + a * s + b * d, c['o'][1] + b * s - a * d) for s, d in L]
     for m in N:
         k = sum(dentro(D[m], *p) for p in P) if m != n else 0

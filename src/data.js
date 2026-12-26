@@ -113,6 +113,7 @@ export async function loadAll(manifest, quality, onProgress) {
   const lres = await fetch(new URL(tier.land, base));
   if (!lres.ok) throw new Error(`${tier.land}: HTTP ${lres.status}`);
   const land = { data: new Uint8Array(await new Response(lres.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), w: tier.w, h: tier.h };
+  land.patio = patioUrbano(land, manifest);
   // Cauces entre muros y canales (opcional: tools/build_aguas.mjs).
   sumarAguas(lines, await fetch(new URL('aguas.json', base)).then((r) => (r.ok ? r.json() : null)).catch(() => null));
   // Puentes, alta tensión, tuberías y andariveles (opcional: existe si se corrió extract_infra + build_infra).
@@ -131,8 +132,23 @@ export function demTexture(d) {
   t.minFilter = t.magFilter = THREE.NearestFilter; t.unpackAlignment = 1; t.needsUpdate = true;
   return t;
 }
+// Suelo de manzana: dónde, dentro de Santiago, lo plano y rodeado de ciudad es patio y no campo. Sale de la misma
+// cobertura de suelo: al menos 45 % de "construido" en ~400 m a la redonda. Parques, agua, viñas y frutales no entran.
+function patioUrbano({ data, w, h }, { core }) {
+  const out = new Uint8Array(w * h), i1 = Math.ceil((32000 / core.sizeX) * w), j0 = Math.floor((30000 / core.sizeZ) * h), j1 = Math.ceil((66000 / core.sizeZ) * h);
+  const r = Math.round(200 / (core.sizeX / w)), W = i1 + r + 1, S = new Int32Array(W * (j1 - j0 + 2 * r + 2));
+  for (let j = j0 - r; j <= j1 + r; j++) for (let i = 0, fila = 0; i < W - 1; i++) { fila += data[j * w + i] === 5 ? 1 : 0; S[(j - j0 + r + 1) * W + i + 1] = S[(j - j0 + r) * W + i + 1] + fila; }
+  for (let j = j0; j < j1; j++) for (let i = 0; i < i1; i++) {
+    const c = data[j * w + i]; if (!(c <= 3 || c === 5 || c === 6)) continue;
+    const a = Math.max(0, i - r), b = i + r + 1, p = j - j0, q = p + 2 * r + 1;
+    if (S[q * W + b] - S[q * W + a] - S[p * W + b] + S[p * W + a] > 0.45 * (b - a) * (q - p)) out[j * w + i] = 255;
+  }
+  return out;
+}
 export function landTexture(l) {
-  const t = new THREE.DataTexture(l.data, l.w, l.h, THREE.RedFormat, THREE.UnsignedByteType);
+  const rg = new Uint8Array(l.data.length * 2);
+  for (let i = 0; i < l.data.length; i++) { rg[2 * i] = l.data[i]; rg[2 * i + 1] = l.patio[i]; }
+  const t = new THREE.DataTexture(rg, l.w, l.h, THREE.RGFormat, THREE.UnsignedByteType);
   t.minFilter = t.magFilter = THREE.NearestFilter; t.unpackAlignment = 1; t.needsUpdate = true;
   return t;
 }

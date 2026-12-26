@@ -128,18 +128,18 @@ export class PlazaSanJose {
     this.hf = hf; this.props = props; this.hitos = hitos; this.group = new THREE.Group(); this.built = false;
     this.uniforms = { ...env, uShadow: { value: shadowTex }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uLado: { value: new THREE.Vector2(W, H) }, uMascara: { value: null }, uOrigen: { value: new THREE.Vector2(X0, Z0) } };
   }
-  // ¿Hay ahí, al oriente de Comercio, una cuadra modelada (cuadra.js)? Trae su vereda desde los 4,5 m del eje: aquí solo
+  // ¿Hay ahí, a ese lado de Comercio (1, oriente; -1, poniente), una cuadra modelada (cuadra.js)? Trae su vereda desde los 4,5 m del eje: aquí solo
   // va la calzada hasta ese borde. Sin cuadras, hitos.omite no existe.
-  _cuadra(c, z) {
-    const omite = this.hitos && this.hitos.omite; if (!omite || c.adoquin) return false;
-    const K = Math.hypot(1, c.p); return omite(c.x0 + c.p * (z - c.z0) + 5 / K, z - (5 * c.p) / K);
+  _cuadra(c, z, s) {
+    const omite = this.hitos && (s > 0 ? this.hitos.omite : this.hitos.frente); if (!omite || c.adoquin) return false;
+    const K = Math.hypot(1, c.p); return omite(c.x0 + c.p * (z - c.z0) + (5 * s) / K, z - (5 * s * c.p) / K);
   }
   // Calzada o vereda bajo (x, z): su altura sobre el relieve, o 0.
   _franja(x, z) {
     if (z < ZA || z > ZB) return 0;
     for (const c of CALLES) {
       const lado = enCalle(c, x, z), d = Math.abs(lado); if (d > FONDO) continue;
-      if (lado > 0 && this._cuadra(c, z)) return d <= 4.5 ? ALTO_CALLE : 0;
+      if (this._cuadra(c, z, lado > 0 ? 1 : -1)) return d <= 4.5 ? ALTO_CALLE : 0;
       return d <= c.hw ? ALTO_CALLE : ALTO_VEREDA;
     }
     return 0;
@@ -183,9 +183,9 @@ export class PlazaSanJose {
         const za = ZA + dz * k, a = -c.hw - 0.1 + ((c.hw + 0.1) * i) / 3, b = a + (c.hw + 0.1) / 3;
         cara(lugar(za, a, ALTO_CALLE), lugar(za, b, ALTO_CALLE), lugar(za + dz, b, ALTO_CALLE), lugar(za + dz, a, ALTO_CALLE), UP, 3);
       }
-      for (let k = 0; k < n; k++) {
-        const za = ZA + dz * k, a = c.hw + 0.1; if (!this._cuadra(c, za + dz / 2)) continue;
-        cara(lugar(za, a, ALTO_CALLE), lugar(za, 4.5, ALTO_CALLE), lugar(za + dz, 4.5, ALTO_CALLE), lugar(za + dz, a, ALTO_CALLE), UP, 3);
+      for (const s of [1, -1]) for (let k = 0; k < n; k++) {
+        const za = ZA + dz * k, a = s > 0 ? c.hw + 0.1 : -4.5, b = s > 0 ? 4.5 : -c.hw - 0.1; if (!this._cuadra(c, za + dz / 2, s)) continue;
+        cara(lugar(za, a, ALTO_CALLE), lugar(za, b, ALTO_CALLE), lugar(za + dz, b, ALTO_CALLE), lugar(za + dz, a, ALTO_CALLE), UP, 3);
       }
       // veredas: desde la solera hasta el muro de la casa que haya detrás (a 6 m del eje si no hay ninguna)
       for (const s of [1, -1]) {
@@ -196,7 +196,7 @@ export class PlazaSanJose {
         let A = null;
         for (let k = 0; k <= n; k++) {
           const z = ZA + dz * k;
-          if (c.cruces.some((t) => Math.abs(t - z) < 3.2) || (s > 0 && this._cuadra(c, z))) { A = null; continue; }
+          if (c.cruces.some((t) => Math.abs(t - z) < 3.2) || this._cuadra(c, z, s)) { A = null; continue; }
           const f = fondo(z), m = 4, fila = [lugar(z, s * c.hw, ALTO_VEREDA), lugar(z, s * (c.hw + 0.18), ALTO_VEREDA)];
           for (let i = 1; i <= m; i++) fila.push(lugar(z, s * (c.hw + 0.18 + ((f - c.hw - 0.18) * i) / m), ALTO_VEREDA));
           const B = { fila, abajo: lugar(z, s * c.hw, 0), canto: lugar(z, s * f, -0.2) };

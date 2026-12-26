@@ -3,7 +3,9 @@
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { CUADRAS } from './cuadras_datos.js';
+import { comunes, armaMalla, lejosMalla, sueltaMalla } from './cuadra_malla.js';
 
+const SUELTA = 2200; // m: pasada esta distancia se libera
 const CERCA = 1500; // m: recién a esta distancia se baja y se dibuja (una casa mide ahí 2 o 3 px)
 
 const VERT = /* glsl */ `
@@ -99,7 +101,7 @@ export class Cuadras {
   sinTorres(skyline) { const T = this.L.flatMap((c) => c.torres || []); return (skyline || []).filter(([x, z]) => !T.some(([a, b]) => Math.hypot(x - a, z - b) < 3)); }
   plantado(x, z) { return this.L.some((c) => (c.arboles || []).some(([s, e]) => { const [a, b] = this.punto(c, s, c.fachada + e); return Math.abs(a - x) + Math.abs(b - z) < 0.3; })); } // árbol puesto por la ficha
   deFoto(x, z) { return this.L.some((c) => { if (!c.foto) return false; const [s, d] = this.local(c, x, z); return s > -2 && s < c.largo + 2 && d > c.calzada - 0.5 && d < c.hasta; }); } // ahí no van hileras genéricas: la cuadra trae los suyos
-  tapa(x, z) { return this.L.some((c) => { const [s, d] = this.local(c, x, z); if (c.libre) return c.cuerpos.some((q) => s > q[0] - 2 && s < q[1] + 2 && d > q[2] - 5 && d < q[3] + 2); return s > -2 && s < c.largo + 2 && d > 1 && d < 40 && !this.hueco(c, s); }); } // carteles genéricos que sobran
+  tapa(x, z, continuas = false) { return this.L.some((c) => { if (continuas && c.libre) return false; const [s, d] = this.local(c, x, z); if (c.libre) return c.cuerpos.some((q) => s > q[0] - 2 && s < q[1] + 2 && d > q[2] - 5 && d < q[3] + 2); return s > -2 && s < c.largo + 2 && d > 1 && d < 40 && !this.hueco(c, s); }); } // carteles genéricos que sobran
   // --- Muros y techos. La cota de los techos sale de la malla ya cargada (aguas, parapetos, distintos altos), en una grilla de 25 cm por cuadra;
   // los muros son los cuerpos de la ficha y llegan hasta esa cota. Nada de esto crea objetos por cuadro.
   // _planta deja los cuerpos en una sola forma, [s0, s1, d0, d1, alto]: así vienen en las cuadras `libre` (edificios exentos); en las demás, [s0, s1, fondo, alto, retiro].
@@ -138,21 +140,26 @@ export class Cuadras {
     const b = c.B[i], f = b[3] - b[2], m = Math.min(0.3, f / 2), S = Math.max(b[0] + m, Math.min(b[1] - m, s)), h = this._cota(c, S, Math.max(b[2] + m, Math.min(b[3] - m, d)));
     if (h > -1e8 && f > 2.1) return h; return Math.max(h, this._base(c, S) + b[4] - (c.libre ? 0 : f > 2.1 ? 1 : 0.3)); // sin techo encima, o en una reja de barrotes: el alto de la ficha, que trae ese margen
   }
+  // Las cuadras al alcance de un punto; la lista se rehace al moverse 20 m. Con cientos instaladas, choques y piso cuestan lo mismo que con dos.
+  cerca(x, z) {
+    const q = this._c; if (q && Math.abs(x - q.x) < 20 && Math.abs(z - q.z) < 20) return q.v;
+    return (this._c = { x, z, v: this.L.filter((c) => Math.hypot(x - c.cx, z - c.cz) < c.R + 60) }).v;
+  }
   _toca(x, z, y, r) { // ¿hay muro a menos de r, a la altura y?
-    const L = this.L; for (let n = 0; n < L.length; n++) {
+    const L = this.cerca(x, z); for (let n = 0; n < L.length; n++) {
       const c = L[n]; if (!c.T) continue; const dx = x - c.o[0], dz = z - c.o[1], s = dx * c.u[0] + dz * c.u[1], d = dx * c.u[1] - dz * c.u[0]; if (s < c.s0 - r || s > c.s1 + r || d < c.d0 - r || d > c.d1 + r) continue;
       const B = c.B; for (let i = 0; i < B.length; i++) { const b = B[i]; if (s > b[0] - r && s < b[1] + r && d > b[2] - r && d < b[3] + r && y < this._tope(c, i, s, d) - 0.9) return true; }
     }
     return false;
   }
   _sobre(x, z, y) { // ¿está (x, z) dentro de la planta de un cuerpo, por encima de su techo?
-    for (let n = 0; n < this.L.length; n++) { const c = this.L[n]; if (!c.T) continue; const dx = x - c.o[0], dz = z - c.o[1], s = dx * c.u[0] + dz * c.u[1], d = dx * c.u[1] - dz * c.u[0], i = this._cuerpo(c, s, d, 0); if (i >= 0) return y >= this._tope(c, i, s, d) - 0.9; }
+    const L = this.cerca(x, z); for (let n = 0; n < L.length; n++) { const c = L[n]; if (!c.T) continue; const dx = x - c.o[0], dz = z - c.o[1], s = dx * c.u[0] + dz * c.u[1], d = dx * c.u[1] - dz * c.u[0], i = this._cuerpo(c, s, d, 0); if (i >= 0) return y >= this._tope(c, i, s, d) - 0.9; }
     return false;
   }
   // Techo en (x, z). Dentro de los muros vale siempre; en el alero, solo para quien ya está a su altura.
   techo(x, z, y = Infinity) {
-    let m = -Infinity; for (let n = 0; n < this.L.length; n++) {
-      const c = this.L[n]; if (!c.T) continue; const dx = x - c.o[0], dz = z - c.o[1], s = dx * c.u[0] + dz * c.u[1], d = dx * c.u[1] - dz * c.u[0]; if (s < c.s0 - 1.5 || s > c.s1 + 1.5 || d < c.d0 - 1.1 || d > c.d1 + 1.1) continue;
+    const L = this.cerca(x, z); let m = -Infinity; for (let n = 0; n < L.length; n++) {
+      const c = L[n]; if (!c.T) continue; const dx = x - c.o[0], dz = z - c.o[1], s = dx * c.u[0] + dz * c.u[1], d = dx * c.u[1] - dz * c.u[0]; if (s < c.s0 - 1.5 || s > c.s1 + 1.5 || d < c.d0 - 1.1 || d > c.d1 + 1.1) continue;
       const i = this._cuerpo(c, s, d, 0), h = i >= 0 ? this._tope(c, i, s, d) : this._cota(c, s, d); if (h > m && h > -1e8 && (i >= 0 || y > h - 1.3)) m = h;
     }
     return m;
@@ -161,8 +168,8 @@ export class Cuadras {
     const q = this._q; q.x = x; q.z = z; let movio = false;
     for (let k = 0; k < 4 && this._toca(q.x, q.z, y, r); k++) {
       let mejor = Infinity, bx = q.x, bz = q.z;
-      for (let n = 0; n < this.L.length; n++) {
-        const c = this.L[n]; if (!c.T) continue; const u = c.u, dx = q.x - c.o[0], dz = q.z - c.o[1], s = dx * u[0] + dz * u[1], d = dx * u[1] - dz * u[0]; if (s < c.s0 - r || s > c.s1 + r || d < c.d0 - r || d > c.d1 + r) continue;
+      const L = this.cerca(q.x, q.z); for (let n = 0; n < L.length; n++) {
+        const c = L[n]; if (!c.T) continue; const u = c.u, dx = q.x - c.o[0], dz = q.z - c.o[1], s = dx * u[0] + dz * u[1], d = dx * u[1] - dz * u[0]; if (s < c.s0 - r || s > c.s1 + r || d < c.d0 - r || d > c.d1 + r) continue;
         for (let i = 0; i < c.B.length; i++) {
           const b = c.B[i], p = b[2], f = b[3], e = r + 0.002; if (s <= b[0] - r || s >= b[1] + r || d <= p - r || d >= f + r || y >= this._tope(c, i, s, d) - 0.9) continue;
           for (let l = 0; l < 4; l++) {
@@ -178,7 +185,7 @@ export class Cuadras {
   }
   // El que vuela o va muy rápido: el tramo se revisa de a 40 cm, para no saltarse un muro. Devuelve null o hasta dónde llega y la normal del muro (siempre el mismo objeto).
   vuela(x, z, y, qx, qz, r = 0.8) {
-    const largo = Math.hypot(qx - x, qz - z); let cerca = false; for (let n = 0; n < this.L.length && !cerca; n++) { const c = this.L[n]; cerca = !!c.T && Math.hypot(x - c.cx, z - c.cz) < c.R + largo; } if (!cerca) return null;
+    const largo = Math.hypot(qx - x, qz - z); const L = this.cerca(x, z); let cerca = false; for (let n = 0; n < L.length && !cerca; n++) { const c = L[n]; cerca = !!c.T && Math.hypot(x - c.cx, z - c.cz) < c.R + largo; } if (!cerca) return null;
     const n = Math.max(1, Math.ceil(largo / 0.4)), dx = (qx - x) / n, dz = (qz - z) / n, q = this._q; let hit = false, nx = 0, nz = 0;
     for (let i = 0; i < n; i++) {
       const ax = x + dx, az = z + dz; if (!this._toca(ax, az, y, r)) { x = ax; z = az; continue; }
@@ -191,19 +198,19 @@ export class Cuadras {
   }
   // A pie. (px, pz): dónde está el animal; andando por un techo, un muro lo devuelve hacia ahí y no hacia la calle.
   choca(x, z, y, px = x, pz = z) {
-    const o = this._p; o[0] = x; o[1] = z;
+    const o = this._p, L = this.cerca(x, z); o[0] = x; o[1] = z;
     if (y !== undefined && (px !== x || pz !== z) && this._sobre(px, pz, y)) {
       if (this._toca(x, z, y, 0.01)) {
-        for (let n = 0; n < this.L.length; n++) { // primero, resbalar a lo largo de la cuadra; si no, a lo ancho; si no, se queda
-          const c = this.L[n]; if (!c.T) continue; const u = c.u, s = (x - c.o[0]) * u[0] + (z - c.o[1]) * u[1], d = (x - c.o[0]) * u[1] - (z - c.o[1]) * u[0], a = (px - c.o[0]) * u[0] + (pz - c.o[1]) * u[1], b = (px - c.o[0]) * u[1] - (pz - c.o[1]) * u[0]; if (this._cuerpo(c, a, b, 0) < 0) continue;
+        for (let n = 0; n < L.length; n++) { // primero, resbalar a lo largo de la cuadra; si no, a lo ancho; si no, se queda
+          const c = L[n]; if (!c.T) continue; const u = c.u, s = (x - c.o[0]) * u[0] + (z - c.o[1]) * u[1], d = (x - c.o[0]) * u[1] - (z - c.o[1]) * u[0], a = (px - c.o[0]) * u[0] + (pz - c.o[1]) * u[1], b = (px - c.o[0]) * u[1] - (pz - c.o[1]) * u[0]; if (this._cuerpo(c, a, b, 0) < 0) continue;
           for (let m = 0; m < 3; m++) { const S = m === 0 ? s : a, D = m === 1 ? d : b, ex = px + u[0] * (S - a) + u[1] * (D - b), ez = pz + u[1] * (S - a) - u[0] * (D - b); if (m === 2 || !this._toca(ex, ez, y, 0.01)) { o[0] = ex; o[1] = ez; return o; } }
         }
       }
       return o;
     }
     // Desde afuera el margen es chico: con 90 cm, un cierro bajo servía de peldaño y lanzaba al animal por el aire.
-    for (let n = 0; n < this.L.length; n++) {
-      const c = this.L[n], u = c.u, dx = x - c.o[0], dz = z - c.o[1]; let s = dx * u[0] + dz * u[1], d = dx * u[1] - dz * u[0]; if (s < c.s0 - 2 || s > c.s1 + 2 || d < Math.min(2, c.d0 - 1) || d > c.d1 + 2) continue; const m = 0.35, s0 = s, d0 = d, suelo = this.hf.height(x, z, true);
+    for (let n = 0; n < L.length; n++) {
+      const c = L[n], u = c.u, dx = x - c.o[0], dz = z - c.o[1]; let s = dx * u[0] + dz * u[1], d = dx * u[1] - dz * u[0]; if (s < c.s0 - 2 || s > c.s1 + 2 || d < Math.min(2, c.d0 - 1) || d > c.d1 + 2) continue; const m = 0.35, s0 = s, d0 = d, suelo = this.hf.height(x, z, true);
       for (let i = 0; i < c.B.length; i++) {
         const B = c.B[i], a = B[0], b = B[1], p = B[2], q = B[3]; if (s <= a - m || s >= b + m || d <= p - m || d >= q + m || (y !== undefined && y > (c.T ? this._tope(c, i, s, d) - 0.35 : suelo + B[4]))) continue;
         let mejor = Infinity, S = s, D = p - m; // sale por el lado más corto; meterlo en el cuerpo vecino cuesta 2 m (en un rincón son dos pasos cortos, no uno largo)
@@ -220,22 +227,28 @@ export class Cuadras {
     return o;
   }
   // La vereda tiene piso: el animal camina sobre ella y no hundido en el relieve.
-  piso(x, z) { for (const c of this.L) if (c.base) { const [s, d] = this.local(c, x, z); for (const [a, b, p, q, h] of c.pisos) if (s > a && s < b && d > c.fachada + p && d < c.fachada + q) return this._base(c, s) + h; if (!c.libre && s > -1.4 && s < c.largo + 1.4 && d > c.calzada && d < c.fachada + 0.4 && !this.hueco(c, s)) return this._base(c, s); } return -Infinity; }
+  piso(x, z) { for (const c of this.cerca(x, z)) if (c.base) { const [s, d] = this.local(c, x, z); for (const [a, b, p, q, h] of c.pisos) if (s > a && s < b && d > c.fachada + p && d < c.fachada + q) return this._base(c, s) + h; if (!c.libre && s > -1.4 && s < c.largo + 1.4 && d > c.calzada && d < c.fachada + 0.4 && !this.hueco(c, s)) return this._base(c, s); } return -Infinity; }
   _base(c, s) { if (c.linea) return c.linea[0] + c.linea[1] * s; const k = Math.min(c.base.length - 1.001, Math.max(0, (s + 3) / 1.5)), i = Math.floor(k); return c.base[i] + (c.base[i + 1] - c.base[i]) * (k - i); }
   update(camera, elev) {
     this.noche.value = 1 - Math.min(1, Math.max(0, (elev + 5) / 7));
-    for (const c of this.L) { const r = Math.hypot(camera.position.x - c.cx, camera.position.z - c.cz); if (!c.estado && r < CERCA) { c.estado = 1; this.carga(c).catch((e) => { c.estado = 3; console.error('[cuadra]', e); }); } if (c.g) c.g.visible = r < CERCA; }
+    for (const c of this.L) { const r = Math.hypot(camera.position.x - c.cx, camera.position.z - c.cz); if (!c.estado && r < CERCA) { c.estado = 1; this.carga(c).catch((e) => { c.estado = 3; console.error('[cuadra]', e); }); } if (c.g && r > SUELTA) this.suelta(c); if (c.g && (c.g.visible = r < CERCA) && c.formato === 'malla') lejosMalla(this, c, r); }
+  }
+  // Al alejarse se libera de la memoria; al volver se carga de nuevo.
+  suelta(c) {
+    this.group.remove(c.g); if (c.formato === 'malla') sueltaMalla(c.g); else c.g.traverse((o) => { if (!o.isMesh) return; const u = o.material.uniforms; for (const k of [u.uMapa, u.uRelieve]) if (k && k.value) k.value.dispose(); o.geometry.dispose(); o.material.dispose(); if (o.dispose) o.dispose(); });
+    c.g = null; c.T = null; c.estado = 0;
   }
   async carga(c) {
     if (c.foto) return (await import('./cuadra_foto.js')).carga(this, c); // frente con foto enderezada: .bin y .webp en vez de GLB
     const t0 = performance.now(), { GLTFLoader } = await import('../vendor/loaders/GLTFLoader.js');
-    const { scene } = await new GLTFLoader().loadAsync(new URL(`../data/cuadras/${c.id}${this.liviana ? '_telefono' : ''}.glb`, import.meta.url).href);
+    const texturas = c.formato === 'malla' ? comunes(this) : null, { scene } = await new GLTFLoader().loadAsync(new URL(`../data/cuadras/${c.id}${this.liviana ? '_telefono' : ''}.glb`, import.meta.url).href);
     // Perfil del suelo a lo largo de la cuadra: la vereda va sobre la calzada y nunca bajo el relieve.
     const n = Math.ceil((c.largo + 6) / 1.5) + 2, h = (s, d) => this.hf.height(...this.punto(c, s, d), true), B = Array.from({ length: n }, (_, k) => { const s = -3 + k * 1.5; return c.libre ? Math.max(h(s, c.fachada - 1), h(s, c.fachada + 1)) + 0.05 : Math.max(h(s, c.calzada - 1) + 0.13, h(s, c.calzada + 0.2) + 0.05, h(s, c.fachada) + 0.05); });
     const M = B.map((_, k) => Math.max(...B.slice(Math.max(0, k - 1), k + 2))); c.base = M.map((_, k) => { const v = M.slice(Math.max(0, k - 2), k + 3); return v.reduce((a, b) => a + b) / v.length; });
     if (c.recta) { // edificios largos: el suelo pasa a una sola pendiente, así los paños no se doblan ni se separan
       const P = c.base.map((y, k) => [-3 + k * 1.5, y]).filter(([s]) => s >= 0 && s <= c.recta), m = P.length, S = P.reduce((a, p) => a + p[0], 0) / m, Y = P.reduce((a, p) => a + p[1], 0) / m, b = P.reduce((a, p) => a + (p[0] - S) * (p[1] - Y), 0) / P.reduce((a, p) => a + (p[0] - S) ** 2, 0); c.linea = [Y - b * S + 0.05, b];
     }
+    if (texturas) { c.g = armaMalla(this, c, scene, await texturas); this.group.add(c.g); this._techa(c); c.estado = 2; c.stats.ms = performance.now() - t0; return; }
     const g = new THREE.Group(), [ox, oz] = this.punto(c, 0, c.fachada), oy = c.base[0]; g.position.set(ox, oy, oz); g.rotation.y = Math.atan2(-c.u[1], c.u[0]); g.updateMatrixWorld();
     const far = (c.faroles.length ? c.faroles : [[0, 1e4]]).map(([s, d]) => new THREE.Vector3(s, this._base(c, s) - oy + 3.0, -d)), mats = new Map(), iguales = new Map();
     // El grupo se gira para pasar de los ejes del GLB (x a lo largo de la calle, −z hacia adentro) a los del mundo; LADO deshace ese giro en las normales.
@@ -250,7 +263,6 @@ export class Cuadras {
     c.stats = { triangulos: 0, mallas: 0 };
     for (const os of iguales.values()) { // lo repetido (faroles) va en una sola llamada instanciada
       const G = os[0].geometry, P = G.attributes.position; let q;
-      if (c.sin_malla && os.length === 1) { const I = G.index.array, en = (v) => c.sin_malla.some(([a, b, p, q]) => P.getX(v) > a && P.getX(v) < b && c.fachada - P.getZ(v) > p && c.fachada - P.getZ(v) < q), L = []; for (let i = 0; i < I.length; i += 3) if (!(en(I[i]) && en(I[i + 1]) && en(I[i + 2]))) L.push(I[i], I[i + 1], I[i + 2]); G.setIndex(L); } // lo que ya trae otra cuadra
       if (os.length > 1) { q = new THREE.InstancedMesh(G, mat(os[0].material), os.length); os.forEach((o, i) => { const m = o.matrixWorld.clone(); m.elements[13] += this._base(c, m.elements[12]) - oy; q.setMatrixAt(i, m); }); q.computeBoundingSphere(); }
       else { for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) + this._base(c, P.getX(i)) - oy); G.computeBoundingSphere(); q = new THREE.Mesh(G, mat(os[0].material)); }
       c.stats.triangulos += (G.index.count / 3) * os.length; c.stats.mallas++; g.add(q);

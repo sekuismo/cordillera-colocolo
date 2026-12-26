@@ -83,8 +83,8 @@ void main() {
   vec3 leaf, decid = mix(mix(vec3(0.075, 0.062, 0.05), mix(vec3(0.04, 0.095, 0.022), vec3(0.075, 0.14, 0.035), v), uLeaf.x), vec3(0.36, 0.25, 0.035), uLeaf.y * 0.85);
   if (vVar >= 64.0) leaf = mix(uPalmaA[int(kind)], uPalmaB[int(kind)], v);
   else if (vVar >= 32.0) leaf = kind < 0.5 ? decid * 1.15 : kind < 1.5 ? mix(vec3(0.014, 0.032, 0.016), vec3(0.03, 0.055, 0.026), v) : kind < 2.5 ? mix(vec3(0.04, 0.062, 0.05), vec3(0.075, 0.10, 0.08), v) : mix(vec3(0.016, 0.035, 0.016), vec3(0.035, 0.06, 0.026), v);
-  else if (kind > 4.5) { int e = int(kind); vec3 g = mix(uVerdeA[e], uVerdeB[e], v); leaf = mix(g, mix(mix(vec3(0.075, 0.062, 0.05), g, uLeaf.x), uOtono[e], uLeaf.y * 0.85), uCopa[e].w); }
-  else leaf = kind < 0.5 ? mix(vec3(0.075, 0.088, 0.042), vec3(0.115, 0.125, 0.06), v) : kind < 1.5 ? mix(vec3(0.036, 0.058, 0.023), vec3(0.075, 0.095, 0.04), v) : kind < 2.5 ? mix(vec3(0.022, 0.043, 0.018), vec3(0.045, 0.07, 0.03), v) : decid;
+  else if (kind > 4.5) { int e = int(kind); vec3 g = mix(uVerdeA[e], uVerdeB[e], v) * mix(1.0, 0.48, uCopa[e].w); leaf = mix(g, mix(mix(vec3(0.075, 0.062, 0.05), g, uLeaf.x), uOtono[e], uLeaf.y * 0.85), uCopa[e].w); }
+  else leaf = kind < 0.5 ? mix(vec3(0.075, 0.088, 0.042), vec3(0.115, 0.125, 0.06), v) : kind < 1.5 ? mix(vec3(0.026, 0.040, 0.021), vec3(0.055, 0.070, 0.036), v) : kind < 2.5 ? mix(vec3(0.022, 0.043, 0.018), vec3(0.045, 0.07, 0.03), v) : decid;
   vec3 col = leaf * (0.45 + 0.7 * vAlto);
   float s = clamp((dot(N, uSunDir) + 0.6) / 1.6, 0.0, 1.0);
   vec3 amb = mix(uAmbient, vec3(dot(uAmbient, vec3(0.333))), 0.4) * (0.55 + 0.45 * N.y);

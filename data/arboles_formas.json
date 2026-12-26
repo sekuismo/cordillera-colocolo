@@ -1,23 +1,25 @@
 {
  "nota": "Formas de árbol por especie. Sumar una: agregar aquí su entrada y correr tools/build_arboles.py. Colores en RGB lineal (verde: dos extremos de la variación). kind reutiliza una forma fija del juego (0 espino, 1 esclerófilo, 2 peumo, 4 caduco corriente). Las proporciones y colores son estimados a ojo, no medidos.",
  "formas": [
-  {"id": "platano", "alto": [5, 25], "tipo": "copa", "generos": ["Platanus"], "ancho": [1.08, 1.08], "aplana": 1, "caduco": true, "verde": [[0.085, 0.135, 0.028], [0.125, 0.175, 0.040]], "otono": [0.30, 0.17, 0.035], "huecos": 0.27, "parches": true},
-  {"id": "liquidambar", "alto": [4, 16], "tipo": "copa", "generos": ["Liquidambar"], "ancho": [1.05, 0.28], "aplana": 1, "caduco": true, "verde": [[0.030, 0.088, 0.026], [0.055, 0.118, 0.034]], "otono": [0.28, 0.035, 0.018]},
-  {"id": "parasol", "alto": [4, 12], "tipo": "copa", "generos": ["Melia", "Jacaranda"], "ancho": [1.28, 1.28], "aplana": 0.68, "caduco": true, "verde": [[0.070, 0.130, 0.045], [0.100, 0.165, 0.060]], "otono": [0.40, 0.30, 0.040]},
-  {"id": "siempreverde_urbano", "alto": [3, 12], "tipo": "copa", "generos": ["Quillaja", "Ligustrum", "Magnolia", "Cryptocarya", "Beilschmiedia", "Schinus", "Peumus"], "ancho": [0.82, 0.82], "aplana": 1, "caduco": false, "verde": [[0.020, 0.048, 0.020], [0.042, 0.078, 0.032]]},
-  {"id": "sauce", "alto": [4, 14], "tipo": "copa", "generos": ["Salix"], "ancho": [1.2, 0.9], "aplana": 1.25, "caduco": true, "verde": [[0.095, 0.150, 0.050], [0.135, 0.190, 0.070]], "otono": [0.38, 0.28, 0.050], "huecos": 0.36},
+  {"id": "platano", "alto": [5, 25], "tipo": "copa", "generos": ["Platanus"], "ancho": [1.18, 1.12], "aplana": 1, "caduco": true, "verde": [[0.080, 0.114, 0.046], [0.124, 0.160, 0.062]], "otono": [0.30, 0.17, 0.035], "huecos": 0.31, "parches": true},
+  {"id": "liquidambar", "alto": [4, 16], "tipo": "copa", "generos": ["Liquidambar"], "ancho": [1.05, 0.28], "aplana": 1, "caduco": true, "verde": [[0.052, 0.098, 0.044], [0.084, 0.132, 0.056]], "otono": [0.28, 0.035, 0.018]},
+  {"id": "parasol", "alto": [4, 12], "tipo": "copa", "generos": ["Melia", "Jacaranda"], "ancho": [1.28, 1.28], "aplana": 0.68, "caduco": true, "verde": [[0.094, 0.138, 0.076], [0.135, 0.182, 0.100]], "otono": [0.40, 0.30, 0.040], "huecos": 0.36},
+  {"id": "siempreverde_urbano", "alto": [3, 12], "tipo": "copa", "generos": ["Quillaja", "Ligustrum", "Magnolia", "Cryptocarya", "Beilschmiedia", "Schinus", "Peumus"], "ancho": [0.82, 0.82], "aplana": 1, "caduco": false, "verde": [[0.021, 0.035, 0.019], [0.040, 0.057, 0.030]]},
+  {"id": "sauce", "alto": [4, 14], "tipo": "copa", "generos": ["Salix"], "ancho": [1.2, 0.9], "aplana": 1.25, "caduco": true, "verde": [[0.112, 0.148, 0.070], [0.158, 0.192, 0.094]], "otono": [0.38, 0.28, 0.050], "huecos": 0.36},
   {"id": "caduco_medio", "alto": [3, 14], "tipo": "copa", "kind": 4, "generos": ["Fraxinus", "Prunus", "Robinia", "Lagerstroemia", "Catalpa", "Acer", "Ulmus"]},
   {"id": "esclerofilo_redondo", "alto": [2, 14], "tipo": "copa", "kind": 1, "generos": ["Lithraea", "Maytenus"]},
   {"id": "espino", "alto": [2, 6], "tipo": "copa", "kind": 0, "generos": ["Vachellia"]},
   {"id": "peumo", "alto": [2, 14], "tipo": "copa", "kind": 2, "generos": []},
-  {"id": "caduco_alto", "alto": [12, 22], "tipo": "copa", "generos": [], "ancho": [0.64, 0.5], "aplana": 1.12, "caduco": true, "verde": [[0.045, 0.098, 0.024], [0.078, 0.140, 0.036]], "otono": [0.36, 0.25, 0.035]},
-  {"id": "perenne_alto", "alto": [12, 22], "tipo": "copa", "generos": [], "ancho": [0.64, 0.5], "aplana": 1.12, "caduco": false, "verde": [[0.034, 0.058, 0.022], [0.068, 0.092, 0.038]]},
+  {"id": "caduco_alto", "alto": [12, 22], "tipo": "copa", "generos": [], "ancho": [0.64, 0.5], "aplana": 1.12, "caduco": true, "verde": [[0.064, 0.102, 0.042], [0.104, 0.140, 0.058]], "otono": [0.36, 0.25, 0.035]},
+  {"id": "perenne_alto", "alto": [12, 22], "tipo": "copa", "generos": [], "ancho": [0.64, 0.5], "aplana": 1.12, "caduco": false, "verde": [[0.029, 0.045, 0.024], [0.056, 0.072, 0.040]]},
   {"id": "columna", "alto": [8, 28], "tipo": "cono", "kind": 0, "generos": []},
   {"id": "conifera_cono", "alto": [4, 30], "tipo": "cono", "kind": 3, "generos": ["Araucaria", "Sequoia", "Pinus", "Cedrus"], "por_hoja": "needleleaved"},
   {"id": "eucalipto", "alto": [10, 60], "tipo": "cono", "kind": 2, "generos": ["Eucalyptus"]},
-  {"id": "palma_chilena", "alto": [4, 22], "tipo": "palma", "generos": ["Jubaea"], "tronco": 1.5, "corona": 1.0, "anillos": 3, "corteza": [0.20, 0.18, 0.15], "verde": [[0.055, 0.092, 0.038], [0.080, 0.118, 0.048]]},
-  {"id": "palma_datilera", "alto": [3, 16], "tipo": "palma", "generos": ["Phoenix"], "tronco": 1.15, "corona": 1.12, "anillos": 5, "corteza": [0.12, 0.085, 0.050], "verde": [[0.045, 0.098, 0.024], [0.075, 0.135, 0.034]]},
-  {"id": "palma_abanico", "alto": [3, 20], "tipo": "palma", "generos": ["Washingtonia", "Trachycarpus"], "tronco": 0.6, "corona": 0.66, "anillos": 5, "corteza": [0.12, 0.085, 0.050], "verde": [[0.045, 0.098, 0.024], [0.075, 0.135, 0.034]]},
-  {"id": "palma", "alto": [3, 22], "tipo": "palma", "generos": [], "por_hoja": "palm", "tronco": 0.9, "corona": 0.9, "anillos": 5, "corteza": [0.12, 0.085, 0.050], "verde": [[0.045, 0.098, 0.024], [0.075, 0.135, 0.034]]}
+  {"id": "palma_chilena", "alto": [4, 22], "tipo": "palma", "generos": ["Jubaea"], "tronco": 1.5, "corona": 1.0, "anillos": 3, "corteza": [0.20, 0.18, 0.15], "verde": [[0.050, 0.070, 0.038], [0.072, 0.096, 0.050]]},
+  {"id": "palma_datilera", "alto": [3, 16], "tipo": "palma", "generos": ["Phoenix"], "tronco": 1.15, "corona": 1.12, "anillos": 5, "corteza": [0.12, 0.085, 0.050], "verde": [[0.046, 0.072, 0.030], [0.072, 0.100, 0.044]]},
+  {"id": "palma_abanico", "alto": [3, 20], "tipo": "palma", "generos": ["Washingtonia", "Trachycarpus"], "tronco": 0.6, "corona": 0.66, "anillos": 5, "corteza": [0.12, 0.085, 0.050], "verde": [[0.046, 0.072, 0.030], [0.072, 0.100, 0.044]]},
+  {"id": "palma", "alto": [3, 22], "tipo": "palma", "generos": [], "por_hoja": "palm", "tronco": 0.9, "corona": 0.9, "anillos": 5, "corteza": [0.12, 0.085, 0.050], "verde": [[0.046, 0.072, 0.030], [0.072, 0.100, 0.044]]},
+  {"id": "acacio", "alto": [3, 14], "tipo": "copa", "generos": [], "ancho": [0.98, 0.92], "aplana": 1, "caduco": true, "verde": [[0.108, 0.154, 0.062], [0.160, 0.205, 0.084]], "otono": [0.38, 0.28, 0.045], "huecos": 0.40},
+  {"id": "pimiento", "alto": [3, 12], "tipo": "copa", "generos": [], "ancho": [1.22, 1.08], "aplana": 1.2, "caduco": false, "verde": [[0.046, 0.063, 0.036], [0.076, 0.096, 0.054]], "huecos": 0.42}
  ]
 }

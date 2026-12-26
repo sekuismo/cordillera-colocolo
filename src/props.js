@@ -130,6 +130,11 @@ void main() {
       else if (kind > 4.5) p.y = 2.65 - (2.65 - p.y) * esp.z;
     }
     else if (anchura > 1.05) p.xz *= p.y < 1.1 ? 0.55 : 0.8; // copa ancha sin engordar el tronco
+    if (crown > 0.5) { // no hay dos iguales: la copa se estira en un eje y se ladea
+      float a1 = fract(iSV.y * 13.7), a2 = fract(iSV.y * 29.3), alto = smoothstep(1.2, 2.3, p.y);
+      p.xz *= vec2(0.84 + 0.32 * a1, 1.16 - 0.32 * a1);
+      p.xz += (vec2(a2, fract(iSV.y * 41.9)) - 0.5) * 0.4 * alto;
+    }
     p.xz += uv.y * sway;
     p.xz *= mix(1.0, 0.6, crown * deciduo * (1.0 - uLeaf.x)); // sin hojas queda solo el ramaje
     p *= iSV.x * fade * shape;
@@ -191,7 +196,7 @@ void main() {
   #if TYPE == 3
     if (aC.z > 0.0) { // mata de hojas: un cuadrado que siempre mira a la cámara (se recorta en el fragment shader)
       vec3 dir = normalize(wp - uCamRel), rt = normalize(vec3(-dir.z, 0.0, dir.x) + vec3(1e-5, 0.0, 0.0)), upc = cross(rt, dir);
-      wp += (rt * aC.x + upc * aC.y) * aC.z * iSV.x * fade * (0.5 + 0.5 * anchura) * mix(1.0, mix(0.3, 1.0, uLeaf.x), deciduo);
+      wp += (rt * aC.x + upc * aC.y) * aC.z * step(0.15, fract(aC.w * 7.31 + iSV.y * 3.7)) * iSV.x * fade * (0.5 + 0.5 * anchura) * mix(1.0, mix(0.3, 1.0, uLeaf.x), deciduo);
     }
   #endif
   vRel = wp - uCamRel; vUv = uv; vVar = iSV.y;
@@ -295,9 +300,9 @@ void main() {
     col = mix(col, vec3(0.62, 0.50, 0.52), uLeaf.z * step(2.5, kind) * smoothstep(0.45, 0.7, speck)); // frutales en flor
   #elif TYPE == 3
     vec3 leaf = kind < 0.5 ? mix(vec3(0.075, 0.088, 0.042), vec3(0.115, 0.125, 0.06), v)  // espino: verde grisáceo, copa rala
-      : kind < 1.5 ? mix(vec3(0.036, 0.058, 0.023), vec3(0.075, 0.095, 0.04), v)           // quillay y litre
+      : kind < 1.5 ? mix(vec3(0.026, 0.040, 0.021), vec3(0.055, 0.070, 0.036), v)           // quillay y litre
       : kind < 2.5 ? mix(vec3(0.022, 0.043, 0.018), vec3(0.045, 0.07, 0.03), v)            // peumo: el más oscuro, en quebradas
-      : mix(mix(vec3(0.075, 0.062, 0.05), mix(vec3(0.020, 0.039, 0.013), vec3(0.037, 0.058, 0.020), v), uLeaf.x), vec3(0.30, 0.20, 0.035), uLeaf.y * 0.85); // árbol urbano sin especie conocida: verde oscuro, no el del pasto
+      : mix(mix(vec3(0.075, 0.062, 0.05), mix(vec3(0.023, 0.037, 0.018), vec3(0.046, 0.060, 0.030), v), uLeaf.x), vec3(0.30, 0.20, 0.035), uLeaf.y * 0.85); // árbol urbano sin especie conocida: verde oscuro, no el del pasto
     float huecos = kind < 0.5 ? 0.42 : 0.27, parches = 0.0;
     if (kind > 4.5) { // con especie conocida: su verde y, si es caduca, su invierno y su otoño
       int e = int(kind);
@@ -313,7 +318,7 @@ void main() {
       float lejos = smoothstep(35.0, 115.0, dcam), tono = 1.0;
       if (vCard.z > 0.0) {
         vec2 q = vCard.xy;
-        float n = vnoise(vec3(q * 4.2, vCard.w * 37.0)), n2 = vnoise(vec3(q * 11.0, vCard.w * 91.0));
+        float n = vnoise(vec3(q * 5.6, vCard.w * 37.0)), n2 = vnoise(vec3(q * 15.0, vCard.w * 91.0));
         float borde = dot(q, q) + (n - 0.5) * 1.5 + (n2 - 0.5) * 0.7 * (1.0 - lejos);
         if (borde > 0.82 + 0.08 * lejos) discard;
         if (n2 < mix(huecos, 0.0, lejos)) discard; // el espino es ralo
@@ -326,10 +331,12 @@ void main() {
         tono = 0.62 + 0.76 * n;
       }
       float clump = vnoise(wp * 1.4 + v * 17.0);
-      col = leaf * tono * (0.75 + 0.5 * speck) * (0.45 + 0.7 * vUv.y) * (0.75 + 0.5 * clump);
+      col = leaf * tono * (0.75 + 0.5 * speck) * (0.72 + 0.55 * vUv.y) * (0.8 + 0.4 * clump);
+      col = mix(col, vec3(dot(col, vec3(0.3, 0.6, 0.1))), 0.14) // hoja mate, no plástico
+        * (0.78 + 0.4 * fract(vVar * 17.3)) * mix(vec3(1.05, 1.0, 0.9), vec3(0.92, 1.0, 1.12), fract(vVar * 7.7)); // y cada árbol con su tono
       N = normalize(vN + vec3(clump - 0.5, 0.3, speck - 0.5) * 0.8); // las matas se iluminan como un volumen, las mire quien las mire
     }
-    wrap = vUv.x < 0.5 ? 0.0 : 0.6;
+    wrap = vUv.x < 0.5 ? 0.0 : 0.55; // a contraluz la hoja deja pasar luz: no se ve negra
   #elif TYPE == 4    // quisco: cactus columnar con costillas
     float rib = 0.72 + 0.28 * abs(sin(vUv.x * 37.7));
     col = vec3(0.075, 0.12, 0.06) * rib * (0.8 + 0.4 * v); wrap = 0.25;
@@ -497,6 +504,16 @@ function matas(n, cy, rx, ry, half) {
   g.setAttribute('aC', new THREE.Float32BufferAttribute(ac, 4)); g.setIndex(idx);
   return g;
 }
+// Copa de árbol de calle: las mismas matas, agrupadas en ramos separados, para que la silueta sea irregular y se vea cielo entre ellos.
+const RAMOS = [[0.04, 2.3, -0.06], [0.6, 1.98, 0.18], [-0.56, 2.04, 0.26], [0.14, 1.9, -0.64], [-0.34, 1.62, -0.3], [0.36, 1.58, 0.5]];
+function ramos(n, half) {
+  const g = matas(n, 0, 1, 1, half), p = g.attributes.position, m = n / RAMOS.length;
+  for (let i = 0; i < n; i++) {
+    const r = RAMOS[i % RAMOS.length], j = Math.floor(i / RAMOS.length), y = 1 - (2 * (j + 0.5)) / m, q = Math.sqrt(1 - y * y), a = j * 2.39996 + i, k = 0.55 + 0.45 * ((i * 0.7548777) % 1);
+    for (let v = 0; v < 4; v++) p.setXYZ(i * 4 + v, r[0] + Math.cos(a) * q * 0.45 * k, r[1] + y * 0.3 * k, r[2] + Math.sin(a) * q * 0.45 * k);
+  }
+  return g;
+}
 // Palmera: tronco y una corona de hojas arqueadas, cada una una tira de tres tramos. Punta a 2,65, como los demás árboles.
 function palma() {
   const trunk = new THREE.CylinderGeometry(0.085, 0.11, 2.05, 7, 1, true); trunk.translate(0, 0.93, 0);
@@ -534,11 +551,11 @@ function geometries() {
 
   const rock = blob(1, 0.42, 1.7); rock.translate(0, 0.35, 0);
   const bush = blob(1, 0.5, 4.2, 0.72, true); bush.translate(0, 0.5, 0);
-  const trunk = new THREE.CylinderGeometry(0.07, 0.13, 1.5, 6, 1, true); trunk.translate(0, 0.6, 0);
+  const trunk = new THREE.CylinderGeometry(0.065, 0.12, 1.75, 6, 1, true); trunk.translate(0, 0.72, 0);
   // Tres ramas que entran en la copa: se ven entre las hojas y son lo que queda en invierno.
-  const ramas = [0, 1, 2].map((i) => { const g = new THREE.CylinderGeometry(0.018, 0.055, 0.75, 3, 1, true); g.translate(0, 0.37, 0); g.rotateZ(0.62); g.rotateY(i * 2.094 + 0.4); g.translate(0, 1.05 + i * 0.1, 0); return { geo: g, part: 0 }; });
-  const corazon = blob(0, 0.35, 9.1, 0.8, true); corazon.scale(0.62, 0.62, 0.62); corazon.translate(0, 1.82, 0);
-  const hojas = matas(48, 1.8, 0.98, 0.64, 0.37);
+  const ramas = [0, 1, 2].map((i) => { const g = new THREE.CylinderGeometry(0.016, 0.058, 0.92, 3, 1, true); g.translate(0, 0.46, 0); g.rotateZ(0.66); g.rotateY(i * 2.094 + 0.4); g.translate(0, 1.18 + i * 0.13, 0); return { geo: g, part: 0 }; });
+  const corazon = blob(0, 0.35, 9.1, 0.8, true); corazon.scale(0.4, 0.4, 0.4); corazon.translate(0, 1.95, 0);
+  const hojas = ramos(48, 0.33);
   // Casa: caja + techo a dos aguas (prisma triangular).
   const walls = new THREE.BoxGeometry(7, 3.2, 5.4); walls.translate(0, 1.1, 0);
   const rp = [-3.8, 2.7, -3.0, 3.8, 2.7, -3.0, -3.8, 2.7, 3.0, 3.8, 2.7, 3.0, -3.8, 4.1, 0, 3.8, 4.1, 0];
@@ -565,12 +582,14 @@ function geometries() {
     // Versiones livianas para lejos: icosaedro sin subdividir (20 caras) y tronco de 4 lados. A más de 100 m no se nota.
     rocaFar: merge([{ geo: far(blob(0, 0.42, 1.7), 0, 0.35, 0), part: 0 }]),
     arbustoFar: merge([{ geo: far(blob(0, 0.5, 4.2, 0.72, true), 0, 0.5, 0), part: 1 }]),
-    arbolFar: merge([{ geo: far(new THREE.CylinderGeometry(0.07, 0.13, 1.5, 4, 1, true), 0, 0.6, 0), part: 0 }, { geo: far(blob(0, 0.45, 9.1, 0.8, true), 0, 1.79, 0, 1.12, 1.02, 1.12), part: 1 }]),
+    arbolFar: merge([{ geo: far(new THREE.CylinderGeometry(0.065, 0.12, 1.75, 4, 1, true), 0, 0.72, 0), part: 0 }, { geo: far(blob(0, 0.75, 9.1, 0.8, true), 0, 1.96, 0, 1.05, 0.92, 1.05), part: 1 }]),
     altoFar: merge([{ geo: far(new THREE.CylinderGeometry(0.06, 0.11, 1.4, 4, 1, true), 0, 0.6, 0), part: 0 }, { geo: far(blob(0, 0.28, 5.5, 1, true), 0, 2.9, 0, 0.62, 2.0, 0.62), part: 1 }]),
     vid: merge([{ geo: vineRow, part: 1 }]),
   };
 }
 
+// Especie y fracción acumulada de la mezcla de vereda (supuesta).
+const VEREDA = [['platano', 0.22], ['liquidambar', 0.37], ['acacio', 0.54], ['parasol', 0.64], ['pimiento', 0.74], ['esclerofilo_redondo', 0.84], ['siempreverde_urbano', 0.9], ['caduco_medio', 1]];
 const hash2 = (ix, iz, k) => { let h = Math.imul(ix, 374761393) ^ Math.imul(iz, 668265263) ^ Math.imul(k + 1, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // Giro de un árbol de copa redonda con el ancho de la copa sumado como vueltas completas: 12 % más por vuelta (ver TYPE 3).
 const giroAncho = (r, n) => 0.01 + r * 6.26 + n * 2 * Math.PI;
@@ -675,6 +694,11 @@ export class Props {
     return i < 0 || j < 0 || i >= l.w || j >= l.h ? 0 : l.data[j * l.w + i];
   }
 
+  _patio(x, z) { // suelo de manzana (data.js, patioUrbano)
+    const l = this.land, i = Math.floor((x / this.m.core.sizeX) * l.w), j = Math.floor((z / this.m.core.sizeZ) * l.h);
+    return !!l.patio && i >= 0 && j >= 0 && i < l.w && j < l.h && l.patio[j * l.w + i] > 0;
+  }
+
   // Grilla de densidad urbana (100 m) a partir de las localidades OSM.
   _buildUrban(labels) {
     const G = 100, W = (this.uw = Math.ceil(this.m.core.sizeX / G)), H = Math.ceil(this.m.core.sizeZ / G);
@@ -697,17 +721,41 @@ export class Props {
   // la altura de dosel y cada huella de edificio se pone en su lugar. Qué especie es cada árbol sigue saliendo de la
   // cobertura de suelo, la altitud y la exposición, pero ahora con su altura real.
   useZones() { this.real = { 3: new Map(), 5: new Map(), 6: new Map(), 8: new Map(), 9: new Map() }; this.zoneCells = new Map(); this.jobs = []; }
+  // Locales a la calle de una zona: comercios, comida y servicios con nombre de OpenStreetMap (los mismos de los letreros).
+  async _locales(x0, z0) {
+    const P = 4096, S = this.zoneSize, ruta = (f) => new URL(`../data/zones/pois/${f}.json`, import.meta.url), lee = (f) => fetch(ruta(f)).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+    const hay = new Set(await (this.indiceLocales ||= lee('index'))), o = [], pide = [];
+    for (let ix = Math.floor((x0 - 9) / P); ix <= Math.floor((x0 + S + 9) / P); ix++) for (let iz = Math.floor((z0 - 9) / P); iz <= Math.floor((z0 + S + 9) / P); iz++) {
+      if (hay.has(ix + '_' + iz)) pide.push(lee(ix + '_' + iz).then((l) => { for (const [, k, x, z] of l) if (k <= 2) o.push(x + ix * P, z + iz * P); }));
+    }
+    await Promise.all(pide); return o;
+  }
+  // Donde hay local a la calle no va cierro: la casa que recibe su letrero (la más cercana a menos de 9 m, como en
+  // signs.js) queda con la fachada libre. Manda la foto: si ahí se vio un cierro (cierro con dato), se deja.
+  _abreLocales(c, locales) {
+    const G = 32, celdas = new Map(), llave = (i, j) => i * 65536 + j;
+    for (let k = 0; k < c.length; k += 7) { const g = llave(Math.floor(c[k] / G), Math.floor(c[k + 1] / G)); let l = celdas.get(g); if (!l) celdas.set(g, (l = [])); l.push(k); }
+    for (let n = 0; n < locales.length; n += 2) {
+      const x = locales[n], z = locales[n + 1], i = Math.floor(x / G), j = Math.floor(z / G); let mejor = -1, d = 9;
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const k of celdas.get(llave(i + a, j + b)) || []) {
+        const co = Math.cos(c[k + 2]), si = Math.sin(c[k + 2]), ox = x - c[k], oz = z - c[k + 1], e = Math.hypot(Math.max(Math.abs(co * ox - si * oz) - c[k + 3] / 2, 0), Math.max(Math.abs(si * ox + co * oz) - c[k + 4] / 2, 0));
+        if (e < d) { d = e; mejor = k; }
+      }
+      if (mejor >= 0 && c[mejor + 5] === undefined) c[mejor + 5] = 'ninguno';
+    }
+  }
   // Una zona trae decenas de miles de árboles y edificios: se clasifican de a poco (≈3 ms por cuadro) para no dar tirones.
   addZone(key, data) { this.jobs.push({ key, data, t: 0, b: 0, put: [], casas: [] }); }
   _work(budget) {
     const t0 = performance.now();
     while (this.jobs.length && performance.now() - t0 < budget) {
       // Primero las casas y los árboles de todas las zonas; después los cierros, partiendo por la zona más cercana.
-      const lejos = (j) => (j.lotes ? 1e6 + Math.hypot(j.data.x0 + this.zoneSize / 2 - this.camX, j.data.z0 + this.zoneSize / 2 - this.camZ) : 0);
+      const lejos = (j) => (j.lotes ? (j.locales ? 1e6 : 1e9) + Math.hypot(j.data.x0 + this.zoneSize / 2 - this.camX, j.data.z0 + this.zoneSize / 2 - this.camZ) : 0);
       const cual = this.jobs.reduce((m, j, i) => (lejos(j) < lejos(this.jobs[m]) ? i : m), 0), job = this.jobs[cual];
+      if (job.lotes && !job.locales) break; // aún llegan sus locales
       if (job.lotes) { if (this._cierra(job, t0 + budget)) this.jobs.splice(cual, 1); continue; }
       if (this._step(job, 2000)) {
-        if (job.casas.length && this.streets) this.jobs.push({ key: job.key, data: job.data, put: job.put, casas: job.casas, lotes: new Map(), c: 0, cuadras: null }); this.jobs.splice(cual, 1); this.zoneCells.set(job.key, job.put); this._invalidate(job.data.x0, job.data.z0); this.zoneVersion++;
+        if (job.casas.length && this.streets) { const q = { key: job.key, data: job.data, put: job.put, casas: job.casas, lotes: new Map(), c: 0, cuadras: null, locales: null }; this.jobs.push(q); this._locales(job.data.x0, job.data.z0).then((l) => { q.locales = l; }); } this.jobs.splice(cual, 1); this.zoneCells.set(job.key, job.put); this._invalidate(job.data.x0, job.data.z0); this.zoneVersion++;
       }
     }
   }
@@ -736,6 +784,13 @@ export class Props {
       if (regla) [ti, kind] = regla;
       const esp = T[n + 3] < 0 && this.especies[-T[n + 3] - 1]; // especie que dice OpenStreetMap (urban.js); manda sobre lo supuesto
       if (esp && this._cabe(esp, h)) [ti, kind] = esp;
+      // Árbol de ciudad sin especie conocida (casi todos): una mezcla de las comunes de vereda. Supuesto, no dato: en cada
+      // cuadra de unos 90 m predomina una.
+      else if (!regla && (c === 5 || c === 12) && h < 18 && !(T[n + 3] >= 100)) {
+        const cuadra = hash2(Math.floor(x / 90), Math.floor(z / 90), 41), u = hash2(Math.round(x * 4), Math.round(z * 4), 42) < 0.6 ? cuadra : hash2(Math.round(x * 4), Math.round(z * 4), 43);
+        let q = 0; while (q < VEREDA.length - 1 && u >= VEREDA[q][1]) q++;
+        const e = this.porForma.get(VEREDA[q][0]); if (e && this._cabe(e, h)) [ti, kind] = e;
+      }
       // La altura es la medida y no se toca: si la forma elegida no llega a ese alto, el árbol es de otra que sí.
       if (!this._cabe([ti, kind], h, true)) [ti, kind] = this._alta(h, c === 5 || c === 12, hash2(Math.round(x * 4), Math.round(z * 4), 33)) || [ti, kind];
       const vk = v * 0.999 + kind, f = (vk * 5.7) % 1;
@@ -771,6 +826,7 @@ export class Props {
   // las más cercanas a la cámara; esas se muestran apenas están. Trabaja hasta la hora `fin`; true cuando terminó.
   _cierra(job, fin) {
     const c = job.casas, S = this.streets;
+    if (!job.abiertas) { this._abreLocales(c, job.locales); job.abiertas = true; }
     while (job.c < c.length) { for (let k = 0; k < 20 && job.c < c.length; k++, job.c += 7) anotar(job.lotes, S, c[job.c], c[job.c + 1], c[job.c + 2], c[job.c + 3], c[job.c + 4], c[job.c + 5], c[job.c + 6]); if (performance.now() > fin) return false; }
     if (!job.cuadras) {
       const d = (g) => Math.hypot(g.t.x0 + g.t.tx * g.t.len / 2 - this.camX, g.t.z0 + g.t.tz * g.t.len / 2 - this.camZ);
@@ -890,6 +946,8 @@ export class Props {
       const r = hash2(ix, iz, k * 5 + 2 + ti * 101), v = hash2(ix, iz, k * 5 + 3 + ti * 101);
       const s2 = hf.slope2(x, z);
       if (s2 < 2.5e-5) continue;                                // superficie perfectamente plana = lago
+      // Dentro de las manzanas de Santiago no crecen matas ni hay piedras de campo (salvo en el lecho de un río).
+      if (ti <= 2 && s2 < 0.02 && this._patio(x, z) && !(ti === 1 && this.river && this.river.near(x, z))) continue;
       const south = hf._s[1];                                   // > 0: ladera que mira al sur (umbría); < 0: al norte (solana)
       const alt = hf.base(x, z), steep = sm(0.12, 0.5, s2);
       let dens = 0, scale = 1, rot = v * 6.283, kind = 0;

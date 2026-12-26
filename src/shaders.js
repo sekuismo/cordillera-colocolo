@@ -288,7 +288,8 @@ void main() {
   vec4 ov = overlay(vRel.xz, dRx, dRy);
   // --- Cobertura de suelo real (ESA WorldCover + OSM). El uv se desordena con ruido para que los bordes
   // entre clases sigan formas naturales y no los escalones del raster.
-  float cls = w > 0.999 ? floor(textureLod(uLand, uvC + vec2(t0.w, t1.w) * 0.8 / uCoreTex, 0.0).r * 255.0 + 0.5) : 0.0;
+  vec2 suelo = w > 0.999 ? textureLod(uLand, uvC + vec2(t0.w, t1.w) * 0.8 / uCoreTex, 0.0).rg : vec2(0.0); // g: suelo de manzana (data.js)
+  float cls = floor(suelo.r * 255.0 + 0.5);
   // Viñas, frutales, parques, plantaciones y glaciares vienen de sus polígonos OSM; el resto, de WorldCover.
   // Lo único sorteado es qué se siembra en cada parcela de campo abierto (WorldCover dice "cultivo", no cuál).
   float ph = parcelHash(floor(xz / vec2(150.0, 205.0)));
@@ -359,6 +360,25 @@ void main() {
   // Taludes de corte y relleno: tierra y roca desnudas (en el Cajón se ve el estrato cortado).
   float cut = smoothstep(0.03, 0.3, cv.y) * (1.0 - smoothstep(0.85, 1.0, cv.y)) * smoothstep(0.05, 0.3, s2);
   alb = mix(alb, vec3(0.20, 0.175, 0.14) * (0.8 + cvar * 0.45 + strata * 0.35), cut * 0.7);
+  // Dentro de las manzanas de Santiago no hay tierra de cerro: patios de cemento o baldosa, pasto y algo de tierra de
+  // jardín, por retazos del tamaño de un lote. La mezcla por sector es supuesta: más verde en Providencia y Ñuñoa, más
+  // cemento hacia Puente Alto. De lejos pesa menos, para que la foto del suelo siga dando la trama de la ciudad.
+  float patio = suelo.g * (1.0 - smoothstep(0.008, 0.02, s2));
+  if (patio > 0.0) {
+    vec2 lc = floor(vec2(xz.x * 0.995 - xz.y * 0.1, xz.y * 0.995 + xz.x * 0.1) / vec2(9.0, 13.0));
+    float h = parcelHash(lc), verde = mix(mix(0.46, 0.32, smoothstep(47000.0, 50000.0, xz.y)), 0.20, smoothstep(56000.0, 59000.0, xz.y));
+    vec3 pasto = vec3(0.048, 0.080, 0.028), cemento = vec3(0.175, 0.170, 0.160);
+    vec3 lote = h < verde ? pasto : h < verde + 0.13 ? vec3(0.140, 0.112, 0.096) : h < verde + 0.21 ? vec3(0.100, 0.082, 0.060) : cemento;
+    lote *= 0.90 + 0.20 * parcelHash(lc + 517.0);
+    if (h >= verde && (h < verde + 0.13 || h >= verde + 0.21)) { // juntas de baldosa (40 cm) o paños de cemento (1,5 m); de lejos se apagan
+      float paso = h < verde + 0.13 ? 0.4 : 1.5; vec2 jq = abs(fract(xz / paso) - 0.5);
+      lote *= 1.0 - 0.22 * smoothstep(0.5 - 0.035 / paso, 0.5, max(jq.x, jq.y)) * (1.0 - smoothstep(0.03, 0.12, length(dRx) + length(dRy)));
+    } else lote *= 1.0 + t4.w * 0.28 * near; // pasto y tierra, moteados
+    lote = mix(lote, mix(cemento, pasto, verde), smoothstep(0.7, 4.0, length(dRx) + length(dRy))); // lejos, el promedio: sin centelleo
+    lote *= 1.0 + cvar * 0.16 + (t4.w * 0.12 + t5.w * 0.14) * close;
+    patio *= 1.0 - 0.65 * smoothstep(250.0, 1500.0, dist);
+    alb = mix(alb, lote, patio * (1.0 - 0.75 * sat));
+  }
   // Caminos (ver overlay.js): en rojo, la calzada (hasta 0,8) y su eje pintado (sobre 0,8); en verde, huellas de tierra y bermas (hasta 0,6) y la línea de borde.
   float road = min(1.0, ov.r * 1.75) * uShow.x, trail = min(1.0, ov.g * 1.7) * uShow.x, border = clamp((ov.a - 0.45) / 0.55, 0.0, 1.0) * uShow.y;
   float pista = smoothstep(0.08, 0.36, ov.a) * (1.0 - smoothstep(0.5, 0.6, ov.a)); // pista de esquí pisada (ver overlay.js); solo se nota con nieve
@@ -371,7 +391,7 @@ void main() {
   gravel = mix(gravel, gravel * 1.5 + 0.03, smoothstep(0.34, 0.6, t5.x * 0.6 + t4.x * 0.55) * close); // bolones claros, de cerca
   vec3 albW = alb; // el color del agua sale de la imagen, no del ripio
   alb = mix(alb, gravel, bed * (1.0 - 0.6 * sat));
-  float flat_ = max(max(road, trail * 0.6), water);
+  float flat_ = max(max(max(road, trail * 0.6), water), patio * 0.8);
   alb = mix(alb, (alb * 0.9 + vec3(0.075, 0.062, 0.045)) * (1.0 + cvar * 0.3), trail * 0.85); // huella de tierra o berma: algo más clara que su entorno
   // Asfalto de cordillera: gastado y desparejo, con parches de reparación más oscuros y grano de cerca.
   vec3 asphalt = vec3(0.070, 0.071, 0.074) * (1.0 + cvar * 0.3 + (t4.w * 0.22 + t5.w * 0.2) * close);
