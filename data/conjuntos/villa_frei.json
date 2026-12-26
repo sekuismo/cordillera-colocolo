@@ -1,0 +1,186 @@
+{
+ "id": "villa_frei",
+ "nombre": "Villa Frei, Ñuñoa (1964-1968, CORVI; Larraín, Larraín y Balmaceda)",
+ "fuente": "huellas OSM; tipos y pisos del decreto de zona típica (2015); fachadas medidas en fotos de Commons CC BY-SA (Villa Frei, Ñuñoa, Santiago 20230422 01-07)",
+ "cerca_m": 650,
+ "colores": {
+  "blanco": [
+   0.74,
+   0.74,
+   0.72
+  ],
+  "gris": [
+   0.6,
+   0.6,
+   0.58
+  ],
+  "piedra": [
+   0.16,
+   0.135,
+   0.11
+  ],
+  "ladrillo": [
+   0.24,
+   0.045,
+   0.028
+  ],
+  "ventana": [
+   0.025,
+   0.028,
+   0.034
+  ],
+  "reja": [
+   0.05,
+   0.05,
+   0.055
+  ],
+  "madera": [
+   0.3,
+   0.12,
+   0.03
+  ],
+  "techo": [
+   0.34,
+   0.25,
+   0.21
+  ]
+ },
+ "tipos": {
+  "duplex": {
+   "familia": "block",
+   "pisos": 5,
+   "alto_piso": 2.7,
+   "modulo": 9.6,
+   "ancho": 12,
+   "cara_a": {
+    "vuelo": 1.6,
+    "pasillos": [
+     1,
+     3
+    ],
+    "baranda": "reja",
+    "cajas": [
+     2,
+     4
+    ],
+    "suelo": "antepecho"
+   },
+   "cara_b": {
+    "vuelo": 1.2,
+    "balcones": [
+     1,
+     3
+    ],
+    "ladrillo": [
+     1,
+     3
+    ]
+   },
+   "testero": {
+    "ventanas": true
+   },
+   "escalera": {
+    "largo": 2.8,
+    "ancho": 4.8
+   }
+  },
+  "simple": {
+   "familia": "block",
+   "pisos": 4,
+   "alto_piso": 2.7,
+   "modulo": 6.3,
+   "ancho": 12,
+   "cara_a": {
+    "vuelo": 1.3,
+    "pasillos": [
+     1,
+     2,
+     3
+    ],
+    "baranda": "lisa",
+    "cajas": [],
+    "suelo": "reja"
+   },
+   "cara_b": {
+    "vuelo": 0.3,
+    "balcones": [],
+    "ladrillo": [
+     1,
+     2,
+     3
+    ]
+   },
+   "testero": {
+    "ventanas": false
+   },
+   "escalera": {
+    "largo": 2.8,
+    "ancho": 4.8
+   }
+  },
+  "torre15": {
+   "familia": "torre",
+   "pisos": 15,
+   "alto_piso": 2.65,
+   "largo": 24.6,
+   "ancho": 21.6
+  },
+  "torre10": {
+   "familia": "torre",
+   "pisos": 10,
+   "alto_piso": 2.65,
+   "largo": 18.5,
+   "ancho": 24.8
+  }
+ },
+ "_colores": "lineales (el sombreador los pasa a sRGB): blanco 0,88, piedra gris café 0,44/0,41/0,37, ladrillo 0,53/0,24/0,18, techo 0,62/0,54/0,50 en sRGB, tomados de las fotos 4, 6, 7 y 8",
+ "edificios": [
+  {"osm": 56045552, "tipo": "duplex", "x": 20166.3, "z": 44945.7, "largo": 53.9, "ancho": 13.6, "rumbo": 1.761, "seguro": true, "por": "sector 1; N-S 53.9x13.6 m; OSM 5; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045553, "tipo": "duplex", "x": 20125.6, "z": 44980.5, "largo": 50.6, "ancho": 12.7, "rumbo": 1.7785, "seguro": true, "por": "sector 1; N-S 50.6x12.7 m; OSM 5; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045534, "tipo": "duplex", "x": 20089.9, "z": 45050.9, "largo": 103.0, "ancho": 14.0, "rumbo": 1.7767, "seguro": false, "por": "sector 1; N-S 103.0x14.0 m; OSM sin pisos; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045535, "tipo": "duplex", "x": 20120.0, "z": 45077.3, "largo": 60.9, "ancho": 11.6, "rumbo": 1.768, "seguro": false, "por": "sector 1; N-S 60.9x11.6 m; OSM sin pisos; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045533, "tipo": "duplex", "x": 20164.2, "z": 45045.4, "largo": 60.6, "ancho": 12.7, "rumbo": 1.7715, "seguro": false, "por": "sector 1; N-S 60.6x12.7 m; OSM sin pisos; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045551, "tipo": "duplex", "x": 20081.5, "z": 45149.1, "largo": 62.5, "ancho": 11.3, "rumbo": 1.7698, "seguro": false, "por": "sector 1; N-S 62.5x11.3 m; OSM sin pisos; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045538, "tipo": "duplex", "x": 20112.8, "z": 45178.2, "largo": 62.4, "ancho": 12.7, "rumbo": 1.7785, "seguro": false, "por": "sector 1; N-S 62.4x12.7 m; OSM sin pisos; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045548, "tipo": "duplex", "x": 20157.1, "z": 45146.6, "largo": 60.9, "ancho": 12.0, "rumbo": 1.7541, "seguro": false, "por": "sector 1; N-S 60.9x12.0 m; OSM sin pisos; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045541, "tipo": "duplex", "x": 20077.8, "z": 45253.6, "largo": 66.5, "ancho": 11.6, "rumbo": 1.7767, "seguro": false, "por": "sector 1; N-S 66.5x11.6 m; OSM sin pisos; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045545, "tipo": "duplex", "x": 20107.0, "z": 45270.6, "largo": 46.4, "ancho": 12.1, "rumbo": 1.7733, "seguro": false, "por": "sector 1; N-S 46.4x12.1 m; OSM sin pisos; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045543, "tipo": "duplex", "x": 20149.0, "z": 45247.7, "largo": 65.8, "ancho": 11.5, "rumbo": 1.7802, "seguro": false, "por": "sector 1; N-S 65.8x11.5 m; OSM sin pisos; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045567, "tipo": "duplex", "x": 20309.6, "z": 45117.1, "largo": 61.9, "ancho": 12.6, "rumbo": 1.7698, "seguro": true, "por": "sector 1; N-S 61.9x12.6 m; OSM 5; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045559, "tipo": "duplex", "x": 20343.8, "z": 45185.6, "largo": 62.7, "ancho": 11.2, "rumbo": 1.7628, "seguro": true, "por": "sector 1; N-S 62.7x11.2 m; OSM 5; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045558, "tipo": "duplex", "x": 20301.2, "z": 45217.1, "largo": 65.8, "ancho": 11.6, "rumbo": 1.7767, "seguro": true, "por": "sector 1; N-S 65.8x11.6 m; OSM 5; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045562, "tipo": "duplex", "x": 20334.4, "z": 45286.5, "largo": 65.8, "ancho": 11.6, "rumbo": 1.7767, "seguro": true, "por": "sector 1; N-S 65.8x11.6 m; OSM 5; foto 6 (balcones); el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045568, "tipo": "duplex", "x": 20356.8, "z": 45085.0, "largo": 60.4, "ancho": 11.1, "rumbo": 1.7628, "seguro": true, "por": "sector 1; N-S 60.4x11.1 m; OSM 4 (el decreto y la foto dicen 5); foto 4 (pasarelas, 5 pisos); el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 1504726638, "tipo": "duplex", "x": 20295.4, "z": 45309.4, "largo": 46.4, "ancho": 12.1, "rumbo": 1.7733, "seguro": false, "por": "sector 1; N-S 46.4x12.1 m; OSM sin pisos; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045555, "tipo": "simple", "x": 20131.0, "z": 45029.5, "largo": 38.3, "ancho": 10.6, "rumbo": 0.171, "seguro": false, "por": "sector 1; E-O 38.3x10.6 m; OSM sin pisos; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045554, "tipo": "simple", "x": 20203.9, "z": 45005.4, "largo": 36.1, "ancho": 11.0, "rumbo": 0.1955, "seguro": false, "por": "sector 1; E-O 36.1x11.0 m; OSM sin pisos; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045547, "tipo": "simple", "x": 20200.5, "z": 45105.9, "largo": 37.3, "ancho": 12.3, "rumbo": 0.1763, "seguro": false, "por": "sector 1; E-O 37.3x12.3 m; OSM sin pisos; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045550, "tipo": "simple", "x": 20123.6, "z": 45131.5, "largo": 40.6, "ancho": 11.9, "rumbo": 0.2042, "seguro": false, "por": "sector 1; E-O 40.6x11.9 m; OSM sin pisos; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045540, "tipo": "simple", "x": 20191.6, "z": 45207.2, "largo": 37.1, "ancho": 11.5, "rumbo": 0.2007, "seguro": false, "por": "sector 1; E-O 37.1x11.5 m; OSM sin pisos; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045539, "tipo": "simple", "x": 20073.8, "z": 45196.3, "largo": 43.9, "ancho": 11.4, "rumbo": 0.2007, "seguro": false, "por": "sector 1; E-O 43.9x11.4 m; OSM sin pisos; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045542, "tipo": "simple", "x": 20114.2, "z": 45232.3, "largo": 36.6, "ancho": 9.5, "rumbo": 0.2007, "seguro": false, "por": "sector 1; E-O 36.6x9.5 m; OSM sin pisos; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045546, "tipo": "simple", "x": 20184.8, "z": 45303.0, "largo": 36.6, "ancho": 11.6, "rumbo": 0.1972, "seguro": false, "por": "sector 1; E-O 36.6x11.6 m; OSM sin pisos; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045570, "tipo": "simple", "x": 20278.1, "z": 45060.2, "largo": 38.6, "ancho": 12.5, "rumbo": 0.171, "seguro": true, "por": "sector 1; E-O 38.6x12.5 m; OSM 4; foto 3 (block simple delante de la torre); el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045565, "tipo": "simple", "x": 20268.7, "z": 45162.3, "largo": 38.0, "ancho": 12.7, "rumbo": 0.2025, "seguro": true, "por": "sector 1; E-O 38.0x12.7 m; OSM 4; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045563, "tipo": "simple", "x": 20258.5, "z": 45262.3, "largo": 36.5, "ancho": 11.6, "rumbo": 0.2112, "seguro": true, "por": "sector 1; E-O 36.5x11.6 m; OSM 4; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045564, "tipo": "simple", "x": 20331.8, "z": 45236.5, "largo": 36.1, "ancho": 11.3, "rumbo": 0.2059, "seguro": true, "por": "sector 1; E-O 36.1x11.3 m; OSM 4; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045566, "tipo": "simple", "x": 20343.4, "z": 45135.7, "largo": 36.4, "ancho": 11.0, "rumbo": 0.1693, "seguro": false, "por": "sector 1; E-O 36.4x11.0 m; OSM sin pisos; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045560, "tipo": "simple", "x": 20322.6, "z": 45333.9, "largo": 36.2, "ancho": 9.7, "rumbo": 0.1937, "seguro": false, "por": "sector 1; E-O 36.2x9.7 m; OSM sin pisos; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 1504726637, "tipo": "torre10", "x": 20207.9, "z": 44942.8, "largo": 18.5, "ancho": 24.8, "rumbo": 0.2059, "seguro": true, "por": "sector 1; planta casi cuadrada 24.8x18.5 m; OSM 10; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 1504726636, "tipo": "torre10", "x": 20200.8, "z": 45043.6, "largo": 18.5, "ancho": 24.8, "rumbo": 0.2059, "seguro": true, "por": "sector 1; planta casi cuadrada 24.8x18.5 m; OSM 10; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 1504726635, "tipo": "torre10", "x": 20193.8, "z": 45146.0, "largo": 18.5, "ancho": 24.8, "rumbo": 0.2059, "seguro": true, "por": "sector 1; planta casi cuadrada 24.8x18.5 m; OSM 10; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045544, "tipo": "torre10", "x": 20186.7, "z": 45247.2, "largo": 18.5, "ancho": 24.8, "rumbo": 0.2059, "seguro": true, "por": "sector 1; planta casi cuadrada 24.8x18.5 m; OSM 10; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 1504726645, "tipo": "torre15", "x": 20272.0, "z": 45098.1, "largo": 24.6, "ancho": 21.6, "rumbo": 0.2094, "seguro": true, "por": "sector 1; planta casi cuadrada 24.6x21.6 m; OSM 15; foto 3 (torre detrás del block); el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 1504726643, "tipo": "torre15", "x": 20262.8, "z": 45199.3, "largo": 24.6, "ancho": 21.6, "rumbo": 0.2094, "seguro": true, "por": "sector 1; planta casi cuadrada 24.6x21.6 m; OSM 15; foto 7 (torre); el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045537, "tipo": "torre15", "x": 20254.8, "z": 45300.0, "largo": 24.6, "ancho": 21.6, "rumbo": 0.2094, "seguro": true, "por": "sector 1; planta casi cuadrada 24.6x21.6 m; OSM 15; el conteo por forma da 17/14/4/3 como el decreto"},
+  {"osm": 56045521, "tipo": "simple", "x": 20112.8, "z": 45358.7, "largo": 38.3, "ancho": 12.0, "rumbo": 0.1798, "seguro": false, "por": "sector 2 (sur), misma huella que el tipo 38.3x12.0 m; OSM 4; el decreto no los cuenta"},
+  {"osm": 56045523, "tipo": "simple", "x": 20107.1, "z": 45387.0, "largo": 39.3, "ancho": 11.6, "rumbo": 0.2112, "seguro": false, "por": "sector 2 (sur), misma huella que el tipo 39.3x11.6 m; OSM sin pisos; el decreto no los cuenta"},
+  {"osm": 56045524, "tipo": "simple", "x": 20057.9, "z": 45428.3, "largo": 38.1, "ancho": 11.0, "rumbo": 0.1972, "seguro": false, "por": "sector 2 (sur), misma huella que el tipo 38.1x11.0 m; OSM sin pisos; el decreto no los cuenta"},
+  {"osm": 56045525, "tipo": "simple", "x": 20052.1, "z": 45457.7, "largo": 39.2, "ancho": 10.7, "rumbo": 0.1972, "seguro": false, "por": "sector 2 (sur), misma huella que el tipo 39.2x10.7 m; OSM 4; el decreto no los cuenta"},
+  {"osm": 56045526, "tipo": "simple", "x": 20382.6, "z": 45387.9, "largo": 36.3, "ancho": 11.5, "rumbo": 0.1937, "seguro": false, "por": "sector 2 (sur), misma huella que el tipo 36.3x11.5 m; OSM sin pisos; el decreto no los cuenta"},
+  {"osm": 56045531, "tipo": "simple", "x": 20374.1, "z": 45472.3, "largo": 37.6, "ancho": 12.4, "rumbo": 0.1972, "seguro": false, "por": "sector 2 (sur), misma huella que el tipo 37.6x12.4 m; OSM sin pisos; el decreto no los cuenta"},
+  {"osm": 56045522, "tipo": "duplex", "x": 20062.5, "z": 45369.2, "largo": 61.0, "ancho": 12.1, "rumbo": 1.768, "seguro": false, "por": "sector 2 (sur), misma huella que el tipo 61.0x12.1 m; OSM sin pisos; el decreto no los cuenta"},
+  {"osm": 56045528, "tipo": "duplex", "x": 20425.0, "z": 45431.9, "largo": 58.7, "ancho": 12.4, "rumbo": 1.7767, "seguro": false, "por": "sector 2 (sur), misma huella que el tipo 58.7x12.4 m; OSM sin pisos; el decreto no los cuenta"},
+  {"osm": 56045530, "tipo": "torre10", "x": 20378.6, "z": 45424.4, "largo": 18.6, "ancho": 24.5, "rumbo": 0.1902, "seguro": false, "por": "sector 2 (sur), misma huella que el tipo 24.5x18.6 m; OSM 10; el decreto no los cuenta"}
+ ]
+}

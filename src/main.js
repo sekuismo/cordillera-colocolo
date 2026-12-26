@@ -53,6 +53,7 @@ import { CUADRAS } from './cuadras_datos.js';
 import { Refugios, REFUGIOS } from './refugios.js';
 import { Relevados, EDIFICIOS } from './pueblos.js';
 import { UrbanSet, DROP } from './urban.js';
+import { Conjuntos } from './conjuntos.js';
 import { Vida } from './vida.js';
 import { Npcs } from './npcs.js';
 import { ESRI_KEY } from './config.js';
@@ -61,7 +62,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26aq';
+const VERSION = '2026-12-26ar';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -141,6 +142,7 @@ vec3 CustomToneMapping(vec3 color) {
   let cat = null; // el modelo del animal en juego
   const props = new Props({ hf, manifest, env: env.uniforms, coreAlb: tex.coreAlb, land: data.land, streets: new StreetIndex(overlay), amount: quality.props, labels: data.labels, shadowTex: shadows.tex, formas: especies.formas, reglas: especies.reglas, materiales });
   const cuadra = qc === '0' ? null : new Cuadras({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, aniso, liviana: qc === 'tel' || quality.tier !== 'hi' });
+  const conjuntos = new URLSearchParams(location.search).get('conjuntos') === '0' ? null : await Conjuntos.carga({ hf, env: env.uniforms, manifest }); // villas por tipología (data/conjuntos); ?conjuntos=0 las apaga
   if (cuadra) { props.plantado = (x, z) => cuadra.plantado(x, z); props.deFoto = (x, z) => cuadra.deFoto(x, z);
     const cls = props._cls; props._cls = (x, z) => cuadra.explanada(x, z) ? 8 : cls.call(props, x, z); }
   const armas = new PlazaArmas({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, liviana: quality.tier !== 'hi' });
@@ -162,7 +164,9 @@ vec3 CustomToneMapping(vec3 color) {
   signs.extra = EDIFICIOS.filter((e) => e.cartel).map((e) => ({ n: e.cartel, k: e.tipo ?? 0, x: (e.lon - manifest.core.west) * manifest.mPerDegLon, z: (manifest.core.north - e.lat) * manifest.mPerDegLat }));
   // Locales confirmados del recorrido, en las fachadas.
   const comercios = new Comercios({ env: env.uniforms, hf, props, urban, manifest, skyline: data.skyline, signs });
+  const skyTodo = data.skyline; if (conjuntos) data.skyline = conjuntos.sinTorres(skyTodo); // city.js no dibuja lo que ya trae el conjunto
   const city = new City({ hf, manifest, env: env.uniforms, skyline: cuadra ? cuadra.sinTorres(data.skyline) : data.skyline, urban });
+  data.skyline = skyTodo; if (conjuntos) conjuntos.suma(city); // los demás siguen viendo las huellas; el choque va con el de las torres
   props.pistaSki = pistaSki(data.lines.ski);
   // El teleférico del San Cristóbal lo dibuja paisaje.js: aquí se vacía (sin correr los índices) para que no salga dos veces.
   const propio = (l) => { const t = data.paisaje && data.paisaje.teleferico && data.paisaje.teleferico.linea; return !!t && [0, 1, l.length - 2, l.length - 1].every((k, i) => Math.abs(l[k] - t[i < 2 ? i : t.length - 4 + i]) < 100); };
@@ -171,9 +175,11 @@ vec3 CustomToneMapping(vec3 color) {
   const estaciones = [...((infra && infra.estaciones) || []), ...(paisaje ? paisaje.estaciones : [])];
   estaciones.push(...city.huellas); // los hitos de la ciudad tampoco comparten lugar con casas
   if (zones && estaciones.length) { const poner = zones.onBin; zones.onBin = (key, d) => poner(key, sinCasas(d, estaciones)); }
+  if (zones && conjuntos) { const poner = zones.onBin; zones.onBin = (key, d) => poner(key, conjuntos.filtra(d)); } // sin casas genéricas en las huellas del conjunto
   const scene = new THREE.Scene();
   const speedfx = new SpeedFX(env.uniforms, $('#rush'), quality.props, env.pu.uPx);
   scene.add(terrain.group, props.group, city.mesh, env.sky, env.precip, speedfx.group);
+  if (conjuntos) scene.add(conjuntos.group);
   if (infra) scene.add(infra.group);
   const rio = infra && infra.cadenas.length ? new Rio({ hf, env: env.uniforms, infra, noise: tex.noise, shadowTex: shadows.tex, manifest }) : null; // agua del Mapocho y del canal
   if (rio) { scene.add(rio.group); infra.rio = rio; }
@@ -490,6 +496,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (shadowDirty && t - shadowAt > 0.3) { shadows.start(env.uniforms.uSunDir.value); shadowDirty = false; shadowAt = t; }
     cat.shade.value += (shadows.at(player.x, player.z) - cat.shade.value) * (1 - Math.exp(-dt * 8));
     city.update(camera, env.elevation);
+    if (conjuntos) conjuntos.update(camera, env.elevation);
     if (infra) infra.update(camera);
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
@@ -587,6 +594,7 @@ vec3 CustomToneMapping(vec3 color) {
     }
   })();
   window.__juego = { armas, cuadra, vida, npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, comercios, roadside, hitos, refugios, speedfx, zones, carve, carveState, infra, paisaje, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
+  window.__juego.conjuntos = conjuntos;
 
   $('#intro').classList.add('ready'); $('#bar').hidden = true; $('#status').textContent = '';
   window.__juego.letreros = letreros;
