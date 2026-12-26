@@ -96,7 +96,9 @@ export async function loadAll(manifest, quality, onProgress) {
   const infra = manifest.infra ? await fetch(new URL(manifest.infra, base)).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
   // Edificios de 5 pisos o más sobre su huella real (opcional: lo genera build_zones.mjs).
   const skyline = manifest.skyline ? await fetch(new URL(manifest.skyline, base)).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
-  return { core, ctx, lines, coreImg, ctxImg, labels, land, infra, skyline, urban };
+  // Viaductos de Metro, antenas y teleférico (tools/build_paisaje.py, de OSM).
+  const paisaje = manifest.paisaje ? await fetch(new URL(manifest.paisaje, base)).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
+  return { core, ctx, lines, coreImg, ctxImg, labels, land, infra, skyline, urban, paisaje };
 }
 
 // Altura de 16 bits en una textura RG8 (byte bajo en R, alto en G); el shader hace el bilineal a mano

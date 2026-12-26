@@ -88,7 +88,7 @@ void main() {
 }`;
 
 // Acumula triángulos (relativos al ancla de la celda) y segmentos de línea.
-class Mesher {
+export class Mesher {
   constructor(ax, az) { this.ax = ax; this.az = az; this.pos = []; this.nrm = []; this.col = []; this.info = []; this.lp = []; this.lf = []; }
   // a→b→c→d en orden; (u, v) van a: (u0, v0), b: (u1, v0), c: (u1, v1), d: (u0, v1)
   quad(a, b, c, d, color, kind = 0, u0 = 0, u1 = 0, v0 = 0, v1 = 0, hw = 0) {
@@ -153,14 +153,20 @@ const BRIDGE_STYLES = [
 ];
 
 // Andariveles por tipo: alto del cable, brazo, separación entre postes, asiento cada tantos metros, lados y casetas (m).
-const CABINA = [70, 18, 14], ASIENTO = [22, 24, 28], DOS = [1, -1], LIFTS = [
+const TECHO = [30, 32, 36], CABINA = [70, 18, 14], ASIENTO = [22, 24, 28], DOS = [1, -1], LIFTS = [
   { alto: 13, brazo: 2.9, vano: 110, poste: 0.45, cada: 45, lados: DOS, caseta: [9, 5, 6.5] },   // cabinas
   { alto: 9.5, brazo: 2.4, vano: 80, poste: 0.32, cada: 20, lados: DOS, caseta: [5, 3.2, 5.5] }, // sillas
   { alto: 6.5, brazo: 1.2, vano: 65, portico: true, cada: 16, lados: DOS, caseta: [1.6, 1.4, 2.8] }, // arrastre: percha, ancla
   { alto: 1, brazo: 0, vano: 60, cada: 0, lados: [1] },                                          // cuerda baja, cinta: solo el cable
   { alto: 9, brazo: 2.4, vano: 90, poste: 0.3, cada: 0, lados: DOS, caseta: [3, 2.5, 4] },        // montacargas
   { alto: 4, brazo: 0, vano: 1e9, poste: 0.15, cada: 0, lados: [1] },                              // tirolesa: un solo vano
+  { alto: 18, brazo: 2.9, vano: 1e9, poste: 0.65, total: 121, cada: 56, lados: DOS, color: [105, 108, 112], cabina: [185, 188, 192] }, // Bicentenario
 ];
+// Teleférico Bicentenario (OSM way 1290509258), en marcha blanca: torres, cables, cabinas blancas y tres estaciones ya se ven.
+// Apoyos en los nodos de OSM: 19 torres (cifra de MOP Concesiones), las 3 estaciones y el punto de quiebre (2 apoyos).
+// Los apoyos que pisaban calle o edificio del juego van corridos menos de 10 m (salvo dos estaciones, que no se resuelven así).
+// Supuestos: torres de 18 m (no encontré una altura verificable), su grosor y el tamaño y forma de las estaciones.
+const BICENTENARIO = [169328,377634,169584,377963,170097,378606,171623,380258,173420,382166,175322,384262,176722,385777,176815,385878,177289,386390,177551,386683,177576,386978,177699,388929,177825,390927,177937,392697,177969,393212,178079,394958,178252,397701,178370,399562,178565,402809,178748,405553,178941,405875,179740,406412,180314,406752,180681,406987], ESTACIONES = [0, 9, 23];
 const unpack = (flat) => { const p = new Float64Array(flat.length); for (let i = 0; i < flat.length; i++) p[i] = flat[i] / 10; return p; };
 const cellKey = (x, z, size) => Math.floor(x / size) * 8192 + Math.floor(z / size);
 
@@ -204,7 +210,10 @@ export class Infra {
       }
     }
     for (const flat of data.pipes) { const p = unpack(flat); feat(p[0], p[1]).pipes.push(p); }
-    data.lifts.forEach((flat, i) => { const p = unpack(flat); [p.tipo, p.plazas] = (data.liftKinds && data.liftKinds[i]) || [1, 2]; feat(p[0], p[1]).lifts.push(p); });
+    data.lifts.forEach((flat, i) => {
+      const bi = Math.hypot(flat[0] - 169262, flat[1] - 377705) < 1000; // extremo norte, en Huechuraba (a menos de 100 m)
+      const p = unpack(bi ? BICENTENARIO : flat); [p.tipo, p.plazas] = bi ? [6, 10] : (data.liftKinds && data.liftKinds[i]) || [1, 2]; feat(p[0], p[1]).lifts.push(p);
+    });
     this.labels = data.labels.map(([name, note, kind, x, z, rank]) => ({ name, note, kind, group: 'vias', x, z, rank, lift: kind === 'puente' ? 9 : 5 }));
   }
 
@@ -378,31 +387,46 @@ export class Infra {
     const hf = this.hf, T = LIFTS[p.tipo] || LIFTS[1], HM = T.alto, B = T.brazo, masts = [];
     for (let i = 0; i < p.length - 2; i += 2) {
       const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], d = Math.hypot(dx, dz), k = Math.max(1, Math.round(d / T.vano));
-      for (let j = i === 0 ? 0 : 1; j <= k; j++) { const x = p[i] + (dx * j) / k, z = p[i + 1] + (dz * j) / k; masts.push({ x, z, y: hf.height(x, z, true), tx: dx / d, tz: dz / d }); }
+      for (let j = i === 0 ? 0 : 1; j <= k; j++) { const x = p[i] + (dx * j) / k, z = p[i + 1] + (dz * j) / k; const piso = hf.height(x, z, true), est = p.tipo === 6 && ESTACIONES.includes(masts.length);
+        masts.push({ x, z, piso, est, y: est ? piso + 11.3 - HM : piso, tx: dx / d, tz: dz / d }); } // en la estación el cable baja al andén
     }
     let falta = T.cada / 2; // metros hasta el próximo asiento
+    const largo = masts.reduce((s, m, i) => (i ? s + Math.hypot(m.x - masts[i - 1].x, m.z - masts[i - 1].z) : 0), 0);
+    let hecho = 0; // metros de línea ya recorridos (solo para los de cantidad fija)
     masts.forEach((m, i) => {
       const end = i === 0 || i === masts.length - 1, at = (s, h) => [m.x - m.tz * s, m.y + h, m.z + m.tx * s];
       if (end && T.caseta) M.box(m.x, m.y - 1, m.z, m.tx, m.tz, T.caseta[0], T.caseta[1], T.caseta[2], [96, 92, 86]);
       if (T.portico) { // arrastre: pórtico de celosía con las patas abiertas
         for (const s of [1, -1]) M.ribbon(at(s * 2.6, -1), at(s * 1.6, HM), 0.22, [m.tx, 0, m.tz], MAST);
         M.ribbon(at(-1.9, HM - 0.2), at(1.9, HM - 0.2), 0.3, [m.tx, 0, m.tz], MAST); M.line(at(-1.7, HM - 1), at(1.7, HM - 1), 1500);
-      } else if (HM > 1) { M.box(m.x, m.y - 1, m.z, m.tx, m.tz, T.poste, T.poste, HM + 1, MAST); M.box(m.x, m.y + HM - 0.4, m.z, m.tx, m.tz, 0.25, B + 0.2, 0.4, MAST); }
+      } else if (m.est) this._estacion(M, m);
+      else if (HM > 1) { M.box(m.x, m.y - 1, m.z, m.tx, m.tz, T.poste, T.poste, HM + 1, T.color || MAST); M.box(m.x, m.y + HM - 0.4, m.z, m.tx, m.tz, 0.25, B + 0.2, 0.4, T.color || MAST); }
       const n = masts[i + 1]; if (!n) return;
       const span = Math.hypot(n.x - m.x, n.z - m.z), sag = span * 0.015, ux = (n.x - m.x) / span, uz = (n.z - m.z) / span;
       for (const side of T.lados) M.wire([m.x - m.tz * side * B, m.y + HM - 0.5, m.z + m.tx * side * B], [n.x - n.tz * side * B, n.y + HM - 0.5, n.z + n.tx * side * B], sag, 3200, 4);
       if (!T.cada) return;
-      for (; falta < span; falta += T.cada) {
-        const t = falta / span, cy = m.y + (n.y - m.y) * t + HM - 0.5 - 4 * sag * t * (1 - t);
-        for (const side of T.lados) { const cx = m.x + ux * falta - uz * side * B, cz = m.z + uz * falta + ux * side * B; this._asiento(M, p, cx, cy, cz, ux * side, uz * side); }
+      const cuelga = (d, side) => { const t = d / span, cy = m.y + (n.y - m.y) * t + HM - 0.5 - 4 * sag * t * (1 - t); this._asiento(M, p, m.x + ux * d - uz * side * B, cy, m.z + uz * d + ux * side * B, ux * side, uz * side); };
+      if (T.total) { // circuito cerrado: ida por un cable y vuelta por el otro, repartidas a distancia pareja
+        for (let k = 0; k < T.total; k++) { const q = ((k + 0.5) * 2 * largo) / T.total, side = q <= largo ? 1 : -1, d = Math.min(side > 0 ? q : 2 * largo - q, largo - 0.01) - hecho; if (d >= 0 && d < span) cuelga(d, side); }
+        hecho += span; return;
       }
+      for (; falta < span; falta += T.cada) for (const side of T.lados) cuelga(falta, side);
       falta -= span;
     });
+  }
+  // Estación elevada, en volumen simple: columnas, andén, pies derechos y cubierta oscura en dos escalones.
+  _estacion(M, m) {
+    const caja = (a, s, y, la, an, h, color) => M.box(m.x + m.tx * a - m.tz * s, m.piso + y, m.z + m.tz * a + m.tx * s, m.tx, m.tz, la, an, h, color);
+    for (const a of [-12, 12]) for (const s of [-3, 3]) caja(a, s, -1, 0.8, 0.8, 6.8, CONCRETE);
+    caja(0, 0, 5.8, 18, 5.5, 0.7, CONCRETE);
+    for (const a of [-16, 0, 16]) for (const s of [-5.2, 5.2]) caja(a, s, 6.5, 0.2, 0.2, 4.8, STEEL);
+    caja(0, 0, 11.3, 18, 6, 1.4, TECHO); caja(0, 0, 12.7, 17, 3.8, 1, TECHO);
   }
   // Un asiento, cabina o percha colgando del cable en (x, y, z); (ux, uz) es hacia donde avanza.
   _asiento(M, p, x, y, z, ux, uz) {
     const P = (a, h, s) => [x + ux * a - uz * s, y + h, z + uz * a + ux * s];
-    if (p.tipo === 0) { M.line(P(0, 0, 0), P(0, -1.6, 0), 1200); M.box(x, y - 3.8, z, ux, uz, 0.95, 0.85, 2.2, CABINA); return; }
+    const blanca = LIFTS[p.tipo] && LIFTS[p.tipo].cabina;
+    if (p.tipo === 0 || blanca) { M.line(P(0, 0, 0), P(0, -1.6, 0), 1200); M.box(x, y - 3.8, z, ux, uz, 0.95, 0.85, 2.2, blanca || CABINA); return; }
     if (p.tipo === 2) { M.line(P(0, 0, 0), P(-0.6, -2.6, 0), 500); return; }
     const w = 0.28 * p.plazas;
     M.line(P(0, 0, 0), P(0, -1.9, 0), 900);

@@ -21,6 +21,7 @@ import { City, HITOS } from './city.js';
 import { SpeedFX } from './speedfx.js';
 import { StreetIndex } from './streets.js';
 import { Infra } from './infra.js';
+import { Paisaje } from './paisaje.js';
 import { Carve, makeBase, CLASSES as CARVE_CLASSES } from './carve.js';
 import { Zones } from './zones.js';
 import { Sat } from './sat.js';
@@ -41,7 +42,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-25s';
+const VERSION = '2026-12-25t';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -128,11 +129,15 @@ vec3 CustomToneMapping(vec3 color) {
   const signs = new Signs({ env: env.uniforms, hf, props });
   signs.extra = EDIFICIOS.filter((e) => e.cartel).map((e) => ({ n: e.cartel, k: e.tipo ?? 0, x: (e.lon - manifest.core.west) * manifest.mPerDegLon, z: (manifest.core.north - e.lat) * manifest.mPerDegLat }));
   const city = new City({ hf, manifest, env: env.uniforms, skyline: data.skyline, urban });
-  const infra = data.infra ? new Infra({ hf, manifest, env: env.uniforms, data: data.infra, shadowTex: shadows.tex }) : null;
+  // El teleférico del San Cristóbal lo dibuja paisaje.js: aquí se vacía (sin correr los índices) para que no salga dos veces.
+  const propio = (l) => { const t = data.paisaje && data.paisaje.teleferico && data.paisaje.teleferico.linea; return !!t && [0, 1, l.length - 2, l.length - 1].every((k, i) => Math.abs(l[k] - t[i < 2 ? i : t.length - 4 + i]) < 100); };
+  const infra = data.infra ? new Infra({ hf, manifest, env: env.uniforms, data: { ...data.infra, lifts: data.infra.lifts.map((l) => (propio(l) ? [] : l)) }, shadowTex: shadows.tex }) : null;
+  const paisaje = infra && data.paisaje ? new Paisaje({ hf, data: data.paisaje, infra }) : null;
   const scene = new THREE.Scene();
   const speedfx = new SpeedFX(env.uniforms, $('#rush'), quality.props, env.pu.uPx);
   scene.add(terrain.group, props.group, city.mesh, env.sky, env.precip, speedfx.group);
   if (infra) scene.add(infra.group);
+  if (paisaje) scene.add(paisaje.group);
   if (urban) scene.add(urban.group);
   scene.add(signs.mesh);
   const roadside = new Roadside({ hf, env: env.uniforms, overlay, shadowTex: shadows.tex, manifest, cls: (x, z) => props._cls(x, z) });
@@ -187,6 +192,13 @@ vec3 CustomToneMapping(vec3 color) {
   if (infra) { labels.add(infra.labels); }
   player.deck = (x, z) => Math.max(infra ? infra.deckAt(x, z) : -Infinity, urban ? urban.techo(x, z) : -Infinity);
   if (urban) { player.airWalls = (x, z, y, nx, nz, r) => urban.vuela(x, z, y, nx, nz, r); player.roofAt = (x, z) => urban.techo(x, z); }
+  if (paisaje) { // viaductos de Metro: mismas reglas de choque, puentes y techos
+    const { collide, deck, airWalls, roofAt } = player, viaducto = (x, z) => { const y = paisaje.deckAt(x, z); return player.y > y - 1.3 ? y : -Infinity; }; // solo cuenta para quien ya está arriba: abajo puede haber otro puente
+    player.collide = (x, z, y) => { const c = collide(x, z, y), h = paisaje.choque(c[0], c[1], y); return h ? [h.x, h.z] : c; };
+    player.deck = (x, z) => Math.max(deck(x, z), viaducto(x, z));
+    player.roofAt = (x, z) => Math.max(roofAt ? roofAt(x, z) : -Infinity, viaducto(x, z));
+    player.airWalls = (x, z, y, nx, nz, r) => (airWalls && airWalls(x, z, y, nx, nz, r)) || paisaje.vuela(x, z, y, nx, nz, r);
+  }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
   const npcs = new Npcs({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, urban, audio });
@@ -354,6 +366,7 @@ vec3 CustomToneMapping(vec3 color) {
     city.update(camera, env.elevation);
     if (infra) infra.update(camera);
     if (started) npcs.update(player, camera);
+    if (paisaje) paisaje.update(camera);
     if (urban) urban.update(camera, env.elevation);
     if (teselas) teselas.update(player, camera, dt, env.elevation);
     speedfx.update(camera, player.vx, player.vy, player.vz, started && !fp ? player.rush : player.rush * 0.6, dt, player.kick);
@@ -425,7 +438,7 @@ vec3 CustomToneMapping(vec3 color) {
     }
   };
   renderer.setAnimationLoop(frame);
-  window.__juego = { npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, roadside, hitos, speedfx, zones, carve, carveState, infra, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
+  window.__juego = { npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, roadside, hitos, speedfx, zones, carve, carveState, infra, paisaje, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
 
   $('#intro').classList.add('ready'); $('#bar').hidden = true; $('#status').textContent = '';
   $('#start').hidden = false; $('#animals').hidden = false;

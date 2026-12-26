@@ -26,6 +26,7 @@ for (const [file, tiers] of [['streets_ter.bin', ['hi', 'lo']], ['streets_res.bi
 }
 try { manifest.bytes['skyline.json'] = (await fs.stat(path.join(DATA, 'skyline.json'))).size; manifest.skyline = 'skyline.json'; } catch { /* aún no generado */ }
 try { manifest.bytes['infra.json'] = (await fs.stat(path.join(DATA, 'infra.json'))).size; manifest.infra = 'infra.json'; } catch { /* aún no generada */ }
+try { manifest.bytes['paisaje.json'] = (await fs.stat(path.join(DATA, 'paisaje.json'))).size; manifest.paisaje = 'paisaje.json'; } catch { /* aún no generado */ }
 try { await fs.stat(path.join(DATA, 'urban', 'centro.json')); manifest.urban = 'urban/centro.json'; } catch { /* aún no generado */ }
 // Zonas que se cargan alrededor del jugador (build_zones.mjs): qué archivos existen y cuánto pesan en total.
 try {
