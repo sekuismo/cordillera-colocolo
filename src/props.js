@@ -776,7 +776,7 @@ export class Props {
       job.cuadras = [...job.lotes.values()].map((g) => [d(g), g]).sort((a, b) => b[0] - a[0]); job.cerca = job.cuadras.some((q) => q[0] < 260);
       return false;
     }
-    const C = this.types[8].cell, m = this.real[8], pon = (x, z, giro, largo, v) => { const k = Math.floor(x / C) * 65536 + Math.floor(z / C); let l = m.get(k); if (!l) { m.set(k, (l = [])); job.put.push(8, k); } l.push(x, z, giro, largo, v); };
+    const C = this.types[8].cell, m = this.real[8], pon = (x, z, giro, largo, v) => { if (this.omiteCierro && [0, -0.45, 0.45].some((f) => this.omiteCierro(x + Math.cos(giro) * largo * f, z - Math.sin(giro) * largo * f))) return; const k = Math.floor(x / C) * 65536 + Math.floor(z / C); let l = m.get(k); if (!l) { m.set(k, (l = [])); job.put.push(8, k); } l.push(x, z, giro, largo, v); };
     const ciudad = (x, z) => { const q = this._cls(x, z); return q === 5 || q === 12 || this._urbanAt(x, z, false) > 0.4; };
     const hay = (x, z, radio) => [3, 6, 9].some((ti) => { // ¿hay un árbol medido a menos de radio metros?
       const D = this.types[ti].cell, i = Math.floor(x / D), j = Math.floor(z / D);

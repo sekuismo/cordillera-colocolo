@@ -177,7 +177,7 @@ vec3 CustomToneMapping(vec3 color) {
   scene.add(roadside.group);
   const hitos = new PuebloHitos({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest });
   scene.add(hitos.group);
-  if (cuadra) { scene.add(cuadra.group); signs.omite = hitos.omite = (x, z) => cuadra.tapa(x, z); } // carteles, faroles y pórtico que la cuadra ya trae
+  if (cuadra) { scene.add(cuadra.group); signs.omite = hitos.omite = props.omiteCierro = (x, z) => cuadra.tapa(x, z); } // carteles, faroles y pórtico que la cuadra ya trae
   const vida = new Vida({ hf, manifest, env: env.uniforms, urban, props, shadows, skyline: data.skyline, urbanData: data.urban, infra, liviano: quality.tier !== 'hi' }); // gente, micros y autos en las calles
   scene.add(vida.group);
   const letreros = new Letreros({ env: env.uniforms, hf, props, renderer, liviano: quality.tier !== 'hi' }); // placas de calle y señales de tránsito
