@@ -8,6 +8,7 @@
 //              árboles de calle y parque en la ciudad. Lo caduco amarillea en otoño y queda pelado en invierno;
 //              lo nativo es siempre verde: esa es la gracia del bosque esclerófilo.
 import * as THREE from 'three';
+import { tipoBajo, TIPOS_GLSL, MODULO } from './fachadas_tipos.js';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { PAREDES, COMUNES } from './pueblos.js';
 import { anotar, cuadra, choque, barre } from './cierros.js';
@@ -93,6 +94,9 @@ uniform vec3 uSatB[3];
 varying vec4 vRoof;
 attribute float iPie;   // metros que baja el muro para llegar al suelo (zocalos.js)
 varying vec2 vPie;      // altura sobre el origen de la casa (m); 1 si lleva zócalo
+const float MODULO_PANO[${MODULO.length}] = float[${MODULO.length}](${MODULO.map((m) => m.toFixed(1)).join(', ')});
+flat varying float vCod; // fachada de 3 y 4 pisos (fachadas_tipos.js); 0 si es casa
+varying float vPano; // paños a lo largo del muro
 varying float vMat; // material del edificio (materiales.js): 1 + tono × 10 + color de techo; 0 si no hay dato
 #endif
 varying vec3 vRel, vN, vGround;
@@ -176,7 +180,14 @@ void main() {
   #endif
   float giro = iPR.w;
   #if TYPE == 5
-    vMat = max(0.0, floor(0.02 - giro / 6.2831853)); giro += 6.2831853 * vMat; // el material viaja en las vueltas completas del giro (ver _step)
+    vMat = max(0.0, floor(0.02 - giro / 6.2831853)); giro += 6.2831853 * vMat; vCod = 0.0; vPano = 0.0;
+    if (vMat > 199.5) { // cada 200 vueltas, un tipo de fachada
+      float q = -iSV.x, L = floor(q / 1000.0) * 0.1, W = (q - floor(q / 1000.0) * 1000.0) * 0.1, tp = floor(vMat / 200.0); vMat -= 200.0 * tp; tp -= 1.0;
+      float lado = step(0.5, abs(normal.x)), largo = mix(L, W, lado), n = max(1.0, floor(largo / MODULO_PANO[int(tp)] + 0.5));
+      float testero = step(min(L, W), 0.75 * max(L, W)) * step(largo, min(18.0, max(L, W) - 0.01));
+      vPano = (0.5 + (normal.z * position.x / 7.0 - normal.x * position.z / 5.4)) * n;
+      vCod = tp + 16.0 * testero + 64.0 * floor(fract(iSV.y * 57.31) * 32.0) + 2048.0 * min(127.0, floor(largo / n * 20.0 + 0.5)) + 262144.0 * floor(iSV.y);
+    } // el material viaja en las vueltas completas del giro (ver _step)
   #endif
   float c = cos(giro), s = sin(giro);
   p = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
@@ -245,6 +256,8 @@ varying float vVeta;
 #if TYPE == 5
 varying vec4 vRoof;
 varying vec2 vPie;
+flat varying float vCod;
+varying float vPano;
 varying float vMat;
 uniform vec3 uTecho[10];
 #endif
@@ -256,6 +269,8 @@ float vnoise(vec3 p) {
              mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 #if TYPE == 5
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+${TIPOS_GLSL}
 const vec3 PAL[16] = vec3[16](${PAREDES.map((p) => `vec3(${p.map((c) => c.toFixed(3)).join(', ')})`).join(', ')});
 #endif
 void main() {
@@ -276,7 +291,7 @@ void main() {
   if (dcam < nearD && (dcam - near0) / (nearD - near0) < dither) discard;
   vec3 N = normalize(vN);
   if (!gl_FrontFacing) N = -N;
-  vec3 col; float wrap = 0.0;
+  vec3 col; float wrap = 0.0, sol = 1.0;
   vec3 wp = vRel + uCamRel;
   float speck = vnoise(wp * 7.0) * 0.6 + vnoise(wp * 23.0) * 0.4;
   float kind = floor(vVar), v = fract(vVar);
@@ -347,6 +362,10 @@ void main() {
     vec3 roof = v < 0.45 ? vec3(0.30, 0.31, 0.32) : v < 0.7 ? vec3(0.25, 0.10, 0.065) : v < 0.88 ? vec3(0.21, 0.13, 0.09) : vec3(0.13, 0.13, 0.14);
     int mat = int(vMat + 0.5) - 1;
     if (mat >= 0) { wall = PAL[mat / 10]; roof = uTecho[mat % 10] * (0.88 + 0.24 * fract(v * 41.0)); } // con dato de la zona: su muro y su techo
+    if (vCod > 0.5) { // ladrillo y grafito, desde el suelo
+      float tp = mod(vCod, 16.0), h = fract(v * 91.7);
+      if (tp == 1.0 || tp == 8.0) wall = h < 0.4 ? vec3(0.29, 0.15, 0.09) : h < 0.7 ? vec3(0.26, 0.165, 0.13) : vec3(0.125, 0.08, 0.065); else if (tp == 6.0) wall = vec3(0.24, 0.215, 0.19);
+    }
     // Fachada: un vano por tramo de muro y por piso (una franja corrida hace ver bloques de oficinas), con marco,
     // vidrio que refleja algo de cielo, cortinas en algunas, una puerta cada tantos tramos y zócalo. Los bordes se
     // suavizan según cuántos metros abarca cada píxel, así de lejos no centellean. El modelo mide 4,1 de alto y el muro 2,7.
@@ -377,6 +396,10 @@ void main() {
       float hil = floor(vPie.x / 0.35), pz = (vAlong + hash(vec3(hil, floor(v * 97.0), 3.0)) * 0.6) / 0.62, jx = min(fract(pz), 1.0 - fract(pz)) * 0.62, jy = min(fract(vPie.x / 0.35), 1.0 - fract(vPie.x / 0.35)) * 0.35;
       float junta = 1.0 - smoothstep(0.012, 0.03 + aw, min(jx, jy)), cerca = 1.0 - smoothstep(0.03, 0.15, aw);
       wc = vec3(0.20, 0.185, 0.16) * (0.8 + 0.25 * speck + cerca * 0.35 * (hash(vec3(floor(pz), hil, v * 31.0)) - 0.5)) * (1.0 - 0.4 * junta * cerca);
+    }
+    if (vCod > 0.5 && vUv.x < 0.5 && isWall > 0.5 && up >= 1.0) { // del segundo piso hacia arriba; el primero queda como estaba, con sus puertas y vitrinas
+      float luces = 0.0; wc = wall * (0.94 + 0.12 * speck);
+      fachadaTipo(vec2(vPano, up * 3.1 + 1.5), vCod, vRel / dcam, normalize(vN), wc, N, sol, luces);
     }
     col = vUv.x > 0.5 ? roof * (0.85 + 0.3 * speck) * rib : wc;
   #elif TYPE == 8    // cierro del antejardín (cierros.js): 0 reja, 1 muro, 2 tablas; portones: 3 de reja, 4 de plancha, 5 de tablas; 6 muro bajo con reja
@@ -438,7 +461,7 @@ void main() {
   // Nieve sobre la línea de nieve de la estación: se posa en lo que mira hacia arriba.
   float sn = smoothstep(uSnowLine - 40.0, uSnowLine + 220.0, wp.y) * smoothstep(-0.1, 0.65, N.y);
   col = mix(col, vec3(0.64, 0.68, 0.74), sn * 0.88);
-  float ndl = clamp((dot(N, uSunDir) + wrap) / (1.0 + wrap), 0.0, 1.0);
+  float ndl = clamp((dot(N, uSunDir) + wrap) / (1.0 + wrap), 0.0, 1.0) * sol;
   // Luz ambiente: cielo (menos azul de lo que es, o los muros blancos se ven celestes) más el rebote cálido del suelo asoleado.
   vec3 amb = mix(uAmbient, vec3(dot(uAmbient, vec3(0.333))), 0.4) * (0.55 + 0.45 * N.y);
   vec3 c = col * (uSunColor * ndl * vShade + amb + vGround * uSunColor * (0.5 - 0.5 * N.y) * max(uSunDir.y, 0.0) * 0.35 * vShade);
@@ -815,7 +838,7 @@ export class Props {
       const mt = this.materiales && this.materiales.en(x, z, { area, pisos: floors, tono: rv ? rv.tono : -1 });
       const vueltas = mt ? 1 + (mt.tono < 0 ? Math.floor(seed * 16) : mt.tono) * 10 + mt.color : 0;
       const li = this.canal ? this.canal.libra(x, z, -B[n + 4], L / 2, W / 2) : CERO; if (!li) continue; // encima de un cauce entre muros no hay casas
-      push(5, x + li[0], z + li[1], -B[n + 4] - vueltas * 2 * Math.PI, -(Math.min(3200, Math.round(L * 10)) * 1000 + Math.min(999, Math.round(W * 10))), Math.min(99, floors) + seed * 0.999);
+      push(5, x + li[0], z + li[1], -B[n + 4] - (vueltas + 200 * (tipoBajo(x, z, L, W, floors, !!rv) + 1)) * 2 * Math.PI, -(Math.min(3200, Math.round(L * 10)) * 1000 + Math.min(999, Math.round(W * 10))), Math.min(99, floors) + seed * 0.999);
       // Cierro del antejardín: se arma después, por cuadra, cuando ya están las casas de la zona (ver _cierra).
       const cierre = (rv && rv.cierre) || cierroVisto(x, z);
       job.casas.push(x + li[0], z + li[1], -B[n + 4], L, W, cierre, !cierre && (floors > 4 || area > 2500));

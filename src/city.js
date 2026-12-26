@@ -25,7 +25,7 @@ const PISAN_CALLE = new Set(['3177,48918', '3169,48979', '12874,46696', '12433,4
 const VERT = /* glsl */ `
 ${COMMON_VERT}
 attribute vec3 color;
-attribute vec3 aInfo; // u a lo largo del muro (m), altura sobre la base (m), tipo: 0 hormigón, 1 vidrio, 2 liso; de 1024 en adelante, un tipo de fachadas_tipos.js (u va en paños)
+attribute vec3 aInfo; // u a lo largo del muro (m), altura sobre la base (m), tipo: 0 hormigón, 1 vidrio, 2 liso; de 2048 en adelante, un tipo de fachadas_tipos.js (u va en paños)
 uniform vec3 uAnchorRel;
 varying vec3 vRel, vN, vCol, vInfo;
 flat varying float vCod;
@@ -126,7 +126,7 @@ export class City {
       if (HITOS.some((k) => Math.hypot(X(k.lon) - x, Z(k.lat) - z) < 45)) continue; // los hitos tienen su propio modelo
       if (centros.some((c) => Math.hypot(c.x - x, c.z - z) < 3)) continue; // hoteles y torres de los centros de esquí: centros_ski.js
       const r = ((Math.imul(x, 73856093) ^ Math.imul(z, 19349663)) >>> 0) / 4294967296, isGlass = floors > 12 && r < 0.45;
-      const T = tipoDe(x, z, L, W, floors); let azotea = null; // Providencia y Ñuñoa: fachada según su tipo
+      const T = tipoDe(x, z, L, W, floors); let azotea = null; // fachada según su tipo
       // box() usa (w, d) como semiejes del cuadrado unitario girado: la huella va con su rumbo real.
       if (T) azotea = levanta(B, x - ax, ground(x, z), z - az, L, W, floors, -a / 1000, T);
       else B.box(x - ax, ground(x, z), z - az, L, W, floors * 3.1 + 1.5, -a / 1000, (isGlass ? GLASS : CONCRETE)[Math.floor(r * 97) % (isGlass ? 3 : 4)], isGlass ? 1 : 0, ROOF);
