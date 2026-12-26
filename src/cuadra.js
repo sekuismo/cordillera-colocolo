@@ -135,7 +135,7 @@ export class Cuadras {
   }
   _tope(c, i, s, d) { // hasta dónde sube el cuerpo i en el punto suyo más cercano a (s, d)
     const b = c.B[i], f = b[3] - b[2], m = Math.min(0.3, f / 2), S = Math.max(b[0] + m, Math.min(b[1] - m, s)), h = this._cota(c, S, Math.max(b[2] + m, Math.min(b[3] - m, d)));
-    return h > -1e8 ? h : this._base(c, S) + b[4] - (c.libre ? 0 : f > 2.1 ? 1 : 0.3); // sin techo encima: el alto de la ficha, que trae ese margen
+    if (h > -1e8 && f > 2.1) return h; return Math.max(h, this._base(c, S) + b[4] - (c.libre ? 0 : f > 2.1 ? 1 : 0.3)); // sin techo encima, o en una reja de barrotes: el alto de la ficha, que trae ese margen
   }
   _toca(x, z, y, r) { // ¿hay muro a menos de r, a la altura y?
     const L = this.L; for (let n = 0; n < L.length; n++) {
@@ -200,10 +200,11 @@ export class Cuadras {
       }
       return o;
     }
+    // Desde afuera el margen es chico: con 90 cm, un cierro bajo servía de peldaño y lanzaba al animal por el aire.
     for (let n = 0; n < this.L.length; n++) {
       const c = this.L[n], u = c.u, dx = x - c.o[0], dz = z - c.o[1]; let s = dx * u[0] + dz * u[1], d = dx * u[1] - dz * u[0]; if (s < c.s0 - 2 || s > c.s1 + 2 || d < Math.min(2, c.d0 - 1) || d > c.d1 + 2) continue; const m = 0.35, s0 = s, d0 = d, suelo = this.hf.height(x, z, true);
       for (let i = 0; i < c.B.length; i++) {
-        const B = c.B[i], a = B[0], b = B[1], p = B[2], q = B[3]; if (s <= a - m || s >= b + m || d <= p - m || d >= q + m || (y !== undefined && y > (c.T ? this._tope(c, i, s, d) - 0.9 : suelo + B[4]))) continue;
+        const B = c.B[i], a = B[0], b = B[1], p = B[2], q = B[3]; if (s <= a - m || s >= b + m || d <= p - m || d >= q + m || (y !== undefined && y > (c.T ? this._tope(c, i, s, d) - 0.35 : suelo + B[4]))) continue;
         let mejor = Infinity, S = s, D = p - m; // sale por el lado más corto; meterlo en el cuerpo vecino cuesta 2 m (en un rincón son dos pasos cortos, no uno largo)
         for (let l = 0; l < 4; l++) {
           const e = l === 0 ? s - a : l === 1 ? b - s : l === 2 ? d - p : q - d, S1 = l === 0 ? a - m : l === 1 ? b + m : s, D1 = l === 2 ? p - m : l === 3 ? q + m : d; if (e >= mejor) continue; let costo = e;

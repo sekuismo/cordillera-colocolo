@@ -79,7 +79,7 @@ export class PuebloHitos {
       const N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], m = [c * n[0] + s * n[2], n[1], -s * n[0] + c * n[2]];
       const al = N[0] * m[0] + N[1] * m[1] + N[2] * m[2] < 0; for (let i = 1; i < Q.length - 1; i++) al ? M.tri(Q[0], Q[i + 1], Q[i], col) : M.tri(Q[0], Q[i], Q[i + 1], col);
     };
-    const ZOC = [0.17, 0.19, 0.22], SOMBRA = [0.10, 0.024, 0.02], ROJO = [0.20, 0.035, 0.032], ROSA = [0.52, 0.25, 0.25], VERDE = [0.035, 0.21, 0.115], LISTON = [0.42, 0.42, 0.41];
+    const ZOC = [0.17, 0.19, 0.22], SOMBRA = [0.10, 0.024, 0.02], ROJO = [0.20, 0.035, 0.032], VINO = [0.17, 0.042, 0.05], ORO = [0.45, 0.265, 0.045], LISTON = [0.42, 0.42, 0.41];
     // Un arco en un muro. e: punto y sentido del muro → [p, q]; a: medio vano; el muro llega de t0 a t1 y hasta arriba `alto`.
     const arco = (e, n, a, t0, t1, imposta, alto) => {
       const K = 12, V = (t, h, f = 0) => { const k = e(t); return [k[0] + n[0] * f, h, k[1] + n[1] * f]; }, N = [n[0], 0, n[1]], R = (k, r) => [Math.cos((k / K) * Math.PI) * r, imposta + Math.sin((k / K) * Math.PI) * r];
@@ -111,15 +111,15 @@ export class PuebloHitos {
     cara([[-2.5, 6.1, 0.72], [2.5, 6.1, 0.72], [0, 7.95, 0.72]], [0, 0, 1], CAL); cara([[-1.75, 6.35, 0.76], [1.75, 6.35, 0.76], [0, 7.6, 0.76]], [0, 0, 1], ROJO); // frontón
     for (const u of [-1, 1]) cara([[0, 7.95, 0.72], [u * 2.5, 6.1, 0.72], [u * 2.5, 6.1, 0], [0, 7.95, 0]], [u, 1, 0], CAL);
     cara(Array.from({ length: 10 }, (_, k) => [Math.cos(k * 0.6283) * 0.42, 6.83 + Math.sin(k * 0.6283) * 0.42, 0.8]), [0, 0, 1], CAL);
-    // Torre de tablas rosadas con una ventana de celosía por lado, cúpula verde, linterna de columnas y cruz.
-    const tq = -2.6, r = 1.75; caja(0, 7.2, tq, 4.6, 0.65, 3.6, ROSA); caja(0, 7.2, tq, r * 2, 6.1, r * 2, ROSA);
+    // Torre de tablas color vino con una ventana de celosía por lado, cúpula amarilla dorada (así desde al menos mayo de 2025; antes fue verde), linterna de columnas y cruz.
+    const tq = -2.6, r = 1.75; caja(0, 7.2, tq, 4.6, 0.65, 3.6, VINO); caja(0, 7.2, tq, r * 2, 6.1, r * 2, VINO);
     for (const u of [-1, 1]) for (const v of [-1, 1]) caja(u * r, 7.8, tq + v * r, 0.2, 5.5, 0.2, CAL);
     for (const [a, b] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
       const V = (t, h, f) => [a * (r + f) + b * t, h, tq + b * (r + f) - a * t], N = [a, 0, b], medio = (m, h, f, col) => cara([V(-m, 9.1, f), V(m, 9.1, f), ...Array.from({ length: 9 }, (_, k) => V(Math.cos((k / 8) * Math.PI) * m, h + Math.sin((k / 8) * Math.PI) * m, f))], N, col);
       medio(0.72, 11.35, 0.04, CAL); medio(0.5, 11.35, 0.07, LISTON); cara([V(-0.05, 9.1, 0.1), V(0.05, 9.1, 0.1), V(0.05, 11.8, 0.1), V(-0.05, 11.8, 0.1)], N, CAL); cara([V(-0.85, 8.95, 0.12), V(0.85, 8.95, 0.12), V(0.85, 9.12, 0.12), V(-0.85, 9.12, 0.12)], N, CAL);
     }
     caja(0, 13.3, tq, 4.0, 0.22, 4.0, CAL);
-    const cupula = (P) => { for (let i = 0; i < P.length - 1; i++) { const [m, h] = P[i], [k, g] = P[i + 1]; for (const [a, b] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const V = (t, w, e) => [a * e + b * t, w, tq + b * e - a * t]; cara([V(-m, h, m), V(m, h, m), V(k, g, k), V(-k, g, k)], [a, Math.max(0.05, m - k), b], VERDE); } } };
+    const cupula = (P) => { for (let i = 0; i < P.length - 1; i++) { const [m, h] = P[i], [k, g] = P[i + 1]; for (const [a, b] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const V = (t, w, e) => [a * e + b * t, w, tq + b * e - a * t]; cara([V(-m, h, m), V(m, h, m), V(k, g, k), V(-k, g, k)], [a, Math.max(0.05, m - k), b], ORO); } } };
     cupula([[1.72, 13.5], [1.8, 13.95], [1.72, 14.4], [1.45, 14.85], [1.0, 15.15], [0.72, 15.25], [0, 15.3]]);
     caja(0, 15.25, tq, 1.3, 0.2, 1.3, CAL); for (const u of [-0.48, 0, 0.48]) for (const v of [-0.48, 0, 0.48]) if (u || v) caja(u, 15.45, tq + v, 0.16, 1.2, 0.16, CAL);
     caja(0, 16.65, tq, 1.4, 0.2, 1.4, CAL); cupula([[0.62, 16.85], [0.6, 17.1], [0.38, 17.38], [0, 17.5]]);
@@ -167,37 +167,15 @@ export class PuebloHitos {
   }
   _plaza(M) {
     const hf = this.hf, cx = this.cx, cz = this.cz, h = (x, z) => hf.height(x, z, true);
-    // Pileta: pretil circular de piedra, espejo de agua, taza blanca y pedestal de fierro de varios platos.
-    // Fuentes: © colaboradores de OpenStreetMap (sitio de la pileta, los dos bustos, el quiosco, dos faroles y los
-    // senderos), fotos de Wikimedia Commons (formas) y de Mapillary, 2025 (monolitos, toldos y escaños de Comercio). Las
-    // medidas sin fuente son a ojo. Falta el asta de la bandera: ninguna foto libre dice dónde está.
-    const y0 = h(cx, cz), at = (lat, lon, f) => { const [x, z] = this.w(lat, lon); f(x, h(x, z), z); };
-    for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2; M.box(cx + Math.sin(a) * 4.6, y0, cz + Math.cos(a) * 4.6, 1.56, 0.4, 0.6, a, STONE); }
-    for (const a of [0, 0.79]) { M.box(cx, y0, cz, 7.9, 0.22, 7.9, a, WATER); M.box(cx, y0, cz, 2.4, 0.4, 2.4, a, STONE); M.box(cx, y0 + 1.1, cz, 1.5, 0.12, 1.5, a, IRON); M.box(cx, y0 + 2.0, cz, 0.85, 0.1, 0.85, a, IRON); }
-    M.box(cx, y0, cz, 0.3, 2.5, 0.3, 0, IRON);
-    // Escaños de listones con patas de fierro: alrededor del anillo de la pileta (radio del sendero en OSM: 8 m) y en fila junto a Comercio.
-    const escano = (x, z, a) => {
-      const y = h(x, z), s = Math.sin(a), c = Math.cos(a);
-      M.box(x, y + 0.42, z, 1.7, 0.06, 0.48, a, WOOD); M.box(x + s * 0.25, y + 0.48, z + c * 0.25, 1.7, 0.42, 0.06, a, WOOD);
-      for (const k of [-0.75, 0.75]) M.box(x + c * k, y, z - s * k, 0.07, 0.62, 0.5, a, IRON);
-    };
-    for (let i = 0; i < 8; i++) { const a = ((i + 0.5) / 8) * Math.PI * 2; escano(cx + Math.sin(a) * 10.8, cz + Math.cos(a) * 10.8, a); }
-    for (const z of [65460.1, 65469.8, 65479.5, 65489.3, 65499.7, 65509.7]) { const [x, w] = enComercio(z, -5.5); escano(x, w, Math.PI / 2 - 0.097); } // entre los troncos, de espaldas a la calle
-    // Faroles de fierro de una luz: en el anillo y a lo largo de los senderos (la separación es a ojo).
-    const farol = (x, z) => { const y = h(x, z); M.box(x, y, z, 0.3, 0.7, 0.3, 0, IRON); M.box(x, y + 0.7, z, 0.12, 3.0, 0.12, 0, IRON); M.box(x, y + 3.7, z, 0.34, 0.5, 0.34, 0, CREAM); M.box(x, y + 4.2, z, 0.44, 0.1, 0.44, 0, IRON); };
-    for (const [ux, uz] of [[39.5, -32.6], [33.7, 39.7], [-42, 34.5], [-33.5, -39.5], [36.6, 3.1], [-37.3, -3.4], [2.1, -36.1]]) { // extremo de cada sendero, en metros desde la pileta
-      const l = Math.hypot(ux, uz); for (let d = 10; d < l - 6; d += 14) farol(cx + (ux * d - uz * 2.2) / l, cz + (uz * d + ux * 2.2) / l);
-    }
-    at(-33.639944, -70.352621, (x, y, z) => farol(x, z)); at(-33.639932, -70.352802, (x, y, z) => farol(x, z));
+    // Pileta, suelo, faroles, escaños, toldos y árboles: plaza_armas.js. Aquí quedan los bustos, los monolitos y el quiosco.
+    // Fuentes: © colaboradores de OpenStreetMap (sitios), fotos de Wikimedia Commons (formas) y de Mapillary, 2025 (monolitos).
+    const at = (lat, lon, f) => { const [x, z] = this.w(lat, lon); f(x, h(x, z), z); };
     // Bustos de Ambrosio O'Higgins (piedra blanca) y Bernardo O'Higgins (bronce), sobre pedestal de piedra.
     at(-33.640151, -70.352507, (x, y, z) => { M.box(x, y, z, 1.0, 1.5, 0.8, 0, STONE); M.box(x, y + 1.5, z, 0.75, 0.7, 0.4, 0, CAL); M.box(x, y + 2.2, z, 0.26, 0.32, 0.28, 0, CAL); });
     at(-33.640325, -70.353236, (x, y, z) => { const B = [0.16, 0.10, 0.06]; M.box(x, y, z, 1.0, 1.3, 1.0, 0, STONE); M.box(x, y + 1.3, z, 0.7, 0.25, 0.7, 0, STONE); M.box(x, y + 1.55, z, 0.4, 0.6, 0.65, 0, B); M.box(x, y + 2.15, z, 0.28, 0.32, 0.26, 0, B); });
     // Monolitos de las esquinas: piedra sobre base roja al nororiente y losa clara al norponiente (sitio ± 5 m, cruzando dos fotos).
     { const [x, z] = enComercio(65452, -5.9), y = h(x, z); M.box(x, y, z, 1.7, 0.45, 1.1, 0, [0.3, 0.1, 0.07]); M.box(x, y + 0.45, z, 0.75, 1.7, 0.45, 0, CREAM); }
     { const x = cx - 34, z = cz - 35, y = h(x, z); M.box(x, y, z, 1.1, 1.9, 0.35, 0, CAL); }
-    // Toldos: el rosado de la explanada oriente se ve en 2025; uno azul y uno amarillo, en fotos de 2012 y 2013 (sitio aproximado).
-    const toldo = (x, z, c) => { const y = h(x, z); for (const sx of [-1.4, 1.4]) for (const sz of [-1.4, 1.4]) M.box(x + sx, y, z + sz, 0.06, 2.2, 0.06, 0, STONE); M.box(x, y + 2.2, z, 3.0, 0.25, 3.0, 0, c); M.gable(x, y + 2.45, z, 3.0, 3.0, 0.6, 0, c); M.box(x, y, z, 1.8, 0.75, 0.7, 0, WOOD); };
-    toldo(cx + 37.5, cz + 10, [0.55, 0.14, 0.32]); toldo(cx + 38, cz - 1, BLUE); toldo(cx + 36.5, cz + 21, YELLOW);
     // Quiosco rojo cerca de la esquina con 1 Sur.
     at(-33.640664, -70.352485, (x, y, z) => { M.box(x, y, z, 2.4, 2.2, 2.4, 0, [0.4, 0.07, 0.05]); M.box(x, y + 2.2, z, 2.7, 0.12, 2.7, 0, ZINC); });
   }

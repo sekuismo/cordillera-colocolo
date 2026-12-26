@@ -1,0 +1,29 @@
+# Calles y veredas: cómo se rehacen los datos
+
+Entradas que no están en el repo:
+
+| Qué | De dónde | Licencia |
+|---|---|---|
+| `chile-latest.osm.pbf` | Geofabrik | ODbL |
+| Manzanas del Censo (parquet con `comuna`, `area_c`, `wkt`) | cartografía censal del INE | pública |
+| `teselas/indice.json` | las teselas de ciudad, si ya están | — |
+
+Python con `numpy` y `duckdb` (con su extensión `spatial`). Todo desde una carpeta de trabajo fuera del repo.
+
+```sh
+# 1. vías y paraderos de OSM
+python -I extraer.py chile.osm.pbf osm 1 && python -I extraer.py chile.osm.pbf osm 2 && python -I extraer.py chile.osm.pbf osm 3
+python -I paraderos_osm.py chile.osm.pbf osm/paraderos.parquet
+# 2. anchos (parte siempre de los datos de 0d9b555 y del relieve de da865aa, que lee con git show)
+python -I generar.py <repo> osm/vias.parquet salida
+python -I pintura.py salida/data salida/viejo.json osm/vias.parquet salida/data/pistas.json
+git -C <repo> show 0d9b555:data/infra.json > infra_antes.json
+python -I puentes.py infra_antes.json salida/data salida/data/infra.json
+#    copiar salida/data/{lines,streets_ter,streets_res}.bin, pistas.json e infra.json a <repo>/data
+# 3. veredas, por comunas
+MANZANAS=manzanas.parquet VIAS=osm/vias.parquet TESELAS=<repo>/data/teselas/indice.json \
+  python -I generar_veredas.py <repo> veredas MAIPU "LA CISTERNA"
+#    copiar veredas/ a <repo>/data/veredas
+```
+
+`data/infra.json` cambia también por otros trabajos: antes de reemplazarlo, comparar con el del repo.

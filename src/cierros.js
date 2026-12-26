@@ -1,0 +1,123 @@
+// Cierros de antejardín: rejas, muros y tablas en el borde de la propiedad, continuos de casa a casa a lo largo de cada
+// cuadra. Las casas se anotan por tramo y lado de calle (anotar) y, cuando están todas las de la zona, cada lado se
+// divide en módulos de 2,6 m (cuadra): el frente de cada casa lleva su portón y una puerta de calle entreabierta, el
+// hueco hasta la casa vecina se cierra, y no hay cierro donde la fachada ya está en la línea, donde un edificio la tapa
+// ni donde pasa otra calle. Lo que choca (choque, barre) son los mismos paños que se dibujan.
+export const MODULO = 2.6, RETIRO = 2.6; // m: módulo entre pilares; de la calzada a la línea de propiedad, pasada la berma (carve.js). Con veredas, mover() la lleva al fondo
+const UNE = 14, PUNTA = 1.6, LIBRE = 0.7, FONDO = 15; // m: hueco entre casas que se cierra; vuelta en la punta; antejardín mínimo y máximo
+// Dibujo de cada paño (props.js, TYPE 8): va en la parte entera de la semilla.
+const REJA = 0, MURO = 1, TABLA = 2, PORTON_REJA = 3, PORTON_PLANCHA = 4, PORTON_TABLA = 5, MURO_REJA = 6;
+const ESTILO = { reja: REJA, pandereta: MURO, muro: MURO, muro_reja: MURO_REJA, madera: TABLA }; // relevados a mano (pueblos.js) y vistos en foto (cierros_vistos.js)
+const azar = (a, b, k) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(k + 1, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+// Lo observado en fotos libres de 20 cuadras (investigacion/fuentes_visuales/observado.csv, 135 cierros a la vista), por comuna:
+// [x, z, radio en m, rejas, muros bajos con reja, muros]. El resto usa el total. Tablas no se vio ninguna en esas cuadras,
+// pero sí en otras de La Florida: quedan en 4 %. El radio aproxima la comuna.
+const VISTO = [
+  [17150, 40600, 1100, 9, 9, 8],    // Pedro de Valdivia Norte, al pie del San Cristóbal
+  [17500, 42600, 2300, 19, 5, 10],  // Providencia
+  [19000, 45300, 3200, 25, 4, 5],   // Ñuñoa
+  [20500, 61500, 5500, 11, 0, 9],   // Puente Alto
+];
+const TODO = [0, 0, 0, 82, 20, 33], TABLAS = 0.04;
+export const alto = (v) => (v >= 1 && v < 2 ? 2.15 : 1.95) + 0.1 * ((v % 1) * 3.7 % 1); // m, igual que en el dibujo
+function mezcla(x, z, u) {
+  if (u < TABLAS) return TABLA;
+  const m = VISTO.find((q) => Math.hypot(x - q[0], z - q[1]) < q[2]) || TODO, k = (u - TABLAS) / (1 - TABLAS) * (m[3] + m[4] + m[5]);
+  return k < m[3] ? REJA : k < m[3] + m[4] ? MURO_REJA : MURO;
+}
+
+// Anota una casa en cada calle a la que da. tapa: edificio que no lleva cierro, pero que tampoco se cruza con uno.
+export function anotar(lotes, calles, x, z, rot, L, W, cierre, tapa) {
+  const c = Math.cos(rot), s = Math.sin(rot), radio = Math.hypot(L, W) / 2, alcance = Math.min(60, radio + FONDO + 9);
+  for (const t of calles.tramos(x, z, alcance)) {
+    const ox = x - t.x0, oz = z - t.z0, u = ox * t.tx + oz * t.tz, v = -ox * t.tz + oz * t.tx, lado = v < 0 ? -1 : 1;
+    const largo = Math.abs(t.tx * c - t.tz * s) * L / 2 + Math.abs(t.tx * s + t.tz * c) * W / 2, fondo = Math.abs(t.tz * c + t.tx * s) * L / 2 + Math.abs(t.tx * c - t.tz * s) * W / 2;
+    const a = Math.max(0, u - largo), b = Math.min(t.len, u + largo), hueco = Math.abs(v) - fondo - t.hw - RETIRO;
+    if (b - a < 1 || hueco > FONDO || hueco < -2 * fondo) continue;
+    // Entre la línea y la casa no puede haber otra calle (el bandejón de una avenida no es un antejardín).
+    const m = (a + b) / 2; let otra = false;
+    for (let h = 0.4; h < hueco && !otra; h += 2) { const d = lado * (t.hw + RETIRO + h); otra = calles.pisa(t.x0 + t.tx * m - t.tz * d, t.z0 + t.tz * m + t.tx * d); }
+    if (otra) continue;
+    const k = t.k + (lado < 0 ? 0 : 1); let g = lotes.get(k);
+    if (!g) lotes.set(k, (g = { t, lado, casas: [] }));
+    g.casas.push({ a, b, hueco, cierre, tapa: tapa || cierre === 'ninguno', x: Math.round(x * 4), z: Math.round(z * 4) });
+  }
+}
+
+// Arma un lado de un tramo: pon(x, z, giro, largo, semilla) por cada paño. calles: StreetIndex. Devuelve dónde quedaron los
+// portones, en metros a lo largo del tramo.
+export function cuadra({ t, lado, casas }, calles, pon) {
+  casas.sort((p, q) => p.a - q.a);
+  const n = Math.max(1, Math.round(t.len / MODULO)), M = t.len / n, d = lado * (t.hw + RETIRO), giro = Math.atan2(-t.tz, t.tx);
+  const X = (u, w = 0) => t.x0 + t.tx * u - t.tz * (d + lado * w), Z = (u, w = 0) => t.z0 + t.tz * u + t.tx * (d + lado * w);
+  const cruces = calles.cruces(t, d, 1.0), corta = (x, z) => cruces.some((q) => { const e = Math.max(0, Math.min(q.len, (x - q.x0) * q.tx + (z - q.z0) * q.tz)); return Math.hypot(x - q.x0 - q.tx * e, z - q.z0 - q.tz * e) < q.hw + 1.0; });
+  const dueno = new Array(n).fill(null), portones = [];
+  for (let i = 0; i < n; i++) {
+    const u = (i + 0.5) * M; let antes = null, luego = null, tapado = false, mejor = null;
+    for (const h of casas) {
+      const libre = h.cierre && !h.tapa ? 0.5 : LIBRE;
+      if (h.a - M * 0.5 < u && h.b + M * 0.5 > u && (h.tapa || h.hueco < libre)) { if (h.a < u + M * 0.3 && h.b > u - M * 0.3) { tapado = true; break; } }
+      if (h.a <= u && h.b >= u) { if (!mejor || h.hueco < mejor.hueco) mejor = h; }
+      else if (h.b < u) { if (!antes || h.b > antes.b) antes = h; }
+      else if (!luego || h.a < luego.a) luego = h;
+    }
+    if (tapado || corta(X(u), Z(u)) || corta(X(i * M), Z(i * M)) || corta(X((i + 1) * M), Z((i + 1) * M))) continue;
+    if (!mejor) {
+      const p = antes ? u - antes.b : Infinity, q = luego ? luego.a - u : Infinity;
+      if (p + q > UNE && Math.min(p, q) > PUNTA) continue;
+      if (antes && luego && antes.cierre === 'ninguno' && luego.cierre === 'ninguno') continue; // relevado a mano: así está en la foto
+      mejor = p < q ? antes : luego;
+    }
+    dueno[i] = mejor;
+  }
+  const deCuadra = azar(Math.round(t.x0 / 90), Math.round(t.z0 / 90), 41); // en una misma población los cierros se parecen
+  for (let i = 0; i < n;) {
+    const h = dueno[i]; if (!h) { i++; continue; }
+    let j = i; while (j < n && dueno[j] === h) j++;
+    const r = (k) => azar(h.x, h.z, k), e = r(42) < 0.55 ? deCuadra : r(43), v = r(44) * 0.998, m = j - i;
+    const estilo = ESTILO[h.cierre] ?? (h.tapa ? MURO : mezcla(t.x0, t.z0, e));
+    // El portón va hacia un costado del frente, con la puerta de calle al lado; una casa tapada o un paño suelto no llevan.
+    const conPorton = m >= 3 && !h.tapa, porton = conPorton ? i + (r(45) < 0.5 ? 0 : m - 1) : -1, puerta = conPorton ? (porton === i ? i + 1 : j - 2) : -1;
+    const p = r(46), dePorton = estilo === REJA || estilo === MURO_REJA ? (p < 0.7 ? PORTON_REJA : PORTON_PLANCHA) : estilo === MURO ? (p < 0.6 ? PORTON_PLANCHA : PORTON_TABLA) : PORTON_TABLA;
+    for (let k = i; k < j;) {
+      if (k === porton) { portones.push((k + 0.5) * M); pon(X((k + 0.5) * M), Z((k + 0.5) * M), giro, M, dePorton + v); k++; continue; }
+      if (k === puerta && h.hueco > 1.3) { // un vano de 1 m: la hoja queda abierta hacia adentro y se puede pasar
+        const u0 = k * M, w = M - 1.05, al = porton === i ? 0 : 1.05, eje = u0 + (porton === i ? M - 0.04 : 0.04), abre = giro + lado * (porton === i ? 1.75 : 1.39);
+        pon(X(u0 + al + w / 2), Z(u0 + al + w / 2), giro, w, estilo + v);
+        const ux = Math.cos(abre), uz = -Math.sin(abre), hacia = (ux * -t.tz + uz * t.tx) * lado > 0 ? 1 : -1;
+        pon(X(eje) + ux * hacia * 0.5, Z(eje) + uz * hacia * 0.5, abre, 0.98, (estilo === REJA || estilo === MURO_REJA ? PORTON_REJA : PORTON_TABLA) + v);
+        k++; continue;
+      }
+      let q = k + 1; if (q < j && q !== porton && q !== puerta) q++;
+      pon(X((k + q) / 2 * M), Z((k + q) / 2 * M), giro, (q - k) * M, estilo + v); k = q;
+    }
+    i = j;
+  }
+  return portones;
+}
+
+// c: paños de una celda ya puesta, de a seis números (x, y, z, giro, largo, semilla), como los guarda props.js.
+// Corrige (p[0], p[1]) para que un cuerpo de radio r quede fuera; quien va por encima del cierro pasa.
+export function choque(c, p, y, r) {
+  let n = null;
+  for (let i = 0; i < c.length; i += 6) {
+    if (y > c[i + 1] + 0.15 + alto(c[i + 5])) continue;
+    const co = Math.cos(c[i + 3]), si = Math.sin(c[i + 3]), ox = p[0] - c[i], oz = p[1] - c[i + 2], lx = co * ox - si * oz, lz = si * ox + co * oz, h = c[i + 4] / 2;
+    const ex = lx - Math.max(-h, Math.min(h, lx)), d = Math.hypot(ex, lz); if (d >= r) continue;
+    const a = d > 1e-4 ? ex / d : 0, b = d > 1e-4 ? lz / d : 1, nx = co * a + si * b, nz = -si * a + co * b;
+    p[0] += nx * (r - d); p[1] += nz * (r - d); n = [nx, nz];
+  }
+  return n;
+}
+// Primer paño que cruza el trayecto (x, z) → (qx, qz): { f: fracción recorrida, nx, nz } mejor que `antes`, o `antes`.
+export function barre(c, x, z, y, qx, qz, antes) {
+  for (let i = 0; i < c.length; i += 6) {
+    if (y > c[i + 1] + 0.15 + alto(c[i + 5])) continue;
+    const co = Math.cos(c[i + 3]), si = Math.sin(c[i + 3]), z0 = si * (x - c[i]) + co * (z - c[i + 2]), z1 = si * (qx - c[i]) + co * (qz - c[i + 2]);
+    if (z0 * z1 > 0 || z0 === z1) continue;
+    const f = z0 / (z0 - z1), lx = co * (x + (qx - x) * f - c[i]) - si * (z + (qz - z) * f - c[i + 2]);
+    if (Math.abs(lx) <= c[i + 4] / 2 + 0.05 && (!antes || f < antes.f)) { const g = z0 < 0 ? -1 : 1; antes = { f, nx: si * g, nz: co * g }; }
+  }
+  return antes;
+}

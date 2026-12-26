@@ -6,8 +6,9 @@
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { CELL } from './overlay.js';
+import { Postes } from './postes.js';
 
-const BUILD = 1500, DROP = 3200, STEP = 4, POLE = 38; // m: distancia para armar y para soltar; largo de una defensa; separación de postes
+const BUILD = 1500, DROP = 3200, STEP = 4; // m: distancia para armar y para soltar; largo de una defensa
 
 const VERT = /* glsl */ `
 ${COMMON_VERT}
@@ -34,21 +35,6 @@ void main() {
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
-const LINE_VERT = /* glsl */ `
-${COMMON_VERT}
-varying vec3 vRel;
-void main() { vRel = (modelMatrix * vec4(position, 1.0)).xyz - cameraPosition; gl_Position = logDepth(projectionMatrix * modelViewMatrix * vec4(position, 1.0)); }`;
-const LINE_FRAG = /* glsl */ `
-${ATMOS_GLSL}
-varying vec3 vRel;
-void main() {
-  float d = length(vRel), a = 1.0 - smoothstep(180.0, 420.0, d);
-  if (a < 0.02) discard;
-  gl_FragColor = vec4(applyFog(vec3(0.012), cameraPosition.y, vRel, d), a * 0.85);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`;
-
 // Las seis caras de una caja: cuatro esquinas (en signos) y la normal. Se dibuja por los dos lados, así el orden no importa.
 const FACES = [
   [[1, -1, -1], [1, 1, -1], [1, 1, 1], [1, -1, 1], [1, 0, 0]], [[-1, -1, -1], [-1, 1, -1], [-1, 1, 1], [-1, -1, 1], [-1, 0, 0]],
@@ -56,7 +42,7 @@ const FACES = [
   [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1], [0, 0, 1]], [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [0, 0, -1]],
 ], TRI = [0, 1, 2, 0, 2, 3];
 export const SOLID_VERT = VERT, SOLID_FRAG = FRAG; // el mismo material sirve para otras mallas sólidas de color por vértice
-const STEEL = [0.40, 0.41, 0.42], WOOD = [0.15, 0.10, 0.06], CONC = [0.36, 0.35, 0.33];
+const STEEL = [0.40, 0.41, 0.42];
 
 export class Roadside {
   // cls(x, z): clase de cobertura de suelo (5 = ciudad). overlay: de ahí salen los tramos de camino por celda.
@@ -65,25 +51,28 @@ export class Roadside {
     this.src = new Map(); for (const c of overlay.cells) this.src.set(Math.round(c.x0 / CELL) + ',' + Math.round(c.z0 / CELL), c);
     const u = { ...env, uShadow: { value: shadowTex }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) } };
     this.mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
-    this.lineMat = new THREE.ShaderMaterial({ uniforms: env, vertexShader: LINE_VERT, fragmentShader: LINE_FRAG, transparent: true, depthWrite: false });
+    this.postes = new Postes(this);
     this.stats = { rails: 0, poles: 0 };
     this.zonas = new Set((manifest.zones && manifest.zones.bin) || []);
   }
   update(camera) {
+    if (this.veredas) this.veredas.update(camera);
     const cx = camera.position.x, cz = camera.position.z;
+    this.postes.mira(camera);
     // sigue con la celda que se está armando
     if (this.job) { if (this._work(this.job, 2.2)) { this._finish(this.job); this.job = null; } return; }
     for (const [key, c] of this.cells) {
       if (Math.max(c.x0 - cx, cx - c.x0 - CELL, c.z0 - cz, cz - c.z0 - CELL) > DROP) { for (const o of c.objects) { this.group.remove(o); o.geometry.dispose(); } this.cells.delete(key); }
     }
     const i0 = Math.floor((cx - BUILD) / CELL), i1 = Math.floor((cx + BUILD) / CELL), j0 = Math.floor((cz - BUILD) / CELL), j1 = Math.floor((cz + BUILD) / CELL);
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const orden = []; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) orden.push([Math.hypot((i + 0.5) * CELL - cx, (j + 0.5) * CELL - cz), i, j]);
+    for (const [, i, j] of orden.sort((a, b) => a[0] - b[0])) { // primero la celda donde está el jugador
       const key = i + ',' + j, antes = this.cells.get(key);
-      if (antes && !(antes.espera && !this._faltanCasas(antes.x0, antes.z0))) continue;
+      if (antes && !(antes.espera && !this._faltanCasas(antes.x0, antes.z0) && !this._faltanVeredas(antes.x0, antes.z0))) continue;
       const src = this.src.get(key);
       if (!src) { this.cells.set(key, { x0: i * CELL, z0: j * CELL, objects: [] }); continue; }
       const g = src.mesh.geometry;
-      this.job = { key, x0: i * CELL, z0: j * CELL, seg: g.attributes.iSeg.array, wc: g.attributes.iWC.array, pis: g.attributes.iPis.array, n: g.instanceCount, i: 0, pos: [], nrm: [], col: [], line: [], rails: 0, poles: 0, espera: this._faltanCasas(i * CELL, j * CELL) };
+      this.job = { key, x0: i * CELL, z0: j * CELL, seg: g.attributes.iSeg.array, wc: g.attributes.iWC.array, pis: g.attributes.iPis.array, n: g.instanceCount, i: 0, pos: [], nrm: [], col: [], rails: 0, poles: 0, casas: !this._faltanCasas(i * CELL, j * CELL), espera: this._faltanCasas(i * CELL, j * CELL) || this._faltanVeredas(i * CELL, j * CELL) };
       return;
     }
   }
@@ -101,14 +90,20 @@ export class Roadside {
   }
   _work(J, ms) {
     const t0 = performance.now(), hf = this.hf;
+    if (J.i === 0 && J.casas && !J.galpones) { J.galpones = true; this._galpones(J.x0, J.z0); }
     while (J.i < J.n) {
       const i = J.i++, hw = J.wc[i * 2], ch = J.wc[i * 2 + 1];
-      if (ch > 0.5 || hw < 1.5 || (hw < 1.8 && Math.floor(J.pis[i] / 256) % 2 === 1)) continue; // solo calzadas (no huellas, ríos ni senderos); los pasajes, sin defensas
+      if (ch > 0.9 || hw < 1.5 || (hw < 1.8 && Math.floor(J.pis[i] / 256) % 2 === 1)) continue; // solo calzadas (no huellas, ríos ni senderos); los pasajes, sin defensas
       const x0 = J.seg[i * 4], z0 = J.seg[i * 4 + 1], dx = J.seg[i * 4 + 2] - x0, dz = J.seg[i * 4 + 3] - z0, len = Math.hypot(dx, dz);
       if (len < 2) continue;
       if (this.hf.urban && this.hf.urban.dentro(x0 + dx / 2, z0 + dz / 2)) continue; // en el centro no hay postes ni defensas
       const tx = dx / len, tz = dz / len, nx = -tz, nz = tx, yaw = Math.atan2(-tz, tx);
       const f = J.pis[i], teniaBorde = Math.floor(f / 256) % 2 === 1, sinDefensas = Math.floor(f / 1024) % 2 === 1;
+      // --- postes con luminaria y cables en las calles y avenidas de la ciudad (postes.js); no en autopistas (16 m). Sin las casas
+      // cargadas no se sabe dónde caben: esa celda se rehace, con sus postes, cuando llegan.
+      if (f < 2048 && hw < 7 && this.cls(x0 + dx / 2, z0 + dz / 2) === 5) {
+        if (!J.casas) J.pendiente = true; else if (!this.postes.tramo(J, x0, z0, dx, dz, len, hw, t0 + ms)) { J.i--; return false; }
+      }
       if (teniaBorde || (hw >= 3.2 && !sinDefensas)) {
         // --- defensas camineras: donde, al lado de la berma, el terreno cae más de un par de metros
         for (let d = STEP / 2; d < len; d += STEP) for (const s of [-1, 1]) {
@@ -119,24 +114,6 @@ export class Roadside {
           this._box(J, ex - J.x0, he + 0.32, ez - J.z0, 0.1, 0.72, 0.12, yaw, STEEL);          // su poste
           J.rails++;
         }
-      } else if (f < 2048 && this.cls(x0 + dx / 2, z0 + dz / 2) === 5) {
-        // --- postes con tendido en las calles: uno cada 38 m, siempre al mismo lado; el cable cuelga un poco entre ellos
-        const a0 = x0 * tx + z0 * tz, k0 = Math.ceil(a0 / POLE), k1 = Math.floor((a0 + len) / POLE);
-        for (let k = k0; k <= k1; k++) {
-          const d = k * POLE - a0;
-          let lado = hw + 1.3; // distancia al eje, con signo: positivo es el lado de siempre
-          // En un pasaje angosto ese punto puede caer en otra calzada o dentro de una casa: se busca uno libre o no hay poste.
-          if (hw < 1.8) { J.angostos = (J.angostos || 0) + 1; lado = this._sitio(x0 + tx * d, z0 + tz * d, nx, nz, hw); if (!lado) continue; }
-          const px = x0 + tx * d + nx * lado, pz = z0 + tz * d + nz * lado, y = hf.height(px, pz, true);
-          const conc = ((k * 7 + Math.round(a0)) & 3) === 0;
-          this._box(J, px - J.x0, y + 4.1, pz - J.z0, 0.2, 8.4, 0.2, yaw, conc ? CONC : WOOD);
-          this._box(J, px - J.x0, y + 7.7, pz - J.z0, 0.1, 0.1, 1.9, yaw, conc ? CONC : WOOD);
-          for (const off of [-0.8, 0.8]) for (const dir of [-1, 1]) { // de cada poste salen medios vanos hacia los dos lados
-            const wx = px + nx * off, wz = pz + nz * off, mx = wx + tx * dir * POLE / 2, mz = wz + tz * dir * POLE / 2;
-            J.line.push(wx - J.x0, y + 7.75, wz - J.z0, mx - J.x0, hf.height(mx, mz, true) + 7.3, mz - J.z0);
-          }
-          J.poles++;
-        }
       }
       if (performance.now() - t0 > ms) return false;
     }
@@ -144,27 +121,32 @@ export class Roadside {
   }
   // Con qué comprobar el sitio de un poste: las calzadas (streets), las casas (props) y los edificios altos (skyline).
   calles(streets, props, skyline) {
-    this.idx = streets; this.props = props; this.torres = new Map();
-    for (const [x, z, L, W, a] of skyline || []) {
-      const t = [x, z, L / 2, W / 2, Math.cos(-a / 1000), Math.sin(-a / 1000)], r = Math.hypot(L, W) / 2 + 1;
-      for (let i = Math.floor((x - r) / 64); i <= Math.floor((x + r) / 64); i++) for (let j = Math.floor((z - r) / 64); j <= Math.floor((z + r) / 64); j++) {
-        const k = i * 65536 + j, l = this.torres.get(k); if (l) l.push(t); else this.torres.set(k, [t]);
-      }
+    this.idx = streets; this.props = props; this.torres = new Map(); this.galpones = new Map();
+    for (const [x, z, L, W, a] of skyline || []) this._anota(this.torres, x, z, L, W, -a / 1000);
+  }
+  _anota(mapa, x, z, L, W, rot) {
+    const t = [x, z, L / 2, W / 2, Math.cos(rot), Math.sin(rot)], r = Math.hypot(L, W) / 2 + 1;
+    for (let i = Math.floor((x - r) / 64); i <= Math.floor((x + r) / 64); i++) for (let j = Math.floor((z - r) / 64); j <= Math.floor((z + r) / 64); j++) {
+      const k = i * 65536 + j, l = mapa.get(k); if (l) l.push(t); else mapa.set(k, [t]);
+    }
+  }
+  // Los galpones de la celda (hay de más de 300 m), una sola vez: buscarlos alrededor de cada poste era lo más caro. Mismo formato que buildingNear (props.js).
+  _galpones(x0, z0) {
+    this.galpones.clear(); const p = this.props; if (!p || !p.real) return;
+    const C = p.types[5].cell, m = p.real[5];
+    for (let i = Math.floor((x0 - 450) / C); i <= (x0 + CELL + 450) / C; i++) for (let j = Math.floor((z0 - 450) / C); j <= (z0 + CELL + 450) / C; j++) {
+      const l = m.get(i * 65536 + j); if (!l) continue;
+      for (let k = 0; k < l.length; k += 5) { const q = -l[k + 3], a = Math.floor(q / 1000), L = a * 0.1, W = (q - a * 1000) * 0.1; if (L * L + W * W > 3200) this._anota(this.galpones, l[k], l[k + 1], L, W, l[k + 2] % (2 * Math.PI)); }
     }
   }
   _libre(x, z) {
     if (!this.idx) return true;
-    if (this.idx.pisa(x, z, 0.25) || this.props.buildingNear(x, z, 0.35, 170)) return false; // 170 m: hay galpones de más de 300 m
-    for (const [tx, tz, hl, hw, co, si] of this.torres.get(Math.floor(x / 64) * 65536 + Math.floor(z / 64)) || []) {
+    if (this.idx.pisa(x, z, 0.25) || this.props.buildingNear(x, z, 0.35, 30)) return false;
+    for (const mapa of [this.torres, this.galpones]) for (const [tx, tz, hl, hw, co, si] of mapa.get(Math.floor(x / 64) * 65536 + Math.floor(z / 64)) || []) {
       const ox = x - tx, oz = z - tz;
       if (Math.abs(co * ox - si * oz) < hl + 0.35 && Math.abs(si * ox + co * oz) < hw + 0.35) return false;
     }
     return true;
-  }
-  // Primer sitio libre para el poste de un pasaje: en su lado, al frente, y los mismos dos pegados a la calzada. 0 si no hay.
-  _sitio(x, z, nx, nz, hw) {
-    for (const o of [hw + 1.3, -(hw + 1.3), hw + 0.6, -(hw + 0.6)]) if (this._libre(x + nx * o, z + nz * o)) return o;
-    return 0;
   }
   // Zonas con casas cerca de la celda (sus tramos pueden asomarse 200 m) que todavía no se procesan.
   _faltanCasas(x0, z0) {
@@ -174,20 +156,18 @@ export class Roadside {
       for (let j = Math.floor((z0 - 250) / S); j <= Math.floor((z0 + CELL + 250) / S); j++) if (this.zonas.has(i + '_' + j) && !p.zoneCells.has(i + '_' + j)) return true;
     return false;
   }
+  _faltanVeredas(x0, z0) { return !!this.veredas && this.veredas.faltan(x0 - 250, z0 - 250, CELL + 500); }
   _finish(J) {
     const viejo = this.cells.get(J.key); // una celda rehecha con las casas ya cargadas reemplaza a la anterior
     if (viejo) { for (const o of viejo.objects) { this.group.remove(o); o.geometry.dispose(); } this.stats.rails -= viejo.rails; this.stats.poles -= viejo.poles; }
-    const c = { x0: J.x0, z0: J.z0, objects: [], rails: J.rails, poles: J.poles, espera: J.espera && !!J.angostos };
+    const c = { x0: J.x0, z0: J.z0, objects: [], rails: J.rails, poles: J.poles, espera: J.espera && (J.poles > 0 || !!J.pendiente) };
     const place = (o) => { o.position.set(J.x0, 0, J.z0); o.updateMatrixWorld(); o.matrixAutoUpdate = false; o.frustumCulled = false; this.group.add(o); c.objects.push(o); };
     if (J.pos.length) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(J.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(J.nrm, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(J.col, 3));
       place(new THREE.Mesh(g, this.mat));
     }
-    if (J.line.length) {
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(J.line, 3));
-      place(new THREE.LineSegments(g, this.lineMat));
-    }
+    c.postes = this.postes.termina(J, place);
     this.cells.set(J.key, c); this.stats.rails += J.rails; this.stats.poles += J.poles;
   }
 }

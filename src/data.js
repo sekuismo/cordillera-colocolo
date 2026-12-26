@@ -100,6 +100,10 @@ export async function loadAll(manifest, quality, onProgress) {
     }
     lines.ski = { types, offsets, coords };
   }
+  // Tramos cuya superficie en OSM no es la de su clase (opcional): [línea, desde, hasta) por clase. No mueve líneas: aguas y pistas
+  // siguen calzando por índice. Igual que las pistas, se ignora si cambia la cantidad de líneas.
+  const superficie = await fetch(new URL('superficie.json', base)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  for (const [n, s] of Object.entries(superficie || {})) if (lines[n] && lines[n].types.length === s.n) lines[n].superficie = s.v;
   // Cobertura de suelo: 1 byte por texel, gzip. Decide qué vegetación crece en cada punto.
   const lres = await fetch(new URL(tier.land, base));
   if (!lres.ok) throw new Error(`${tier.land}: HTTP ${lres.status}`);

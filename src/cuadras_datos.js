@@ -1,9 +1,10 @@
 // Índice de las cuadras modeladas, generado por tools/cuadras_indice.py: no editar a mano. Cada una vive en src/cuadras/ID.js.
 import bellavista from './cuadras/bellavista.js';
+import bellavista_sur from './cuadras/bellavista_sur.js';
 import comercio from './cuadras/comercio.js';
 import plaza_norte from './cuadras/plaza_norte.js';
 import plaza_poniente from './cuadras/plaza_poniente.js';
 import plaza_sur from './cuadras/plaza_sur.js';
 import puente_alto from './cuadras/puente_alto.js';
 import sanatorio from './cuadras/sanatorio.js';
-export const CUADRAS = [bellavista, comercio, plaza_norte, plaza_poniente, plaza_sur, puente_alto, sanatorio];
+export const CUADRAS = [bellavista, bellavista_sur, comercio, plaza_norte, plaza_poniente, plaza_sur, puente_alto, sanatorio];

@@ -110,13 +110,19 @@ export class Overlay {
       const c = classes[name]; if (!c) continue;
       const ch = CHANNEL[name], pistas = new Map();
       for (let i = 0; i < (c.pistas || []).length; i += 2) pistas.set(c.pistas[i], c.pistas[i + 1]);
+      // Superficie contraria a la de la clase: tierra pintada como pavimento (0,2) o pavimento como tierra. La tierra de una calle
+      // usa 0,8 y no 1: se pinta igual que un camino de tierra, pero roadside.js le mantiene sus postes.
+      const otra = new Set();
+      for (let i = 0, s = c.superficie || []; i < s.length; i += 3) for (let t = s[i + 1]; t < s[i + 2]; t++) otra.add(c.offsets[s[i]] + t);
       for (let k = 0; k < c.types.length; k++) {
         const hw = c.types[k] / 20; // el tipo es el ancho en decímetros
         for (let i = c.offsets[k]; i < c.offsets[k + 1] - 1; i++) {
           const x0 = c.coords[i * 2], z0 = c.coords[i * 2 + 1], x1 = c.coords[i * 2 + 2], z1 = c.coords[i * 2 + 3];
+          let canal = ch, pis = pistas.get(k) || 0;
+          if (otra.has(i)) { canal = ch > 0.5 ? 0.2 : 0.8; if (canal > 0.5) pis &= 3072; } // en tierra no hay pistas, eje ni berma
           const parts = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / MAX_SEG));
           for (let s = 0; s < parts; s++)
-            put(x0 + ((x1 - x0) * s) / parts, z0 + ((z1 - z0) * s) / parts, x0 + ((x1 - x0) * (s + 1)) / parts, z0 + ((z1 - z0) * (s + 1)) / parts, hw, ch, pistas.get(k) || 0);
+            put(x0 + ((x1 - x0) * s) / parts, z0 + ((z1 - z0) * s) / parts, x0 + ((x1 - x0) * (s + 1)) / parts, z0 + ((z1 - z0) * (s + 1)) / parts, hw, canal, pis);
         }
       }
     }

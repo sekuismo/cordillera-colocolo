@@ -99,6 +99,10 @@ function blockIndex(n, nx, nz, box) {
   return { off: cnt, ids };
 }
 
+// Centro de San José de Maipo (Comercio y Camino al Volcán, dos cuadras a cada lado de la plaza): la plataforma llega hasta las
+// puertas, sin taludes junto a la calzada.
+const enPueblo = (P, v) => { const x = P[v * 2] + P[v * 2 + 2], z = P[v * 2 + 1] + P[v * 2 + 3]; return x > 82750 && x < 83080 && z > 130480 && z < 131490; };
+
 export class Carve {
   // d: arreglos ya armados (Carve.build en el hilo principal, o copiados al worker). base: makeBase(...).
   constructor(d, base) {
@@ -161,7 +165,7 @@ export class Carve {
           const a = c.offsets[j], b = c.offsets[j + 1], hw = c.types[j] / 20, n = b - a;
           P.set(c.coords.subarray(a * 2, b * 2), v * 2);
           H.set(h.subarray(desde[j - k], desde[j - k] + n), v);
-          for (let i = 0; i < n - 1; i++, s++) { segV[s] = v + i; segK[s] = kind; segPlat[s] = hw + PARAM[kind].shoulder; }
+          for (let i = 0; i < n - 1; i++, s++) { segV[s] = v + i; segK[s] = kind; segPlat[s] = kind === 0 && enPueblo(P, v + i) ? 9 : hw + PARAM[kind].shoulder; }
           v += n;
         }
       }

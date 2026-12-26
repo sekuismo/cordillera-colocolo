@@ -40,7 +40,10 @@ import { Senderos } from './senderos.js';
 import { Mirador } from './mirador.js';
 import { Signs } from './signs.js';
 import { Roadside } from './roadside.js';
+import { Veredas } from './veredas.js';
+import { PlazaSanJose } from './plaza_san_jose.js';
 import { PuebloHitos } from './hitos_pueblo.js';
+import { PlazaArmas } from './plaza_armas.js';
 import { Cuadras } from './cuadra.js';
 import { CUADRAS } from './cuadras_datos.js';
 import { Refugios, REFUGIOS } from './refugios.js';
@@ -54,7 +57,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26f';
+const VERSION = '2026-12-26g';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -108,7 +111,7 @@ vec3 CustomToneMapping(vec3 color) {
   const cN = quality.tier === 'hi' ? 1024 : 512, cS = quality.tier === 'hi' ? 1 : 2, cSnap = 256;
   tex.carve = new THREE.DataTexture(new Uint16Array(cN * cN * 4), cN, cN, THREE.RGBAFormat, THREE.HalfFloatType);
   tex.carve.minFilter = tex.carve.magFilter = THREE.LinearFilter; tex.carve.generateMipmaps = false; tex.carve.needsUpdate = true;
-  const qc = new URLSearchParams(location.search).get('cuadra'), explanadas = qc === '0' ? null : CUADRAS.filter((c) => !c.libre); // cuadras de Blender: ?cuadra=0 las apaga; ?cuadra=tel usa la versión de teléfono
+  const qc = new URLSearchParams(location.search).get('cuadra'), explanadas = qc === '0' ? null : CUADRAS.flatMap((c) => { if (!c.libre) return c; if (!c.explanada) return []; const [a, b, p, q] = c.explanada; return { o: [c.o[0] + c.u[0] * a, c.o[1] + c.u[1] * a], u: c.u, largo: b - a, calzada: p, fachada: p + 1.4, hasta: q }; }); // cuadras de Blender: ?cuadra=0 las apaga; ?cuadra=tel usa la versión de teléfono
   const carveWorker = new Worker(new URL('./carve-worker.js', import.meta.url), { type: 'module' });
   const strip = (d) => ({ q: d.q, w: d.w, h: d.h, step: d.step });
   const carveLines = {}; for (const k of CARVE_CLASSES) if (data.lines[k]) carveLines[k] = data.lines[k];
@@ -135,12 +138,14 @@ vec3 CustomToneMapping(vec3 color) {
   const props = new Props({ hf, manifest, env: env.uniforms, coreAlb: tex.coreAlb, land: data.land, streets: new StreetIndex(overlay), amount: quality.props, labels: data.labels, shadowTex: shadows.tex, formas: especies.formas, reglas: especies.reglas, materiales });
   const cuadra = qc === '0' ? null : new Cuadras({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, aniso, liviana: qc === 'tel' || quality.tier !== 'hi' });
   if (cuadra) props.plantado = (x, z) => cuadra.plantado(x, z);
+  const armas = new PlazaArmas({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, liviana: quality.tier !== 'hi' });
+  { const cls = props._cls; props._cls = (x, z) => (armas.dentro(x, z) ? 8 : cls.call(props, x, z)); } // clase 8: ahí no se siembra pasto alto, matas ni piedras
   if (zones && zones.hasBin.size) {
     props.useZones(); props.zoneSize = zones.size;
     // Los mismos árboles, de lejos: siguen donde props.js los apaga (cerros_verde.js).
     const lejos = (props.lejos = new ArbolesLejos({ hf, env: env.uniforms, manifest, shadowTex: shadows.tex, props }));
     props.group.add(lejos.group);
-    zones.onBin = (key, d) => { d = especies.marcar(urban ? urban.filtraZona(d) : d); if (verde) d = verde.sumar(key, d); if (cuadra) d = cuadra.filtra(d, especies.formas); props.addZone(key, d); lejos.sumar(key, d); };
+    zones.onBin = (key, d) => { d = especies.marcar(urban ? urban.filtraZona(d) : d); if (verde) d = verde.sumar(key, d); if (cuadra) d = cuadra.filtra(d, especies.formas); d = armas.filtra(d, especies.formas); props.addZone(key, d); lejos.sumar(key, d); };
     zones.onDrop = (key, d) => { props.dropZone(key, d); lejos.soltar(key); };
   }
   if (data.lines.river) props.river = new RiverIndex(data.lines.river);
@@ -177,6 +182,7 @@ vec3 CustomToneMapping(vec3 color) {
   scene.add(vida.group);
   const letreros = new Letreros({ env: env.uniforms, hf, props, renderer, liviano: quality.tier !== 'hi' }); // placas de calle y señales de tránsito
   scene.add(letreros.group);
+  scene.add(armas.group);
   const refugios = new Refugios({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest });
   scene.add(refugios.group); signs.refugios = refugios.list;
   const camera = new THREE.PerspectiveCamera(60, 1, 0.12, FAR);
@@ -234,9 +240,20 @@ vec3 CustomToneMapping(vec3 color) {
   player.collide = (x, z, y) => { const v = vida.choca(x, z, y, 0.1 + 0.25 * player.size), p = props.collide(v[0], v[1]), c = hitos.choca(p[0], p[1], y); return urban ? urban.collide(c[0], c[1], y) : c; };
   // ¿Hay camino de vehículos bajo las patas? (calles, rutas y huellas; los senderos no cuentan.) Turbo e Híper dependen de esto.
   player.road = (x, z) => { if (urban && urban.dentro(x, z)) return urban.via(x, z); const s = props.streets.nearest(x, z, 16); return !!s && s.d < s.hw + 4.5; };
+  // Veredas fuera del centro y de las teselas: si no están los datos, el juego sigue igual.
+  const veredas = await fetch(new URL('../data/veredas/indice.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    .then((indice) => (indice ? new Veredas({ base: new URL('../data/veredas/', import.meta.url), indice, hf, env: env.uniforms, shadowTex: shadows.tex, manifest,
+      alCargar: (x0, z0, lado) => { if (props.zoneCells) props.rehaceZona(x0, z0, lado); } }) : null));
+  if (veredas) { scene.add(veredas.group); props.veredas = veredas; }
   roadside.calles(props.streets, props, data.skyline); // para que los postes no caigan en la calzada ni en un edificio
+  roadside.veredas = veredas;
   if (infra) { labels.add(infra.labels); }
   player.deck = (x, z) => Math.max(infra ? infra.deckAt(x, z) : -Infinity, urban ? urban.techo(x, z) : -Infinity);
+  if (veredas) { const debajo = player.deck; player.deck = (x, z) => Math.max(debajo(x, z), veredas.cota(x, z)); }
+  // Piso de la plaza, la explanada y las veredas del centro de San José de Maipo.
+  const plaza = new PlazaSanJose({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, props, hitos });
+  scene.add(plaza.group); props.piso = plaza; plaza.armas = armas;
+  { const debajo = player.deck; player.deck = (x, z) => Math.max(debajo(x, z), plaza.cota(x, z)); }
   if (urban) { player.airWalls = (x, z, y, nx, nz, r) => urban.vuela(x, z, y, nx, nz, r); player.roofAt = (x, z) => urban.techo(x, z); }
   if (paisaje) { // viaductos de Metro: mismas reglas de choque, puentes y techos
     const { collide, deck, airWalls, roofAt } = player, viaducto = (x, z) => { const y = paisaje.deckAt(x, z); return player.y > y - 1.3 ? y : -Infinity; }; // solo cuenta para quien ya está arriba: abajo puede haber otro puente
@@ -264,6 +281,12 @@ vec3 CustomToneMapping(vec3 color) {
     player.deck = (x, z) => Math.max(deck(x, z), cuadra.piso(x, z), techo(x, z));
     player.roofAt = (x, z) => Math.max(roofAt ? roofAt(x, z) : -Infinity, techo(x, z));
     player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls ? airWalls(x, z, y, nx, nz, r) : null; return cuadra.vuela(x, z, y, c ? c.x : nx, c ? c.z : nz, r) || c; };
+  }
+  { const { collide, deck } = player; player.collide = (x, z, y) => { const c = collide(x, z, y); return armas.choca(c[0], c[1], y); }; player.deck = (x, z) => Math.max(deck(x, z), armas.piso(x, z)); }
+  { // cierros de antejardín: atajan a quien va por debajo de su altura, también en un cuadro largo
+    const { collide, airWalls } = player;
+    player.collide = (x, z, y) => { const c = collide(x, z, y); return props.chocaCierro(c[0], c[1], y); };
+    player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls && airWalls(x, z, y, nx, nz, r), h = props.barreCierro(x, z, y, c ? c.x : nx, c ? c.z : nz); return h || c; };
   }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
@@ -450,7 +473,8 @@ vec3 CustomToneMapping(vec3 color) {
     overlay.update(renderer, camera.position);
     terrain.update(camera);
     if (cuadra) cuadra.update(camera, env.elevation);
-    if (started) { roadside.update(camera); hitos.update(player.x, player.z); refugios.update(player.x, player.z); }
+    armas.update(camera, env.elevation);
+    if (started) { roadside.update(camera); hitos.update(player.x, player.z); refugios.update(player.x, player.z); plaza.update(player.x, player.z); }
     props.nearU.value = fp ? 2.3 : Math.hypot(camera.position.x - player.x, camera.position.y - player.y, camera.position.z - player.z) * 0.92;
     props.update(camera, player.speed); props.lejos?.update(camera);
     let q = null;
@@ -530,7 +554,7 @@ vec3 CustomToneMapping(vec3 color) {
       padre.add(g);
     }
   })();
-  window.__juego = { cuadra, vida, npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, roadside, hitos, refugios, speedfx, zones, carve, carveState, infra, paisaje, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
+  window.__juego = { armas, cuadra, vida, npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, roadside, hitos, refugios, speedfx, zones, carve, carveState, infra, paisaje, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
 
   $('#intro').classList.add('ready'); $('#bar').hidden = true; $('#status').textContent = '';
   window.__juego.letreros = letreros;

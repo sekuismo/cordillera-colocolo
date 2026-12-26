@@ -1,0 +1,237 @@
+// Postes de hormigón con brazo y luminaria, y sus cables, en las calles de la ciudad. roadside.js entrega los tramos de
+// calle de cada celda, en orden; aquí se encadenan los que siguen uno a otro, se camina la calle y se pone un poste cada
+// 36 m, siempre en un sitio libre (ni calzada, ni casa, ni torre): si no lo hay, se avanza de a 4 m hasta encontrarlo. Los
+// cables van de poste a poste; donde el vano sería demasiado largo, no hay cable. Todo se dibuja con instancias, en trozos
+// de 512 m que se apagan fuera de la vista.
+import * as THREE from 'three';
+import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
+import { CELL } from './overlay.js';
+
+const PASO = 36, ANTES = 3, AVANCE = 4, OTRO_LADO = 44, VANO = 62, JUNTO = 14; // m: separación, cuánto antes se empieza a buscar, avance, desde dónde se acepta el lado del frente, vano máximo, poste que se comparte
+const TROZO = 512, VE_POSTE = 900, VE_CABLE = 430, VE_HALO = 1500;
+const ALTO = 11.4, BAJO = 8.9, BRAZO_Y = 8.05; // m: poste de avenida (con cruceta), de calle, y arranque del brazo
+
+// --- el poste tipo: x a lo largo de la calle, z hacia la calzada. aT: 0 fijo, 1 altura en fracción del poste, 2 altura desde
+// la punta y solo en los altos, 3 transformador, 4 brazo (z en fracción de su largo), 5 luminaria (z desde la punta), 6 su vidrio
+function plantilla() {
+  const pos = [], nrm = [], t = [];
+  const cara = (a, b, c, d, n, k) => { for (const [v, q] of [a, b, c, a, c, d]) { pos.push(...v); nrm.push(...n); t.push(q === undefined ? k : q); } };
+  // Prisma entre dos rectángulos: centro y medios lados abajo (o en el arranque) y arriba (o en la punta).
+  const tronco = (y0, a0, b0, y1, a1, b1, k0, k1) => {
+    const e = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    for (let i = 0; i < 4; i++) { const p = e[i], q = e[(i + 1) % 4], n = [(p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2];
+      cara([[p[0] * a0, y0, p[1] * b0], k0], [[q[0] * a0, y0, q[1] * b0], k0], [[q[0] * a1, y1, q[1] * b1], k1], [[p[0] * a1, y1, p[1] * b1], k1], n); }
+    cara([[-a1, y1, -b1], k1], [[a1, y1, -b1], k1], [[a1, y1, b1], k1], [[-a1, y1, b1], k1], [0, 1, 0]);
+  };
+  const caja = (cx, cy, cz, sx, sy, sz, k, dy = 0, abajo = k) => { // dy: cuánto sube entre la cara de atrás y la de adelante
+    const X = [cx - sx / 2, cx + sx / 2], Z = [cz - sz / 2, cz + sz / 2], P = (i, j, l) => [[X[i], cy + (j - 0.5) * sy + (l - 0.5) * dy, Z[l]]];
+    cara(P(0, 0, 0), P(0, 1, 0), P(0, 1, 1), P(0, 0, 1), [-1, 0, 0], k); cara(P(1, 0, 0), P(1, 1, 0), P(1, 1, 1), P(1, 0, 1), [1, 0, 0], k);
+    cara(P(0, 1, 0), P(1, 1, 0), P(1, 1, 1), P(0, 1, 1), [0, 1, 0], k); cara(P(0, 0, 0), P(1, 0, 0), P(1, 0, 1), P(0, 0, 1), [0, -1, 0], abajo);
+    cara(P(0, 0, 0), P(1, 0, 0), P(1, 1, 0), P(0, 1, 0), [0, 0, -1], k); cara(P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1), [0, 0, 1], k);
+  };
+  tronco(-0.4, 0.15, 0.19, 1, 0.085, 0.105, 0, 1);
+  caja(0, BRAZO_Y + 0.42, 0.5, 0.06, 0.07, 1, 4, 0.84);          // brazo, algo levantado
+  caja(0, BRAZO_Y + 0.88, 0.28, 0.26, 0.09, 0.62, 5, 0.04, 6);  // luminaria plana, con el vidrio abajo
+  caja(0, -0.28, 0, 0.09, 0.11, 1.9, 2);                        // cruceta de la media tensión
+  for (const z of [-0.85, 0, 0.85]) caja(0, -0.13, z, 0.07, 0.2, 0.07, 2);
+  caja(0.36, 7.0, 0, 0.44, 0.85, 0.5, 3);                       // transformador
+  return { pos, nrm, t };
+}
+const INST = /* glsl */ `
+attribute vec4 iA; // base del poste en la celda, alto
+attribute vec4 iB; // hacia la calzada (x, z), largo del brazo, transformador
+vec3 enPoste(vec3 p) { return iA.xyz + vec3(iB.x * p.z - iB.y * p.x, p.y, iB.y * p.z + iB.x * p.x); }
+`;
+const POSTE_VERT = /* glsl */ `
+${COMMON_VERT}
+attribute float aT;
+${INST}
+varying vec3 vRel, vN; varying vec2 vXZ; varying float vT;
+void main() {
+  vec3 p = position; float alto = step(10.0, iA.w);
+  if (aT == 1.0) p.y = iA.w; else if (aT == 2.0) p = alto > 0.5 ? p + vec3(0.0, iA.w, 0.0) : vec3(0.0, 1.0, 0.0);
+  else if (aT == 3.0) { if (iB.w < 0.5) p = vec3(0.0, 1.0, 0.0); } else if (aT == 4.0) p.z *= iB.z; else if (aT >= 5.0) p.z += iB.z - 0.1;
+  vec3 q = enPoste(p), wp = (modelMatrix * vec4(q, 1.0)).xyz;
+  vRel = wp - cameraPosition; vXZ = wp.xz; vT = aT; vN = vec3(iB.x * normal.z - iB.y * normal.x, normal.y, iB.y * normal.z + iB.x * normal.x);
+  gl_Position = logDepth(projectionMatrix * modelViewMatrix * vec4(q, 1.0));
+}`;
+const NOCHE = /* glsl */ `float noche() { return clamp((9.0 - degrees(asin(clamp(uSunDir.y, -1.0, 1.0)))) / 11.0, 0.0, 1.0); }`; // igual que las ventanas (main.js)
+const POSTE_FRAG = /* glsl */ `
+${ATMOS_GLSL}
+uniform vec2 uCoreSize;
+uniform sampler2D uShadow;
+varying vec3 vRel, vN; varying vec2 vXZ; varying float vT;
+${NOCHE}
+void main() {
+  float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r, dist = length(vRel);
+  vec3 N = normalize(vN), base = vT > 5.5 ? vec3(0.55) : vT > 3.5 ? vec3(0.30, 0.31, 0.32) : vT > 2.5 ? vec3(0.24, 0.26, 0.26) : vec3(0.56, 0.53, 0.47);
+  vec3 c = base * (uSunColor * max(dot(N, uSunDir), 0.0) * shade + uAmbient * (0.6 + 0.4 * N.y));
+  if (vT > 5.5) c += vec3(1.0, 0.90, 0.74) * 2.5 * noche();
+  c = applyFog(c, cameraPosition.y, vRel, dist);
+  gl_FragColor = vec4(c, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+// El halo de la luminaria encendida: un cuadrado que mira a la cámara, aditivo, solo de noche.
+const HALO_VERT = /* glsl */ `
+${COMMON_VERT}
+uniform float uAlto;
+${INST}
+varying vec2 vUv2; varying vec3 vRel;
+void main() {
+  vec3 wp = (modelMatrix * vec4(enPoste(vec3(0.0, ${(BRAZO_Y + 0.80).toFixed(2)}, iB.z + 0.18)), 1.0)).xyz; vRel = wp - cameraPosition; vUv2 = position.xy;
+  vec4 v = viewMatrix * vec4(wp, 1.0); v.xy += position.xy * max(0.9, 2.5 * length(vRel) / (projectionMatrix[1][1] * uAlto)); v.z += 0.35;
+  gl_Position = logDepth(projectionMatrix * v);
+}`;
+const HALO_FRAG = /* glsl */ `
+${ATMOS_GLSL}
+varying vec2 vUv2; varying vec3 vRel;
+${NOCHE}
+void main() {
+  float r = length(vUv2), d = length(vRel); if (r > 1.0) discard;
+  float a = (0.55 * pow(1.0 - r, 3.0) + 0.5 * smoothstep(0.22, 0.05, r)) * noche() * (1.0 - smoothstep(700.0, ${VE_HALO}.0, d));
+  vec3 paso = applyFog(vec3(1.0), cameraPosition.y, vRel, d) - applyFog(vec3(0.0), cameraPosition.y, vRel, d);
+  gl_FragColor = vec4(vec3(1.0, 0.90, 0.74) * a * clamp(paso, 0.0, 1.0), 1.0);
+}`;
+// Un cable: cinta que mira a la cámara, con su grosor real y nunca menos de un píxel (entonces, más transparente).
+const CABLE_VERT = /* glsl */ `
+${COMMON_VERT}
+uniform float uAlto;
+attribute vec3 iP, iQ; attribute vec2 iR; // los dos extremos; radio y flecha
+varying vec3 vRel; varying float vA;
+void main() {
+  float t = position.x; vec3 e = iQ - iP, q = iP + e * t; q.y -= iR.y * 4.0 * t * (1.0 - t); e.y -= iR.y * 4.0 * (1.0 - 2.0 * t);
+  vec3 wp = (modelMatrix * vec4(q, 1.0)).xyz; vRel = wp - cameraPosition;
+  float px = length(vRel) / (projectionMatrix[1][1] * uAlto), w = max(iR.x, px); vA = clamp(iR.x / px, 0.3, 1.0);
+  wp += normalize(cross(e, vRel) + vec3(0.0, 1e-5, 0.0)) * position.y * w;
+  gl_Position = logDepth(projectionMatrix * viewMatrix * vec4(wp, 1.0));
+}`;
+const CABLE_FRAG = /* glsl */ `
+${ATMOS_GLSL}
+varying vec3 vRel; varying float vA;
+void main() {
+  float d = length(vRel), a = vA * (1.0 - smoothstep(180.0, 420.0, d));
+  if (a < 0.02) discard;
+  gl_FragColor = vec4(applyFog(0.05 * uAmbient, cameraPosition.y, vRel, d), a * 0.9);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+const nudo = (x, z) => Math.round(x * 4) + ',' + Math.round(z * 4);
+
+export class Postes {
+  constructor(lado) { // lado: Roadside (relieve, comprobación de sitio libre, celdas vecinas)
+    this.lado = lado; const u = lado.mat.uniforms; this.alto = { value: 800 };
+    const p = plantilla(), at = (a, n) => new THREE.Float32BufferAttribute(a, n);
+    this.tpl = { position: at(p.pos, 3), normal: at(p.nrm, 3), aT: at(p.t, 1) };
+    this.quad = at([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0], 3);
+    const c = [], N = 8; for (let i = 0; i < N; i++) { const a = i / N, b = (i + 1) / N; c.push(a, -1, 0, b, -1, 0, b, 1, 0, a, -1, 0, b, 1, 0, a, 1, 0); }
+    this.cinta = at(c, 3);
+    const mat = (uniforms, vertexShader, fragmentShader, o) => new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, side: THREE.DoubleSide, ...o });
+    this.matPoste = mat(u, POSTE_VERT, POSTE_FRAG);
+    this.matHalo = mat({ ...u, uAlto: this.alto }, HALO_VERT, HALO_FRAG, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    this.matCable = mat({ ...u, uAlto: this.alto }, CABLE_VERT, CABLE_FRAG, { transparent: true, depthWrite: false });
+    this.sol = u.uSunDir;
+  }
+  // Un tramo de calle. Si empieza donde terminó el anterior es la misma calle, y se sigue contando desde el último poste.
+  // Devuelve false si se acabó el tiempo a medio tramo: se vuelve a llamar con el mismo y sigue donde quedó.
+  tramo(J, x0, z0, dx, dz, len, hw, hasta) {
+    const E = J.ps || (J.ps = { lista: [], cables: [], mapa: new Map(), nudos: new Map(), pares: new Set(), c: null });
+    const tx = dx / len, tz = dz / len;
+    let c = E.c;
+    if (c && c.medio) c.medio = false;
+    else if (!c || Math.abs(c.x - x0) > 0.05 || Math.abs(c.z - z0) > 0.05) {
+      if (c) this.cierra(J);
+      c = E.c = { p: null, falta: 6, lado: 1, ini: nudo(x0, z0), tx, tz, d0: 0 };
+      for (const n of E.nudos.get(c.ini) || []) if (n.fin && n.tx * tx + n.tz * tz > 0.75) { c.p = n.p; c.falta = Math.max(0, n.falta); c.lado = n.lado; c.ini = null; break; }
+    }
+    let d = c.falta;
+    while (d < len) {
+      if (performance.now() > hasta) { c.falta = d; c.medio = true; return false; }
+      const x = x0 + tx * d, z = z0 + tz * d, p = this.pon(J, x, z, tx, tz, hw, c);
+      if (!p) { d += AVANCE; continue; }
+      if (c.p) this.tiende(J, c.p, p); else if (c.ini) this.anota(E, c.ini, { fin: false, p, tx: c.tx, tz: c.tz });
+      c.p = p; c.ini = null; d += PASO - ANTES;
+    }
+    c.falta = d - len; c.x = x0 + dx; c.z = z0 + dz; c.tx = tx; c.tz = tz;
+    return true;
+  }
+  anota(E, k, n) { const l = E.nudos.get(k); if (l) l.push(n); else E.nudos.set(k, [n]); }
+  cierra(J) {
+    const E = J.ps, c = E && E.c; if (!c || !c.p) { if (E) E.c = null; return; }
+    const k = nudo(c.x, c.z);
+    for (const n of E.nudos.get(k) || []) if ((n.tx * c.tx + n.tz * c.tz) * (n.fin ? -1 : 1) > 0.75) { this.tiende(J, c.p, n.p); break; } // sigue en otra vía ya hecha
+    this.anota(E, k, { fin: true, p: c.p, falta: c.falta, lado: c.lado, tx: c.tx, tz: c.tz }); E.c = null;
+  }
+  // Un poste ya puesto a menos de `r` metros, en esta celda o en las vecinas.
+  cerca(J, x, z, r) {
+    let m = null, md = r;
+    const busca = (mapa) => { const i = Math.floor(x / 32), j = Math.floor(z / 32); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (const p of mapa.get(a * 65536 + b) || []) { const d = Math.hypot(p.x - x, p.z - z); if (d < md) { md = d; m = p; } } };
+    busca(J.ps.mapa);
+    if (x - J.x0 < 32 || z - J.z0 < 32 || J.x0 + CELL - x < 32 || J.z0 + CELL - z < 32)
+      for (const [k, c] of this.lado.cells) if (k !== J.key && c.postes && Math.abs(c.x0 - J.x0) <= CELL && Math.abs(c.z0 - J.z0) <= CELL) busca(c.postes);
+    return m;
+  }
+  pon(J, x, z, tx, tz, hw, c) {
+    const L = this.lado, nx = -tz, nz = tx, E = J.ps;
+    const desde = c.p ? Math.hypot(x - c.p.x, z - c.p.z) : 0;
+    for (const s of !c.p || desde > OTRO_LADO ? [c.lado, -c.lado] : [c.lado]) {
+      const ya = this.cerca(J, x + nx * s * (hw + 0.9), z + nz * s * (hw + 0.9), JUNTO);
+      if (ya) return ya === c.p ? null : ya;
+      const v = L.veredas && L.veredas.en(x + nx * s * (hw + 0.3), z + nz * s * (hw + 0.3)); // con veredas medidas, a 35 cm – 1 m de la solera
+      const sitios = v ? [0.3 - v.s + Math.min(1, Math.max(0.35, v.total * 0.4)), 0.9, 0.55, 1.6] : [0.9, 0.55, 1.6];
+      for (const o of sitios) {
+        const px = x + nx * s * (hw + o), pz = z + nz * s * (hw + o);
+        if (!L._libre(px, pz)) continue;
+        const h = Math.abs(Math.round(px * 7) * 31 + Math.round(pz * 5) * 17), alto = hw >= 3.4;
+        const p = { x: px, z: pz, y: L.hf.height(px, pz, true), ax: -nx * s, az: -nz * s, H: alto ? ALTO : BAJO, brazo: alto ? 2.3 : 1.5, trafo: alto && h % 11 === 0 ? 1 : 0 };
+        const k = Math.floor(px / 32) * 65536 + Math.floor(pz / 32), l = E.mapa.get(k); if (l) l.push(p); else E.mapa.set(k, [p]);
+        E.lista.push(p); c.lado = s; J.poles++;
+        return p;
+      }
+    }
+    return null;
+  }
+  // Los cables entre dos postes: baja tensión, el atado grueso de comunicaciones y, entre dos altos, la media tensión.
+  tiende(J, a, b) {
+    const E = J.ps, d = Math.hypot(a.x - b.x, a.z - b.z); if (a === b || d > VANO || d < 3) return;
+    const ka = Math.round(a.x * 4) + ',' + Math.round(a.z * 4), kb = Math.round(b.x * 4) + ',' + Math.round(b.z * 4), k = ka < kb ? ka + '|' + kb : kb + '|' + ka;
+    if (E.pares.has(k)) return; E.pares.add(k);
+    const P = this.lado.props;
+    if (P && P.buildingNear) for (const t of [0.25, 0.5, 0.75]) { const e = P.buildingNear(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, 0.3, 30); if (e && e.floors > 2) return; } // no atraviesa edificios
+    const f = 0.28 * (d / PASO) ** 2, mismo = a.ax * b.ax + a.az * b.az < 0 ? -1 : 1;
+    const hilo = (h, z, r, q, H = 0) => E.cables.push(a.x + a.ax * z - J.x0, a.y + H * a.H + h, a.z + a.az * z - J.z0, b.x + b.ax * z * mismo - J.x0, b.y + H * b.H + h, b.z + b.az * z * mismo - J.z0, r, f * q);
+    hilo(7.55, 0.14, 0.011, 1); hilo(7.25, 0.14, 0.014, 1.15); hilo(6.05, 0.16, 0.030, 1.5); hilo(5.75, 0.16, 0.014, 1.9);
+    if (a.H > 10 && b.H > 10) for (const z of [-0.85, 0, 0.85]) hilo(-0.03, z, 0.008, 1, 1);
+  }
+  // Reparte lo de la celda en trozos y entrega sus mallas.
+  termina(J, place) {
+    const E = J.ps; if (!E) return null; this.cierra(J);
+    const trozos = new Map(), t = (x, z) => { const k = Math.floor(x / TROZO) + ',' + Math.floor(z / TROZO); let q = trozos.get(k); if (!q) trozos.set(k, (q = { a: [], b: [], c: [] })); return q; };
+    for (const p of E.lista) { const q = t(p.x - J.x0, p.z - J.z0); q.a.push(p.x - J.x0, p.y, p.z - J.z0, p.H); q.b.push(p.ax, p.az, p.brazo, p.trafo); }
+    const C = E.cables; for (let i = 0; i < C.length; i += 8) { const q = t((C[i] + C[i + 3]) / 2, (C[i + 2] + C[i + 5]) / 2); for (let k = 0; k < 8; k++) q.c.push(C[i + k]); }
+    const malla = (at, n, xyz, paso, mat, ve, clase) => {
+      const g = new THREE.InstancedBufferGeometry(), caja = new THREE.Box3(), v = new THREE.Vector3(); for (const k in at) g.setAttribute(k, at[k]); g.instanceCount = n;
+      g.addEventListener('dispose', () => { for (const k of ['position', 'normal', 'aT']) if (g.attributes[k]) g.deleteAttribute(k); }); // la plantilla es de todos los trozos: no se suelta con uno
+      for (let i = 0; i < xyz.length; i += paso) { caja.expandByPoint(v.set(xyz[i], xyz[i + 1], xyz[i + 2])); if (paso === 8) caja.expandByPoint(v.set(xyz[i + 3], xyz[i + 4], xyz[i + 5])); }
+      g.boundingSphere = caja.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 14;
+      const o = new THREE.Mesh(g, mat); o.visible = false; o.userData = { ve, clase, x: J.x0 + g.boundingSphere.center.x, z: J.z0 + g.boundingSphere.center.z, r: g.boundingSphere.radius }; place(o); o.frustumCulled = true;
+    };
+    for (const { a, b, c } of trozos.values()) {
+      if (a.length) {
+        const iA = new THREE.InstancedBufferAttribute(new Float32Array(a), 4), iB = new THREE.InstancedBufferAttribute(new Float32Array(b), 4), n = a.length / 4;
+        malla({ ...this.tpl, iA, iB }, n, a, 4, this.matPoste, VE_POSTE, 'poste'); malla({ position: this.quad, iA, iB }, n, a, 4, this.matHalo, VE_HALO, 'halo');
+      }
+      if (c.length) {
+        const ib = new THREE.InstancedInterleavedBuffer(new Float32Array(c), 8), at = (n, o) => new THREE.InterleavedBufferAttribute(ib, n, o);
+        malla({ position: this.cinta, iP: at(3, 0), iQ: at(3, 3), iR: at(2, 6) }, c.length / 8, c, 8, this.matCable, VE_CABLE, 'cable');
+      }
+    }
+    return E.mapa;
+  }
+  // Qué trozos se ven desde aquí; los halos, solo cuando está oscuro.
+  mira(camera) {
+    this.alto.value = window.innerHeight; const x = camera.position.x, z = camera.position.z, y = camera.position.y, noche = this.sol.value.y < 0.156;
+    for (const c of this.lado.cells.values()) for (const o of c.objects) { const u = o.userData; if (u.ve) o.visible = (u.clase !== 'halo' || noche) && Math.hypot(u.x - x, u.z - z, o.geometry.boundingSphere.center.y - y) < u.ve + u.r; }
+  }
+}

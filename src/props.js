@@ -10,6 +10,10 @@
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { PAREDES, COMUNES } from './pueblos.js';
+import { anotar, cuadra, choque, barre } from './cierros.js';
+import { cierroVisto } from './cierros_vistos.js';
+import { hilera } from './hileras.js';
+import { zocalo } from './zocalos.js';
 
 const TYPES = [
   { key: 'pasto', cell: 6, range: 60, per: 14, max: 9000 },
@@ -20,7 +24,7 @@ const TYPES = [
   { key: 'casa', cell: 15, range: 560, per: 1, max: 6000 },
   { key: 'alto', cell: 6, range: 520, per: 1, max: 5000, lod: 120 },  // árboles columnares o cónicos
   { key: 'vid', cell: 9, range: 190, per: 3, max: 6000 },    // hileras de parra
-  { key: 'reja', cell: 15, range: 170, per: 0, max: 5000 },  // cierres de antejardín: solo salen de los edificios reales (ver _step)
+  { key: 'reja', cell: 15, range: 170, per: 0, max: 5000 },  // cierros de antejardín: solo salen de los edificios reales (ver _step y cierros.js)
   { key: 'palma', cell: 26, range: 560, per: 0, max: 1500 },  // palmeras: solo donde el dato dice que hay una (ver _step)
 ];
 // Sobre esta altitud del terreno (m s. n. m.) no se dibuja ningún árbol de los datos; los inventados ya se acaban a
@@ -87,6 +91,8 @@ uniform highp sampler2DArray uSat; // imagen de alta resolución (sat.js): de ah
 uniform vec4 uSatA[3];
 uniform vec3 uSatB[3];
 varying vec4 vRoof;
+attribute float iPie;   // metros que baja el muro para llegar al suelo (zocalos.js)
+varying vec2 vPie;      // altura sobre el origen de la casa (m); 1 si lleva zócalo
 varying float vMat; // material del edificio (materiales.js): 1 + tono × 10 + color de techo; 0 si no hay dato
 #endif
 varying vec3 vRel, vN, vGround;
@@ -115,13 +121,15 @@ void main() {
     // De 5 en adelante: especies con dato (data/arboles_formas.json)
     vec3 shape = kind < 0.5 ? vec3(1.25, 0.82, 1.25) : vec3(1.0, 0.9 + fract(iSV.y * 5.7) * 0.35, 1.0);
     vec4 esp = uCopa[int(kind)];
-    float deciduo = kind > 4.5 ? esp.w : step(3.5, kind);
+    float deciduo = kind > 4.5 ? esp.w : step(3.5, kind), anchura = 1.0 + 0.12 * floor(iPR.w / 6.2831853);
     if (crown > 0.5) { // cada especie deforma la misma copa sin mover su punta: la altura del árbol no cambia
       float t = clamp((p.y - 0.9) / 1.75, 0.0, 1.0);
       p.xz *= kind > 4.5 ? mix(esp.x, esp.y, t) : kind > 3.5 ? 0.96 : 1.0;
+      p.xz *= anchura;
       if (kind < 2.5) p.y = 2.65 - (2.65 - p.y) * 1.18;     // nativos: la copa baja casi hasta el suelo
       else if (kind > 4.5) p.y = 2.65 - (2.65 - p.y) * esp.z;
     }
+    else if (anchura > 1.05) p.xz *= p.y < 1.1 ? 0.55 : 0.8; // copa ancha sin engordar el tronco
     p.xz += uv.y * sway;
     p.xz *= mix(1.0, 0.6, crown * deciduo * (1.0 - uLeaf.x)); // sin hojas queda solo el ramaje
     p *= iSV.x * fade * shape;
@@ -139,6 +147,10 @@ void main() {
       float tall = floor(iSV.y); // pisos extra: edificios en el centro de las ciudades
       p *= iSV.x * fade * vec3(1.0 + tall * 0.05, 1.0 + tall * 0.9, 1.0 + tall * 0.05);
     }
+    // Zócalo: el borde de abajo del muro baja hasta el suelo. La altura de la fachada se estira lo mismo, y así puerta y ventanas no se mueven.
+    float bajo = step(position.y, -0.1) * iPie * fade, altura = uv.y;
+    if (bajo > 0.0) { altura *= (p.y - bajo) / p.y; p.y -= bajo; }
+    vPie = vec2(p.y / max(fade, 0.01), step(0.001, iPie));
   #elif TYPE == 6
     // 0 álamo (columna) · 1 ciprés de la cordillera (cono) · 2 eucalipto · 3 pino (cono ancho)
     float cone = step(0.5, kind) * step(kind, 1.5) + step(2.5, kind);
@@ -149,7 +161,7 @@ void main() {
   #elif TYPE == 7
     p *= fade * vec3(1.0, mix(0.62, 1.0, uLeaf.x), 1.0); // podada en invierno
   #elif TYPE == 8
-    p *= fade * vec3(iSV.x, 1.75, 1.0); fl = p.xy; // cierre: iSV.x metros de largo, 1,75 m de alto
+    p *= vec3(iSV.x, 2.6, 1.0); fl = vec2(p.x + iSV.x * 0.5, p.y - 0.15); p *= fade; // cierro: iSV.x metros de largo; el alto lo recorta cada dibujo. 15 cm van bajo el suelo
   #elif TYPE == 9
     p.xz *= uv.x < 0.5 ? uPalma[int(kind)].x : uPalma[int(kind)].y;
     p.xz += uv.x > 0.5 ? aC.y * aC.y * sway * 2.0 : vec2(0.0);
@@ -169,7 +181,7 @@ void main() {
     vCard = aC;
   #endif
   #if TYPE == 3
-    float ancha = iSV.x * (kind < 0.5 ? 1.25 : kind > 4.5 ? max(uCopa[int(kind)].x, uCopa[int(kind)].y) : 1.0);
+    float ancha = anchura * iSV.x * (kind < 0.5 ? 1.25 : kind > 4.5 ? max(uCopa[int(kind)].x, uCopa[int(kind)].y) : 1.0);
     vec3 dc = uCamRel - iPR.xyz - vec3(0.0, 1.8 * iSV.x, 0.0);
     vDentro = 1.0 - smoothstep(1.0, 1.35, length(vec3(dc.x / (1.35 * ancha), dc.y / (1.1 * iSV.x), dc.z / (1.35 * ancha))));
   #endif
@@ -179,10 +191,13 @@ void main() {
   #if TYPE == 3
     if (aC.z > 0.0) { // mata de hojas: un cuadrado que siempre mira a la cámara (se recorta en el fragment shader)
       vec3 dir = normalize(wp - uCamRel), rt = normalize(vec3(-dir.z, 0.0, dir.x) + vec3(1e-5, 0.0, 0.0)), upc = cross(rt, dir);
-      wp += (rt * aC.x + upc * aC.y) * aC.z * iSV.x * fade * mix(1.0, mix(0.3, 1.0, uLeaf.x), deciduo);
+      wp += (rt * aC.x + upc * aC.y) * aC.z * iSV.x * fade * (0.5 + 0.5 * anchura) * mix(1.0, mix(0.3, 1.0, uLeaf.x), deciduo);
     }
   #endif
   vRel = wp - uCamRel; vUv = uv; vVar = iSV.y;
+  #if TYPE == 5
+    vUv.y = altura;
+  #endif
   #if TYPE == 8
     vUv = fl; // metros a lo largo y altura
   #endif
@@ -224,6 +239,7 @@ varying float vVeta;
 #endif
 #if TYPE == 5
 varying vec4 vRoof;
+varying vec2 vPie;
 varying float vMat;
 uniform vec3 uTecho[10];
 #endif
@@ -281,11 +297,11 @@ void main() {
     vec3 leaf = kind < 0.5 ? mix(vec3(0.075, 0.088, 0.042), vec3(0.115, 0.125, 0.06), v)  // espino: verde grisáceo, copa rala
       : kind < 1.5 ? mix(vec3(0.036, 0.058, 0.023), vec3(0.075, 0.095, 0.04), v)           // quillay y litre
       : kind < 2.5 ? mix(vec3(0.022, 0.043, 0.018), vec3(0.045, 0.07, 0.03), v)            // peumo: el más oscuro, en quebradas
-      : decid;                                                                              // árbol urbano sin especie conocida
+      : mix(mix(vec3(0.075, 0.062, 0.05), mix(vec3(0.020, 0.039, 0.013), vec3(0.037, 0.058, 0.020), v), uLeaf.x), vec3(0.30, 0.20, 0.035), uLeaf.y * 0.85); // árbol urbano sin especie conocida: verde oscuro, no el del pasto
     float huecos = kind < 0.5 ? 0.42 : 0.27, parches = 0.0;
     if (kind > 4.5) { // con especie conocida: su verde y, si es caduca, su invierno y su otoño
       int e = int(kind);
-      vec3 green = mix(uVerdeA[e], uVerdeB[e], v);
+      vec3 green = mix(uVerdeA[e], uVerdeB[e], v) * mix(1.0, 0.48, uCopa[e].w); // las caducas de la tabla salían verde limón
       leaf = mix(green, mix(mix(vec3(0.075, 0.062, 0.05), green, uLeaf.x), uOtono[e], uLeaf.y * 0.85), uCopa[e].w);
       huecos = uHoja[e].x; parches = uHoja[e].y;
     }
@@ -350,27 +366,41 @@ void main() {
     // Techo: los nervios de la calamina (o las hileras de teja), solo de cerca.
     float rib = 1.0 + 0.06 * sin(vAlong * 27.0) * (1.0 - smoothstep(0.02, 0.07, aw)) * (mat >= 0 && mat % 10 > 7 ? 0.0 : 1.0); // la losa es lisa
     roof = mix(roof, vRoof.rgb * 0.62, vRoof.a * 0.85); // el color que ese techo tiene de verdad
+    if (vPie.y > 0.5 && vPie.x < 0.0 && isWall > 0.5) { // zócalo de piedra: hiladas de unos 35 cm, cada piedra con su tono
+      float hil = floor(vPie.x / 0.35), pz = (vAlong + hash(vec3(hil, floor(v * 97.0), 3.0)) * 0.6) / 0.62, jx = min(fract(pz), 1.0 - fract(pz)) * 0.62, jy = min(fract(vPie.x / 0.35), 1.0 - fract(vPie.x / 0.35)) * 0.35;
+      float junta = 1.0 - smoothstep(0.012, 0.03 + aw, min(jx, jy)), cerca = 1.0 - smoothstep(0.03, 0.15, aw);
+      wc = vec3(0.20, 0.185, 0.16) * (0.8 + 0.25 * speck + cerca * 0.35 * (hash(vec3(floor(pz), hil, v * 31.0)) - 0.5)) * (1.0 - 0.4 * junta * cerca);
+    }
     col = vUv.x > 0.5 ? roof * (0.85 + 0.3 * speck) * rib : wc;
-  #elif TYPE == 8    // cierre del antejardín: reja de fierro sobre zócalo y entre pilares, pandereta, o tablas
-    float al = vUv.x, hg = vUv.y, sty = fract(v * 7.31);
-    float pil = step(abs(fract(al / 2.6 + 0.5) - 0.5) * 2.6, 0.15);
-    vec3 stucco = (v < 0.3 ? vec3(0.50, 0.48, 0.43) : v < 0.55 ? vec3(0.42, 0.33, 0.24) : v < 0.8 ? vec3(0.38, 0.37, 0.35) : vec3(0.47, 0.41, 0.30)) * (0.88 + 0.24 * speck);
-    if (sty < 0.55) {
-      float solid = max(step(hg, 0.5), pil);
-      if (solid < 0.5) {
-        if (hg > 1.62) discard;                                             // los pilares sobresalen de la reja
-        // De cerca, barrote por barrote y dos travesaños; de lejos, un tramado (los barrotes centellearían).
-        float bars = max(step(fract(al * 8.0), 0.17), step(abs(hg - 1.5), 0.035) + step(abs(hg - 0.62), 0.035));
-        float th = dcam < 38.0 ? bars : step(fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), 0.3);
-        if (th < 0.5) discard;
-      }
-      col = solid > 0.5 ? stucco : (v < 0.5 ? vec3(0.03, 0.035, 0.03) : vec3(0.045, 0.10, 0.065)); // fierro negro o verde
-    } else if (sty < 0.85) {
-      if (hg > 1.52 + 0.12 * pil) discard;
-      col = stucco * (hg > 1.44 ? 0.72 : 1.0) * (0.92 + 0.08 * step(0.5, fract(hg * 5.0)));        // pandereta: hiladas, y su remate
+  #elif TYPE == 8    // cierro del antejardín (cierros.js): 0 reja, 1 muro, 2 tablas; portones: 3 de reja, 4 de plancha, 5 de tablas; 6 muro bajo con reja
+    float al = vUv.x, hg = vUv.y, tono = fract(v * 7.31), alto = (kind > 0.5 && kind < 1.5 ? 2.15 : 1.95) + 0.1 * fract(v * 3.7);
+    float pil = step(abs(fract(al / 2.6 + 0.5) - 0.5) * 2.6, 0.13), fino = 1.0 - smoothstep(14.0, 45.0, dcam);
+    vec3 muro = (tono < 0.3 ? vec3(0.33, 0.318, 0.29) : tono < 0.55 ? vec3(0.27, 0.262, 0.245) : tono < 0.75 ? vec3(0.36, 0.30, 0.215) : tono < 0.9 ? vec3(0.185, 0.095, 0.065) : vec3(0.21, 0.19, 0.165)) * (0.84 + 0.2 * speck + 0.1 * vnoise(wp * 0.9));
+    muro *= 0.72 + 0.28 * smoothstep(0.0, 0.35, hg); // el pie, sucio de tierra
+    vec3 fierro = tono < 0.70 ? vec3(0.013, 0.013, 0.014) : tono < 0.84 ? vec3(0.045, 0.047, 0.05) : tono < 0.91 ? vec3(0.022, 0.052, 0.034) : tono < 0.95 ? vec3(0.42, 0.42, 0.40) : vec3(0.085, 0.03, 0.022);
+    vec3 madera = (tono < 0.5 ? vec3(0.13, 0.075, 0.042) : vec3(0.17, 0.125, 0.085)) * (0.7 + 0.6 * fract(sin(floor(al * 7.0) * 91.7 + v * 13.0) * 43758.5)) * (0.85 + 0.3 * speck);
+    float px = max(length(vec2(dFdx(al), dFdy(al))), 1e-5), py = max(length(vec2(dFdx(hg), dFdy(hg))), 1e-5); // metros de paño por píxel
+    float zoc = kind > 5.5 ? 1.05 : 0.0, calado = 0.0; // 1: aquí solo hay barrotes
+    if (kind < 0.5 || kind > 5.5 || (kind > 2.5 && kind < 3.5)) {
+      float porton = step(2.5, kind) * step(kind, 3.5), zocalo = kind > 5.5 ? 1.05 : porton > 0.5 ? 0.06 : 0.12 + 0.35 * step(0.5, fract(v * 11.3)), sol = max(step(hg, zocalo), pil * (1.0 - porton));
+      if (hg > alto + 0.12 * pil * (1.0 - porton)) discard;
+      calado = 1.0 - sol; col = sol > 0.5 && (hg < zocalo || fract(v * 5.3) > 0.65) ? muro : fierro; // dos de cada tres con pilares de fierro
+    } else if (kind < 1.5) {
+      if (hg > alto + 0.05) discard;
+      float hilada = tono < 0.55 ? 0.5 : 0.09; // placas de hormigón o ladrillo
+      col = muro * (hg > alto - 0.04 ? 0.78 : 1.0) * (1.0 - 0.22 * fino * step(fract(hg / hilada), 0.05 / hilada * 0.35)) * (1.0 - 0.12 * pil);
+    } else if (kind < 2.5) {
+      if (hg > alto - 0.12 || (fino > 0.0 && fract(al * 7.0) < 0.06)) discard;
+      col = madera;
     } else {
-      if (hg > 1.38 || fract(al * 6.5) < 0.08) discard;
-      col = vec3(0.16, 0.11, 0.07) * (0.7 + 0.6 * fract(sin(floor(al * 6.5) * 91.7 + v * 13.0) * 43758.5));   // tablas
+      if (hg > alto + 0.04 || hg < 0.05) discard;
+      float marco = max(step(abs(hg - alto), 0.06), step(hg, 0.12));
+      col = kind < 4.5 ? mix(fierro * 1.25, fierro, max(marco, fino * step(fract(al * 4.0), 0.1))) * (0.9 + 0.2 * speck) : mix(madera, fierro, marco);
+    }
+    if (calado > 0.5) { // barrotes cada 12 cm y travesaños, nunca más finos que un píxel: donde ya no caben, van quedando la mitad, un cuarto, un octavo
+      float cada = 0.12 * exp2(clamp(ceil(log2(px * 3.6 / 0.12)), 0.0, 4.0));
+      float raya = max(step(abs(fract(al / cada) - 0.5) * cada, max(0.012, px * 0.52)), max(step(abs(hg - alto + 0.12), max(0.025, py * 0.52)), step(abs(hg - max(zoc + 0.12, 0.62)), max(0.025, py * 0.52))));
+      if (raya < 0.5) discard;
     }
     wrap = 0.2;
   #elif TYPE == 6
@@ -542,6 +572,8 @@ function geometries() {
 }
 
 const hash2 = (ix, iz, k) => { let h = Math.imul(ix, 374761393) ^ Math.imul(iz, 668265263) ^ Math.imul(k + 1, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+// Giro de un árbol de copa redonda con el ancho de la copa sumado como vueltas completas: 12 % más por vuelta (ver TYPE 3).
+const giroAncho = (r, n) => 0.01 + r * 6.26 + n * 2 * Math.PI;
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // ¿Cae (x, z) en alguna caja [x0, z0, x1, z1] o franja { puntos, ancho } de la zona?
@@ -627,8 +659,9 @@ export class Props {
         const iPR = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4), iSV = new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2);
         iPR.setUsage(THREE.DynamicDrawUsage); iSV.setUsage(THREE.DynamicDrawUsage);
         g.setAttribute('iPR', iPR); g.setAttribute('iSV', iSV); g.instanceCount = 0;
+        const iPie = t.key === 'casa' ? new THREE.InstancedBufferAttribute(new Float32Array(max), 1) : null; if (iPie) { iPie.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iPie', iPie); }
         const mesh = new THREE.Mesh(g, material); mesh.frustumCulled = false; this.group.add(mesh);
-        return { mesh, iPR, iSV, n: 0 };
+        return { mesh, iPR, iSV, iPie, n: 0 };
       };
       const lods = [level(geos[t.key])];
       if (t.lod && geos[t.key + 'Far']) lods.push(level(geos[t.key + 'Far']));
@@ -665,12 +698,17 @@ export class Props {
   // cobertura de suelo, la altitud y la exposición, pero ahora con su altura real.
   useZones() { this.real = { 3: new Map(), 5: new Map(), 6: new Map(), 8: new Map(), 9: new Map() }; this.zoneCells = new Map(); this.jobs = []; }
   // Una zona trae decenas de miles de árboles y edificios: se clasifican de a poco (≈3 ms por cuadro) para no dar tirones.
-  addZone(key, data) { this.jobs.push({ key, data, t: 0, b: 0, put: [] }); }
+  addZone(key, data) { this.jobs.push({ key, data, t: 0, b: 0, put: [], casas: [] }); }
   _work(budget) {
     const t0 = performance.now();
     while (this.jobs.length && performance.now() - t0 < budget) {
-      const job = this.jobs[0];
-      if (this._step(job, 2000)) { this.jobs.shift(); this.zoneCells.set(job.key, job.put); this._invalidate(job.data.x0, job.data.z0); this.zoneVersion++; }
+      // Primero las casas y los árboles de todas las zonas; después los cierros, partiendo por la zona más cercana.
+      const lejos = (j) => (j.lotes ? 1e6 + Math.hypot(j.data.x0 + this.zoneSize / 2 - this.camX, j.data.z0 + this.zoneSize / 2 - this.camZ) : 0);
+      const cual = this.jobs.reduce((m, j, i) => (lejos(j) < lejos(this.jobs[m]) ? i : m), 0), job = this.jobs[cual];
+      if (job.lotes) { if (this._cierra(job, t0 + budget)) this.jobs.splice(cual, 1); continue; }
+      if (this._step(job, 2000)) {
+        if (job.casas.length && this.streets) this.jobs.push({ key: job.key, data: job.data, put: job.put, casas: job.casas, lotes: new Map(), c: 0, cuadras: null }); this.jobs.splice(cual, 1); this.zoneCells.set(job.key, job.put); this._invalidate(job.data.x0, job.data.z0); this.zoneVersion++;
+      }
     }
   }
   _step(job, n) { // procesa hasta n elementos; true cuando terminó la zona
@@ -702,12 +740,12 @@ export class Props {
       if (!this._cabe([ti, kind], h, true)) [ti, kind] = this._alta(h, c === 5 || c === 12, hash2(Math.round(x * 4), Math.round(z * 4), 33)) || [ti, kind];
       const vk = v * 0.999 + kind, f = (vk * 5.7) % 1;
       const sc = ti === 9 ? h / 2.65 : ti === 6 ? h / (4.9 * (0.9 + f * 0.25)) : h / (2.65 * (kind === 0 ? 0.76 : 0.9 + f * 0.35));
-      push(ti, x, z, r * 6.283, Math.max(0.4, sc), vk);
+      push(ti, x, z, ti === 3 && (c === 5 || c === 12) ? giroAncho(r, 2) : r * 6.283, Math.max(0.4, sc), vk); // en la ciudad, copas más anchas
     }
     job.t = tEnd; if (tEnd < T.length) return false;
     const B = data.bld, bEnd = Math.min(B.length, job.b + n * 6);
     for (let n = job.b; n < bEnd; n += 6) {
-      if (B[n + 5] >= 5) continue; // los edificios altos están en el skyline (city.js), que se dibuja a cualquier distancia
+      if (B[n + 5] >= 5) { job.casas.push(B[n], B[n + 1], -B[n + 4], B[n + 2], B[n + 3], cierroVisto(B[n], B[n + 1]), !cierroVisto(B[n], B[n + 1])); continue; } // los edificios altos están en el skyline (city.js), que se dibuja a cualquier distancia
       const x = B[n], z = B[n + 1], L = B[n + 2], W = B[n + 3], area = L * W, r = hash2(Math.round(x * 4), Math.round(z * 4), 13);
       // Sin dato de pisos (casi todo lo que no es OSM): un piso. Solo en ciudad una parte de las casas medianas tiene dos.
       // Una huella grande no es un edificio alto: es un galpón, un colegio o varias casas pareadas fundidas en una.
@@ -722,23 +760,42 @@ export class Props {
       const vueltas = mt ? 1 + (mt.tono < 0 ? Math.floor(seed * 16) : mt.tono) * 10 + mt.color : 0;
       const li = this.canal ? this.canal.libra(x, z, -B[n + 4], L / 2, W / 2) : CERO; if (!li) continue; // encima de un cauce entre muros no hay casas
       push(5, x + li[0], z + li[1], -B[n + 4] - vueltas * 2 * Math.PI, -(Math.min(3200, Math.round(L * 10)) * 1000 + Math.min(999, Math.round(W * 10))), Math.min(99, floors) + seed * 0.999);
-      // Cierre del antejardín: si la casa queda retirada de su calle (en el centro de un pueblo las fachadas van a
-      // la línea de la vereda y no hay reja; en una población, casi todas la tienen), una reja o pandereta a lo
-      // largo de la vereda, del ancho del frente de la casa y un poco más.
-      const cierre = rv ? rv.cierre : undefined;
-      const st = cierre !== 'ninguno' && (cierre || (floors <= 2 && area < 700)) && this.streets ? this.streets.nearest(x, z, 26) : null;
-      if (st && st.d > 1) {
-        const ux = st.px / st.d, uz = st.pz / st.d, c = Math.cos(-B[n + 4]), s = Math.sin(-B[n + 4]);
-        const depth = Math.abs(ux * c - uz * s) * L / 2 + Math.abs(ux * s + uz * c) * W / 2, line = st.hw + 1.7, gap = st.d - depth - line;
-        if ((gap > 2.2 && gap < 15) || (cierre && gap > 0.8)) {
-          const wl = Math.min(34, Math.abs(st.tx * c - st.tz * s) * L + Math.abs(st.tx * s + st.tz * c) * W + 3), fh = hash2(Math.round(z * 4), Math.round(x * 4), 14);
-          // El estilo del cierre sale de fract(v * 7,31) en el shader: para forzar uno, se elige la semilla que cae en su tramo.
-          const fv = cierre ? (Math.floor(fh * 6.99) + (cierre === 'reja' ? 0.25 : cierre === 'pandereta' ? 0.7 : 0.93)) / 7.31 : fh * 0.999;
-          push(8, x - ux * (st.d - line), z - uz * (st.d - line), Math.atan2(-st.tz, st.tx), wl, Math.min(0.999, fv));
-        }
-      }
+      // Cierro del antejardín: se arma después, por cuadra, cuando ya están las casas de la zona (ver _cierra).
+      const cierre = (rv && rv.cierre) || cierroVisto(x, z);
+      job.casas.push(x + li[0], z + li[1], -B[n + 4], L, W, cierre, !cierre && (floors > 4 || area > 2500));
     }
     job.b = bEnd; return bEnd >= B.length;
+  }
+  // Cierros de una zona (cierros.js): primero se anota cada casa en sus calles y después se arma cada cuadra, partiendo por
+  // las más cercanas a la cámara; esas se muestran apenas están. Trabaja hasta la hora `fin`; true cuando terminó.
+  _cierra(job, fin) {
+    const c = job.casas, S = this.streets;
+    while (job.c < c.length) { for (let k = 0; k < 20 && job.c < c.length; k++, job.c += 7) anotar(job.lotes, S, c[job.c], c[job.c + 1], c[job.c + 2], c[job.c + 3], c[job.c + 4], c[job.c + 5], c[job.c + 6]); if (performance.now() > fin) return false; }
+    if (!job.cuadras) {
+      const d = (g) => Math.hypot(g.t.x0 + g.t.tx * g.t.len / 2 - this.camX, g.t.z0 + g.t.tz * g.t.len / 2 - this.camZ);
+      job.cuadras = [...job.lotes.values()].map((g) => [d(g), g]).sort((a, b) => b[0] - a[0]); job.cerca = job.cuadras.some((q) => q[0] < 260);
+      return false;
+    }
+    const C = this.types[8].cell, m = this.real[8], pon = (x, z, giro, largo, v) => { const k = Math.floor(x / C) * 65536 + Math.floor(z / C); let l = m.get(k); if (!l) { m.set(k, (l = [])); job.put.push(8, k); } l.push(x, z, giro, largo, v); };
+    const ciudad = (x, z) => { const q = this._cls(x, z); return q === 5 || q === 12 || this._urbanAt(x, z, false) > 0.4; };
+    const hay = (x, z, radio) => [3, 6, 9].some((ti) => { // ¿hay un árbol medido a menos de radio metros?
+      const D = this.types[ti].cell, i = Math.floor(x / D), j = Math.floor(z / D);
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = this.real[ti].get((i + a) * 65536 + j + b); if (l) for (let k = 0; k < l.length; k += 5) if (Math.hypot(l[k] - x, l[k + 1] - z) < radio) return true; }
+      return false;
+    });
+    const arbol = (x, z, id, h, v) => {
+      const [ti, kind] = this.porForma.get(id) || [3, 4], vk = v * 0.999 + kind, D = this.types[ti].cell, k = Math.floor(x / D) * 65536 + Math.floor(z / D), l = this.real[ti];
+      if (this.amount < 1 && v > 0.35 + 0.65 * this.amount) return; // calidad liviana: hileras más ralas
+      if (!l.has(k)) { l.set(k, []); job.put.push(ti, k); }
+      l.get(k).push(x, z, giroAncho(v, 3), h / (2.65 * (0.9 + ((vk * 5.7) % 1) * 0.35)), vk);
+    };
+    while (job.cuadras.length && performance.now() < fin) {
+      const [d, g] = job.cuadras.pop(), portones = cuadra(g, S, pon);
+      hilera(g, portones, S, ciudad, hay, arbol);
+      if (job.cerca && d >= 260) { job.cerca = false; this._invalidate(job.data.x0, job.data.z0, [3, 8]); }
+    }
+    if (job.cuadras.length) return false;
+    this._invalidate(job.data.x0, job.data.z0, [3, 8]); return true;
   }
   // Recorrido vitrina (data/arboles_reglas.json): [tipo, variante] o null si vale la regla general de arriba.
   // Es una deducción por zona: acierta en la mezcla, no en cada árbol.
@@ -788,9 +845,9 @@ export class Props {
     for (let k = 0; k < put.length; k += 2) this.real[put[k]].delete(put[k + 1]);
     this.zoneCells.delete(key);
   }
-  _invalidate(x0, z0) { // las celdas ya armadas sobre la zona se rehacen con los datos reales
+  _invalidate(x0, z0, tipos = [3, 5, 6, 8, 9]) { // las celdas ya armadas sobre la zona se rehacen con los datos reales
     const S = this.zoneSize;
-    for (const ti of [3, 5, 6, 8, 9]) {
+    for (const ti of tipos) {
       const t = this.types[ti], C = t.cell;
       for (const k of [...t.cache.keys()]) { const cx = Math.floor(k / 65536) * C, cz = (k % 65536) * C; if (cx + C > x0 && cx < x0 + S && cz + C > z0 && cz < z0 + S) t.cache.delete(k); }
       t.cx = NaN;
@@ -806,9 +863,12 @@ export class Props {
       const x = l[k], z = l[k + 1], T = this.teselas;
       if (T && (ti === 5 ? l[k + 3] < 0 && T.ocupa(x, z, Math.floor(-l[k + 3] / 1000) / 10, (-l[k + 3] % 1000) / 10, l[k + 2]) : T.enTesela(x, z) && !this.urban.libre(x, z, 0.6))) continue; // ahí dibuja la tesela
       let y = hf.height(x, z, true);
-      if (ti !== 5 && hf.lastW > 0.95 && !(this.plantado && this.plantado(x, z))) continue; // sobre la calzada o dentro del cauce (salvo los que pone una cuadra modelada)
+      if (ti !== 5 && hf.lastW > 0.95 && !(this.plantado && this.plantado(x, z)) && !(this.piso && this.piso.orilla(x, z))) continue; // sobre la calzada o dentro del cauce (salvo los que pone una cuadra modelada)
       y -= ti === 5 ? 0.5 : 0.15;
-      out.push(x, y, z, l[k + 2], l[k + 3], l[k + 4]);
+      // árboles a la franja y cierres detrás de la vereda (el filtro de arriba se decide con el sitio original)
+      const m = ti !== 5 && this.veredas ? this.veredas.mover(ti, x, z) : null;
+      if (m && (m[0] !== x || m[1] !== z)) out.push(m[0], hf.height(m[0], m[1], true) - 0.15, m[1], l[k + 2], l[k + 3], l[k + 4]);
+      else out.push(x, y, z, l[k + 2], l[k + 3], l[k + 4]);
     }
     return new Float32Array(out);
   }
@@ -822,6 +882,7 @@ export class Props {
       let x = (ix + 0.5 + (h0 - 0.5) * jit) * C, z = (iz + 0.5 + (h1 - 0.5) * jit) * C;
       if (x < 0 || z < 0 || x > this.m.core.sizeX || z > this.m.core.sizeZ) continue;
       if (this.urban && this.urban.dentro(x, z)) continue;      // la ciudad a nivel de calle trae lo suyo
+      if (ti <= 2 && this.piso && this.piso.pisado(x, z)) continue; // sobre un piso construido no hay matas ni piedras sueltas
       const c = this._cls(x, z);
       if (c === 8 || c === 14) continue;                        // agua y glaciar: nada
       const r = hash2(ix, iz, k * 5 + 2 + ti * 101), v = hash2(ix, iz, k * 5 + 3 + ti * 101);
@@ -912,6 +973,15 @@ export class Props {
     return new Float32Array(out);
   }
 
+  // Llegaron las veredas de ese cuadrado: árboles y cierres ya puestos se vuelven a colocar.
+  rehaceZona(x0, z0, S) {
+    for (const ti of [3, 6, 8, 9]) {
+      const t = this.types[ti], C = t.cell;
+      for (const k of [...t.cache.keys()]) { const cx = Math.floor(k / 65536) * C, cz = (k % 65536) * C; if (cx + C > x0 && cx < x0 + S && cz + C > z0 && cz < z0 + S) t.cache.delete(k); }
+      t.cx = NaN;
+    }
+  }
+
   // Edificio real más cercano a (x, z), midiendo hasta su muro: { x, z, rot, L, W, floors } o null. Para apoyar carteles.
   // alcance: hasta dónde buscar centros de edificios; los muy grandes tienen el muro lejos de su centro.
   buildingNear(x, z, max, alcance = max + 40) {
@@ -950,7 +1020,7 @@ export class Props {
             if (hx - Math.abs(lx) < hz - Math.abs(lz)) lx = Math.sign(lx || 1) * hx; else lz = Math.sign(lz || 1) * hz;
             nx = c[i] + co * lx + si * lz; nz = c[i + 2] - si * lx + co * lz;
           } else {
-            const r = ti === 1 ? (sc > 0.75 ? sc * 0.8 : 0) : ti === 4 ? 0.2 * sc + 0.22 : 0.12 * sc + 0.28;
+            const r = ti === 1 ? (sc > 0.75 ? sc * 0.8 : 0) : ti === 4 ? 0.2 * sc + 0.22 : (ti === 3 && c[i + 3] > 6.2832 ? 0.066 : 0.12) * sc + 0.28;
             const d = Math.hypot(ox, oz);
             if (r && d < r && d > 1e-4) { nx = c[i] + (ox / d) * r; nz = c[i + 2] + (oz / d) * r; }
           }
@@ -960,8 +1030,23 @@ export class Props {
     this._c[0] = nx; this._c[1] = nz; return this._c;
   }
 
+  // Cierros: choque a pie y trayecto rápido (main.js los encadena con los del centro). y: altura de las patas.
+  chocaCierro(x, z, y) {
+    const p = [x, z]; for (const c of this._cierros(x, z, 1)) choque(c, p, y, 0.33);
+    return p;
+  }
+  barreCierro(x, z, y, qx, qz) {
+    let hit = null; const n = Math.ceil(Math.hypot(qx - x, qz - z) / 2 / this.types[8].cell) + 1;
+    for (const c of this._cierros((x + qx) / 2, (z + qz) / 2, n)) hit = barre(c, x, z, y, qx, qz, hit);
+    return hit && { x: x + (qx - x) * hit.f + hit.nx * 0.34, z: z + (qz - z) * hit.f + hit.nz * 0.34, nx: hit.nx, nz: hit.nz };
+  }
+  *_cierros(x, z, n) {
+    const t = this.types[8], cx = Math.floor(x / t.cell), cz = Math.floor(z / t.cell);
+    for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) { const c = t.cache.get((cx + dx) * 65536 + cz + dz); if (c && c.length) yield c; }
+  }
+
   update(camera, speed) {
-    const cam = camera.position;
+    const cam = camera.position; this.camX = cam.x; this.camZ = cam.z;
     if (this.jobs && this.jobs.length) this._work(3);
     this.types.forEach((t, ti) => {
       const cx = Math.floor(cam.x / t.cell), cz = Math.floor(cam.z / t.cell);
@@ -974,6 +1059,11 @@ export class Props {
       t.uniforms.uCamY.value = cam.y;
     });
   }
+  _pies(c) { // cuánto baja el muro de cada casa de una celda (zocalos.js)
+    const pie = new Float32Array(c.length / 6), alto = (x, z) => this.hf.height(x, z, true);
+    for (let i = 0; i < c.length; i += 6) pie[i / 6] = Math.max(0, zocalo(alto, c[i], c[i + 1], c[i + 2], c[i + 3], c[i + 4], c[i + 5]));
+    return pie;
+  }
   _rebuild(t, ti, cx, cz) {
     t.cx = cx; t.cz = cz;
     const R = Math.ceil(t.range / t.cell), ax = (cx + 0.5) * t.cell, az = (cz + 0.5) * t.cell;
@@ -983,14 +1073,14 @@ export class Props {
       if (dx * dx + dz * dz > (R + 0.5) * (R + 0.5)) continue;
       const key = (cx + dx) * 65536 + (cz + dz);
       let c = t.cache.get(key);
-      if (!c) c = this._cell(t, ti, cx + dx, cz + dz);
+      if (!c) { c = this._cell(t, ti, cx + dx, cz + dz); if (ti === 5 && c.length) c.pie = this._pies(c); }
       keep.set(key, c);
       for (let i = 0; i < c.length; i += 6) {
         const rx = c[i] - ax, rz = c[i + 2] - az, l = rx * rx + rz * rz > far2 ? lods[1] : lods[0], n = l.n;
         if (n >= t.max) continue;
         const pr = l.iPR.array, sv = l.iSV.array;
         pr[n * 4] = rx; pr[n * 4 + 1] = c[i + 1]; pr[n * 4 + 2] = rz; pr[n * 4 + 3] = c[i + 3];
-        sv[n * 2] = c[i + 4]; sv[n * 2 + 1] = c[i + 5]; l.n++;
+        sv[n * 2] = c[i + 4]; sv[n * 2 + 1] = c[i + 5]; if (c.pie) l.iPie.array[n] = c.pie[i / 6]; l.n++;
       }
     }
     t.cache = keep; t.ax = ax; t.az = az;
@@ -998,6 +1088,7 @@ export class Props {
       l.mesh.geometry.instanceCount = l.n; l.mesh.visible = l.n > 0;
       l.iPR.clearUpdateRanges(); l.iPR.addUpdateRange(0, l.n * 4); l.iPR.needsUpdate = true;
       l.iSV.clearUpdateRanges(); l.iSV.addUpdateRange(0, l.n * 2); l.iSV.needsUpdate = true;
+      if (l.iPie) { l.iPie.clearUpdateRanges(); l.iPie.addUpdateRange(0, l.n); l.iPie.needsUpdate = true; }
       l.mesh.position.set(ax, 0, az); l.mesh.updateMatrixWorld();
     }
     t.uniforms.uAnchor.value.set(ax, az);

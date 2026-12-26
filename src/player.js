@@ -288,7 +288,7 @@ export class Player {
       if (ny <= follow) {
         if (!wasG) this._land(travel);
         // Subir a un tablero bajo o ser corrido por un choque no es una rampa: ese escalón no puede lanzarlo por el aire.
-        this.vy = Math.min((follow - this.y) / Math.max(dt, 1e-3), 2 + this.speed * 2); this.y = follow; this.grounded = true; this.flap = 0;
+        this.vy = Math.min((follow - this.y) / Math.max(dt, 1e-3), this.onDeck ? 0 : 2 + this.speed * 2); this.y = follow; this.grounded = true; this.flap = 0;
       } else {
         this.y = ny;
         const c = this.airWalls && this.airWalls(this.x, this.z, ny, this.x, this.z, 0.38); if (c) { this.x = c.x; this.z = c.z; } // al caer junto a un techo, el muro empieza recién ahora

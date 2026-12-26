@@ -76,4 +76,41 @@ export class StreetIndex {
     }
     return found ? o : null;
   }
+  // Tramos de calle a menos de `max` metros de (x, z), sumados a `lista`: clave, origen, tangente, largo y semiancho.
+  // Cada tramo es un solo objeto que se arma una vez; `sello` evita repetirlo dentro de una misma búsqueda.
+  tramos(x, z, max, lista = [], sello = (this.sello = (this.sello || 0) + 1)) {
+    const i0 = Math.floor((x - max) / SUB), i1 = Math.floor((x + max) / SUB), j0 = Math.floor((z - max) / SUB), j1 = Math.floor((z + max) / SUB), m2 = max * max;
+    for (let bz = Math.floor((z - 270) / CELL); bz <= Math.floor((z + 270) / CELL); bz++) for (let bx = Math.floor((x - 270) / CELL); bx <= Math.floor((x + 270) / CELL); bx++) {
+      const g = this._grid(bx, bz); if (!g) continue;
+      const todos = g.tramos || (g.tramos = []);
+      for (let j = j0; j <= j1; j++) for (let k = i0; k <= i1; k++) {
+        const l = g.map.get(k * 65536 + j); if (!l) continue;
+        for (const i of l) {
+          let t = todos[i];
+          if (!t) { const x0 = g.seg[i * 4], z0 = g.seg[i * 4 + 1], ex = g.seg[i * 4 + 2] - x0, ez = g.seg[i * 4 + 3] - z0, len = Math.hypot(ex, ez) || 1e-6; t = todos[i] = { k: ((bx * 4096 + bz) * 131072 + i) * 2, x0, z0, tx: ex / len, tz: ez / len, len, hw: g.wc[i * 2], sello: 0 }; }
+          if (t.sello === sello || t.len < 0.5) continue;
+          const dx = x - t.x0, dz = z - t.z0, u = Math.max(0, Math.min(t.len, dx * t.tx + dz * t.tz)), ex = dx - t.tx * u, ez = dz - t.tz * u;
+          if (ex * ex + ez * ez > m2) continue;
+          t.sello = sello; lista.push(t);
+        }
+      }
+    }
+    return lista;
+  }
+  // Otros tramos que pasan a menos de su semiancho + `margen` de la paralela a `t` puesta a `d` metros de su eje.
+  cruces(t, d, margen) {
+    const vistos = [], res = [], ax = t.x0 - t.tz * d, az = t.z0 + t.tx * d;
+    const sello = (this.sello = (this.sello || 0) + 1);
+    for (let u = 0; ; u += 60) { const w = Math.min(u, t.len); this.tramos(ax + t.tx * w, az + t.tz * w, 45, vistos, sello); if (w === t.len) break; }
+    for (const q of vistos) {
+      if (q.k === t.k) continue;
+      let cerca = false; // cada metro y medio alcanza: la calle más angosta mide tres
+      for (let u = 0; !cerca; u += 1.5) {
+        const w = Math.min(u, t.len), px = ax + t.tx * w - q.x0, pz = az + t.tz * w - q.z0, e = Math.max(0, Math.min(q.len, px * q.tx + pz * q.tz));
+        cerca = Math.hypot(px - q.tx * e, pz - q.tz * e) < q.hw + margen + 0.8; if (w === t.len) break;
+      }
+      if (cerca) res.push(q);
+    }
+    return res;
+  }
 }
