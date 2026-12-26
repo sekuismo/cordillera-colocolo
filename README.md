@@ -100,6 +100,7 @@ node check_lugares.mjs     # valida las coordenadas de las fichas contra OSM
 # Bajar https://download.geofabrik.de/south-america/chile-latest.osm.pbf a raw/pbf/chile.osm.pbf y luego:
 node extract_streets.mjs && node build_streets.mjs
 node extract_infra.mjs && node build_infra.mjs   # puentes, torres, tuberías, andariveles y etiquetas de rutas
+node build_aguas.mjs canales_osm.json           # cauce del Mapocho central y canal San Carlos (consulta en el encabezado)
 node build_street_names.mjs && node build_pois.mjs  # nombres de calles y de locales por zona (del mismo PBF)
 node build_senderos.mjs                             # senderos con nombre, medidos sobre el DEM → data/senderos.json
 node build_pueblos.mjs                              # edificios relevados a mano (tools/relevamientos/*.txt) → src/pueblos_data.js

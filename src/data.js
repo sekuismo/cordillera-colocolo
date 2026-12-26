@@ -1,5 +1,6 @@
 // Carga de datos: los binarios pesados se decodifican en un worker; las imágenes las decodifica el navegador.
 import * as THREE from 'three';
+import { sumarAguas } from './aguas.js';
 
 // ¿Suavizado de bordes (MSAA 4x)? Medido en una gráfica integrada: cada cuadro cuesta ~44 % más con él.
 // Por defecto va apagado en gráficas integradas y en pantallas de alta densidad (donde casi no se nota);
@@ -103,6 +104,8 @@ export async function loadAll(manifest, quality, onProgress) {
   const lres = await fetch(new URL(tier.land, base));
   if (!lres.ok) throw new Error(`${tier.land}: HTTP ${lres.status}`);
   const land = { data: new Uint8Array(await new Response(lres.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), w: tier.w, h: tier.h };
+  // Cauces entre muros y canales (opcional: tools/build_aguas.mjs).
+  sumarAguas(lines, await fetch(new URL('aguas.json', base)).then((r) => (r.ok ? r.json() : null)).catch(() => null));
   // Puentes, alta tensión, tuberías y andariveles (opcional: existe si se corrió extract_infra + build_infra).
   const infra = manifest.infra ? await fetch(new URL(manifest.infra, base)).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
   // Edificios de 5 pisos o más sobre su huella real (opcional: lo genera build_zones.mjs).

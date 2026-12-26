@@ -174,7 +174,7 @@ export class Heightfield {
     const touchesCore = x1 > 0 && z1 > 0 && x0 < c.sx && z0 < c.sz;
     if (touchesCore) c.bounds(x0, z0, x1, z1, out);
     if (!insideCore) this.ctx.bounds(x0, z0, x1, z1, out);
-    out[0] -= this.detailMax; out[1] += this.detailMax;
+    out[0] -= this.detailMax + (this.carve && size <= 4096 ? this.carve.hondura(x0, z0, x1, z1) : 0); out[1] += this.detailMax;
   }
   // ¿Se ve el punto b desde a? Marcha por el DEM base; sirve para ocultar etiquetas tras los cerros.
   // Las muestras van en progresión geométrica desde la cámara (una loma a 30 m tapa tanto como un macizo a 30 km)

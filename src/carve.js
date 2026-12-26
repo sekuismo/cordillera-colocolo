@@ -9,14 +9,20 @@
 // Es una función pura de (x, z): la evalúan igual la CPU (física del gato, vegetación, puentes) y el worker que arma la
 // textura que lee el vertex shader alrededor de la cámara (carve-worker.js y carveAt en shaders.js). Da D, el desnivel
 // respecto del DEM base, y w, cuánto manda el tallado: altura = base + detalle·(1 − w) + w·D.
-// No importa nada: corre también en el worker, que no ve el import map de three.
+// Solo importa aguas.js: corre también en el worker, que no ve el import map de three.
+import { densificarRio, nivelar } from './aguas.js';
 
 export const CARVE_FADE = 40;     // texeles: el tallado se desvanece en el borde de la ventana de la GPU
 const BLOCK = 128;                // m: bloques del índice espacial de tramos
 const BANK_MAX = 22;              // m: ancho máximo de un talud
+const BANK_RIO = 40;              // m: ídem en las gargantas donde el cauce va muy por debajo del DEM
+const B_RIO = Math.fround(1.7);   // segBank que marca un tramo del Mapocho (MURO_RIO)
+const HONDO = 512;                // m: celdas de la grilla de profundidad del tallado (Carve.hondura)
 const CORE_BLEND = 1500;          // igual que en heightfield.js
-const RIVER = 4;
-export const CLASSES = ['pav', 'ter', 'res', 'dirt', 'river'];
+const RIVER = 4, CANAL = 5;
+export const MURO_RIO = 1.7, BANQUETA = 2.4, ALTO_BANQUETA = 1.1, RETIRO = 1.3; // RETIRO: solo en la malla dibujada, el terreno parte más atrás para que no asome por el muro
+// m: vuelo del muro de piedra del Mapocho (casi vertical) y repisa entre el muro y el agua
+export const CLASSES = ['pav', 'ter', 'res', 'dirt', 'river', 'canal'];
 // Por clase: berma a cada lado de la calzada (m), talud mínimo (m), ancho del talud por metro de desnivel y ventana de
 // suavizado y paso de muestreo del perfil longitudinal (m). El talud resulta de ~40° en corte alto, que es lo que se ve en el Cajón.
 const PARAM = [
@@ -25,6 +31,7 @@ const PARAM = [
   { shoulder: 1.0, bank: 2.0, k: 1.0, smooth: 30, step: 10 }, // res: calles de barrio (casi siempre en plano: solo se emparejan)
   { shoulder: 0.4, bank: 1.5, k: 0.9, smooth: 30, step: 6 }, // dirt: caminos de tierra y huellas
   { shoulder: 0.0, bank: 3.0, k: 1.2, smooth: 40, step: 8 }, // river: el "ancho" es el espejo de agua
+  { shoulder: 0.0, bank: 1.2, k: 0.5, smooth: 60, step: 8 }, // canal: cauce entre muros (aguas.json); el "ancho" es el del fondo
 ];
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -100,8 +107,8 @@ export class Carve {
     this._o = { D: 0, w: 0 }; this._cache = new Map();
   }
   data() {
-    const { P, H, segV, segK, segPlat, off, ids, B6, boff, bids, nx, nz, flat } = this;
-    return { P, H, segV, segK, segPlat, off, ids, B6, boff, bids, nx, nz, flat };
+    const { P, H, segV, segK, segPlat, segBank, hondo, hnx, off, ids, B6, boff, bids, nx, nz, flat } = this;
+    return { P, H, segV, segK, segPlat, segBank, hondo, hnx, off, ids, B6, boff, bids, nx, nz, flat };
   }
 
   static build({ lines, bridges, manifest, base, flat }) {
@@ -112,6 +119,10 @@ export class Carve {
       const hw = w10 < 0 ? 1.5 : w10 / 20, n = flat.length / 2;
       for (let i = 0; i < n - 1; i++) bl.push(flat[i * 2] / 10, flat[i * 2 + 1] / 10, flat[i * 2 + 2] / 10, flat[i * 2 + 3] / 10, hw, (i === 0 ? 1 : 0) | (i === n - 2 ? 2 : 0));
     }
+    // Un extremo que comparten dos puentes es una junta del tablero, no un estribo (marca 4 o 8: el cauce entre muros pasa por debajo).
+    const junta = new Map(), kj = (x, z) => Math.round(x * 2) * 4194304 + Math.round(z * 2);
+    for (let o = 0; o < bl.length; o += 6) for (const [f, x, z] of [[1, bl[o], bl[o + 1]], [2, bl[o + 2], bl[o + 3]]]) if (bl[o + 5] & f) junta.set(kj(x, z), (junta.get(kj(x, z)) || 0) + 1);
+    for (let o = 0; o < bl.length; o += 6) bl[o + 5] |= (bl[o + 5] & 1 && junta.get(kj(bl[o], bl[o + 1])) > 1 ? 4 : 0) | (bl[o + 5] & 2 && junta.get(kj(bl[o + 2], bl[o + 3])) > 1 ? 8 : 0);
     const B6 = new Float32Array(bl);
     const bix = blockIndex(B6.length / 6, nx, nz, (i, r) => {
       const o = i * 6, pad = B6[o + 4] + 14;
@@ -119,6 +130,7 @@ export class Carve {
     });
     const self = new Carve({ B6, boff: bix.off, bids: bix.ids, nx, nz }, base);
 
+    if (lines.river) lines = { ...lines, river: densificarRio(lines.river, base.base) };
     let nv = 0, ns = 0;
     for (const name of CLASSES) { const c = lines[name]; if (c) { nv += c.coords.length / 2; ns += c.coords.length / 2 - c.types.length; } }
     const P = new Float32Array(nv * 2), H = new Float32Array(nv), segV = new Uint32Array(ns), segK = new Uint8Array(ns), segPlat = new Float32Array(ns);
@@ -155,11 +167,39 @@ export class Carve {
       }
     });
     const ix = blockIndex(ns, nx, nz, (i, r) => {
-      const o = segV[i] * 2, pad = segPlat[i] + BANK_MAX;
+      const o = segV[i] * 2, pad = segPlat[i] + (segK[i] === RIVER ? BANK_RIO : BANK_MAX);
       r[0] = Math.min(P[o], P[o + 2]) - pad; r[1] = Math.min(P[o + 1], P[o + 3]) - pad; r[2] = Math.max(P[o], P[o + 2]) + pad; r[3] = Math.max(P[o + 1], P[o + 3]) + pad;
     });
-    Object.assign(self, { flat: flat && [].concat(flat), P, H, segV, segK, segPlat, off: ix.off, ids: ix.ids });
+    // El agua se nivela al final, con toda la red a la vista: solo baja (aguas.js).
+    const redes = []; let vAgua = P.length / 2; // ríos y canales son las últimas clases
+    for (const name of ['canal', 'river']) if (lines[name]) redes.unshift({ c: lines[name], v0: (vAgua -= lines[name].coords.length / 2) });
+    // Cuánto queda el agua bajo sus orillas, según el tamaño del río.
+    self.redes = lines; self.red = nivelar(redes, P, H, (hw) => (hw >= 12 ? 2 : hw >= 7 ? 1.5 : hw >= 5 ? 1.2 : 0.5), base.base);
+    // Talud de cada tramo de río según su desnivel, y grilla con lo más hondo del tallado (cotas del terreno en heightfield.js).
+    const segBank = new Float32Array(ns).fill(BANK_MAX), hnx = Math.ceil(manifest.core.sizeX / HONDO), hondo = new Float32Array(hnx * Math.ceil(manifest.core.sizeZ / HONDO));
+    for (let i = 0; i < ns; i++) {
+      if (segK[i] < RIVER) continue;
+      const a = segV[i], ax = P[a * 2], az = P[a * 2 + 1], ex = P[a * 2 + 2] - ax, ez = P[a * 2 + 3] - az, k = Math.max(1, Math.ceil(Math.hypot(ex, ez) / 30));
+      let deep = 0;
+      for (let j = 0; j <= k; j++) {
+        const x = ax + (ex * j) / k, z = az + (ez * j) / k, d = base.base(x, z) - H[a] - (H[a + 1] - H[a]) * (j / k), c = Math.floor(z / HONDO) * hnx + Math.floor(x / HONDO);
+        deep = Math.max(deep, d); if (x >= 0 && x < hnx * HONDO && d > hondo[c]) hondo[c] = d;
+      }
+      if (segK[i] === RIVER) segBank[i] = Math.min(BANK_RIO, Math.max(BANK_MAX, deep));
+    }
+    lines.canal && lines.canal.types.forEach((t, k) => { // bajo tierra no se talla: el tramo queda sin alcance. El Mapocho lleva muro casi vertical
+      const oculto = lines.canal.tapado && lines.canal.tapado[k], rio = lines.canal.muro && lines.canal.muro[k] === 1; if (oculto || rio) for (let i = lines.canal.offsets[k] - k; i < lines.canal.offsets[k + 1] - k - 1; i++) { const q = ns - lines.canal.coords.length / 2 + lines.canal.types.length + i; if (oculto) segPlat[q] = segBank[q] = 0; else segBank[q] = MURO_RIO; }
+    });
+    Object.assign(self, { segBank, hondo, hnx, flat: flat && [].concat(flat), P, H, segV, segK, segPlat, off: ix.off, ids: ix.ids });
     return self;
+  }
+
+  // Cuánto baja el tallado, como mucho, en el rectángulo: para que el terreno no se descarte antes de tiempo.
+  hondura(x0, z0, x1, z1) {
+    const n = this.hnx, m = this.hondo.length / n, r = BANK_RIO; let d = 0;
+    for (let j = Math.max(0, Math.floor((z0 - r) / HONDO)); j <= Math.min(m - 1, Math.floor((z1 + r) / HONDO)); j++)
+      for (let i = Math.max(0, Math.floor((x0 - r) / HONDO)); i <= Math.min(n - 1, Math.floor((x1 + r) / HONDO)); i++) d = Math.max(d, this.hondo[j * n + i]);
+    return d;
   }
 
   // Distancia al borde de la calzada del puente más cercano (negativa sobre el tablero).
@@ -189,10 +229,13 @@ export class Carve {
       const t = Math.max(0, Math.min(1, (s - sv[seg]) / (sv[seg + 1] - sv[seg] || 1)));
       const x = pts[seg * 2] + (pts[seg * 2 + 2] - pts[seg * 2]) * t, z = pts[seg * 2 + 1] + (pts[seg * 2 + 3] - pts[seg * 2 + 1]) * t;
       hb[i] = base(x, z);
-      if (kind !== RIVER) mark[i] = this._bridgeGap(x, z) < 1 ? 1 : 0;           // sobre un puente: el DEM es el fondo de la quebrada
-      else mark[i] = Math.abs(base(x + 12, z) - base(x - 12, z)) + Math.abs(base(x, z + 12) - base(x, z - 12)) < 0.05 ? 1 : 0; // lago o embalse
+      if (kind === RIVER) { // el DEM corre a veces el fondo de una quebrada angosta: vale el punto más bajo de la sección, hasta medio metro bajo el eje
+        const dx = pts[seg * 2 + 2] - pts[seg * 2], dz = pts[seg * 2 + 3] - pts[seg * 2 + 1], l = Math.hypot(dx, dz) || 1, eje = hb[i];
+        for (const o of [-24, -12, 12, 24]) hb[i] = Math.max(eje - 0.5, Math.min(hb[i], base(x - (dz / l) * o, z + (dx / l) * o)));
+      }
+      if (kind < RIVER) mark[i] = this._bridgeGap(x, z) < 1 ? 1 : 0;           // sobre un puente: el DEM es el fondo de la quebrada
     }
-    if (kind !== RIVER) { // el tramo sobre un puente se reemplaza por la recta entre sus extremos
+    if (kind < RIVER) { // el tramo sobre un puente se reemplaza por la recta entre sus extremos
       for (let i = 0; i < m; i++) {
         if (!mark[i]) continue;
         let j = i; while (j < m && mark[j]) j++;
@@ -215,19 +258,6 @@ export class Carve {
         next[i] = sum / (2 * r + 1);
       }
       hs = next;
-    }
-    if (kind === RIVER) {
-      // Aguas abajo el espejo solo baja (OSM dibuja los ríos en el sentido del flujo; igual se verifica con el DEM),
-      // sin cavar más de 6 m bajo el DEM suavizado, y queda hundido bajo las orillas según el tamaño del río.
-      const depth = hw >= 12 ? 2 : hw >= 7 ? 1.5 : hw >= 5 ? 1.2 : 0.5, down = hs[0] >= hs[m - 1];
-      let low = Infinity;
-      const lv = new Float64Array(m);
-      for (let c = 0; c < m; c++) {
-        const i = down ? c : m - 1 - c;
-        low = Math.min(low, hs[i]);
-        lv[i] = Math.max(low, hs[i] - 6) - (mark[i] ? 0 : depth);
-      }
-      hs = lv;
     }
     for (let i = 0; i < n; i++) {
       const f = Math.min(m - 1, sv[i] / ds), k = Math.min(m - 2, Math.floor(f)), t = f - k;
@@ -294,31 +324,34 @@ export class Carve {
     const blk = bj * this.nx + bi, a0 = this.off[blk], a1 = this.off[blk + 1];
     if (a0 === a1) return o;
     // Máscaras de los puentes: sobre el tablero y cerca de él no se talla el camino; en los estribos, tampoco el río.
-    let mRoad = 0, mEnd = 0;
+    let mRoad = 0, mEnd = 0, mMuro = 0;
     const B6 = this.B6;
     for (let k = this.boff[blk]; k < this.boff[blk + 1]; k++) {
       const b = this.bids[k] * 6, ax = B6[b], az = B6[b + 1], ex = B6[b + 2] - ax, ez = B6[b + 3] - az, hw = B6[b + 4], fl = B6[b + 5];
       const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9)));
       mRoad = Math.max(mRoad, 1 - smooth(hw + 2, hw + 12, Math.hypot(x - ax - ex * t, z - az - ez * t)));
+      if ((fl & 5) === 1) mMuro = Math.max(mMuro, 1 - smooth(hw + 1, hw + 4, Math.hypot(x - ax, z - az)));
+      if ((fl & 10) === 2) mMuro = Math.max(mMuro, 1 - smooth(hw + 1, hw + 4, Math.hypot(x - ax - ex, z - az - ez)));
       if (fl & 1) mEnd = Math.max(mEnd, 1 - smooth(hw + 3, hw + 12, Math.hypot(x - ax, z - az)));
       if (fl & 2) mEnd = Math.max(mEnd, 1 - smooth(hw + 3, hw + 12, Math.hypot(x - ax - ex, z - az - ez)));
     }
     const P = this.P, H = this.H, segV = this.segV, segK = this.segK, segPlat = this.segPlat, ids = this.ids;
     let b0 = NaN, S = 0, SD = 0, W = 0;
     for (let k = a0; k < a1; k++) {
-      const s = ids[k], v = segV[s], plat = segPlat[s], reach = plat + BANK_MAX;
+      const s = ids[k], v = segV[s], rio = segK[s] === CANAL && this.segBank[s] === B_RIO, plat = segPlat[s] + (rio && this.dibujo ? RETIRO : 0), reach = plat + this.segBank[s];
       const ax = P[v * 2], az = P[v * 2 + 1], ex = P[v * 2 + 2] - ax, ez = P[v * 2 + 3] - az;
       let t = ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9); t = t < 0 ? 0 : t > 1 ? 1 : t;
       const fx = ax + ex * t, fz = az + ez * t, px = x - fx, pz = z - fz, d2 = px * px + pz * pz;
       if (d2 >= reach * reach) continue;
-      const kind = segK[s], mask = kind === RIVER ? mEnd : mRoad;
+      const kind = segK[s], mask = kind === CANAL ? (d2 > plat * plat ? mMuro : 0) : kind === RIVER ? mEnd : mRoad;
       if (mask >= 1) continue;
-      const h = H[v] + (H[v + 1] - H[v]) * t;
+      let h = H[v] + (H[v + 1] - H[v]) * t;
+      if (rio && !this.dibujo && d2 > (plat - BANQUETA) ** 2) h += ALTO_BANQUETA * smooth(plat - BANQUETA, plat - BANQUETA + 0.4, Math.sqrt(d2));
       let wi = 1;
       if (d2 > plat * plat) {
         // Talud: del borde de la plataforma al terreno natural, más ancho mientras más desnivel haya en ese borde.
         const d = Math.sqrt(d2), f = plat / d, prm = PARAM[kind];
-        const bw = Math.min(BANK_MAX, prm.bank + prm.k * Math.abs(this.base(fx + px * f, fz + pz * f) - h)), e = d - plat;
+        const bw = Math.min(this.segBank[s], prm.bank + prm.k * Math.abs(this.base(fx + px * f, fz + pz * f) - h)), e = d - plat;
         if (e >= bw) continue;
         const u = e / bw; wi = 1 - u * u * (3 - 2 * u);
       }
@@ -360,8 +393,9 @@ export class Carve {
   // Ventana de N×N vértices cada s metros desde (ox, oz), en RGBA de 16 bits: D, w y el cambio que el tallado le hace
   // a la pendiente (para sombrear con la normal correcta sin leer la textura cuatro veces en el fragment shader).
   window(ox, oz, N, s) {
-    const n2 = N * N, D = new Float32Array(n2), W = new Float32Array(n2), o = { D: 0, w: 0 };
+    const n2 = N * N, D = new Float32Array(n2), W = new Float32Array(n2), o = { D: 0, w: 0 }; this.dibujo = true;
     for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) { this.query(ox + i * s, oz + j * s, o); D[k] = o.D; W[k] = o.w; }
+    this.dibujo = false;
     const out = new Uint16Array(n2 * 4), g = [0, 0], base = this.base;
     const wd = (k) => W[k] * D[k];
     for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) {

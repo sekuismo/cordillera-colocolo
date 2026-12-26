@@ -4,10 +4,15 @@
 // altura exacta del terreno. Lo fino y lejano (cables, celosías) va además como líneas de 1 px que no parpadean.
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
+import { MURO_RIO, BANQUETA, ALTO_BANQUETA, RETIRO } from './carve.js';
 
-const CHUNK = 4096, BUILD = 5500, DROP = 8000, HASH = 128;
+const CHUNK = 4096, BUILD = 5500, DROP = 8000, HASH = 128, MURO = 256;
 // Colores en espacio lineal (0–255): el asfalto es el mismo de los caminos pintados sobre el terreno.
 const CONCRETE = [74, 72, 67], ASPHALT = [17, 17, 19], STEEL = [52, 54, 56], WOOD = [46, 31, 18], RAIL = [26, 28, 29], PIPE = [40, 50, 43], MAST = [20, 28, 25];
+// Muros del Mapocho según fotos libres de 2016 y 2017 (Commons): mampostería parda, banqueta de hormigón con canto claro, coronación
+// y baranda oscura; hiedra solo en el tramo del puente Patronato, que es donde se ve. LINING: revestimiento de los canales.
+const STONE = [44, 38, 30], CANTO = [92, 88, 78], REPISA = [58, 55, 48], REJA = [7, 8, 9], HIEDRA = [9, 15, 5], LINING = [60, 58, 53];
+const CON_HIEDRA = { x: 14334, z: 42561, r: 200 };
 
 const VERT = /* glsl */ `
 ${COMMON_VERT}
@@ -50,6 +55,17 @@ void main() {
     float post = step(fract(vInfo.x / 2.0), 0.06), bar = step(abs(vInfo.y - 0.94), 0.05) + step(abs(vInfo.y - 0.62), 0.045) + step(abs(vInfo.y - 0.3), 0.045);
     if (post + bar < 0.5 && fwidth(vInfo.y) < 0.35) discard;
     col = post > 0.5 ? vec3(0.42, 0.10, 0.045) : vec3(0.60, 0.60, 0.58);
+  } else if (kind > 6.5) {
+    // Hiedra que cuelga del muro (y = metros desde el borde, negativo hacia abajo): largo irregular y manchas de hoja.
+    vec2 p = floor(vInfo.xy * vec2(4.0, 5.0)); float a = fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.55), b = 0.5 + 0.28 * sin(vInfo.x * 0.61) + 0.22 * sin(vInfo.x * 1.73 + 1.0);
+    if (-vInfo.y > 1.7 + 1.6 * b - 0.5 * a) discard;
+    col *= mix(0.55 + 0.9 * a, 1.0, smoothstep(0.2, 0.8, fwidth(vInfo.x) * 4.0)) * (1.0 + 0.12 * vInfo.y);
+  } else if (kind > 5.5) {
+    // Mampostería: piedras irregulares en hiladas de unos 45 cm, con mortero más claro; de lejos queda el tono medio.
+    float fila = floor(vInfo.y / 0.45), r0 = fract(sin(fila * 57.3) * 4375.5), u = vInfo.x / (0.5 + 0.25 * r0) + r0 * 7.0, a = fract(sin(dot(vec2(floor(u), fila), vec2(12.99, 78.23))) * 43758.55);
+    vec2 q = abs(fract(vec2(u, vInfo.y / 0.45)) - 0.5); float cerca = 1.0 - smoothstep(0.1, 0.45, fwidth(u)), junta = smoothstep(0.4, 0.47, max(q.x, q.y));
+    col *= mix(1.0, (0.65 + 0.7 * a) * (1.0 - junta) + 1.5 * junta, cerca);
+    col *= 0.8 + 0.25 * fract(sin(floor(vInfo.x / 5.0) * 33.1) * 437.5); // manchas de agua
   } else if (kind > 4.5) {
     // Cercha: cordones arriba y abajo, montantes cada 2,4 m y una diagonal por paño, alternada.
     float fx = fract(vInfo.x / 2.4), h = vInfo.y / max(vInfo.w, 0.5);
@@ -59,7 +75,7 @@ void main() {
   }
   float ndl = max(dot(N, uSunDir), 0.0);
   vec3 c = col * (uSunColor * ndl * vShade + uAmbient * (0.6 + 0.4 * N.y));
-  if (kind > 2.5) c += uSunColor * pow(max(dot(reflect(vRel / dist, N), uSunDir), 0.0), 22.0) * 0.22 * vShade; // acero pintado
+  if (kind > 2.5 && kind < 5.5) c += uSunColor * pow(max(dot(reflect(vRel / dist, N), uSunDir), 0.0), 22.0) * 0.22 * vShade; // acero pintado
   c = applyFog(c, cameraPosition.y, vRel, dist);
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
@@ -173,8 +189,8 @@ const unpack = (flat) => { const p = new Float64Array(flat.length); for (let i =
 const cellKey = (x, z, size) => Math.floor(x / size) * 8192 + Math.floor(z / size);
 
 export class Infra {
-  constructor({ hf, manifest, env, data, shadowTex }) {
-    this.hf = hf; this.group = new THREE.Group(); this.chunks = new Map(); this.features = new Map(); this.stats = { tris: 0, chunks: 0 }; this._tick = 1;
+  constructor({ hf, manifest, env, data, shadowTex, cauces, calles }) {
+    this.calles = calles; this.hf = hf; this.group = new THREE.Group(); this.chunks = new Map(); this.features = new Map(); this.stats = { tris: 0, chunks: 0 }; this._tick = 1;
     const uniforms = { ...env, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uShadow: { value: shadowTex } };
     this.mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
     this.lineMat = new THREE.ShaderMaterial({ uniforms: { ...env }, vertexShader: LINE_VERT, fragmentShader: LINE_FRAG, transparent: true, depthWrite: false });
@@ -188,6 +204,12 @@ export class Infra {
       if (b.style && b.style.hw) b.hw = b.style.hw;
       b.walk = b.foot ? 0 : b.style && b.style.walk !== undefined ? b.style.walk : borde(b.hw, manifest.core.north - mz / manifest.mPerDegLat, manifest.core.west + mx / manifest.mPerDegLon);
     }
+    // Juntas: puntos que comparten dos o más puentes (un viaducto dibujado por tramos). Si caen sobre un cauce entre muros, su
+    // cota sale de los estribos y no del fondo.
+    this.juntas = new Map();
+    for (const b of this.bridges) for (const i of [0, b.pts.length - 2]) { const k = this._kj(b.pts[i], b.pts[i + 1]); if (!this.juntas.has(k)) this.juntas.set(k, []); this.juntas.get(k).push(b); }
+    this.muros = new Map(); this.muroChunks = new Map(); // el tallado solo existe a menos de 512 m: los muros van en celdas chicas
+    if (cauces) this._cauces(cauces);
     this.hash = new Map();
     for (const b of this.bridges) {
       const p = b.pts, n = p.length / 2; let last = -1;
@@ -220,6 +242,101 @@ export class Infra {
     this.labels = data.labels.map(([name, note, kind, x, z, rank]) => ({ name, note, kind, group: 'vias', x, z, rank, lift: kind === 'puente' ? 9 : 5 }));
   }
 
+  _kj(x, z) { return Math.round(x * 2) * 4194304 + Math.round(z * 2); }
+  // Cota de un extremo del tablero.
+  _apoyo(x, z) {
+    const hf = this.hf, h = hf.height(x, z, true), k = this._kj(x, z), c = hf.carve && hf.carve.query(x, z, {});
+    if (!c || c.w * c.D > -0.8 || (hf.urban && hf.urban.dentro(x, z)) || this.juntas.get(k).length < 2) return h;
+    let s = 0, w = 0; // promedio de los estribos alcanzables, pesados por cercanía
+    const visto = new Set([k]), cola = [[k, 0]];
+    while (cola.length && visto.size < 24) {
+      const [q, d] = cola.shift();
+      for (const b of this.juntas.get(q)) {
+        const p = b.pts, n = p.length, a = this._kj(p[0], p[1]) === q, ex = a ? p[n - 2] : p[0], ez = a ? p[n - 1] : p[1], e = this._kj(ex, ez); if (visto.has(e)) continue; visto.add(e);
+        let L = d; for (let i = 2; i < n; i += 2) L += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+        const t = hf.carve.query(ex, ez, {});
+        if (this.juntas.get(e).length > 1 && t.w * t.D < -0.8) { cola.push([e, L]); continue; }
+        s += hf.height(ex, ez, true) / L; w += 1 / L;
+      }
+    }
+    return w ? Math.max(h, s / w) : h;
+  }
+
+  // Revestimiento de los cauces entre muros (aguas.json): sigue el talud tallado, en trozos de hasta 4 m.
+  _cauces(c) {
+    const feat = (x, z) => { const k = cellKey(x, z, MURO); let l = this.muros.get(k); if (!l) this.muros.set(k, (l = [])); return l; };
+    c.types.forEach((t, k) => {
+      if (c.tapado[k] || !c.muro[k]) return;
+      const P = c.coords, hw = t / 20; let largo = 0;
+      for (let i = c.offsets[k]; i < c.offsets[k + 1] - 1; i++) {
+        const x0 = P[i * 2], z0 = P[i * 2 + 1], dx = P[i * 2 + 2] - x0, dz = P[i * 2 + 3] - z0, d = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(d / 4)); if (d < 0.1) continue;
+        const u = i > c.offsets[k] ? i - 1 : i, v = i < c.offsets[k + 1] - 2 ? i + 2 : i + 1, nor = (a, b) => { const x = P[b * 2] - P[a * 2], z = P[b * 2 + 1] - P[a * 2 + 1], l = Math.hypot(x, z) || 1; return [-z / l, x / l]; };
+        const n0 = nor(u, i + 1), n1 = nor(i, v), en = (s) => { const x = n0[0] + (n1[0] - n0[0]) * s, z = n0[1] + (n1[1] - n0[1]) * s, l = Math.hypot(x, z) || 1; return { x: x0 + dx * s, z: z0 + dz * s, nx: x / l, nz: z / l, s: largo + d * s }; };
+        let a = en(0); for (let j = 0; j < n; j++) { const b = en((j + 1) / n); feat(x0 + (dx * j) / n, z0 + (dz * j) / n).push({ a, b, hw, rio: c.muro[k] === 1 }); a = b; }
+        largo += d;
+      }
+    });
+  }
+  // Los puentes que cruzan el Mapocho central de lado a lado son de un solo vano (Patronato, Loreto, Mac-Iver y La Paz en las fotos).
+  _sinCepas(b) {
+    if (b.L > 60) return false; const p = b.pts, n = p.length, x = (p[0] + p[n - 2]) / 2, z = (p[1] + p[n - 1]) / 2;
+    for (const [i, j] of [[0, 0], [20, 0], [-20, 0], [0, 20], [0, -20]]) for (const m of this.muros.get(cellKey(x + i, z + j, MURO)) || []) if (m.rio && Math.hypot(m.a.x - x, m.a.z - z) < 12) return true;
+    return false;
+  }
+  _muro(M, m) {
+    const hf = this.hf, col = LINING;
+    for (const side of [1, -1]) {
+      // Se calcula una vez por estación (la comparten dos trozos). El talud mide lo mismo que en carve.js; cada punto toma la
+      // cota medio metro más afuera, para que el terreno (una grilla de 1 m) no asome por el muro.
+      const seccion = (p) => {
+        const key = side > 0 ? 'der' : 'izq'; if (p[key]) return p[key];
+        const x = p.x + p.nx * side * m.hw, z = p.z + p.nz * side * m.hw, h = (e) => hf.height(x + p.nx * side * e, z + p.nz * side * e, true), y0 = h(-1);
+        const bw = m.rio ? MURO_RIO : Math.min(8, 1.2 + 0.5 * Math.abs(hf.base(x, z) - y0)), o = [[x - p.nx * side * 0.5, y0 - 0.4, z - p.nz * side * 0.5]];
+        let y = y0; const tope = m.rio ? Math.max(y0, h(bw + 0.6)) : 0;
+        const calle = (e) => !!this.calles && this.calles.pisa(x + p.nx * side * e, z + p.nz * side * e, 0.3);
+        for (let i = 0; i < 4; i++) {
+          const e = -0.2 + ((bw + 0.2) * i) / 3; y = m.rio ? y0 + ((tope - y0) * i) / 3 : Math.max(y, h(e + 0.6)); /* el muro de piedra es un plano */ if (calle(e)) y = Math.min(y, h(e) + 0.1); // una calle encima del talud: el muro queda a ras
+          o.push([x + p.nx * side * e, y + 0.12, z + p.nz * side * e]);
+        }
+        o.calle = calle(bw) || calle(bw + 0.4);
+        if (m.rio) { // vereda detrás del muro (tapa el retiro del terreno) y coronación pareja: el DEM ondula cada 34 m y el muro real no
+          o.vereda = [bw, bw + RETIRO + 1].map((e) => [x + p.nx * side * e, h(e) + 0.06, z + p.nz * side * e]);
+          let s = 0; for (const t of [-24, -12, 12, 24]) s += hf.height(x + p.nx * side * (bw + 3) - p.nz * t, z + p.nz * side * (bw + 3) + p.nx * t, true) / 4;
+          o.alza = o.calle || hf.carve._bridgeGap(o[4][0], o[4][2]) < 4 ? 0 : Math.max(0, Math.min(0.9, s + 0.1 - o[4][1])); o[4][1] += o.alza;
+        }
+        for (const v of o) { const d = this.deckAt(v[0], v[2]); if (d > -1e8 && v[1] > d - 0.05) v[1] = d - 0.05; } // bajo un puente no pasa del tablero
+        return (p[key] = o);
+      };
+      const A = seccion(m.a), B = seccion(m.b);
+      if (Math.max(A[4][1] - A[0][1], B[4][1] - B[0][1]) < 0.9) continue; // sin desnivel no hay muro
+      if (!m.rio) { for (let i = 0; i < 4; i++) M.quad(A[i], B[i], B[i + 1], A[i + 1], col); continue; }
+      this._muroRio(M, m, side, A, B);
+    }
+  }
+  // El Mapocho: canto y repisa de la banqueta, muro de piedra, coronación y baranda.
+  _muroRio(M, m, side, A, B) {
+    const hf = this.hf, en = (p, e, y) => [p.x + p.nx * side * (m.hw + e), y, p.z + p.nz * side * (m.hw + e)], u0 = m.a.s, u1 = m.b.s, ya = A[0][1] + 0.4, yb = B[0][1] + 0.4; // cota de la repisa
+    const r = -BANQUETA - 0.05, up = (p, x, z, y, d) => [p[0] + x * d, p[1] + y, p[2] + z * d];
+    M.quad(en(m.a, r, ya - ALTO_BANQUETA - 0.5), en(m.b, r, yb - ALTO_BANQUETA - 0.5), en(m.b, r, yb + 0.12), en(m.a, r, ya + 0.12), CANTO);
+    M.quad(en(m.a, r, ya + 0.12), en(m.b, r, yb + 0.12), en(m.b, r + 0.35, yb + 0.12), en(m.a, r + 0.35, ya + 0.12), CANTO);
+    M.quad(en(m.a, r + 0.35, ya + 0.07), en(m.b, r + 0.35, yb + 0.07), en(m.b, 0, yb + 0.07), en(m.a, 0, ya + 0.07), REPISA);
+    let v = 0;
+    for (let i = 0; i < 4; i++) { const w = v + Math.hypot(A[i + 1][0] - A[i][0], A[i + 1][1] - A[i][1], A[i + 1][2] - A[i][2]); M.quad(A[i], B[i], B[i + 1], A[i + 1], STONE, 6, u0, u1, v, w); v = w; }
+    const pa = A[4], pb = B[4], gap = Math.min(hf.carve._bridgeGap(pa[0], pa[2]), hf.carve._bridgeGap(pb[0], pb[2])), nx = m.a.nx * side, nz = m.a.nz * side, mx = m.b.nx * side, mz = m.b.nz * side;
+    M.quad(A.vereda[0], B.vereda[0], B.vereda[1], A.vereda[1], A.calle || B.calle ? ASPHALT : REPISA);
+    if (gap > 5 && Math.hypot(pa[0] - CON_HIEDRA.x, pa[2] - CON_HIEDRA.z) < CON_HIEDRA.r && v > 2.5) { // cuelga desde el borde; el sombreador recorta el borde de abajo
+      const c = (P, t, p) => { const k = t * 4, i = Math.min(3, Math.floor(k)), f = k - i, w = (j) => P[i][j] + (P[i + 1][j] - P[i][j]) * f; return [w(0) - p.nx * side * 0.3, w(1) + 0.05, w(2) - p.nz * side * 0.3]; };
+      for (const [t0, t1] of [[0.25, 0.5], [0.5, 0.75], [0.75, 1]]) M.quad(c(A, t0, m.a), c(B, t0, m.b), c(B, t1, m.b), c(A, t1, m.a), HIEDRA, 7, u0, u1, (t0 - 1) * v, (t1 - 1) * v);
+      M.quad(c(A, 1, m.a), c(B, 1, m.b), up(pb, mx, mz, 0.3, 0.1), up(pa, nx, nz, 0.3, 0.1), HIEDRA, 7, u0, u1, 0, 0.4);
+    }
+    if (gap < 1.5 || A.calle || B.calle) return; // ni en los puentes ni sobre una calzada
+    const H = 0.25, W = 0.45;
+    M.quad(up(pa, nx, nz, -0.1, 0), up(pb, mx, mz, -0.1, 0), up(pb, mx, mz, H, 0), up(pa, nx, nz, H, 0), CANTO);
+    M.quad(up(pa, nx, nz, H, 0), up(pb, mx, mz, H, 0), up(pb, mx, mz, H, W), up(pa, nx, nz, H, W), CANTO);
+    M.quad(up(pa, nx, nz, -0.6 - A.alza, W), up(pb, mx, mz, -0.6 - B.alza, W), up(pb, mx, mz, H, W), up(pa, nx, nz, H, W), CANTO);
+    M.quad(up(pa, nx, nz, H, 0.2), up(pb, mx, mz, H, 0.2), up(pb, mx, mz, 1.2, 0.2), up(pa, nx, nz, 1.2, 0.2), REJA, 2, u0, u1, 0, 1);
+  }
+
   // Perfil de un puente: estaciones cada ≤ 6 m con la cota de la calzada. Los extremos calzan con el terreno (ahí llega
   // el camino pintado) y entre medio el tablero va recto con una leve contraflecha; nunca queda bajo el suelo.
   _profile(b) {
@@ -237,7 +354,7 @@ export class Infra {
       const a = st[i - 1], c = st[i + 1], l = Math.hypot(c.x - a.x, c.z - a.z) || 1; st[i].bx = (c.x - a.x) / l; st[i].bz = (c.z - a.z) / l;
     }
     for (const q of st) { if (q.bx !== undefined) { q.tx = q.bx; q.tz = q.bz; } }
-    const L = s, h0 = hf.height(st[0].x, st[0].z, true), h1 = hf.height(st[st.length - 1].x, st[st.length - 1].z, true);
+    const L = s, h0 = this._apoyo(p[0], p[1]), h1 = this._apoyo(p[n * 2 - 2], p[n * 2 - 1]);
     const rise = b.foot ? Math.min(0.5, L * 0.008) : Math.min(1.6, Math.max(0.15, L * 0.016));
     for (const q of st) {
       const nx = -q.tz, nz = q.tx, gc = hf.height(q.x, q.z, true), ga = hf.height(q.x + nx * b.hw, q.z + nz * b.hw, true), gb = hf.height(q.x - nx * b.hw, q.z - nz * b.hw, true);
@@ -310,7 +427,12 @@ export class Infra {
       return;
     }
     // Cepas: una cada ~24 m, donde el tablero queda de verdad en el aire.
-    const piers = Math.round(b.L / 24) - 1;
+    // Junta de un viaducto en pleno cauce: también lleva cepa (la pone el primero de los puentes que se unen).
+    for (const [q, k] of [[st[0], this._kj(b.pts[0], b.pts[1])], [st[st.length - 1], this._kj(b.pts[b.pts.length - 2], b.pts[b.pts.length - 1])]]) {
+      const l = this.juntas.get(k), h = q.y - T - q.g; if (l.length < 2 || l[0] !== b || h < 0.8) continue;
+      M.box(q.x, q.g - 1.5, q.z, q.tx, q.tz, 0.7, Math.max(1.2, hw * 0.62), h + 1.5, CONCRETE);
+    }
+    const piers = this._sinCepas(b) ? 0 : Math.round(b.L / 24) - 1;
     for (let k = 1; k <= piers; k++) {
       const s = (b.L * k) / (piers + 1); let q = st[0]; for (const c of st) if (Math.abs(c.s - s) < Math.abs(q.s - s)) q = c;
       const h = q.y - T - q.g; if (h < 2.2) continue;
@@ -414,6 +536,12 @@ export class Infra {
     M.quad(P(0.5, -2.7, -w), P(0.5, -2.7, w), P(0, -2.75, w), P(0, -2.75, -w), ASIENTO); M.quad(P(0, -2.75, -w), P(0, -2.75, w), P(-0.15, -1.9, w), P(-0.15, -1.9, -w), ASIENTO);
   }
 
+  _malla(M) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(M.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M.nrm, 3));
+    g.setAttribute('color', new THREE.Uint8BufferAttribute(M.col, 3, true)); g.setAttribute('aInfo', new THREE.Float32BufferAttribute(M.info, 4));
+    g.computeBoundingSphere(); return g;
+  }
   _build(key, f) {
     const cx = Math.floor(key / 8192), cz = key - cx * 8192, ax = (cx + 0.5) * CHUNK, az = (cz + 0.5) * CHUNK, M = new Mesher(ax, az);
     for (const b of f.bridges) this._bridge(M, b);
@@ -422,12 +550,7 @@ export class Infra {
     for (const p of f.lifts) this._lift(M, p);
     const c = { objects: [], tris: M.pos.length / 9 };
     const place = (o) => { o.position.set(ax, 0, az); o.updateMatrixWorld(); o.matrixAutoUpdate = false; this.group.add(o); c.objects.push(o); };
-    if (M.pos.length) {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(M.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M.nrm, 3));
-      g.setAttribute('color', new THREE.Uint8BufferAttribute(M.col, 3, true)); g.setAttribute('aInfo', new THREE.Float32BufferAttribute(M.info, 4));
-      g.computeBoundingSphere(); place(new THREE.Mesh(g, this.mat));
-    }
+    if (M.pos.length) place(new THREE.Mesh(this._malla(M), this.mat));
     if (M.lp.length) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(M.lp, 3)); g.setAttribute('aFade', new THREE.Float32BufferAttribute(M.lf, 1));
@@ -437,9 +560,24 @@ export class Infra {
     return c;
   }
 
+  // Muros de los cauces: de a una celda por cuadro, la más cercana primero.
+  _verMuros(cam) {
+    const cx = Math.floor(cam.x / MURO), cz = Math.floor(cam.z / MURO), lejos = (k) => { const i = Math.floor(k / 8192); return Math.hypot((i + 0.5) * MURO - cam.x, (k - i * 8192 + 0.5) * MURO - cam.z); };
+    let best = null, bd = 800;
+    for (let i = cx - 4; i <= cx + 4; i++) for (let j = cz - 4; j <= cz + 4; j++) { const k = i * 8192 + j; if (this.muros.has(k) && !this.muroChunks.has(k) && lejos(k) < bd) { bd = lejos(k); best = k; } }
+    if (best !== null) {
+      const i = Math.floor(best / 8192), ax = (i + 0.5) * MURO, az = (best - i * 8192 + 0.5) * MURO, M = new Mesher(ax, az); let o = null;
+      for (const m of this.muros.get(best)) this._muro(M, m);
+      if (M.pos.length) { o = new THREE.Mesh(this._malla(M), this.mat); o.position.set(ax, 0, az); o.updateMatrixWorld(); o.matrixAutoUpdate = false; this.group.add(o); }
+      this.muroChunks.set(best, o);
+    }
+    for (const [k, o] of this.muroChunks) if (lejos(k) > 1200) { if (o) { this.group.remove(o); o.geometry.dispose(); } this.muroChunks.delete(k); }
+  }
+
   // Por cuadro: arma (de a una) las celdas cercanas que faltan y suelta las que quedaron lejos.
   update(camera) {
     const cam = camera.position, cx = Math.floor(cam.x / CHUNK), cz = Math.floor(cam.z / CHUNK), R = Math.ceil(BUILD / CHUNK);
+    this._verMuros(cam);
     let best = null, bd = BUILD;
     for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
       const key = (cx + dx) * 8192 + cz + dz; if (this.chunks.has(key) || !this.features.has(key)) continue;

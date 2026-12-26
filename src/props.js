@@ -559,6 +559,7 @@ export class RiverIndex {
   constructor(c, cell = 128) {
     this.c = c; this.cell = cell; this.map = new Map(); this._o = { d: 0, hw: 0 };
     for (let k = 0; k < c.types.length; k++) {
+      if (c.tapado && c.tapado[k]) continue; // bajo tierra no estorba a nadie
       const hw = c.types[k] / 20, pad = hw * 2.4 + 10;
       for (let i = c.offsets[k]; i < c.offsets[k + 1] - 1; i++) {
         const x0 = c.coords[i * 2], z0 = c.coords[i * 2 + 1], x1 = c.coords[i * 2 + 2], z1 = c.coords[i * 2 + 3];
@@ -579,11 +580,33 @@ export class RiverIndex {
     }
     return o;
   }
+  // Cuánto hay que correr un rectángulo (centro, giro y semilados) para que no pise el cauce ni su talud (m metros más allá del
+  // fondo): [dx, dz], con ceros si no lo toca, o null si habría que moverlo más de tope metros.
+  libra(x, z, rot, hx, hz, m = 2.6, tope = 6) {
+    const P = this.c.coords, C = this.cell, co = Math.cos(rot), si = Math.sin(rot), R = Math.hypot(hx, hz) + m; let sx = 0, sz = 0;
+    for (let v = 0; v < 4; v++) {
+      let peor = 0.05, mx = 0, mz = 0; const X = x + sx, Z = z + sz;
+      for (let cx = Math.floor((X - R) / C); cx <= (X + R) / C; cx++) for (let cz = Math.floor((Z - R) / C); cz <= (Z + R) / C; cz++) {
+        const a = this.map.get(cx * 65536 + cz); if (!a) continue;
+        for (let j = 0; j < a.length; j += 2) {
+          const i = a[j], ex = P[i * 2 + 2] - P[i * 2], ez = P[i * 2 + 3] - P[i * 2 + 1], L = Math.hypot(ex, ez); if (L < 0.01) continue;
+          const tx = ex / L, tz = ez / L, ox = X - P[i * 2], oz = Z - P[i * 2 + 1], u = ox * tx + oz * tz, d = ox * -tz + oz * tx;
+          const lt = Math.abs(co * tx - si * tz) * hx + Math.abs(si * tx + co * tz) * hz; if (u < -lt - a[j + 1] || u > L + lt + a[j + 1]) continue;
+          const pisa = a[j + 1] + m + Math.abs(co * tz + si * tx) * hx + Math.abs(si * tz - co * tx) * hz - Math.abs(d);
+          if (pisa > peor) { peor = pisa; const q = d < 0 ? -pisa : pisa; mx = -tz * q; mz = tx * q; }
+        }
+      }
+      if (!mx && !mz) return [sx, sz];
+      sx += mx; sz += mz; if (Math.hypot(sx, sz) > tope) return null;
+    }
+    return null;
+  }
 }
 
+const CERO = [0, 0];
 export class Props {
   constructor({ hf, manifest, env, coreAlb, land, amount, labels, shadowTex, streets, formas, reglas, materiales }) {
-    this._c = [0, 0]; this.streets = streets; this.river = null; this.urban = null; this.relevados = null; this.zoneVersion = 0; // relevados: edificios descritos a mano (pueblos.js) // RiverIndex: para sembrar bolones en el lecho
+    this._c = [0, 0]; this.streets = streets; this.river = null; this.canal = null; this.urban = null; this.relevados = null; this.zoneVersion = 0; // relevados: edificios descritos a mano (pueblos.js) // RiverIndex: para sembrar bolones en el lecho
     this.nearU = { value: 2.3 }; // distancia cámara–animal: la vegetación más cerca que eso se hace transparente
     this.satU = { uSat: { value: null }, uSatA: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uSatB: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] } };
     this.hf = hf; this.m = manifest; this.land = land; this.amount = amount;
@@ -697,7 +720,8 @@ export class Props {
       // El material va sumado al giro como vueltas completas: no cambia ni la forma ni el tamaño de ninguna casa.
       const mt = this.materiales && this.materiales.en(x, z, { area, pisos: floors, tono: rv ? rv.tono : -1 });
       const vueltas = mt ? 1 + (mt.tono < 0 ? Math.floor(seed * 16) : mt.tono) * 10 + mt.color : 0;
-      push(5, x, z, -B[n + 4] - vueltas * 2 * Math.PI, -(Math.min(3200, Math.round(L * 10)) * 1000 + Math.min(999, Math.round(W * 10))), Math.min(99, floors) + seed * 0.999);
+      const li = this.canal ? this.canal.libra(x, z, -B[n + 4], L / 2, W / 2) : CERO; if (!li) continue; // encima de un cauce entre muros no hay casas
+      push(5, x + li[0], z + li[1], -B[n + 4] - vueltas * 2 * Math.PI, -(Math.min(3200, Math.round(L * 10)) * 1000 + Math.min(999, Math.round(W * 10))), Math.min(99, floors) + seed * 0.999);
       // Cierre del antejardín: si la casa queda retirada de su calle (en el centro de un pueblo las fachadas van a
       // la línea de la vereda y no hay reja; en una población, casi todas la tienen), una reja o pandereta a lo
       // largo de la vereda, del ancho del frente de la casa y un poco más.
@@ -810,6 +834,7 @@ export class Props {
         dens = [0.25, 0.3, 0.6, 0.9, 0, 0.04, 0.12, 0, 0, 1, 0.12, 0.2, 0.55, 0.15][c] * (1 - steep) * (1 - sm(3500, 4100, alt));
         kind = c >= 9 && c <= 12 ? 1 : 0; scale = 0.28 + v * 0.3;
       } else if (ti === 1) {  // rocas
+        const cn = this.canal && this.canal.near(x, z); if (cn && cn.d < cn.hw + 3) continue; // el cauce entre muros va limpio
         dens = (0.1 + 0.55 * sm(0.04, 0.35, s2) + 0.25 * sm(2300, 3300, alt)) * [1, 0.5, 0.8, 0.7, 0.05, 0.03, 1.2, 1, 0, 0.2, 0.03, 0.03, 0.1, 0.4][c];
         scale = 0.14 + v * v * v * 1.3 + (v > 0.985 ? 1.4 : 0);
         // Lecho del río: bolones redondeados, muchos y más grandes que la piedra suelta del cerro.
@@ -855,6 +880,8 @@ export class Props {
           if (st.d < back) { x += st.nx * (back - st.d); z += st.nz * (back - st.d); }
           dens *= 1.15;
         }
+        const li = this.canal ? this.canal.libra(x, z, rot, 3.5 * scale * (1 + kind * 0.05), 2.7 * scale * (1 + kind * 0.05)) : CERO; if (!li) continue;
+        x += li[0]; z += li[1];
       } else if (ti === 6) {  // árboles altos
         if (c === 13) { kind = alt > 1400 ? 3 : 2; dens = 0.5; scale = 2.6 + v * 1.7; }                                       // plantaciones: eucalipto abajo, pino arriba
         else if (c === 4 || c === 10 || c === 11) { // álamos en hilera (cortavientos) cada ~220 m, con tramos que existen y tramos que no
@@ -875,6 +902,7 @@ export class Props {
       if (r > dens * this.amount) continue;
       // Nada crece en la calzada ni en las huellas de vehículos (las casas ya se retiran solas de su calle).
       if (ti !== 5 && this.streets) { const st = this.streets.nearest(x, z, 12); if (st && st.d < st.hw + (ti === 0 ? 0.4 : ti >= 3 ? 1.6 : 0.9)) continue; }
+      if (ti !== 5 && ti !== 1 && this.canal) { const cn = this.canal.near(x, z); if (cn && cn.d < cn.hw + (ti >= 3 ? 4 : 2.4)) continue; } // ni en los muros de un cauce
       if (ti !== 5 && this.pistaSki && this.pistaSki(x, z)) continue; // pista de esquí despejada
       let y = hf.height(x, z, true);
       if (hf.lastW > 0.3 && ti !== 1 && ti !== 5) continue;        // taludes y cauces tallados: tierra desnuda (las piedras sí)

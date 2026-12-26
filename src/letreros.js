@@ -198,6 +198,7 @@ export class Letreros {
   _vale(x, z, r = 0.3) {
     const U = this.props.urban; if (U && U.dentro(x, z)) return U.libre(x, z, r);
     const s = this.props.streets.nearest(x, z, 30); if (s && s.d < s.hw + 0.25) return false;
+    const cn = this.props.canal && this.props.canal.near(x, z); if (cn && cn.d < cn.hw + 3) return false; // ni dentro de un cauce entre muros
     if (U && U.edificioEn(x, z)) return false;
     const c = this.props.collide(x, z); if (Math.hypot(c[0] - x, c[1] - z) >= 0.05) return false;
     return !(this.props.buildingNear && this.props.buildingNear(x, z, r)); // la huella completa de la casa
