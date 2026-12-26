@@ -178,3 +178,4 @@ Los textos de las fichas son divulgativos; el límite internacional dibujado es 
 
 - Textura de la Real Audiencia: [ProtoplasmaKid](https://commons.wikimedia.org/wiki/File:Museo_de_Historia_Nacional_de_Chile_-_2026.jpg), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), enderezada y retocada.
 - Iglesia de San Vicente de Paúl: textura de [Carlos Figueroa Rojas](https://commons.wikimedia.org/wiki/File:Iglesia_de_San_Vicente_de_Paul,_La_Florida,_Santiago_20230812_01.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), recortada y retocada; planta OpenStreetMap, ODbL.
+- Iglesia Nuestra Señora de las Mercedes (Puente Alto): textura de [Carlos yo](https://commons.wikimedia.org/wiki/File:Iglesia_de_Nuestra_Se%C3%B1ora_de_las_Mercedes,_Puente_Alto,_Santiago_20231019.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), recortada y retocada; planta OpenStreetMap, ODbL.
