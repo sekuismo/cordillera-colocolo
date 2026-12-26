@@ -60,15 +60,31 @@ varying float vLuz;
 varying float vPat, vU;
 #endif
 ${LUZ}
+#ifdef CASA
+// Junta de ancho a (fracción del período) sin parpadeo: cuando el píxel cubre más de un cuarto de período, queda su promedio.
+float junta(float x, float a) { float w = max(fwidth(x), 1e-4), d = min(fract(x), 1.0 - fract(x)); return mix(1.0 - smoothstep(a - w, a + w, d), 2.0 * a, clamp(w * 2.0 - 0.5, 0.0, 1.0)); }
+float ruido(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+#endif
 void main() {
   float dist = length(vRel);
   vec3 col = vCol;
   #ifdef CASA
-  if (vPat > 0.5) {
+  if ((vPat > 2.5 && vPat < 3.5) || vPat > 5.5) { // muros: 3 ladrillo a la vista, 6 pintado, 7 de lejos
+    vec2 q = vec2(vU, vW.y);
+    float n = ruido(q * 0.35) * 0.6 + ruido(q * 1.6 + 7.0) * 0.4, lum = dot(col, vec3(0.3, 0.59, 0.11));
+    col = mix(col, vec3(lum), 0.05 + 0.12 * n) * (0.9 + 0.17 * n); // gastado por el sol, parejo pero no plano
+    if (vPat < 6.5) {
+      float y = vW.y / 0.095, fila = floor(y), u = vU / 0.29 + 0.5 * mod(fila, 2.0);
+      float j = max(junta(y, 0.07), junta(u, 0.035)), lejos = clamp(fwidth(y) * 2.0 - 0.5, 0.0, 1.0);
+      if (vPat < 3.5) col = mix(col * mix(0.86 + 0.28 * hash(vec2(floor(u), fila)), 1.0, lejos), vec3(0.3, 0.29, 0.26), j * 0.75); // hilada de ladrillo
+      else col *= 1.0 - 0.08 * j; // la hilada se adivina bajo la pintura
+    } else col = mix(col, vec3(lum), 0.25) * 0.85; // de lejos el muro queda apagado y manda el techo
+  }
+  if (vPat > 0.5 && vPat < 5.5) {
     float fu = fract(vU / (vPat < 1.5 ? 0.13 : vPat < 2.5 ? 0.15 : vPat < 3.5 ? 0.29 : vPat < 4.5 ? 0.2 : 0.19)), aa = clamp(dist / 60.0, 0.0, 1.0);
     if (vPat < 1.5) { if (fu > 0.3 && dist < 70.0) discard; } // barrotes: se ve a través
     else if (vPat < 2.5) col *= mix(0.82 + 0.18 * step(0.1, fu), 0.9, aa); // tablas con su junta
-    else if (vPat < 3.5) col *= mix(0.9 + 0.1 * step(0.07, fract(vW.y / 0.095 + step(0.5, fu) * 0.5)) * step(0.04, fract(fu * 2.0)), 0.95, aa); // hiladas
+    else if (vPat < 3.5) {} // ladrillo: arriba
     else col *= mix(0.9 + 0.1 * step(0.5, fu), 0.95, aa); // plancha ondulada
   }
   #endif
@@ -321,7 +337,7 @@ function casa_pareada(T, C) {
     plano(m, sF - 0.02, -1, M * 0.55, M * 0.55 + 1.2, 0.9, 2.0, C.ventana, 1);
     return m.geometria();
   };
-  piezas.cuerpo = cuerpo(PINTA(), 0);
+  piezas.cuerpo = cuerpo(PINTA(), 6);
   piezas.cuerpo_ladrillo = cuerpo(C.ladrillo, 3);
   const t = new Pieza(); aguas(t, 0, M);
   plano(t, sF - al - 0.01, -1, 0, M, yE - 0.18, yE + 0.02, C[T.tapacan] || C.blanco); plano(t, -sF + al + 0.01, 1, 0, M, yE - 0.18, yE + 0.02, C[T.tapacan] || C.blanco);
@@ -351,9 +367,16 @@ function casa_pareada(T, C) {
   const cob = new Pieza(); cob.dibujo = 5; cob.quad([0, 2.25, -1], [M, 2.25, -1], [M, 2.6, 0], [0, 2.6, 0], [0, 1, 0.3], C.cobertizo || C.techo); piezas.cobertizo = cob.geometria();
   const an = new Pieza(); an.caja(0.2, M - 0.2, 0, 2.5, -1, 0, PINTA(0.94), { arriba: C.techo }); plano(an, -1.01, -1, M * 0.3, M * 0.3 + 1.4, 0.9, 2.0, C.ventana, 1); piezas.anexo = an.geometria();
   const cr = new Pieza(); cr.caja(0, M, hp - 0.1, H - 0.05, -1, 0, PINTA(0.97), { arriba: C.techo, abajo: true }); plano(cr, -1.01, -1, M * 0.5 - 0.75, M * 0.5 + 0.75, hp + 0.8, hp + 1.8, C.ventana, 1); piezas.crecido = cr.geometria();
+  // ampliación al costado (t de 0 a 1), de un piso con techo plano; y el cierre que dobla por el costado (s de 0 a 1)
+  const la = new Pieza(); la.dibujo = 6; la.caja(0, 1, 0, 2.6, sF + 0.3, -sF, PINTA(0.95), { arriba: C.techo }); la.dibujo = 0; piezas.lateral = la.geometria();
+  for (const [k, pat, col] of [['esquina_reja', 1, C.reja], ['esquina_pandereta', 0, C.pandereta || C.gris]]) {
+    const e = new Pieza(); e.dibujo = pat; e.quad([0, 0, 0], [0, 0, 1], [0, hc, 1], [0, hc, 0], [1, 0, 0], col); e.dibujo = 0;
+    if (pat) e.quad([0, hc - 0.07, 0], [0, hc - 0.07, 1], [0, hc, 1], [0, hc, 0], [1, 0, 0], col);
+    piezas[k] = e.geometria();
+  }
   const at = new Pieza(); at.caja(0.05, M - 0.05, 0, 2.5, 0, 1, PINTA(0.88), { arriba: C.techo }); piezas.atras = at.geometria();
   // lejos: cada casa (t de 0 a 1) con su color y su techo; por tira, los dos hastiales y el cierre
-  const lj = new Pieza(); lj.caja(0, 1, 0, H, sF, -sF, PINTA(), { arriba: TECHO });
+  const lj = new Pieza(); lj.dibujo = 7; lj.caja(0, 1, 0, H, sF, -sF, PINTA(), { arriba: TECHO }); lj.dibujo = 0;
   lj.quad([0, yE, sF - al], [1, yE, sF - al], [1, yR, 0], [0, yR, 0], [0, nl, -tp * nl], TECHO); lj.quad([1, yE, -sF + al], [0, yE, -sF + al], [0, yR, 0], [1, yR, 0], [0, nl, tp * nl], TECHO);
   piezas.lejos = lj.geometria();
   const lh = new Pieza(); triangulo(lh, -0.01, hastialCol); triangulo(lh, 1.01, hastialCol); piezas.lejos_hastial = lh.geometria();
@@ -455,20 +478,21 @@ export class Conjuntos {
       m.setPosition(e.x - this.ax + e.ux * t - e.uz * s, e.y0 + y, e.z - this.az + e.uz * t + e.ux * s);
       return m.multiply(new THREE.Matrix4().makeScale(sx * ex, 1, es));
     };
-    for (const [x, z, L, F, r, n, a10, ti, num, ei10 = 0, ed10 = 0] of v.casas) {
+    for (const [x, z, L, F, r, n, a10, ti, num, ei10 = 0, ed10 = 0, al10 = 0, , ci10 = 0, cd10 = 0] of v.casas) {
       const T = v.tipos[nombres[ti]], ux = Math.cos(r / 1000), uz = Math.sin(r / 1000), l = L / 2, f = F / 2, ante = a10 / 10, H = 2 * T.alto_piso, ei = ei10 / 10, ed2 = ed10 / 10;
+      const al = al10 / 10, ci = ci10 / 10, cd = cd10 / 10, hl = al < 0 ? -l - al : -l, hr = al > 0 ? l - al : l; // casas entre hl y hr; el resto, ampliación al costado
       let y0 = Infinity; for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) y0 = Math.min(y0, hf.height(x + ux * l * i - uz * f * j, z + uz * l * i + ux * f * j));
       const ed = { x, z, largo: L, ancho: F, rumbo: r / 1000, ux, uz, y0: y0 - 0.15, cerca, i: this.ed.length, villa: vi, alto: H };
       this.ed.push(ed);
-      const D = Math.min(F, T.fondo), es = D / T.fondo, sC = -f + D / 2, sF = -f, mod = L / n, ex = mod / T.modulo, pal = T.colores_casa, am = T.ampliaciones || {};
+      const D = Math.min(F, T.fondo), es = D / T.fondo, sC = -f + D / 2, sF = -f, mod = (hr - hl) / n, ex = mod / T.modulo, pal = T.colores_casa, am = T.ampliaciones || {};
       let prev = -1, c0, c1, r0, r1, k0, k1;
       for (let k = 0; k < n; k++) {
-        const h = (s) => azar(num * 16 + k, s), t0 = -l + k * mod;
+        const h = (s) => azar(num * 16 + k, s), t0 = hl + k * mod;
         let ci = Math.floor(h(1) * pal.length); if (ci === prev) ci = (ci + 1) % pal.length; prev = ci; // la vecina, de otro color
         const lad = h(2) < (T.ladrillo_vista || 0), col = lad ? C.ladrillo : C[pal[ci]];
         let u6 = h(6), tec = C[techos[0][0]]; for (const [q, p] of techos) { if (u6 < p) { tec = C[q]; break; } u6 -= p; }
         if (k === 0) { c0 = col; r0 = tec; } c1 = col; r1 = tec;
-        pon(ti, lad ? 'cuerpo_ladrillo' : 'cuerpo', ed, M4(ed, t0, 0, sC - D / 2 + D / 2, ex, es), col);
+        pon(ti, lad ? 'cuerpo_ladrillo' : 'cuerpo', ed, M4(ed, t0, 0, sC, ex, es), col);
         pon(ti, 'techo', ed, M4(ed, t0, 0, sC, ex, es), col, tec);
         pon(ti, 'lejos', ed, M4(ed, t0, 0, sC, mod, es), col, tec);
         if (F - D > 1.5) pon(ti, 'atras', ed, M4(ed, t0, 0, sC + D / 2, ex, F - D), col);
@@ -481,15 +505,28 @@ export class Conjuntos {
         else if (ante >= 1.5 && w < (am.anexo || 0) + (am.crecido || 0)) pon(ti, 'crecido', ed, M4(ed, t0, 0, sF, ex, Math.min(2.5, ante - 0.4)), col);
         else if (h(5) < (T.cobertizo || 0)) pon(ti, 'cobertizo', ed, M4(ed, t0, 0, sF, ex, ante), col);
       }
-      pon(ti, 'lado', ed, M4(ed, l, 0, sF, 1, ante), c1);
-      if (ei) pon(ti, 'cierre_' + k0, ed, M4(ed, -l - ei, 0, sF - ante, ei / T.modulo, 1), c0); // el cierre sigue hasta la tira vecina
-      if (ed2) pon(ti, 'cierre_' + k1, ed, M4(ed, l, 0, sF - ante, ed2 / T.modulo, 1), c1);
-      pon(ti, 'hastial', ed, M4(ed, -l, 0, sC, 1, es), c0, r0); pon(ti, 'hastial', ed, M4(ed, l, 0, sC, 1, es, -1), c1, r1);
-      pon(ti, 'lejos_hastial', ed, M4(ed, -l, 0, sC, L, es), c0); pon(ti, 'lejos_cierre', ed, M4(ed, -l - ei, 0, sF - ante, L + ei + ed2, 1), c0);
-      // choque: la huella completa y el cierre
+      pon(ti, 'lado', ed, M4(ed, hr, 0, sF, 1, ante), c1);
+      if (al) { // ampliación lateral con el color de la casa de esa punta, y el cierre sigue por delante
+        const ta = al > 0 ? hr : -l, ca = al > 0 ? c1 : c0, ka = al > 0 ? k1 : k0;
+        pon(ti, 'lateral', ed, M4(ed, ta, 0, sC, Math.abs(al), es), ca); pon(ti, 'cierre_' + ka, ed, M4(ed, ta, 0, sF - ante, Math.abs(al) / T.modulo, 1), ca);
+        if (al > 0) pon(ti, 'lado', ed, M4(ed, l, 0, sF, 1, ante), ca);
+      }
+      const ii = ei + ci, dd = ed2 + cd;
+      if (ii) pon(ti, 'cierre_' + k0, ed, M4(ed, -l - ii, 0, sF - ante, ii / T.modulo, 1), c0); // el cierre sigue hasta la tira vecina o dobla en la esquina
+      if (dd) pon(ti, 'cierre_' + k1, ed, M4(ed, l, 0, sF - ante, dd / T.modulo, 1), c1);
+      const esq = azar(num, 7) < 0.5 ? 'esquina_pandereta' : 'esquina_reja', largoE = F + ante;
+      if (ci) pon(ti, esq, ed, M4(ed, -l - ci, 0, sF - ante, 1, largoE), c0);
+      if (cd) pon(ti, esq, ed, M4(ed, l + cd, 0, sF - ante, 1, largoE), c1);
+      pon(ti, 'hastial', ed, M4(ed, hl, 0, sC, 1, es), c0, r0); pon(ti, 'hastial', ed, M4(ed, hr, 0, sC, 1, es, -1), c1, r1);
+      pon(ti, 'lejos_hastial', ed, M4(ed, hl, 0, sC, hr - hl, es), c0); pon(ti, 'lejos_cierre', ed, M4(ed, -l - ii, 0, sF - ante, L + ii + dd, 1), c0);
+      // choque: la huella completa, el cierre y lo que dobla por el costado
       const nt = [ux, uz], ns = [-uz, ux], sc = sF - ante;
       this.bloques.push({ x, z, nt, ns, S: f, vuelo: 0, izq: 0, der: 0, T: [[-l, ed.y0 + H], [l, ed.y0 + H]] });
-      this.bloques.push({ x: x - uz * sc, z: z + ux * sc, nt, ns, S: 0.06, vuelo: 0, izq: 0, der: 0, T: [[-l - ei, ed.y0 + 2], [l + ed2, ed.y0 + 2]] });
+      this.bloques.push({ x: x - uz * sc, z: z + ux * sc, nt, ns, S: 0.06, vuelo: 0, izq: 0, der: 0, T: [[-l - ii, ed.y0 + 2], [l + dd, ed.y0 + 2]] });
+      for (const [c, t] of [[ci, -l - ci], [cd, l + cd]]) if (c) {
+        const sm = sc + largoE / 2;
+        this.bloques.push({ x: x + ux * t - uz * sm, z: z + uz * t + ux * sm, nt: ns, ns: [-ux, -uz], S: 0.06, vuelo: 0, izq: 0, der: 0, T: [[-largoE / 2, ed.y0 + 2], [largoE / 2, ed.y0 + 2]] });
+      }
     }
     usos.forEach((u, ti) => {
       for (const [k, lista] of Object.entries(u)) {
