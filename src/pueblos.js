@@ -17,9 +17,11 @@ export const PAREDES = [
 export const COMUNES = 10;
 
 import { RELEVADOS } from './pueblos_data.js';
+import { CENTROS } from './centros_ski.js';
 
 // Los edificios relevados (San José de Maipo por ahora) salen de tools/relevamientos/ vía tools/build_pueblos.mjs.
-export const EDIFICIOS = RELEVADOS;
+// Los de los centros de esquí los dibuja city.js: aquí solo se marcan para que props.js no ponga además una casa.
+export const EDIFICIOS = [...RELEVADOS, ...CENTROS.map((e) => ({ lat: e.lat, lon: e.lon, hito: true }))];
 
 // Color visto en la calle (sRGB) → índice del tono de PAREDES más parecido.
 export function tono(hex) {

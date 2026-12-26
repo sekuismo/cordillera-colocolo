@@ -217,6 +217,16 @@ vec3 CustomToneMapping(vec3 color) {
     player.roofAt = (x, z) => Math.max(roofAt ? roofAt(x, z) : -Infinity, viaducto(x, z));
     player.airWalls = (x, z, y, nx, nz, r) => (airWalls && airWalls(x, z, y, nx, nz, r)) || paisaje.vuela(x, z, y, nx, nz, r);
   }
+  { // hoteles de los centros de esquí: mismas reglas de choque y techos
+    const { collide, deck, airWalls, roofAt } = player, S = city.solidos, techo = (x, z) => S.techo(x, z, player.y);
+    player.collide = (x, z, y) => {
+      const t = S.techo(x, z, y), arriba = y > t - 1.3 && t > hf.height(x, z) + 1; // sobre el techo no cuentan las rocas de abajo
+      const c = arriba ? [x, z] : collide(x, z, y), h = S.choque(c[0], c[1], y); return h ? [h.x, h.z] : c;
+    };
+    player.deck = (x, z) => Math.max(deck(x, z), techo(x, z));
+    player.roofAt = (x, z) => Math.max(roofAt ? roofAt(x, z) : -Infinity, techo(x, z));
+    player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls ? airWalls(x, z, y, nx, nz, r) : null; return S.vuela(x, z, y, c ? c.x : nx, c ? c.z : nz, r) || c; };
+  }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
   const npcs = new Npcs({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, urban, audio });

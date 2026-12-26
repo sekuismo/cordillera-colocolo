@@ -3,6 +3,7 @@
 // que se dibuja a cualquier distancia: desde el cerro de Ramón, la Costanera son unos 30 píxeles de alto.
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
+import { CENTROS, dibujarCentro, Solidos } from './centros_ski.js';
 
 export const HITOS = [
   { id: 'costanera', n: 'Gran Torre Costanera', nota: '300 m', lat: -33.4170, lon: -70.6065 },
@@ -50,6 +51,8 @@ void main() {
     col = mix(col, pane, win * mix(0.5, 1.0, aa));
     lit = step(0.62, rnd) * win; // al caer la tarde se prenden algunas
   }
+  // Nieve en los techos: misma regla que las casas (props.js).
+  col = mix(col, vec3(0.62, 0.66, 0.72), 0.85 * smoothstep(uSnowLine - 40.0, uSnowLine + 220.0, vRel.y + uCamY) * smoothstep(0.5, 0.8, N.y));
   float ndl = max(dot(N, uSunDir), 0.0);
   // Las caras sin sol directo reciben luz del cielo (azulada) más el rebote cálido del suelo iluminado.
   vec3 amb = mix(uAmbient, vec3(dot(uAmbient, vec3(0.333))), 0.45) * (0.6 + 0.4 * N.y);
@@ -105,9 +108,13 @@ export class City {
 
     // --- skyline: cada edificio alto sobre su huella real, con sus pisos (OSM) o un estimado en los barrios de torres
     this.towers = [];
+    const centros = CENTROS.map((e) => dibujarCentro(B, e, { X, Z, ax, az, suelo: (x, z) => hf.base(x, z) }));
+    for (const c of centros) this.towers.push(c.x, c.z, c.r);
+    this.solidos = new Solidos(centros.flatMap((c) => c.bloques)); // para que no se atraviesen (main.js)
     for (const [x, z, L, W, a, floors] of skyline || []) {
       if (urban && urban.dentro(x, z)) continue; // ahí los edificios los dibuja urban.js, con su huella completa
       if (HITOS.some((k) => Math.hypot(X(k.lon) - x, Z(k.lat) - z) < 45)) continue; // los hitos tienen su propio modelo
+      if (centros.some((c) => Math.hypot(c.x - x, c.z - z) < 3)) continue; // hoteles y torres de los centros de esquí: centros_ski.js
       const r = ((Math.imul(x, 73856093) ^ Math.imul(z, 19349663)) >>> 0) / 4294967296, isGlass = floors > 12 && r < 0.45;
       // box() usa (w, d) como semiejes del cuadrado unitario girado: la huella va con su rumbo real.
       B.box(x - ax, ground(x, z), z - az, L, W, floors * 3.1 + 1.5, -a / 1000, (isGlass ? GLASS : CONCRETE)[Math.floor(r * 97) % (isGlass ? 3 : 4)], isGlass ? 1 : 0, ROOF);
