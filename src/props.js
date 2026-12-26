@@ -91,7 +91,8 @@ varying float vMat; // material del edificio (materiales.js): 1 + tono × 10 + c
 #endif
 varying vec3 vRel, vN, vGround;
 varying vec2 vUv;
-varying float vVar, vShade, vAlong;
+flat varying float vVar; // semilla de la instancia: sin interpolar, o el hash de puertas y ventanas sale distinto en cada píxel (NVIDIA)
+varying float vShade, vAlong;
 void main() {
   vec3 p = position;
   vAlong = 0.0;
@@ -204,7 +205,8 @@ uniform vec3 uCamRel;
 uniform float uCamY, uNear;
 varying vec3 vRel, vN, vGround;
 varying vec2 vUv;
-varying float vVar, vShade, vAlong;
+flat varying float vVar; // semilla de la instancia: sin interpolar, o el hash de puertas y ventanas sale distinto en cada píxel (NVIDIA)
+varying float vShade, vAlong;
 #if TYPE == 3 || TYPE == 9
 varying vec4 vCard;
 #endif

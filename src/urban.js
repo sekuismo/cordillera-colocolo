@@ -192,8 +192,8 @@ void main() {
           if (corrido < 0.5 && clase < 5.5) { col = mix(col, mold * 1.08, lleno(d - 0.20, mp) * (1.0 - lejos)); col = mix(col, mold * 1.1, faja(y, y1 + 0.28, y1 + 0.50, mp) * step(abs(x), hw + 0.38) * (1.0 - lejos) * (1.0 - bajo) * step(clase, 3.5)); }
           col *= 1.0 - 0.30 * faja(y, y0 - 0.30, y0 - 0.08, mp) * step(abs(x), hw + 0.2) * (1.0 - lejos);
           vec2 q = vec2(x, y) + par * rec; if (corrido > 0.5) q.x = 0.0; float d2 = hueco(q, hw, y0, y1, arco), hoja = lleno(d2, mp);
-          vec3 carp = f3.rgb; float cierra = step(rnd, f10.z);
-          vidrio = mix(vidrio, carp * (0.9 + 0.2 * step(0.5, fract(q.y / 0.12))), cierra);
+          vec3 carp = f3.rgb; float cierra = step(rnd, abs(f10.z)); // persiana cerrada: si su color es sorteado (signo menos) se aclara según el muro, o parece un hoyo negro
+          vidrio = mix(vidrio, mix(carp, max(carp, muro * 0.3), step(f10.z, -1e-4)) * (0.9 + 0.2 * step(0.5, fract(q.y / 0.12))), cierra);
           float jm = corrido > 0.5 ? (fract((x + par.x * rec) / 1.4) - 0.5) * 1.4 : q.x;
           float bar = max(lleno(abs(jm) - 0.04, mp), max(lleno(abs(d2 + 0.05) - 0.05, mp), lleno(abs(q.y - mix(y0, y1, 0.66)) - 0.03, mp) * (1.0 - corrido))); vidrio = mix(vidrio, carp, bar * (1.0 - lejos) * 0.85);
           vec3 cerca_ = mix(col, mix(col * 0.55, vidrio * (1.0 - 0.45 * smoothstep(0.35, 0.0, y1 - q.y)), hoja), in_);
@@ -301,7 +301,7 @@ function ficha(b, o) {
   const pisos = F.p || Math.max(1, Math.round((H - pb) / (tienda || T !== 2 ? D.ph : 4.8))), n = g('n');
   const t = F.t ? [...tono(F.t.replace('R', '')), F.t[0] === 'R' ? 2 : 1] : [0, 0, 0, 0], q = F.q || (T === 7 || T === 6 ? de(['2E2F31', c, '6E665B', '8A8478'], 14) : T === 8 ? '3A3C3E' : c);
   o.set([...col('c', c), s, ...col('s', T === 7 ? de(ANTEPECHO, 15) : T < 6 ? '6C6860' : c), pisos, ...col('m', c).map((v) => (F.m ? v : v * 1.12)), pb, ...col('k', de(CARP, 16)), pb > 0 ? g('P') : 0, ...tono(q), T,
-    g('o', 3), w[0], w[1], w[2], g('a'), g('i'), g('z'), g('u'), Math.min(g('j'), pisos - 1), g('l'), g('g_', D.g), F.d || 0, ...pu, ...t, n, F.y || 0, F.x || (T === 2 || T === 4 ? 0.12 : 0), F.h && F.h[0] !== 'm' ? 1 : 0], b.i * TX * 4);
+    g('o', 3), w[0], w[1], w[2], g('a'), g('i'), g('z'), g('u'), Math.min(g('j'), pisos - 1), g('l'), g('g_', D.g), F.d || 0, ...pu, ...t, n, F.y || 0, (F.k ? 1 : -1) * (F.x || (T === 2 || T === 4 ? 0.12 : 0)), F.h && F.h[0] !== 'm' ? 1 : 0], b.i * TX * 4);
   if (pb <= 0 && g('P') === 1 && bajo && H > 2.8) { o[b.i * TX * 4 + 11] = H * 0.8; o[b.i * TX * 4 + 15] = 1; } // casa de un piso: todo el frente es el local
   b.mod = g('o', 3); b.local = pb > 0 && g('P') === 1; b.pb = pb;
 }
