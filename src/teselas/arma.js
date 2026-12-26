@@ -1,6 +1,8 @@
 // Arma una tesela fuera del hilo principal (obrero.js) o en Node (pruebas). Usa la clase Urban del juego tal cual, sin copiarla:
 // así la tesela hereda cualquier cambio de urban.js. Aquí solo se decide qué edificios se dibujan y se corta el suelo a 32 m.
 import { CAPAS } from './decodifica.js';
+import { PAREDES } from '../pueblos.js';
+import { tonoVisto, tonoNeutro } from '../muro_color.js';
 export const LADO = 512, CELDA = 32, RALEA = 700; // RALEA: m de la orilla en que los volúmenes lejanos van de todos a ninguno
 
 // urban.js importa 'three' por nombre y shaders.js (solo textos GLSL, que aquí no se usan). Un Worker no tiene importmap: se
@@ -44,6 +46,13 @@ export function tipo(estilo, alto, x, z) {
   if (estilo === 3) return 1; if (estilo === 2) return 2; if (estilo === 1) return 8; if (alto < 16) return 2;
   return alto < 28 && ((Math.imul(x | 0, 73856093) ^ Math.imul(z | 0, 19349663)) >>> 0) % 100 < 30 ? 6 : 7;
 }
+// Tono del muro, el mismo de cerca y de lejos: el visto en una foto o, en las casas sin dato (sin uso especial, hasta 10 m de alto y 450 m²), uno
+// neutro según la semilla del edificio. −1: sigue con la gama de su tipología. VISTO es el tono como se ve en la calle, en el hex que espera
+// urban.js, que lo apaga para compensar la luz del juego; LEJOS es ese mismo muro ya apagado, para el bloque lejano.
+const m2 = (r) => { let a = 0; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) a += r[j] * r[i + 1] - r[i] * r[j + 1]; return Math.abs(a) / 2; };
+export const muro = (e, P, r) => { const t = tonoVisto(r.x, r.z); return t >= 0 ? t : !e.estilo[r.i] && r.alto <= 10 && m2(P[r.i][0]) * e.unidad ** 2 <= 450 ? tonoNeutro((e.semilla[r.i] + 0.5) / 256) : -1; };
+const VISTO = PAREDES.map((p) => p.map((v) => Math.round(255 * Math.min(1, v / 0.82) ** (1 / 2.2)).toString(16).padStart(2, '0')).join(''));
+const LEJOS = PAREDES.map((p) => { const q = p.map((v) => v / 0.82), g = 0.3 * q[0] + 0.55 * q[1] + 0.15 * q[2]; return q.map((v) => { const c = g + (v - g) * 0.62; return 0.38 * c + 0.16 * c ** 3; }); });
 // Qué se hace con cada edificio: 2 se dibuja · 1 no se dibuja pero choca (su torre o hito ya lo dibuja city.js) · 0 no se toca (lo dibuja el
 // juego de hoy: altura supuesta, centro o relevado a mano). ctx, en metros del mundo: rects, centro [x,z…], torres [x,z,L,W,a,pisos], hitos [x,z], relevados [x,z].
 export function reparte(e, P, ctx) {
@@ -130,7 +139,8 @@ export function creaTesela(Urban, THREE) {
 export function armaTesela(Tesela, THREE, { e, s, vecinas = [], ctx, hf, manifest, sol, formato }) {
   if (s && empinada(hf, e.x0, e.z0)) s = null; // en una ladera la calle dibujada aparte taparía el cerro con un paño liso: ahí se sigue viendo el relieve
   const x0 = e.x0, z0 = e.z0, P = poligonos(e), R = reparte(e, P, ctx), nom = {}; e.nombreEn.forEach((i, k) => (nom[i] = e.nombres[k]));
-  const ed = (r, p) => [r.alto, tipo(e.estilo[r.i], r.alto, r.x, r.z), e.fuente[r.i] & 15, nom[r.i] || '', p, e.estilo[r.i] === 2 ? { P: 0 } : undefined], propios = [...R.filter((r) => r.que === 2), ...R.filter((r) => r.que === 1)];
+  const F = (r) => { const t = muro(e, P, r), o = e.estilo[r.i] === 2 ? { P: 0 } : {}; if (t >= 0) o.c = VISTO[t]; return t >= 0 || o.P === 0 ? o : undefined; };
+  const ed = (r, p) => [r.alto, tipo(e.estilo[r.i], r.alto, r.x, r.z), e.fuente[r.i] & 15, nom[r.i] || '', p, F(r)], propios = [...R.filter((r) => r.que === 2), ...R.filter((r) => r.que === 1)];
   const E = [...propios.map((r) => ed(r, P[r.i])), ...R.filter((r) => !r.que).map((r) => ed(r, P[r.i]))], nd = R.filter((r) => r.que === 2).length;
   for (const [v, ns] of vecinas) { const Q = poligonos(v), dx = (v.x0 - x0) * 20, dz = (v.z0 - z0) * 20; for (const n of ns) if (Q[n]) E.push([v.alto[n] / 10, 2, 2, '', Q[n].map((r) => r.map((q, k) => q + (k & 1 ? dz : dx)))]); }
   const rects = ctx.rects.map((r) => [r[0] - x0, r[1] - z0, r[2] - x0, r[3] - z0]).filter((r) => r[0] < LADO && r[1] < LADO && r[2] > 0 && r[3] > 0), libre = (x, z) => !rects.some((r) => x / 20 > r[0] && z / 20 > r[1] && x / 20 < r[2] && z / 20 < r[3]);
@@ -178,7 +188,7 @@ export function armaBloque(THREE, { x0, z0, teselas, ctx, hf }) { // teselas: [[
       const h = ((Math.imul(r.x | 0, 73856093) ^ Math.imul(r.z | 0, 19349663)) >>> 0) / 4294967296;
       // Las alturas estimadas llegan hasta la orilla del corredor: ahí se ralean de a poco (de lejos), para que no se vea una línea.
       if (r.conf === 1 && borde) { const a = (r.x - e.x0) / 512, b = (r.z - e.z0) / 512, m = (borde[0] * (1 - a) + borde[1] * a) * (1 - b) + (borde[2] * (1 - a) + borde[3] * a) * b, q = Math.min(1, Math.max(0, m / RALEA)); if ((h * 7919) % 1 > q * q * (3 - 2 * q)) continue; }
-      cuantos++; const vid = r.alto > 38 && h < 0.45, col = (vid ? VIDRIO : CONCRETO)[Math.floor(h * 97) % (vid ? 3 : 4)], g = hf.base(r.x, r.z) - 1.5, y1 = g + 1.5 + r.alto, H = y1 - g;
+      cuantos++; const vid = r.alto > 38 && h < 0.45, mu = muro(e, P, r), col = mu >= 0 ? LEJOS[mu] : (vid ? VIDRIO : CONCRETO)[Math.floor(h * 97) % (vid ? 3 : 4)], g = hf.base(r.x, r.z) - 1.5, y1 = g + 1.5 + r.alto, H = y1 - g;
       const A = P[r.i].map((q) => { const o = []; for (let i = 0; i < q.length; i += 2) o.push([q[i] / U + e.x0 - x0, q[i + 1] / U + e.z0 - z0]); return o; }); y0 = Math.min(y0, g);
       const V = (x, y, z, m, cc, u, v, kind) => { p.push(x, y, z); n.push(...m); c.push(...cc); f.push(u, v, kind); t.push(k); };
       A.forEach((a, hoyo) => { let s = 0; for (let i = 0, j = a.length - 1; i < a.length; j = i++) s += a[j][0] * a[i][1] - a[i][0] * a[j][1]; if (s > 0 !== (hoyo === 0)) a.reverse(); let u = 0;

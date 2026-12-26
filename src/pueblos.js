@@ -8,7 +8,7 @@
 //   cartel: texto del letrero, tal como está escrito; tipo: 0 comercio · 1 comida · 2 servicio público · 3 educación ·
 //           4 culto · 5 turismo · 6 otros (elige los colores del tablero)
 // PAREDES son los colores de muro que sabe pintar el shader de las casas (albedo lineal). Los diez primeros son los
-// comunes, que se reparten al azar entre las casas sin relevar; los seis últimos solo aparecen donde se los pide.
+// comunes; los seis últimos solo aparecen donde se los pide. Una casa sin dato lleva uno de los seis primeros (muro_color.js).
 export const PAREDES = [
   [0.58, 0.56, 0.51], [0.50, 0.44, 0.32], [0.47, 0.38, 0.20], [0.38, 0.27, 0.17], [0.40, 0.40, 0.38],
   [0.36, 0.33, 0.25], [0.55, 0.45, 0.16], [0.28, 0.40, 0.46], [0.50, 0.31, 0.28], [0.30, 0.42, 0.33],

@@ -4,7 +4,10 @@
 //
 //   const M = await cargarMateriales();                       // null si faltan los datos: se dibuja como antes
 //   const m = M.en(x, z, { area, pisos, tono });              // metros del mundo; pisos 0 si no se sabe; tono si ya se conoce
+//   El muro no sale de la zona: es el tono visto en una foto de ese edificio o, si no hay, uno neutro (muro_color.js).
 //   m.tipo 'casa' | 'depto' | 'nave' · m.techo (material) · m.color (índice de M.colores) · m.tono (índice de PAREDES)
+import { tonoVisto, tonoNeutro } from './muro_color.js';
+
 export async function cargarMateriales(base = new URL('../data/', import.meta.url)) {
   try {
     const [j, b] = await Promise.all(['materiales.json', 'materiales.bin'].map((f) => fetch(new URL(f, base)).then((r) => { if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return r; })));
@@ -28,10 +31,8 @@ export class Materiales {
   en(x, z, { area = 0, pisos = 0, tono = -1 } = {}) {
     const R = this.r, q = this.celda(x, z), depto = pisos >= R.tipo.depto_pisos || !!(q && q.depto && area >= q.depto), tipo = depto ? 'depto' : area >= R.tipo.nave_m2 ? 'nave' : 'casa';
     const techo = saca(depto ? R.techo.depto : tipo === 'nave' ? R.techo.nave : q ? q.techo : R.techo.sin_dato, azar(x, z, 21)), color = saca(tipo === 'nave' ? R.color_nave : R.color_por_material[techo], azar(x, z, 22));
-    if (tono < 0 && R.muro) { // casas: de los tonos comunes a los de pueblo, según cuánto adobe y madera declara la zona
-      const m = q ? q.muro : [1, 0, 0, 0], a = (m[2] + m[3]) / Math.max(1, m[0] + m[1] + m[2] + m[3]);
-      tono = saca(depto ? R.muro.depto : azar(x, z, 23) < a ? R.muro.pueblo : R.muro.comun, azar(x, z, 24));
-    }
+    if (tono < 0) tono = tonoVisto(x, z);
+    if (tono < 0) tono = tonoNeutro(azar(x, z, 24));
     return { tipo, techo, color, tono };
   }
 }
