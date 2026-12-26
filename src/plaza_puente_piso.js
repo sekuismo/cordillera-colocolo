@@ -1,4 +1,4 @@
-// Pavimento de Plaza de Puente Alto, adaptado de plaza_cultura.js.
+// Pavimentos de Puente Alto y Ñuñoa, adaptados de plaza_cultura.js.
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 
@@ -6,9 +6,18 @@ import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 const ESTACION = { o: [20780, 62038], u: [0.98438, 0.17606] };
 const local = (m, x, z) => { const a = x - m.o[0], b = z - m.o[1]; return [a * m.u[0] + b * m.u[1], a * m.u[1] - b * m.u[0]]; };
 const mundo = (m, s, d) => [m.o[0] + s * m.u[0] + d * m.u[1], m.o[1] + s * m.u[1] - d * m.u[0]];
-const PLAZA = [[0, 6], [71, 6], [71, -58], [0, -58]];
-const COSTADO = PLAZA;
-const PISOS = [{ P: PLAZA, m: ESTACION }];
+const NUNOA = { o: [19102.5, 44837.6], u: [1, 0] };
+// Distintos paños dejan césped lateral y mantienen Irarrázaval libre.
+const rect = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
+const PISOS = [
+  { P: rect(0, 71, 6, -58), m: ESTACION, zona: 0, tipo: 0 },
+  { P: rect(7, 45, -10, -103), m: NUNOA, zona: 1, tipo: 1 },
+  { P: rect(-10, 7, -34, -103), m: NUNOA, zona: 1, tipo: 2 },
+  { P: rect(15, 21, -143, -174), m: NUNOA, zona: 1, tipo: 3 },
+  { P: rect(12, 23, -179, -193), m: NUNOA, zona: 1, tipo: 3 },
+  { P: rect(15, 21, -193, -225), m: NUNOA, zona: 1, tipo: 3 },
+];
+const CENTROS = [[20812, 62064], [19120, 44960]];
 const ALTO = 0.07, PASO = 1.5, MALLA = 0.75; // m sobre el relieve, celda de alturas y celda dibujada
 const dentro = (P, x, z) => {
   let d = false;
@@ -39,7 +48,8 @@ void main() {
   vRel = wp - cameraPosition; vN = normal; vXZ = wp.xz; vSdt = sdt;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   // Profundidad 6 cm más cerca: va por vértice y, junto a la cámara, el relieve de abajo le ganaba por el tamaño de sus triángulos.
-  gl_Position.z = (log2(max(1e-6, 0.55 + gl_Position.w)) * uLogF - 1.0) * gl_Position.w;
+  float bias = sdt.z < 0.5 ? 0.55 : 0.94;
+  gl_Position.z = (log2(max(1e-6, bias + gl_Position.w)) * uLogF - 1.0) * gl_Position.w;
 }`;
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
@@ -60,7 +70,20 @@ void main() {
   float dist = length(vRel), mancha = ruido(vXZ * 0.09) - 0.5, grano = ruido(vXZ * 1.7) - 0.5;
   vec2 p = vSdt.xy; vec3 alb;
   vec2 g = vec2(p.x + p.y, p.x - p.y) * 0.70710678;
-  alb = texture2D(uPavimento, g / 3.1).rgb;
+  if (vSdt.z < 0.5) alb = texture2D(uPavimento, g / 3.1).rgb;
+  else if (vSdt.z < 1.5) {
+    // Adoquines hexagonales de 20 cm con cintas grises espaciadas.
+    vec2 h = vec2(p.x / 0.20, p.y / 0.173205);
+    vec2 cell = floor(h); vec2 a = fract(h) - 0.5; a.x += 0.5 * mod(cell.y, 2.0);
+    a.x = fract(a.x + 0.5) - 0.5;
+    float edge = max(abs(a.x), abs(a.y) * 0.58 + abs(a.x) * 0.5);
+    float detail = (1.0 - smoothstep(0.32, 0.8, max(fwidth(h.x), fwidth(h.y))));
+    float joints = smoothstep(0.46, 0.50, edge) * detail;
+    alb = vec3(0.29, 0.20, 0.12) * (1.0 - 0.25 * joints);
+    float band = max(1.0 - smoothstep(0.12, 0.17, abs(mod(p.x + 1.0, 8.0) - 4.0)), 1.0 - smoothstep(0.12, 0.17, abs(mod(p.y + 1.0, 8.0) - 4.0)));
+    alb = mix(alb, vec3(0.14, 0.14, 0.13), band);
+  } else if (vSdt.z < 2.5) alb = vec3(0.30, 0.31, 0.29);
+  else alb = vec3(0.27, 0.22, 0.16);
   alb *= 1.0 + 0.05 * mancha + 0.035 * grano;
   float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r; vec3 N = normalize(vN);
   vec3 c = alb * (uSunColor * max(dot(N, uSunDir), 0.0) * shade + uAmbient * (0.55 + 0.45 * N.y));
@@ -72,7 +95,7 @@ void main() {
 export class PlazaPuentePiso {
   // sigue: el otro piso construido (San José de Maipo); props.js pregunta a uno solo y este le pasa lo que no es suyo.
   constructor({ hf, env, shadowTex, manifest, sigue }) {
-    this.hf = hf; this.sigue = sigue; this.group = new THREE.Group(); this.built = false;
+    this.hf = hf; this.sigue = sigue; this.group = new THREE.Group(); this.built = new Set();
     // Texture stores linear RGB; the shader and renderer handle lighting and output conversion.
     const N = 256, pixels = new Uint8Array(N * N * 4), linear = (n) => { const v = n / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -85,10 +108,13 @@ export class PlazaPuentePiso {
     const textura = new THREE.DataTexture(pixels, N, N, THREE.RGBAFormat); textura.wrapS = textura.wrapT = THREE.RepeatWrapping; textura.magFilter = THREE.LinearFilter; textura.minFilter = THREE.LinearMipmapLinearFilter; textura.generateMipmaps = true; textura.needsUpdate = true;
     this.uniforms = { ...env, uShadow: { value: shadowTex }, uPavimento: { value: textura }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) } };
   }
-  _en(x, z) { return x > 20750 && x < 20870 && z > 62020 && z < 62120; }
-  _piso(x, z) { return this._en(x, z) ? PISOS.find((q) => dentro(q.P, ...local(q.m, x, z))) : undefined; }
+  _piso(x, z) { return PISOS.find((q) => Math.abs(x - q.m.o[0]) < 250 && Math.abs(z - q.m.o[1]) < 300 && dentro(q.P, ...local(q.m, x, z))); }
   orilla(x, z) { return !!this._piso(x, z) || this.sigue.orilla(x, z); }
-  pisado(x, z) { if (!this._en(x, z)) return this.sigue.pisado(x, z); return !!this._piso(x, z) || dentro(COSTADO, ...local(ESTACION, x, z)); }
+  pisado(x, z) {
+    const [s, d] = local(NUNOA, x, z);
+    // Matas y piedras no deben invadir la plataforma o sus tres peldaños.
+    return !!this._piso(x, z) || (s > 9 && s < 26 && d < -169 && d > -191) || this.sigue.pisado(x, z);
+  }
   // El relieve tiene arrugas más finas que una celda y asomaban por el adoquín: cada nudo toma lo más alto que haya a 1,5 m.
   _nudo(m, i, j) {
     const Y = (m.Y ||= new Map()), guarda = (k, f) => { let y = Y.get(k); if (y === undefined) Y.set(k, (y = f())); return y; };
@@ -101,12 +127,14 @@ export class PlazaPuentePiso {
   _alto(m, s, d) { const a = s / PASO, b = d / PASO, i = Math.floor(a + 1e-6), j = Math.floor(b + 1e-6), u = a - i, v = b - j; return (this._nudo(m, i, j) * (1 - u) + this._nudo(m, i + 1, j) * u) * (1 - v) + (this._nudo(m, i, j + 1) * (1 - u) + this._nudo(m, i + 1, j + 1) * u) * v; }
   cota(x, z) { const q = this._piso(x, z); return q ? this._alto(q.m, ...local(q.m, x, z)) : -Infinity; }
   update(px, pz) {
-    if (this.built || Math.hypot(px - 20812, pz - 62064) > 1500) return;
-    this.built = true;
-    const pos = [], nrm = [], sdt = [], O = ESTACION.o;
-    const pon = ([s, d], t) => { const m = PISOS[t].m, [x, z] = mundo(m, s, d); pos.push(x - O[0], this._alto(m, s, d), z - O[1]); nrm.push(0, 1, 0); sdt.push(s, d, t); };
+    const zona = CENTROS.findIndex(([x, z], i) => !this.built.has(i) && Math.hypot(px - x, pz - z) <= 1500);
+    if (zona < 0) return;
+    this.built.add(zona);
+    const pisos = PISOS.filter((p) => p.zona === zona), O = pisos[0].m.o;
+    const pos = [], nrm = [], sdt = [];
+    const pon = ([s, d], t) => { const m = pisos[t].m, [x, z] = mundo(m, s, d); pos.push(x - O[0], this._alto(m, s, d), z - O[1]); nrm.push(0, 1, 0); sdt.push(s, d, pisos[t].tipo); };
     const triangulos = (P) => THREE.ShapeUtils.triangulateShape(P.map((p) => new THREE.Vector2(...p)), []).map((t) => t.map((i) => P[i]));
-    PISOS.forEach(({ P }, t) => {
+    pisos.forEach(({ P }, t) => {
       for (const T of triangulos(P)) { // cada triángulo del contorno, partido en celdas para que siga el relieve
         const S = T.map((p) => p[0]), D = T.map((p) => p[1]), signo = Math.sign(area(T));
         for (let i = Math.floor(Math.min(...S) / MALLA); i * MALLA < Math.max(...S); i++) for (let j = Math.floor(Math.min(...D) / MALLA); j * MALLA < Math.max(...D); j++) {

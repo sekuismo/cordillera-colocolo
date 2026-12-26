@@ -1,4 +1,4 @@
-// Modelo propio según ficha y fotografías libres.
+// Municipalidad y fuente; palmas del juego.
 export default {
   "id": "municipalidad_nunoa",
   "libre": true,
@@ -41,5 +41,31 @@ export default {
   "pisos": [],
   "faroles": [],
   "torres": [],
-  "quita": []
+  "quita": [],
+  "arboles": [
+    [
+      16,
+      -20,
+      14,
+      "palma_datilera"
+    ],
+    [
+      21,
+      -25,
+      14,
+      "palma_datilera"
+    ],
+    [
+      31,
+      -25,
+      14,
+      "palma_datilera"
+    ],
+    [
+      36,
+      -20,
+      14,
+      "palma_datilera"
+    ]
+  ]
 };
