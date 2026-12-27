@@ -1,0 +1,883 @@
+{
+ "id": "edificios_centro_2b",
+ "nombre": "Centro, Alameda y Bellavista según fotos",
+ "fuente": "Contornos OpenStreetMap (ODbL); fotos Mapillary CC BY-SA 4.0, ver créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.1812,
+   0.1746,
+   0.162
+  ],
+  "m240": [
+   0.4125,
+   0.3515,
+   0.2462
+  ],
+  "losa240": [
+   0.491,
+   0.4342,
+   0.3231
+  ],
+  "b240": [
+   0.4342,
+   0.3813,
+   0.2874
+  ],
+  "v240": [
+   0.0612,
+   0.0723,
+   0.0762
+  ],
+  "z240": [
+   0.1441,
+   0.0723,
+   0.0545
+  ],
+  "m26": [
+   0.5149,
+   0.4793,
+   0.3916
+  ],
+  "losa26": [
+   0.5647,
+   0.5395,
+   0.4678
+  ],
+  "b26": [
+   0.305,
+   0.2961,
+   0.2623
+  ],
+  "v26": [
+   0.0723,
+   0.0887,
+   0.1022
+  ],
+  "z26": [
+   0.1559,
+   0.1384,
+   0.1119
+  ],
+  "m82": [
+   0.1946,
+   0.1714,
+   0.1356
+  ],
+  "losa82": [
+   0.2705,
+   0.2462,
+   0.1946
+  ],
+  "v82": [
+   0.0482,
+   0.0578,
+   0.0612
+  ],
+  "b82": [
+   0.162,
+   0.1274,
+   0.0976
+  ],
+  "z82": [
+   0.0648,
+   0.0545,
+   0.0423
+  ],
+  "m1065c": [
+   0.1683,
+   0.1329,
+   0.1022
+  ],
+  "p1065c": [
+   0.2159,
+   0.1746,
+   0.1329
+  ],
+  "v1065c": [
+   0.0513,
+   0.0578,
+   0.0612
+  ],
+  "z1065c": [
+   0.0513,
+   0.0423,
+   0.0343
+  ],
+  "marco1065c": [
+   0.2307,
+   0.1878,
+   0.1441
+  ],
+  "m25": [
+   0.0976,
+   0.1384,
+   0.1878
+  ],
+  "v25": [
+   0.0723,
+   0.107,
+   0.15
+  ],
+  "perfil25": [
+   0.2623,
+   0.314,
+   0.3712
+  ],
+  "z25": [
+   0.107,
+   0.0369,
+   0.0296
+  ],
+  "d25": [
+   0.0482,
+   0.0296,
+   0.0296
+  ],
+  "pil25": [
+   0.3916,
+   0.3325,
+   0.2462
+  ],
+  "losa25": [
+   0.107,
+   0.0931,
+   0.0802
+  ],
+  "m382": [
+   0.5271,
+   0.491,
+   0.3916
+  ],
+  "v382": [
+   0.0612,
+   0.0685,
+   0.0723
+  ],
+  "z382": [
+   0.0482,
+   0.0423,
+   0.0369
+  ],
+  "b382": [
+   0.3813,
+   0.3515,
+   0.2874
+  ],
+  "marco382": [
+   0.6038,
+   0.5776,
+   0.5029
+  ],
+  "m293": [
+   0.1683,
+   0.1413,
+   0.1022
+  ],
+  "f293": [
+   0.0723,
+   0.1274,
+   0.1559
+  ],
+  "v293": [
+   0.0844,
+   0.107,
+   0.117
+  ],
+  "z293": [
+   0.1221,
+   0.0931,
+   0.0578
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "ce08",
+   "numero": 531346,
+   "osm": 48203125,
+   "contorno": [
+    [
+     14908.64,
+     43209.24
+    ],
+    [
+     14922.91,
+     43227.69
+    ],
+    [
+     14941.63,
+     43213.25
+    ],
+    [
+     14927.35,
+     43194.8
+    ]
+   ],
+   "pisos": 20,
+   "alto_piso": 3.0,
+   "muro": "m240",
+   "ventana": "v240",
+   "zocalo": {
+    "alto": 6.0,
+    "tipo": "vitrina",
+    "color": "z240",
+    "vidrio": "v240",
+    "vidrio_hasta": 3.0,
+    "modulo": 3.9,
+    "margen": 0.4,
+    "filas": 1,
+    "pilastras": "losa240"
+   },
+   "fachada": {
+    "modulo": 2.9,
+    "balcon": {
+     "tipo": "corrido",
+     "vuelo": 1.0,
+     "losa": "losa240",
+     "baranda": "b240"
+    },
+    "pilares": {
+     "paso": 11.75,
+     "ancho": 0.8,
+     "vuelo": 1.15,
+     "color": "losa240"
+    }
+   },
+   "estimado": "20 pisos contados en las fotos (planta baja doble); el registro dice 10, que no calza. Las cuatro caras iguales.",
+   "pisos_nota": "20 niveles contados en ce08_0 y ce08_1 por las losas de balcon; OSM dice 10 y el registro 31,6 m.",
+   "remate": {
+    "parapeto": 1.2,
+    "color": "m240"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      14925.1,
+      43211.2
+     ],
+     "rumbo": 52,
+     "largo": 8,
+     "ancho": 8,
+     "alto": 3,
+     "color": "m240"
+    }
+   ]
+  },
+  {
+   "fila": "ce09",
+   "numero": 522308,
+   "osm": 156890629,
+   "contorno": [
+    [
+     15246.63,
+     42981.28
+    ],
+    [
+     15248.84,
+     42988.03
+    ],
+    [
+     15250.41,
+     42992.8
+    ],
+    [
+     15254.61,
+     43005.54
+    ],
+    [
+     15243.76,
+     43009.15
+    ],
+    [
+     15234.08,
+     43012.39
+    ],
+    [
+     15232.2,
+     43006.92
+    ],
+    [
+     15209.46,
+     43014.44
+    ],
+    [
+     15203.09,
+     42995.56
+    ]
+   ],
+   "pisos": 21,
+   "alto_piso": 3.05,
+   "muro": "m26",
+   "ventana": "v26",
+   "zocalo": {
+    "alto": 6.1,
+    "tipo": "vitrina",
+    "color": "z26",
+    "vidrio": "v26",
+    "vidrio_hasta": 3.2,
+    "modulo": 4.0,
+    "margen": 0.35,
+    "filas": 1,
+    "marquesina": 1.0,
+    "marquesina_color": "z26"
+   },
+   "fachada": {
+    "modulo": 3.3,
+    "ancho": 0.72,
+    "antepecho": 0.9,
+    "dintel": 0.4,
+    "balcon": {
+     "tipo": "saliente",
+     "vuelo": 0.9,
+     "losa": "losa26",
+     "baranda": "b26",
+     "cada": 2
+    }
+   },
+   "estimado": "21 pisos (SII y foto). Alternancia exacta de balcones estimada; placa comercial del frente no incluida.",
+   "remate": {
+    "parapeto": 1.1,
+    "color": "m26"
+   }
+  },
+  {
+   "fila": "ce10",
+   "numero": 1782495,
+   "osm": 1148477282,
+   "contorno": [
+    [
+     14200.55,
+     43450.37
+    ],
+    [
+     14199.56,
+     43442.98
+    ],
+    [
+     14201.25,
+     43442.77
+    ],
+    [
+     14218.87,
+     43440.6
+    ],
+    [
+     14219.01,
+     43441.65
+    ],
+    [
+     14225.56,
+     43440.77
+    ],
+    [
+     14233.35,
+     43498.3
+    ],
+    [
+     14232.4,
+     43498.43
+    ],
+    [
+     14232.83,
+     43501.66
+    ],
+    [
+     14225.11,
+     43502.85
+    ],
+    [
+     14212.16,
+     43504.84
+    ],
+    [
+     14203.03,
+     43506.25
+    ],
+    [
+     14200.77,
+     43492.52
+    ],
+    [
+     14204.25,
+     43491.94
+    ],
+    [
+     14200.36,
+     43470.72
+    ],
+    [
+     14203.34,
+     43470.3
+    ]
+   ],
+   "pisos": 11,
+   "alto_piso": 2.9,
+   "muro": "m82",
+   "ventana": "v82",
+   "zocalo": {
+    "alto": 5.8,
+    "tipo": "mixto",
+    "color": "z82",
+    "vidrio": "v82",
+    "cortina": "b82",
+    "vidrio_hasta": 3.2,
+    "modulo": 4.0,
+    "margen": 0.3,
+    "filas": 1,
+    "marquesina": 0.8,
+    "marquesina_color": "losa82"
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 1.85,
+    "antepecho": 0.9,
+    "dintel": 0.35,
+    "pilares": {
+     "paso": 3.7,
+     "ancho": 0.25,
+     "vuelo": 0.5,
+     "color": "losa82"
+    }
+   },
+   "losa": "losa82",
+   "lados": [
+    {
+     "lados": [
+      2,
+      4,
+      5
+     ],
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.9,
+      "losa": "losa82",
+      "baranda": "b82"
+     },
+     "pilares": null
+    }
+   ],
+   "estimado": "11 pisos (SII y foto); el juego lo dibujaba de 21 m. Balcones corridos solo en la cara oriente y la esquina; reja de hormigon al poniente. Caras sur sin foto: igual reja.",
+   "pisos_nota": "11 niveles contados en ce10_0 y ce10_3.",
+   "remate": {
+    "parapeto": 1.0,
+    "color": "m82"
+   }
+  },
+  {
+   "fila": "ce11",
+   "numero": 1781981,
+   "osm": 447606382,
+   "contorno": [
+    [
+     13694.66,
+     42968.54
+    ],
+    [
+     13722.65,
+     42965.02
+    ],
+    [
+     13720.18,
+     42946.82
+    ],
+    [
+     13718.86,
+     42936.97
+    ],
+    [
+     13717.42,
+     42924.33
+    ],
+    [
+     13717.24,
+     42922.7
+    ],
+    [
+     13718.7,
+     42922.53
+    ],
+    [
+     13716.9,
+     42908.17
+    ],
+    [
+     13701.13,
+     42910.48
+    ],
+    [
+     13689.7,
+     42912.15
+    ],
+    [
+     13691.98,
+     42938.07
+    ],
+    [
+     13693.07,
+     42950.34
+    ],
+    [
+     13693.63,
+     42956.8
+    ],
+    [
+     13696.02,
+     42956.44
+    ],
+    [
+     13696.37,
+     42959.21
+    ],
+    [
+     13693.88,
+     42959.58
+    ]
+   ],
+   "pisos": 10,
+   "alto_piso": 2.8,
+   "muro": "m1065c",
+   "ventana": "v1065c",
+   "zocalo": {
+    "alto": 5.6,
+    "tipo": "vitrina",
+    "color": "z1065c",
+    "vidrio": "v1065c",
+    "vidrio_hasta": 4.6,
+    "modulo": 4.0,
+    "margen": 0.45,
+    "filas": 2,
+    "perfil": "z1065c",
+    "pilastras": "z1065c"
+   },
+   "fachada": {
+    "modulo": 2.8,
+    "ancho": 0.56,
+    "antepecho": 0.9,
+    "dintel": 0.55,
+    "marco": "marco1065c",
+    "pilares": {
+     "paso": 2.8,
+     "ancho": 0.45,
+     "vuelo": 0.18,
+     "color": "p1065c",
+     "desde": 8.4
+    },
+    "fajas": [
+     [
+      8.0,
+      8.5,
+      "p1065c"
+     ],
+     [
+      25.6,
+      26.3,
+      "p1065c"
+     ]
+    ]
+   },
+   "lados": [
+    {
+     "lados": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "tipo": "ciega",
+     "pilares": null,
+     "fajas": []
+    }
+   ],
+   "estimado": "Edificio Pasaje Catedral: 10 pisos OSM y foto. El vecino de vidrio azul que describia la tanda anterior es otra huella. Caras oriente medianeras ciegas; norte y poniente sin foto, iguales al frente.",
+   "remate": {
+    "parapeto": 1.0,
+    "color": "p1065c"
+   }
+  },
+  {
+   "fila": "ce20",
+   "numero": 523961,
+   "osm": 112315470,
+   "contorno": [
+    [
+     14501.55,
+     43017.88
+    ],
+    [
+     14500.56,
+     43017.09
+    ],
+    [
+     14484.25,
+     43019.16
+    ],
+    [
+     14484.42,
+     43023.08
+    ],
+    [
+     14484.23,
+     43030.94
+    ],
+    [
+     14483.65,
+     43038.08
+    ],
+    [
+     14483.99,
+     43041.09
+    ],
+    [
+     14483.66,
+     43043.5
+    ],
+    [
+     14482.21,
+     43049.48
+    ],
+    [
+     14481.01,
+     43054.44
+    ],
+    [
+     14478.49,
+     43060.34
+    ],
+    [
+     14490.08,
+     43065.01
+    ],
+    [
+     14492.22,
+     43059.54
+    ],
+    [
+     14492.63,
+     43059.73
+    ],
+    [
+     14494.51,
+     43055.23
+    ],
+    [
+     14495.14,
+     43055.48
+    ],
+    [
+     14496.57,
+     43052.03
+    ],
+    [
+     14495.94,
+     43051.77
+    ],
+    [
+     14497.01,
+     43049.21
+    ],
+    [
+     14497.35,
+     43049.29
+    ],
+    [
+     14501.29,
+     43035.66
+    ],
+    [
+     14500.8,
+     43035.52
+    ],
+    [
+     14501.46,
+     43032.53
+    ],
+    [
+     14502.18,
+     43026.94
+    ],
+    [
+     14502.34,
+     43024.28
+    ],
+    [
+     14502.29,
+     43017.79
+    ]
+   ],
+   "pisos": 9,
+   "alto_piso": 3.2,
+   "muro": "m382",
+   "ventana": "v382",
+   "zocalo": {
+    "alto": 3.6,
+    "tipo": "muro",
+    "color": "z382"
+   },
+   "fachada": {
+    "modulo": 2.7,
+    "ancho": 0.42,
+    "antepecho": 0.95,
+    "dintel": 0.6,
+    "marco": "marco382"
+   },
+   "lados": [
+    {
+     "lados": [
+      19
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "vuelo": 0.7,
+      "losa": "b382",
+      "baranda": "b382",
+      "donde": "centro",
+      "n": 3
+     }
+    }
+   ],
+   "estimado": "Edificio Barco: 9 pisos (SII), frente curvo, muro crema y zocalo oscuro. Balcones solo en el tramo central; ventanas redondas y atico escalonado sin modelar.",
+   "remate": {
+    "parapeto": 1.0,
+    "color": "m382"
+   }
+  },
+  {
+   "fila": "ce21",
+   "numero": 519029,
+   "osm": 1149703003,
+   "contorno": [
+    [
+     14759.54,
+     42912.86
+    ],
+    [
+     14769.66,
+     42914.3
+    ],
+    [
+     14770.98,
+     42915.39
+    ],
+    [
+     14771.38,
+     42924.23
+    ],
+    [
+     14770.82,
+     42925.63
+    ],
+    [
+     14759.94,
+     42928.85
+    ],
+    [
+     14759.38,
+     42927.16
+    ],
+    [
+     14757.4,
+     42927.75
+    ],
+    [
+     14755.65,
+     42921.88
+    ],
+    [
+     14756.66,
+     42921.6
+    ],
+    [
+     14756.16,
+     42919.76
+    ],
+    [
+     14755.14,
+     42920.04
+    ],
+    [
+     14754.7,
+     42918.41
+    ],
+    [
+     14755.11,
+     42913.73
+    ],
+    [
+     14759.51,
+     42914.29
+    ]
+   ],
+   "pisos": 9,
+   "alto_piso": 3.3,
+   "muro": "m293",
+   "ventana": "v293",
+   "zocalo": {
+    "alto": 3.6,
+    "tipo": "vitrina",
+    "color": "z293",
+    "vidrio": "v293",
+    "vidrio_hasta": 2.9,
+    "modulo": 3.0,
+    "margen": 0.6,
+    "filas": 1,
+    "marquesina": 1.2,
+    "marquesina_color": "f293"
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 1.4,
+    "antepecho": 1.15,
+    "dintel": 0.45,
+    "fajas": [
+     [
+      6.45,
+      7.25,
+      "f293"
+     ],
+     [
+      9.75,
+      10.55,
+      "f293"
+     ],
+     [
+      13.05,
+      13.85,
+      "f293"
+     ],
+     [
+      16.35,
+      17.15,
+      "f293"
+     ],
+     [
+      19.65,
+      20.45,
+      "f293"
+     ],
+     [
+      22.95,
+      23.75,
+      "f293"
+     ],
+     [
+      26.25,
+      27.05,
+      "f293"
+     ],
+     [
+      29.1,
+      29.7,
+      "f293"
+     ]
+    ]
+   },
+   "estimado": "9 pisos (SII y foto): franjas celestes grisaceas por piso sobre muro ocre. La cara ciega lateral con ventanas chicas va igual que el frente.",
+   "remate": {
+    "parapeto": 0.8,
+    "color": "z293"
+   }
+  }
+ ]
+}
