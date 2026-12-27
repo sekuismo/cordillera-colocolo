@@ -975,6 +975,9 @@ export class Props {
       if (!job.pegada) job.pegada = pegadas(B);
       const casa = rv ? { tipo: 0, pisos: floors } : casaDe(sx, sz, { area: areaSemilla, pisos: floors, pegada: partido ? false : job.pegada(n), sinDato: !B[n + 5], u: hash2(Math.round(sx * 4), Math.round(sz * 4), 71), w: hash2(Math.round(sx * 4), Math.round(sz * 4), 72) });
       const areaEpoca = partido ? areaSemilla : area;
+      // Pisos del SII (epoca.js): mandan sobre el sorteo, sin cambiar el tipo ni el color. No en casas relevadas, rurales o con tono visto.
+      const ps = !rv && !(zr && zr.casa) && this.epoca && casa.pisos <= 2 && areaEpoca >= 16 && areaEpoca <= 420 && tonoVisto(sx, sz) < 0 ? this.epoca.pisos(...(origen ? [origen[0], origen[1]] : [sx, sz])) : 0;
+      if (ps) casa.pisos = ps;
       const te = !rv && !(zr && zr.casa) && this.epoca && areaEpoca >= 16 && areaEpoca <= 420 ? this.epoca.tipoDe(sx, sz, casa.pisos, this.streets, sl, sw, B[n + 4], origen) : null; // una partición conserva la época y el tipo de su caja original
       if (te) { casa.tipo = te[0]; casa.epoca = te[1]; }
       floors = casa.pisos;
