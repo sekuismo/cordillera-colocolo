@@ -538,6 +538,7 @@ function ficha(F, C, ax, az, y0) {
         if (zc.pilastras) caja(Math.max(0, k * mz - 0.25), k * mz + 0.25, 0, hzi, ro, ro + 0.3, col(zc.pilastras));
         if (hzi > 4.5 && !zc.filas) q(a, b, hp + 0.9, hzi - 0.4, 0.04 + ro, vid, 1); // segundo piso del zócalo
       }
+      if (zc.borde && L > 2 * zc.borde) { const b = zc.borde; caja(0, b, 0, hzi, 0, 0.2, col(zc.color, mur)); caja(L - b, L, 0, hzi, 0, 0.2, col(zc.color, mur)); }
       if (zc.filas && L > 2.5) for (let f = 1; f < zc.filas; f++) { const y = 0.15 + (Math.min(hzi - 0.3, zc.vidrio_hasta ?? 3.2) - 0.15) * f / zc.filas; q(0, L, y - 0.04, y + 0.04, 0.10 + ro, col(zc.perfil, mur)); }
       if (zc.marquesina && L > 2.5) caja(0, L, hzi - 0.45, hzi - 0.1, 0, zc.marquesina, col(zc.marquesina_color, [0.2, 0.2, 0.2]));
       if (zc.rejilla && zc.marquesina && L > 2.5) for (let t = 0; t <= L; t += zc.rejilla) caja(t, Math.min(L, t + 0.035), hzi - 0.08, hzi - 0.04, 0, zc.marquesina, col(zc.rejilla_color, mur));

@@ -1,0 +1,224 @@
+{
+ "id": "edificios_foto_7",
+ "nombre": "Providencia: edificios con ficha",
+ "fuente": "Contornos OSM ODbL; referencias Mapillary CC BY-SA 4.0, ver creditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "muro21": [
+   0.305,
+   0.2346,
+   0.1441
+  ],
+  "cafe21": [
+   0.0802,
+   0.0666,
+   0.0545
+  ],
+  "vidrio21": [
+   0.0953,
+   0.1221,
+   0.1248
+  ],
+  "base21": [
+   0.0612,
+   0.0595,
+   0.0545
+  ],
+  "cortina21": [
+   0.1301,
+   0.1329,
+   0.1221
+  ],
+  "blanco27": [
+   0.5395,
+   0.5395,
+   0.5089
+  ],
+  "vidrio27": [
+   0.1046,
+   0.1356,
+   0.1529
+  ],
+  "vidbase27": [
+   0.0242,
+   0.0369,
+   0.0343
+  ],
+  "marco27": [
+   0.1714,
+   0.1779,
+   0.1714
+  ],
+  "techo": [
+   0.2051,
+   0.2016,
+   0.1878
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "e21",
+   "numero": 468258,
+   "osm": 302323363,
+   "contorno": [
+    [
+     17244.1,
+     41635.5
+    ],
+    [
+     17232.72,
+     41624.21
+    ],
+    [
+     17209.72,
+     41647.34
+    ],
+    [
+     17212.32,
+     41650.25
+    ],
+    [
+     17217.85,
+     41655.36
+    ],
+    [
+     17221.09,
+     41658.63
+    ]
+   ],
+   "pisos": 18,
+   "alto_piso": 3.2,
+   "muro": "cafe21",
+   "ventana": "vidrio21",
+   "zocalo": {
+    "alto": 5.0,
+    "tipo": "cortina",
+    "color": "base21",
+    "cortina": "cortina21",
+    "modulo": 4.3
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 2.0,
+    "antepecho": 0.95,
+    "dintel": 0.55,
+    "dist_vidrio": 0.16
+   },
+   "lados": [
+    {
+     "lados": [
+      1,
+      5
+     ],
+     "modulo": 1.63,
+     "franjas": [
+      [
+       0,
+       0.05,
+       "muro21"
+      ],
+      [
+       0.35,
+       0.45,
+       "muro21"
+      ],
+      [
+       0.6,
+       0.7,
+       "muro21"
+      ],
+      [
+       0.95,
+       1,
+       "muro21"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      0,
+      2,
+      3,
+      4
+     ],
+     "muro": "muro21",
+     "tipo": "sueltas",
+     "modulo": 2.5,
+     "ancho": 0.55
+    }
+   ],
+   "remate": {
+    "parapeto": 0.9,
+    "color": "muro21"
+   },
+   "estimado": "18 pisos SII; remate y contrafrente no visibles estimados"
+  },
+  {
+   "fila": "e27",
+   "numero": 485700,
+   "osm": 407614533,
+   "contorno": [
+    [
+     16746.7,
+     42103.74
+    ],
+    [
+     16768.27,
+     42087.2
+    ],
+    [
+     16789.37,
+     42114.62
+    ],
+    [
+     16767.79,
+     42131.17
+    ]
+   ],
+   "pisos": 17,
+   "alto_piso": 3.1,
+   "muro": "blanco27",
+   "losa": "blanco27",
+   "ventana": "vidrio27",
+   "zocalo": {
+    "alto": 8.7,
+    "tipo": "vitrina",
+    "color": "marco27",
+    "vidrio": "vidbase27",
+    "vidrio_hasta": 7.5,
+    "modulo": 2.4,
+    "margen": 0.1,
+    "filas": 3,
+    "perfil": "marco27",
+    "borde": 0.8
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 2.5,
+    "antepecho": 0.8,
+    "dintel": 0.45,
+    "dist_vidrio": 0.16
+   },
+   "lados": [
+    {
+     "lados": [
+      1
+     ],
+     "modulo": 1.92,
+     "franjas": [
+      [
+       0.6111,
+       0.7778,
+       "vidrio27"
+      ]
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 0.8,
+    "color": "blanco27"
+   },
+   "estimado": "17 pisos OSM; SII dice 18 y la foto corta la torre; profundidad y cuerpo posterior estimados"
+  }
+ ]
+}
