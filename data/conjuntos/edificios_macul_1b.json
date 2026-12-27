@@ -123,7 +123,7 @@
      47683.7
     ]
    ],
-   "pisos": 26,
+   "pisos": 23,
    "alto_piso": 2.75,
    "muro": "ladrillo",
    "ventana": "vidrio",
@@ -206,7 +206,8 @@
     "parapeto": 1.4,
     "color": "claro"
    },
-   "estimado": "26 pisos por el angulo de las fotos (catastro 19, confianza baja); primer piso, cara poniente y techo estimados"
+   "estimado": "23 pisos contados en la torre vista entera (mb01_2; SII de la torre gemela 723967: 23); primer piso, cara poniente y techo estimados",
+   "pisos_nota": "23 contados en la foto mb01_2 (torre vista entera); el catastro dice 19 con confianza baja"
   },
   {
    "fila": "ma10",

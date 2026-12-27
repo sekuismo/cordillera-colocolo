@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import { PAREDES } from '../src/pueblos.js';
 const RAIZ = new URL('../', import.meta.url), lab = ([r, g, b]) => { const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116), X = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), Y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), Z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883); return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]; };
-const lin = (h) => [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }), P = PAREDES.map((p) => lab(p.map((v) => v / 0.82)));
+const lin = (h) => [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }), P = PAREDES.map((p, i) => (i === 10 ? [0.33, 0.07, 0.05] : p)).map((p) => lab(p.map((v) => v / 0.82)));
 const e0 = (d) => !/^#[0-9a-f]{6}$/.test(d.muro_hex) || !(+d.x > 0 && +d.z > 0);
 const filas = fs.readFileSync(new URL('tools/relevamientos/muros_observados.csv', RAIZ), 'utf8').trim().split(/\r?\n/), c = filas[0].split(','), o = []; let fuera = 0;
 for (const f of filas.slice(1)) {
