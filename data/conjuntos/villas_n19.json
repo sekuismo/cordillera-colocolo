@@ -185,6 +185,7 @@
     "division": 2
    },
    "hastial": "entramado",
+   "punta_saliente": 0.33,
    "colores_casa": [
     "salmon",
     "terracota",

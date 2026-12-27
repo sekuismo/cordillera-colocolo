@@ -311,7 +311,7 @@ function torreBandas(T, C) {
 const PINTA = (f = 1) => [-1, f, 0], TECHO = [-2, 1, 0];
 function casa_pareada(T, C) {
   const M = T.modulo, D = T.fondo, hp = T.alto_piso, np = T.pisos ?? 2, H = np * hp, al = T.alero ?? 0.4, tp = Math.tan((T.pendiente * Math.PI) / 180);
-  const par = T.pareja === 2, calle = !!T.hastial_calle, yE = H - al * tp, yR = par ? H + M * tp : H + (D / 2) * tp, sF = -D / 2, V = T.ventana || {}, piezas = {}, nl = 1 / Math.hypot(1, tp);
+  const par = T.pareja === 2, calle = !!T.hastial_calle || (T.punta_saliente > 0), yE = H - al * tp, yR = par ? H + M * tp : H + (D / 2) * tp, sF = -D / 2, V = T.ventana || {}, piezas = {}, nl = 1 / Math.hypot(1, tp);
   const plano = (m, s, dir, a, b, y0, y1, col, luz = 0) => m.quad([a, y0, s], [b, y0, s], [b, y1, s], [a, y1, s], [0, 0, dir], col, luz);
   const ventana = (m, s, dir, y, forma) => { // marco, vidrio y (si la ficha la vio) reja, sobre la cara s
     const [w0, h] = forma === 'vertical' ? [0.8, 1.25] : forma === 'grande' ? [1.8, 1.2] : [1.5, 1.0], w = V.ancho ?? w0; // ancho en m: opción por datos
@@ -397,6 +397,19 @@ function casa_pareada(T, C) {
     lj.quad([0, H, sF - al], [0, H, -sF + al], [tm, yC, -sF + al], [tm, yC, sF - al], [-nlc, nlc, 0], TECHO);
     lj.quad([M, H, sF - al], [M, H, -sF + al], [tm, yC, -sF + al], [tm, yC, sF - al], [nlc, nlc, 0], TECHO);
     piezas.lejos_calle = lj.geometria();
+  }
+  if (T.buhardilla) { // casita con ventana sobre el faldón a la calle: muros, dos aguas propias y ventana (medidas en m por datos)
+    const o = T.buhardilla, bw = (o.ancho ?? 1.7) / 2, hm = o.muro ?? 0.85, hg = o.punta ?? 0.55, c = M * (o.t ?? 0.55), a = c - bw, b = c + bw, s1 = sF + (o.retiro ?? 0.5), v = 0.12;
+    const y0 = H + (s1 - sF) * tp, y1 = y0 + hm, y2 = y1 + hg, sm = s1 + hm / tp, sp = Math.min(0, s1 + (hm + hg) / tp), muro = C.blanco || PINTA(1), k = hg / bw, nb = 1 / Math.hypot(1, k);
+    const bu = new Pieza();
+    plano(bu, s1, -1, a, b, y0 - 0.05, y1, muro);
+    bu.quad([a, y1, s1], [b, y1, s1], [c, y2, s1], [c, y2, s1], [0, 0, -1], muro);
+    plano(bu, s1 - 0.02, -1, c - bw * 0.68, c + bw * 0.68, y0 + 0.1, y1 + 0.02, C.marco || muro); plano(bu, s1 - 0.04, -1, c - bw * 0.58, c - 0.03, y0 + 0.17, y1 - 0.05, C.ventana, 1); plano(bu, s1 - 0.04, -1, c + 0.03, c + bw * 0.58, y0 + 0.17, y1 - 0.05, C.ventana, 1);
+    for (const [x, d] of [[a, -1], [b, 1]]) {
+      bu.dibujo = 0; bu.quad([x, y0, s1], [x, y1, s1], [x, y1, sm], [x, y1, sm], [d, 0, 0], muro);
+      bu.dibujo = 5; const xe = x + d * v, ye = y1 - v * k; bu.quad([xe, ye, s1 - v], [c, y2 + 0.03, s1 - v], [c, y2 + 0.03, sp], [xe, ye, sm], [d * k * nb, nb, 0], TECHO);
+    }
+    piezas.buhardilla = bu.geometria();
   }
   // hastial de la punta de la tira (hacia -t; la otra punta va espejada) con el alero del techo
   const h = new Pieza(); triangulo(h, -0.03, hastialCol, T.hastial === 'plancha' ? 4 : 0); aguas(h, -0.3, 0);
@@ -814,6 +827,10 @@ export class Conjuntos {
             pon('hastial_frente', M4(ed, t0, 0, sC, ex, es, w), col, tec);
             pon('lejos_calle', M4(ed, t0, 0, sC, ex, es, w), col, tec);
           }
+        } else if (T.punta_saliente && h(11) < T.punta_saliente) {
+          pon('techo_calle', M4(ed, t0, 0, sC, ex, es), col, tec);
+          pon('hastial_frente', M4(ed, t0, 0, sC, ex, es), col, tec);
+          pon('lejos_calle', M4(ed, t0, 0, sC, ex, es), col, tec);
         } else if (T.pareja === 2) {
           if (k % 2 === 0) {
             const w = k + 1 < n ? 2 : 1;
@@ -826,6 +843,7 @@ export class Conjuntos {
           pon('lejos', M4(ed, t0, 0, sC, mod, es), col, tec);
         }
         if (T.techo_piso) pon('techo_piso', M4(ed, t0, 0, sC, ex, es), col, tec);
+        if (T.buhardilla && h(12) < (T.buhardilla.proporcion ?? 1) && !(T.hastial_calle || (T.punta_saliente && h(11) < T.punta_saliente))) pon('buhardilla', M4(ed, t0, 0, sC, ex, es), col, tec);
         if (F - D > 1.5) pon('atras', M4(ed, t0, 0, sC + D / 2, ex, F - D), col);
         let tipo = 'barrotes';
         if (T.cierre !== 'ninguno') {
