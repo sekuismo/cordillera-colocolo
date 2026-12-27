@@ -6,8 +6,9 @@
 //   sin ascensor, ventana alta con marco y balcón de fierro · 8 block de ladrillo con franjas blancas. La placa comercial es un pie posible
 //   para los de 5 o más. Donde hay foto manda la foto; el resto es un reparto por comuna, altura y tamaño, no un dato de cada edificio.
 import { COMUNAS, PLACAS, VISTAS } from './fachadas_datos.js';
+import { COLOR_SII, SII } from './fachadas_sii.js'; // tipo según año, uso y pisos del SII
 
-const COLOR = [[0.70, 0.69, 0.65], [0.62, 0.55, 0.42], [0.48, 0.41, 0.32], [0.40, 0.39, 0.37], [0.075, 0.076, 0.08], [0.29, 0.15, 0.09], [0.125, 0.08, 0.065], [0.26, 0.165, 0.13], [0.48, 0.33, 0.28], [0.37, 0.31, 0.21], [0.24, 0.215, 0.19]];
+const COLOR = [[0.70, 0.69, 0.65], [0.62, 0.55, 0.42], [0.48, 0.41, 0.32], [0.40, 0.39, 0.37], [0.075, 0.076, 0.08], [0.29, 0.15, 0.09], [0.125, 0.08, 0.065], [0.26, 0.165, 0.13], [0.48, 0.33, 0.28], [0.37, 0.31, 0.21], [0.24, 0.215, 0.19], ...COLOR_SII];
 const TONOS = [[0, 0, 1, 1, 2, 10], [5, 5, 6, 6, 7], [0, 0, 0, 1, 1, 2, 9], [0, 1, 2, 3, 3], [0, 3, 2, 4, 8], [1, 1, 2, 8, 0], [4, 10, 10, 3], [1, 2, 2, 3, 0], [5, 7, 7]];
 const SUR = [2, 2, 1, 10, 3, 1]; // las torres claras de La Florida son más grises y beige
 export const MODULO = [3.4, 3.6, 4.2, 3.6, 4.4, 3.0, 3.8, 2.9, 3.1]; // ancho de cada paño, m
@@ -28,13 +29,14 @@ const cajas = COMUNAS.map(([, o]) => [Math.min(...o.map((p) => p[0])), Math.max(
 const grupo = (x, z) => { for (let i = 0; i < cajas.length; i++) { const b = cajas[i]; if (x > b[0] && x < b[1] && z > b[2] && z < b[3] && dentro(x, z, COMUNAS[i][1])) return COMUNAS[i][0]; } return 8; };
 const placas = new Set(); for (let i = 0; i < PLACAS.length; i += 2) placas.add(PLACAS[i] + ',' + PLACAS[i + 1]);
 const vistas = new Map(); for (let i = 0; i < VISTAS.length; i += 4) vistas.set(VISTAS[i] + ',' + VISTAS[i + 1], [VISTAS[i + 2], VISTAS[i + 3]]);
+const sii = new Map(); if (new URLSearchParams(globalThis.location?.search).get('sii') !== '0') for (let i = 0; i < SII.length; i += 4) sii.set(SII[i] + ',' + SII[i + 1], [SII[i + 2], SII[i + 3]]); // ?sii=0 lo apaga
 const dado = (x, z) => { let h = (Math.imul(x, 73856093) ^ Math.imul(z, 19349663)) >>> 0; const r = () => ((h = (Math.imul(h ^ (h >>> 15), 2246822519) + 3266489917) >>> 0) / 4294967296); r(); return r; };
 const saca = (p, u) => { let s = u * p.reduce((m, e) => m + e, 0), t = 0; while (t < p.length - 1 && s >= p[t]) s -= p[t++]; return t; };
 
 // 5 pisos o más: tipo, color, semilla y pie de un edificio, o null si está en la cordillera.
 export function tipoDe(x, z, L, W, pisos) {
   if (x > LIMITE) return null;
-  const g = grupo(x, z), r = dado(x, z), v = vistas.get(x + ',' + z), placa = placas.has(x + ',' + z), a = Math.min(L, W), b = Math.max(L, W);
+  const g = grupo(x, z), r = dado(x, z), v = vistas.get(x + ',' + z) || sii.get(Math.round(x) + ',' + Math.round(z)), placa = placas.has(x + ',' + z), a = Math.min(L, W), b = Math.max(L, W);
   let t, c; const semilla = Math.floor(r() * 32), u = r(), w = r();
   if (v) [t, c] = v;
   else {
@@ -53,6 +55,7 @@ export function tipoBajo(x, z, L, W, pisos, relevado) {
   if (x > LIMITE || pisos < 3 || pisos > 4) return -1;
   const v = vistas.get(Math.round(x) + ',' + Math.round(z)); if (v) return v[0];
   const a = Math.min(L, W), b = Math.max(L, W); if (L * W < 120) return -1; // casas de tres pisos y pareadas
+  const s = sii.get(Math.round(x) + ',' + Math.round(z)); if (s && !(relevado && (s[0] === 1 || s[0] === 6 || s[0] === 8))) return s[0];
   const g = grupo(x, z), p = (a < 16 && b > 19 ? BLOCK : COMPACTO)[g].slice(); if (a > 26) { p[3] += 40; p[4] += 30; p[7] = 0; } // colegios, galerías y edificios institucionales
   if (relevado) p[1] = p[6] = p[8] = 0; // con color visto en foto, el muro queda de ese color
   return saca(p, dado(Math.round(x * 4), Math.round(z * 4))());
