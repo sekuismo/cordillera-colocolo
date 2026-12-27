@@ -5,6 +5,9 @@
 import * as THREE from 'three';
 import { Mesher } from './infra.js';
 import { ATMOS_GLSL } from './shaders.js';
+import { TIPOS, tipoDe, altoEn, viga, pilar, DetalleMetro } from './metro.js';
+import { estacionesDe, estacion, zocalos, RotulosMetro, SEMIANCHO } from './metro_estaciones.js';
+import { NivelMetro } from './metro_nivel.js';
 
 const CHUNK = 4096, BUILD = 5500, DROP = 8000, PRESUPUESTO = 4; // ms de armado por cuadro
 // Rampa de L5 en Pajaritos: entre las dos calzadas quedan unos 6 m libres, al costado del eje de OSM. Los últimos metros
@@ -12,26 +15,44 @@ const CHUNK = 4096, BUILD = 5500, DROP = 8000, PRESUPUESTO = 4; // ms de armado 
 const RAMPAS = [{ x: (-70.73849 + 70.8) * 92700, z: (-33.05 + 33.45693) * 110922, corre: -2.25, hw: 2.6, entero: 115, desde: 155 }];
 const celda = (x, z) => Math.floor(x / CHUNK) * 8192 + Math.floor(z / CHUNK);
 export const SUPUESTO = {
-  alturaViaducto: 8, rampa: 0.05, galibo: 4.5, viga: 2.1, capitel: 1.4, pila: { largo: 1.8, ancho: 1.8 }, pilaAngosta: 1.2, anchoVia: 4.8, // m
+  rampa: 0.05, galibo: 4.5, pila: { largo: 2, ancho: 2 }, pilaAngosta: 1.2, anchoVia: 4.8, // m
   torre: 16, cableEstacion: 5.5, despeje: 4, trocha: 2.6, cabinas: 46, // teleférico: alturas supuestas; las 46 cabinas son las publicadas
-  anden: { largo: 120, ancho: 3.2, techo: 5 }, baseAntena: 0.05, // fracción de la altura
+  baseAntena: 0.05, // fracción de la altura
 };
 // Colores en espacio lineal (0–255).
 const CABINAS = [[135, 6, 8], [10, 48, 150], [14, 105, 40]], VIDRIO = [10, 16, 24], TORRE = [78, 112, 88], CABLE = [22, 24, 26];
-const BALASTO = [52, 47, 40], RIEL = [40, 38, 38], HORMIGON = [96, 96, 92], CLARO = [120, 119, 113], TECHO = [150, 152, 156], ACERO = [62, 66, 70];
+const BALASTO = [52, 47, 40], RIEL = [40, 38, 38], HORMIGON = [96, 96, 92], TECHO = [150, 152, 156], ACERO = [62, 66, 70];
 // Como el material de infra.js, pero con luz de cielo y rebote del suelo: las caras que miran abajo no quedan negras.
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
 uniform vec2 uCoreSize;
 uniform sampler2D uShadow;
 varying vec3 vRel, vN, vCol;
+varying vec4 vInfo;
 varying vec2 vXZ;
+#ifdef ROTULO
+uniform sampler2D tMap;
+#endif
+// Dibujo de las estaciones de Metro (metro_estaciones.js); de lejos cada trama se funde en su promedio.
+vec3 trama(vec3 col) {
+#ifdef ROTULO
+  return texture2D(tMap, vInfo.xy).rgb;
+#endif
+  float d = vInfo.z; if (d < 0.5) return col;
+  vec2 f = fwidth(vInfo.xy) + 1e-4;
+  if (d < 1.5) { float p = 0.34, u = fract(vInfo.y / p), g = 1.0 - smoothstep(0.25, 0.6, f.y / p); return col * mix(0.82, u < 0.3 ? 0.4 : 1.0, g); }
+  if (d < 2.5) { float a = smoothstep(0.05, 0.05 + f.y, abs(fract(vInfo.y / 0.62) - 0.5) * 0.62), b = smoothstep(0.08, 0.08 + f.x, abs(fract(vInfo.x / 6.0) - 0.5) * 6.0); return col * mix(1.0, 0.55 + 0.45 * a, 1.0 - smoothstep(0.1, 0.4, f.y)) * mix(1.0, 0.6 + 0.4 * b, 1.0 - smoothstep(0.3, 1.5, f.x)); }
+  if (d < 3.5) { float b = 1.0 - smoothstep(0.07, 0.07 + f.x, abs(fract(vInfo.x / 2.4) - 0.5) * 2.4); return col * (1.0 + 0.55 * b * (1.0 - smoothstep(0.4, 1.6, f.x))); }
+  vec2 c = floor(vInfo.xy / vec2(3.1, 0.55)); float h = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453);
+  vec3 azul = h < 0.35 ? vec3(0.10, 0.25, 0.52) : h < 0.65 ? vec3(0.20, 0.38, 0.62) : h < 0.85 ? vec3(0.27, 0.33, 0.40) : vec3(0.42, 0.52, 0.62);
+  return mix(azul, vec3(0.20, 0.34, 0.54), smoothstep(0.2, 0.8, f.y));
+}
 void main() {
   float sombra = textureLod(uShadow, vXZ / uCoreSize, 0.0).r;
   vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
   vec3 cielo = uAmbient * (0.72 + 0.28 * N.y);
   vec3 suelo = vec3(0.24, 0.21, 0.18) * (uSunColor * max(uSunDir.y, 0.0) * sombra + uAmbient) * (0.5 - 0.35 * N.y);
-  vec3 c = vCol * (uSunColor * max(dot(N, uSunDir), 0.0) * sombra + cielo + suelo);
+  vec3 c = trama(vCol) * (uSunColor * max(dot(N, uSunDir), 0.0) * sombra + cielo + suelo);
   c = applyFog(c, cameraPosition.y, vRel, length(vRel));
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
@@ -80,20 +101,20 @@ export class Paisaje {
       return f;
     };
     this.obra = null; // celda que se está armando por partes
-    const est = data.estaciones.map(unpack).map((p) => p[0]);
     this.viaductos = data.vias.map(([n, flat, pil, bases]) => {
       const pts = unpack(flat), xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
-      return { n, pts, pilas: unpack(pil || []), bases: unpack(bases || []), hw: Math.max((SUPUESTO.anchoVia * n) / 2, 2.6), caja: [Math.min(...xs) - 12, Math.min(...zs) - 12, Math.max(...xs) + 12, Math.max(...zs) + 12] };
+      const nombre = tipoDe(pts);
+      return { n, pts, nombre, tipo: TIPOS[nombre], estaciones: estacionesDe(nombre), pilas: unpack(pil || []), bases: unpack(bases || []), hw: Math.max((SUPUESTO.anchoVia * n) / 2, 2.6), caja: [Math.min(...xs) - 12, Math.min(...zs) - 12, Math.max(...xs) + 12, Math.max(...zs) + 12] };
     });
     const cabos = this.viaductos.flatMap((v) => [v.pts[0], v.pts[v.pts.length - 1]].map((p) => ({ v, p })));
     for (const v of this.viaductos) {
       // Un extremo que sigue en otro tramo elevado no baja en rampa.
       v.sigue = [v.pts[0], v.pts[v.pts.length - 1]].map((p) => cabos.some((c) => c.v !== v && Math.hypot(c.p[0] - p[0], c.p[1] - p[1]) < 30));
-      v.est = est.filter((e) => v.pts.some((p, i) => i && cerca(e[0], e[1], { x: v.pts[i - 1][0], z: v.pts[i - 1][1] }, { x: p[0], z: p[1] })[0] < 30));
       // cada tramo de 6 m se dibuja con la celda donde cae: así un viaducto largo no desaparece en las puntas
       v.st0 = stations(v.pts, 6);
       for (let i = 0; i < v.st0.length - 1; i++) { const a = v.st0[i], c = v.st0[i + 1], f = feat([(a.x + c.x) / 2, (a.z + c.z) / 2]); if (!f.tramos.has(v)) f.tramos.set(v, []); f.tramos.get(v).push(i); }
     }
+    this.detalle = new DetalleMetro(this); this.rotulos = new RotulosMetro(this, FRAG); this.nivel = new NivelMetro(this);
     if (data.teleferico) { const t = { linea: unpack(data.teleferico.linea), torres: unpack(data.teleferico.torres) }; feat(t.linea[0]).telefericos.push(t); }
     this.antenas = data.antenas.map(([x, z, h]) => ({ x: x / 10, z: z / 10, h }));
     // Planta de las estaciones del teleférico, para que no se levante encima una casa genérica.
@@ -111,7 +132,7 @@ export class Paisaje {
   // El mismo cálculo con pausas (yield). Si otro lo termina entremedio (un choque lo pide entero), se usa ese.
   *_perfilPartes(v) {
     if (v.perfil) return v.perfil;
-    const st = stations(v.pts, 6), n = st.length, L = st[n - 1].s, corto = L < 150, T = corto ? 1 : SUPUESTO.viga;
+    const st = stations(v.pts, 6), n = st.length, L = st[n - 1].s, corto = L < 150, T = v.tipo.T;
     const g = st.map((q) => this._y(q.x, q.z));
     for (let i = 0; i < n; i++) {
       const q = st[i];
@@ -119,7 +140,7 @@ export class Paisaje {
       else { // rasante suave: promedio del suelo en ±100 m más la altura supuesta, con rampa en los extremos libres
         let s = 0, c = 0; for (let j = Math.max(0, i - 16); j <= Math.min(n - 1, i + 16); j++) { s += g[j]; c++; }
         const d = Math.min(v.sigue[0] ? 1e9 : q.s, v.sigue[1] ? 1e9 : L - q.s);
-        q.y = Math.max(s / c + Math.min(SUPUESTO.alturaViaducto, 0.8 + d * SUPUESTO.rampa), g[i] + 0.8);
+        q.y = Math.max(s / c + Math.min(altoEn(v.tipo, q.s), 0.8 + d * SUPUESTO.rampa), g[i] + 0.8);
       }
       q.g = g[i]; q.hw = v.hw;
     }
@@ -157,6 +178,14 @@ export class Paisaje {
       const q = this._en(P, Math.min(s + 3, s1 - (s1 - s) / 2));
       P.pilas.push({ x: q.x, z: q.z, s: q.s === undefined ? s : q.s, tx: q.tx, tz: q.tz, y0: this._y(q.x, q.z) - 1, top: q.y - T, off: 0, base: true, l: Math.min(6, s1 - s), a: 7 });
     }
+    // Zócalos de las estaciones: llegan al suelo y chocan igual que una pila; los dibuja estacion().
+    P.est = v.estaciones.map((e) => [e.a, e.b]);
+    const suelo = (s) => { const q = this._en(P, s); return this._y(q.x, q.z); };
+    for (const e of v.estaciones) for (const [a, b, izq, der, techo] of zocalos(v.nombre, e, suelo, (s) => this._en(P, s).y)) for (let s = a, d = (b - a) / Math.ceil((b - a) / 6); s < b - 0.1; s += d) {
+      const q = this._en(P, s + d / 2), [x, , z] = side(q, (der - izq) / 2, 0);
+      if (s === a) P.pilas = P.pilas.filter((p) => p.muro || p.s < a - 1 || p.s > b + 1); // dentro del zócalo no hay pilares a la vista
+      P.pilas.push({ x, z, s: s + d / 2, tx: q.tx, tz: q.tz, y0: this._y(x, z) - 1, top: techo, off: 0, base: true, muro: true, l: d, a: izq + der });
+    }
     return P;
   }
   _en(P, s) {
@@ -173,22 +202,26 @@ export class Paisaje {
       const P = this._perfil(v); let best = null;
       for (let i = 0; i < P.st.length - 1; i++) {
         const a = P.st[i], c = P.st[i + 1], [d, t] = cerca(x, z, a, c);
-        if (!best || d < best.d) best = { d, hw: a.hw + (c.hw - a.hw) * t, y: a.y + (c.y - a.y) * t, px: a.x + (c.x - a.x) * t, pz: a.z + (c.z - a.z) * t, nx: -a.tz, nz: a.tx };
+        if (!best || d < best.d) best = { d, s: a.s + (c.s - a.s) * t, hw: a.hw + (c.hw - a.hw) * t, y: a.y + (c.y - a.y) * t, px: a.x + (c.x - a.x) * t, pz: a.z + (c.z - a.z) * t, nx: -a.tz, nz: a.tx };
       }
       out.push({ v, P, ...best });
     }
     return out;
   }
-  deckAt(x, z) { return this._sobre(x, z).reduce((m, t) => (t.d <= t.hw ? Math.max(m, t.y) : m), -Infinity); }
+  deckAt(x, z) { return this._sobre(x, z).reduce((m, t) => (t.d <= t.hw ? Math.max(m, t.y) : m), this.nivel.techoEn(x, z)); }
   // Saca (x, z), a la altura y, de las pilas y del canto del tablero. null si no toca nada.
   choque(x, z, y, r = 0.38) {
     let hit = null;
-    for (const t of this._sobre(x, z)) {
+    for (const t of [...this._sobre(x, z), ...this.nivel.cerca(x, z)]) {
       for (const p of t.P.pilas) {
         const u = (x - p.x) * p.tx + (z - p.z) * p.tz, w = (z - p.z) * p.tx - (x - p.x) * p.tz, eu = p.l / 2 + r - Math.abs(u), ew = p.a / 2 + r - Math.abs(w);
         if (eu <= 0 || ew <= 0 || y > p.top || y < p.y0 - 2) continue;
         const nx = eu < ew ? p.tx * Math.sign(u || 1) : -p.tz * Math.sign(w || 1), nz = eu < ew ? p.tz * Math.sign(u || 1) : p.tx * Math.sign(w || 1), e = Math.min(eu, ew);
         x += nx * e; z += nz * e; hit = { x, z, nx, nz };
+      }
+      if (t.P.est.some(([a, b]) => t.s > a && t.s < b) && y > t.y - 2.8 && y < t.y + 5.5 && Math.abs(t.d - SEMIANCHO) < r + 0.3) { // costado de una estación: no se cruza volando
+        const s = Math.sign((x - t.px) * t.nx + (z - t.pz) * t.nz) || 1, l = t.d < SEMIANCHO ? -1 : 1, w = SEMIANCHO + l * (r + 0.3);
+        x = t.px + t.nx * s * w; z = t.pz + t.nz * s * w; hit = { x, z, nx: t.nx * s * l, nz: t.nz * s * l };
       }
       if (t.d < t.hw + r && y > t.y - t.P.T - 0.8 && y < t.y - 1.3) { // más arriba ya se está encima (deckAt)
         const s = Math.sign((x - t.px) * t.nx + (z - t.pz) * t.nz) || 1;
@@ -262,51 +295,15 @@ export class Paisaje {
     M.box(x, b + 2.1, z, tx, tz, 0.09, 0.09, 1.55, ACERO); M.box(x, y - 0.15, z, tx, tz, 0.45, 0.1, 0.25, ACERO);
   }
 
-  // Un tramo de 6 m (del punto i al i + 1) con sus andenes si cae en una estación.
+  // Un tramo de 6 m (del punto i al i + 1).
   _tramo(M, v, i) {
-    const P = v.perfil, { st, T } = P, n = st.length;
+    const P = v.perfil, { st } = P, n = st.length;
     {
-      const a = st[i], c = st[i + 1], ha = a.hw, hc = c.hw, par = (p, q, o0, o1, ya, yc, color) => M.quad(side(p, o0 * ha, ya), side(p, o1 * ha, ya), side(q, o1 * hc, yc), side(q, o0 * hc, yc), color);
-      const cara = (o0, y0, o1, y1, color) => M.quad(side(a, o0 * ha, a.y + y0), side(c, o0 * hc, c.y + y0), side(c, o1 * hc, c.y + y1), side(a, o1 * ha, a.y + y1), color);
-      par(a, c, 1, -1, a.y, c.y, BALASTO);
-      par(a, c, -0.46, 0.46, a.y - T, c.y - T, HORMIGON); // fondo del cajón
-      for (const k of [1, -1]) {
-        cara(k * 0.46, -T, k * 0.62, -0.85, HORMIGON);  // alma inclinada
-        cara(k * 0.62, -0.85, k, -0.6, HORMIGON);       // ala
-        cara(k, -0.6, k, 1, CLARO);                     // canto y antepecho
-        M.line(side(a, k * ha, a.y + 1.7), side(c, k * hc, c.y + 1.7), 1800);
-      }
+      const a = st[i], c = st[i + 1], ha = a.hw, hc = c.hw;
+      M.quad(side(a, ha * 0.9, a.y), side(a, -ha * 0.9, a.y), side(c, -hc * 0.9, c.y), side(c, hc * 0.9, c.y), BALASTO);
+      viga(M, v.tipo, a, c); // sección de cada línea, mirada en fotos: metro.js
       for (const off of v.n === 2 ? [-3.1, -1.66, 1.66, 3.1] : [-0.72, 0.72]) { const u = off / v.hw; M.quad(side(a, u * ha + 0.07, a.y + 0.14), side(a, u * ha - 0.07, a.y + 0.14), side(c, u * hc - 0.07, c.y + 0.14), side(c, u * hc + 0.07, c.y + 0.14), RIEL); }
     }
-    const hw = v.hw;
-    for (const e of v.est) { // andenes y cubierta: forma supuesta
-      let at = 0, best = 1e9; for (let i = 0; i < n; i++) { const d = Math.hypot(st[i].x - e[0], st[i].z - e[1]); if (d < best) { best = d; at = st[i].s; } }
-      const A = SUPUESTO.anden, W = hw + A.ancho;
-      {
-        const a = st[i], c = st[i + 1]; if (Math.abs((a.s + c.s) / 2 - at) > A.largo / 2) continue;
-        for (const k of [1, -1]) {
-          ribbon(M, a, c, k * W, k * hw, a.y + 1.1, c.y + 1.1, HORMIGON);
-          M.quad(side(a, k * W, a.y - 0.6), side(c, k * W, c.y - 0.6), side(c, k * W, c.y + 1.1), side(a, k * W, a.y + 1.1), HORMIGON);
-          M.quad(side(a, k * (W - 0.3), a.y + 1.1), side(a, k * (W - 0.55), a.y + 1.1), side(a, k * (W - 0.55), a.y + A.techo), side(a, k * (W - 0.3), a.y + A.techo), ACERO);
-        }
-        ribbon(M, a, c, W + 0.4, -W - 0.4, a.y + A.techo, c.y + A.techo, TECHO);
-      }
-    }
-  }
-
-  // Columna de ocho caras con capitel que se abre bajo la viga.
-  _pila(M, p, hw) {
-    const r = p.a / 2, cap = Math.min(SUPUESTO.capitel, (p.top - p.y0) * 0.4), yc = p.top - cap, ancho = 2.2, largo = p.l / 2;
-    const en = (u, w, y) => [p.x + p.tx * u - p.tz * w, y, p.z + p.tz * u + p.tx * w];
-    for (let k = 0; k < 8; k++) {
-      const a = ((k + 0.5) * Math.PI) / 4, b = ((k + 1.5) * Math.PI) / 4, u = (g) => r * Math.cos(g), w = (g) => r * Math.sin(g);
-      M.quad(en(u(a), w(a), p.y0), en(u(b), w(b), p.y0), en(u(b), w(b), yc), en(u(a), w(a), yc), CLARO);
-      // del anillo de la columna al rectángulo del capitel
-      const R = (g) => [Math.max(-largo, Math.min(largo, u(g) * 1.6)), Math.max(-ancho, Math.min(ancho, w(g) * 2.8))];
-      M.quad(en(u(a), w(a), yc), en(u(b), w(b), yc), en(...R(b), p.top), en(...R(a), p.top), HORMIGON);
-    }
-    const fuera = Math.abs(p.off) + r - hw; // corrida más allá del tablero: cabezal hasta el eje
-    if (fuera > 0) M.box(p.x + (p.tz * p.off) / 2, p.top - 0.8, p.z - (p.tx * p.off) / 2, p.tx, p.tz, 0.7, (Math.abs(p.off) + p.a) / 2, 0.8, HORMIGON);
   }
 
   // Mástil de celosía genérico: la posición y la altura son del mapa; la forma es supuesta.
@@ -348,9 +345,10 @@ export class Paisaje {
       for (const i of tramos) { this._tramo(M, v, i); yield; }
       for (const p of P.pilas) {
         const q = this._en(P, p.s), k = celda(q.x, q.z); if (k !== key) continue;
-        if (p.base) M.box(p.x, p.y0, p.z, p.tx, p.tz, p.l / 2, p.a / 2, p.top - p.y0, HORMIGON); else this._pila(M, p, p.hw);
+        if (p.muro) continue; if (p.base) M.box(p.x, p.y0, p.z, p.tx, p.tz, p.l / 2, p.a / 2, p.top - p.y0, HORMIGON); else pilar(M, v.tipo, p);
         yield;
       }
+      for (const e of v.estaciones) { const q = this._en(P, e.c); if (celda(q.x, q.z) !== key) continue; estacion(M, P, v.nombre, e, (a, s) => this._en(a, s), (s) => { const g = this._en(P, s); return this._y(g.x, g.z); }); yield; }
     }
     for (const t of f.telefericos) { this._teleferico(M, t); yield; }
     return this._place(M, ax, az);
@@ -362,6 +360,7 @@ export class Paisaje {
       const M = new Mesher(cam.x, cam.z); for (const t of this.antenas) this._antena(M, t);
       this.fijo = this._place(M, cam.x, cam.z); this.stats.fijos = this.fijo.tris;
     }
+    this.detalle.update(cam); this.rotulos.update(cam); this.nivel.update(cam);
     let best = null, bd = BUILD;
     if (!this.obra) for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
       const key = (cx + dx) * 8192 + cz + dz; if (this.chunks.has(key) || !this.features.has(key)) continue;
