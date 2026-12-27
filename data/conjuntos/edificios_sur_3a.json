@@ -1,0 +1,2061 @@
+{
+ "id": "edificios_sur_3a",
+ "nombre": "Edificios de La Florida y Puente Alto (sur 3a)",
+ "fuente": "Contornos OSM ODbL; fotos Mapillary y Panoramax CC BY-SA 4.0, ver creditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.2051,
+   0.2016,
+   0.1878
+  ],
+  "crema08": [
+   0.4564,
+   0.4233,
+   0.3613
+  ],
+  "gris08": [
+   0.0931,
+   0.0931,
+   0.0887
+  ],
+  "losa08": [
+   0.2384,
+   0.2384,
+   0.2232
+  ],
+  "vidrio08": [
+   0.0319,
+   0.0395,
+   0.0452
+  ],
+  "negro08": [
+   0.0423,
+   0.0395,
+   0.0369
+  ],
+  "muro17": [
+   0.162,
+   0.1559,
+   0.1441
+  ],
+  "blanco17": [
+   0.3712,
+   0.402,
+   0.4125
+  ],
+  "vidrio17": [
+   0.0482,
+   0.0578,
+   0.0685
+  ],
+  "crema17": [
+   0.305,
+   0.314,
+   0.2961
+  ],
+  "base17": [
+   0.0273,
+   0.0273,
+   0.0273
+  ],
+  "blanco06": [
+   0.6724,
+   0.6308,
+   0.5271
+  ],
+  "losa06": [
+   0.5029,
+   0.4678,
+   0.3916
+  ],
+  "vidrio06": [
+   0.0887,
+   0.0976,
+   0.1022
+  ],
+  "gris48": [
+   0.0802,
+   0.0762,
+   0.0723
+  ],
+  "blanco48": [
+   0.5029,
+   0.4793,
+   0.4125
+  ],
+  "vidrio48": [
+   0.0482,
+   0.0578,
+   0.0685
+  ],
+  "negro48": [
+   0.016,
+   0.016,
+   0.016
+  ],
+  "gris49": [
+   0.4125,
+   0.4125,
+   0.3916
+  ],
+  "caja49": [
+   0.107,
+   0.117,
+   0.1329
+  ],
+  "vidrio49": [
+   0.0612,
+   0.0723,
+   0.0844
+  ],
+  "muro49": [
+   0.491,
+   0.491,
+   0.4564
+  ],
+  "gris50": [
+   0.1812,
+   0.1812,
+   0.1746
+  ],
+  "claro50": [
+   0.3515,
+   0.3515,
+   0.3325
+  ],
+  "vidrio50": [
+   0.0482,
+   0.0578,
+   0.0648
+  ],
+  "rosa51": [
+   0.4678,
+   0.2384,
+   0.2232
+  ],
+  "beige51": [
+   0.5149,
+   0.402,
+   0.2874
+  ],
+  "vidrio51": [
+   0.0545,
+   0.0612,
+   0.0685
+  ],
+  "beige23": [
+   0.3712,
+   0.3325,
+   0.2307
+  ],
+  "hormigon23": [
+   0.2384,
+   0.2307,
+   0.2016
+  ],
+  "vidrio23": [
+   0.0545,
+   0.0685,
+   0.0802
+  ],
+  "blanco25": [
+   0.6172,
+   0.6308,
+   0.6172
+  ],
+  "gris25": [
+   0.3613,
+   0.3325,
+   0.2874
+  ],
+  "verde25": [
+   0.117,
+   0.2384,
+   0.2232
+  ],
+  "vidrio25": [
+   0.0887,
+   0.2232,
+   0.2159
+  ],
+  "claro66": [
+   0.4342,
+   0.4342,
+   0.4125
+  ],
+  "oscuro66": [
+   0.1329,
+   0.1329,
+   0.1384
+  ],
+  "vidrio66": [
+   0.1746,
+   0.2159,
+   0.2307
+  ],
+  "beige19": [
+   0.5149,
+   0.4564,
+   0.3231
+  ],
+  "gris19": [
+   0.2307,
+   0.2232,
+   0.1946
+  ],
+  "losa19": [
+   0.552,
+   0.5149,
+   0.402
+  ],
+  "vidrio19": [
+   0.0648,
+   0.0762,
+   0.0844
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "su08",
+   "numero": 898735,
+   "osm": 638397485,
+   "contorno": [
+    [
+     19253.13,
+     51451.69
+    ],
+    [
+     19290.75,
+     51454.11
+    ],
+    [
+     19291.74,
+     51438.68
+    ],
+    [
+     19254.12,
+     51436.27
+    ]
+   ],
+   "pisos": 26,
+   "alto_piso": 2.6,
+   "muro": "crema08",
+   "ventana": "vidrio08",
+   "zocalo": {
+    "alto": 5.2,
+    "filas": 1,
+    "tipo": "vitrina",
+    "color": "gris08",
+    "vidrio": "vidrio08",
+    "vidrio_hasta": 4.2,
+    "modulo": 4.7,
+    "margen": 0.4
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 2.7
+   },
+   "lados": [
+    {
+     "lados": [
+      0,
+      2
+     ],
+     "muro": "gris08",
+     "tipo": "corrida",
+     "modulo": 2.69,
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.7,
+      "losa": "losa08",
+      "baranda": "losa08"
+     },
+     "pilares": {
+      "paso": 7.5,
+      "ancho": 0.35,
+      "vuelo": 0.8,
+      "color": "crema08"
+     }
+    },
+    {
+     "lados": [
+      1,
+      3
+     ],
+     "muro": "crema08",
+     "tipo": "ciega",
+     "columna": 0,
+     "franjas": [
+      [
+       0.45,
+       0.55,
+       "negro08"
+      ]
+     ]
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      19269.05,
+      51444.97
+     ],
+     "largo": 6,
+     "ancho": 6,
+     "rumbo": 93.7,
+     "alto": 3.0,
+     "color": "crema08"
+    },
+    {
+     "c": [
+      19276.5,
+      51445.45
+     ],
+     "largo": 6,
+     "ancho": 6,
+     "rumbo": 93.7,
+     "alto": 3.0,
+     "color": "crema08"
+    }
+   ],
+   "remate": {
+    "parapeto": 1.2,
+    "color": "crema08"
+   },
+   "estimado": "base y techo estimados"
+  },
+  {
+   "fila": "su08b",
+   "numero": 900083,
+   "osm": 974176212,
+   "contorno": [
+    [
+     19226.38,
+     51455.38
+    ],
+    [
+     19223.88,
+     51492.91
+    ],
+    [
+     19239.35,
+     51493.92
+    ],
+    [
+     19241.83,
+     51456.39
+    ]
+   ],
+   "pisos": 26,
+   "alto_piso": 2.6,
+   "muro": "crema08",
+   "ventana": "vidrio08",
+   "zocalo": {
+    "alto": 5.2,
+    "filas": 1,
+    "tipo": "vitrina",
+    "color": "gris08",
+    "vidrio": "vidrio08",
+    "vidrio_hasta": 4.2,
+    "modulo": 4.7,
+    "margen": 0.4
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 2.7
+   },
+   "lados": [
+    {
+     "lados": [
+      0,
+      2
+     ],
+     "muro": "gris08",
+     "tipo": "corrida",
+     "modulo": 2.69,
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.7,
+      "losa": "losa08",
+      "baranda": "losa08"
+     },
+     "pilares": {
+      "paso": 7.5,
+      "ancho": 0.35,
+      "vuelo": 0.8,
+      "color": "crema08"
+     }
+    },
+    {
+     "lados": [
+      1,
+      3
+     ],
+     "muro": "crema08",
+     "tipo": "ciega",
+     "columna": 0,
+     "franjas": [
+      [
+       0.45,
+       0.55,
+       "negro08"
+      ]
+     ]
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      19233.09,
+      51471.27
+     ],
+     "largo": 6,
+     "ancho": 6,
+     "rumbo": 183.8,
+     "alto": 3.0,
+     "color": "crema08"
+    },
+    {
+     "c": [
+      19232.59,
+      51478.71
+     ],
+     "largo": 6,
+     "ancho": 6,
+     "rumbo": 183.8,
+     "alto": 3.0,
+     "color": "crema08"
+    }
+   ],
+   "remate": {
+    "parapeto": 1.2,
+    "color": "crema08"
+   },
+   "estimado": "sin foto propia: copia a su gemela 898735 (catastro 19 pisos, ella 26)"
+  },
+  {
+   "fila": "su17",
+   "numero": 901560,
+   "osm": 1081655353,
+   "contorno": [
+    [
+     17721.08,
+     51512.38
+    ],
+    [
+     17729.81,
+     51524.49
+    ],
+    [
+     17768.49,
+     51499.62
+    ],
+    [
+     17760.42,
+     51487.26
+    ]
+   ],
+   "pisos": 19,
+   "alto_piso": 2.75,
+   "muro": "muro17",
+   "ventana": "vidrio17",
+   "zocalo": {
+    "alto": 4.6,
+    "filas": 1,
+    "tipo": "vitrina",
+    "color": "base17",
+    "vidrio": "vidrio17",
+    "vidrio_hasta": 3.6,
+    "modulo": 3.7,
+    "margen": 0.3,
+    "marquesina": 1.2,
+    "marquesina_color": "base17"
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 2.3
+   },
+   "lados": [
+    {
+     "lados": [
+      1,
+      3
+     ],
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.8,
+      "losa": "blanco17",
+      "baranda": "blanco17"
+     },
+     "franjas": [
+      [
+       0.8,
+       0.92,
+       "crema17"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      0
+     ],
+     "modulo": 1.8661,
+     "balcon": {
+      "tipo": "saliente",
+      "cada": 8,
+      "desfase": 1,
+      "grupo": 6,
+      "vuelo": 0.9,
+      "losa": "blanco17",
+      "baranda": "blanco17",
+      "unido": true
+     },
+     "franjas": [
+      [
+       0.0,
+       0.125,
+       "muro17"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      2
+     ],
+     "modulo": 1.8452,
+     "balcon": {
+      "tipo": "saliente",
+      "cada": 8,
+      "desfase": 1,
+      "grupo": 6,
+      "vuelo": 0.9,
+      "losa": "blanco17",
+      "baranda": "blanco17",
+      "unido": true
+     },
+     "franjas": [
+      [
+       0.875,
+       1.0,
+       "crema17"
+      ]
+     ]
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      17748.38,
+      51503.79
+     ],
+     "largo": 6,
+     "ancho": 5,
+     "rumbo": 237.4,
+     "alto": 2.8,
+     "color": "muro17"
+    },
+    {
+     "c": [
+      17740.56,
+      51508.78
+     ],
+     "largo": 6,
+     "ancho": 5,
+     "rumbo": 237.4,
+     "alto": 2.8,
+     "color": "muro17"
+    }
+   ],
+   "remate": {
+    "parapeto": 1.1,
+    "color": "blanco17"
+   },
+   "estimado": "cara norte, cabecera poniente y techo estimados"
+  },
+  {
+   "fila": "su06",
+   "numero": 888595,
+   "osm": 1075909912,
+   "contorno": [
+    [
+     17635.7,
+     51259.61
+    ],
+    [
+     17683.55,
+     51224.08
+    ],
+    [
+     17674.08,
+     51211.37
+    ],
+    [
+     17626.23,
+     51246.91
+    ]
+   ],
+   "pisos": 17,
+   "alto_piso": 2.7,
+   "muro": "blanco06",
+   "ventana": "vidrio06",
+   "zocalo": {
+    "alto": 4.0,
+    "tipo": "vitrina",
+    "color": "blanco06",
+    "vidrio": "vidrio06",
+    "vidrio_hasta": 3.2,
+    "modulo": 4.2,
+    "margen": 0.4
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.6,
+    "ancho": 0.6,
+    "antepecho": 0.6,
+    "dintel": 0.3
+   },
+   "lados": [
+    {
+     "lados": [
+      0,
+      2
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "cada": 4,
+      "desfase": 1,
+      "grupo": 2,
+      "vuelo": 0.45,
+      "losa": "losa06",
+      "baranda": "losa06",
+      "unido": true
+     },
+     "modulo": 2.48,
+     "tipo": "sueltas",
+     "ancho": 0.75
+    },
+    {
+     "lados": [
+      1
+     ],
+     "modulo": 3.17,
+     "tipo": "sueltas",
+     "ancho": 0.6,
+     "franjas": [
+      [
+       0.0,
+       0.2,
+       "blanco06"
+      ],
+      [
+       0.4,
+       0.6,
+       "blanco06"
+      ],
+      [
+       0.8,
+       1.0,
+       "blanco06"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      3
+     ],
+     "modulo": 3.1684,
+     "tipo": "sueltas",
+     "ancho": 0.6,
+     "franjas": [
+      [
+       0.0,
+       0.2,
+       "blanco06"
+      ],
+      [
+       0.4,
+       0.6,
+       "blanco06"
+      ],
+      [
+       0.8,
+       1.0,
+       "blanco06"
+      ]
+     ]
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      17657.29,
+      51243.7
+     ],
+     "largo": 5.0,
+     "ancho": 1.2,
+     "rumbo": 53.4,
+     "alto": 3.2,
+     "color": "blanco06",
+     "y0": 0
+    },
+    {
+     "c": [
+      17647.7,
+      51230.84
+     ],
+     "largo": 5.0,
+     "ancho": 1.2,
+     "rumbo": 233.4,
+     "alto": 3.2,
+     "color": "blanco06",
+     "y0": 0
+    }
+   ],
+   "remate": {
+    "parapeto": 1.0,
+    "color": "blanco06"
+   },
+   "estimado": "base y techo estimados"
+  },
+  {
+   "fila": "su48",
+   "numero": 957927,
+   "osm": 1238763494,
+   "contorno": [
+    [
+     18740.53,
+     52675.55
+    ],
+    [
+     18737.22,
+     52658.06
+    ],
+    [
+     18688.32,
+     52667.24
+    ],
+    [
+     18691.63,
+     52684.74
+    ]
+   ],
+   "pisos": 21,
+   "alto_piso": 2.65,
+   "muro": "gris48",
+   "ventana": "vidrio48",
+   "zocalo": {
+    "alto": 3.4,
+    "tipo": "vitrina",
+    "color": "gris48",
+    "vidrio": "vidrio48",
+    "vidrio_hasta": 2.8,
+    "modulo": 4.0,
+    "margen": 0.4
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 2.49
+   },
+   "lados": [
+    {
+     "lados": [
+      1,
+      3
+     ],
+     "modulo": 2.49,
+     "balcon": {
+      "tipo": "saliente",
+      "cada": 5,
+      "desfase": 1,
+      "grupo": 3,
+      "vuelo": 0.8,
+      "losa": "blanco48",
+      "baranda": "blanco48",
+      "unido": true
+     },
+     "franjas": [
+      [
+       0.45,
+       0.5,
+       "negro48"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      0,
+      2
+     ],
+     "modulo": 2.97,
+     "tipo": "sueltas",
+     "ancho": 0.4,
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "der",
+      "n": 2,
+      "vuelo": 0.8,
+      "losa": "blanco48",
+      "baranda": "blanco48",
+      "unido": true
+     }
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      18710.02,
+      52672.22
+     ],
+     "largo": 7,
+     "ancho": 5,
+     "rumbo": 79.4,
+     "alto": 2.6,
+     "color": "gris48"
+    },
+    {
+     "c": [
+      18719.71,
+      52670.4
+     ],
+     "largo": 7,
+     "ancho": 5,
+     "rumbo": 79.4,
+     "alto": 2.6,
+     "color": "gris48"
+    }
+   ],
+   "remate": {
+    "parapeto": 1.1,
+    "color": "gris48"
+   },
+   "estimado": "21 pisos contados en foto (catastro dice 1); cara oriente y techo estimados"
+  },
+  {
+   "fila": "su49",
+   "numero": 1019173,
+   "osm": 734207258,
+   "contorno": [
+    [
+     19265.1,
+     53966.69
+    ],
+    [
+     19296.53,
+     53955.15
+    ],
+    [
+     19292.02,
+     53942.94
+    ],
+    [
+     19274.84,
+     53949.27
+    ],
+    [
+     19264.33,
+     53920.85
+    ],
+    [
+     19282.92,
+     53914.0
+    ],
+    [
+     19277.85,
+     53900.29
+    ],
+    [
+     19244.86,
+     53912.42
+    ]
+   ],
+   "pisos": 10,
+   "alto_piso": 2.7,
+   "muro": "muro49",
+   "ventana": "vidrio49",
+   "zocalo": {
+    "alto": 3.0,
+    "tipo": "muro",
+    "color": "gris49"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.4,
+    "ancho": 0.5,
+    "antepecho": 0.9,
+    "dintel": 0.4
+   },
+   "lados": [
+    {
+     "lados": [
+      7
+     ],
+     "modulo": 2.4134,
+     "balcon": {
+      "tipo": "saliente",
+      "cada": 2,
+      "desfase": 1,
+      "grupo": 1,
+      "vuelo": 0.55,
+      "losa": "caja49",
+      "baranda": "caja49",
+      "unido": true
+     },
+     "panos": [
+      [
+       0.0,
+       0.125,
+       "gris49"
+      ],
+      [
+       0.875,
+       1.0,
+       "gris49"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      0,
+      6,
+      3
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "cada": 3,
+      "desfase": 1,
+      "grupo": 1,
+      "vuelo": 0.55,
+      "losa": "caja49",
+      "baranda": "caja49",
+      "unido": true
+     }
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      19269.65,
+      53928.59
+     ],
+     "largo": 7,
+     "ancho": 5,
+     "rumbo": 159.5,
+     "alto": 2.4,
+     "color": "gris49"
+    },
+    {
+     "c": [
+      19273.67,
+      53939.37
+     ],
+     "largo": 7,
+     "ancho": 5,
+     "rumbo": 159.5,
+     "alto": 2.4,
+     "color": "gris49"
+    }
+   ],
+   "remate": {
+    "parapeto": 0.9,
+    "color": "gris49"
+   },
+   "estimado": "contorno en L de OSM; caras sur, oriente y techo estimados"
+  },
+  {
+   "fila": "su50",
+   "numero": 1019998,
+   "osm": 1087975106,
+   "contorno": [
+    [
+     19182.52,
+     53958.66
+    ],
+    [
+     19182.25,
+     53942.95
+    ],
+    [
+     19170.93,
+     53943.15
+    ],
+    [
+     19170.88,
+     53940.67
+    ],
+    [
+     19168.25,
+     53940.73
+    ],
+    [
+     19168.28,
+     53941.82
+    ],
+    [
+     19165.7,
+     53941.91
+    ],
+    [
+     19165.63,
+     53940.19
+    ],
+    [
+     19162.54,
+     53940.33
+    ],
+    [
+     19162.57,
+     53941.06
+    ],
+    [
+     19155.93,
+     53941.47
+    ],
+    [
+     19155.82,
+     53939.8
+    ],
+    [
+     19153.12,
+     53939.99
+    ],
+    [
+     19153.22,
+     53941.39
+    ],
+    [
+     19150.41,
+     53941.61
+    ],
+    [
+     19150.27,
+     53939.93
+    ],
+    [
+     19147.02,
+     53940.2
+    ],
+    [
+     19147.14,
+     53941.67
+    ],
+    [
+     19143.41,
+     53941.99
+    ],
+    [
+     19143.17,
+     53939.32
+    ],
+    [
+     19140.68,
+     53939.54
+    ],
+    [
+     19140.88,
+     53941.79
+    ],
+    [
+     19138.76,
+     53941.32
+    ],
+    [
+     19138.4,
+     53938.84
+    ],
+    [
+     19135.43,
+     53939.27
+    ],
+    [
+     19135.25,
+     53941.36
+    ],
+    [
+     19131.93,
+     53941.08
+    ],
+    [
+     19132.06,
+     53939.62
+    ],
+    [
+     19129.98,
+     53939.44
+    ],
+    [
+     19129.9,
+     53940.53
+    ],
+    [
+     19125.02,
+     53940.13
+    ],
+    [
+     19124.33,
+     53948.56
+    ],
+    [
+     19126.99,
+     53951.54
+    ],
+    [
+     19130.06,
+     53951.47
+    ],
+    [
+     19130.25,
+     53959.5
+    ],
+    [
+     19136.56,
+     53962.42
+    ],
+    [
+     19140.48,
+     53959.37
+    ]
+   ],
+   "pisos": 11,
+   "alto_piso": 2.75,
+   "muro": "gris50",
+   "ventana": "vidrio50",
+   "zocalo": {
+    "alto": 5.6,
+    "filas": 2,
+    "tipo": "vitrina",
+    "color": "gris50",
+    "vidrio": "vidrio50",
+    "vidrio_hasta": 5.0,
+    "modulo": 3.2,
+    "margen": 0.3
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.6,
+    "ancho": 0.45,
+    "antepecho": 1.0,
+    "dintel": 0.5,
+    "min_ventanas": 2.6
+   },
+   "lados": [
+    {
+     "lados": [
+      36
+     ],
+     "modulo": 2.63,
+     "tipo": "corrida",
+     "balcon": {
+      "tipo": "saliente",
+      "cada": 2,
+      "desfase": 0,
+      "grupo": 1,
+      "vuelo": 0.5,
+      "losa": "claro50",
+      "baranda": "claro50",
+      "unido": true
+     }
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      19148.15,
+      53950.45
+     ],
+     "largo": 5,
+     "ancho": 4,
+     "rumbo": 89.0,
+     "alto": 2.4,
+     "color": "gris50"
+    },
+    {
+     "c": [
+      19159.63,
+      53950.26
+     ],
+     "largo": 5,
+     "ancho": 4,
+     "rumbo": 89.0,
+     "alto": 2.4,
+     "color": "gris50"
+    }
+   ],
+   "remate": {
+    "parapeto": 0.9,
+    "color": "gris50"
+   },
+   "estimado": "contorno OSM recortado en muchas caras; reparto de ventanas y techo estimados"
+  },
+  {
+   "fila": "su51",
+   "numero": 1231456,
+   "osm": 578220826,
+   "contorno": [
+    [
+     20271.24,
+     59522.24
+    ],
+    [
+     20289.97,
+     59519.43
+    ],
+    [
+     20290.95,
+     59525.94
+    ],
+    [
+     20288.07,
+     59526.37
+    ],
+    [
+     20288.93,
+     59531.99
+    ],
+    [
+     20291.04,
+     59531.68
+    ],
+    [
+     20292.16,
+     59539.04
+    ],
+    [
+     20293.48,
+     59538.84
+    ],
+    [
+     20294.88,
+     59547.93
+    ],
+    [
+     20289.95,
+     59548.69
+    ],
+    [
+     20289.68,
+     59546.94
+    ],
+    [
+     20282.04,
+     59548.12
+    ],
+    [
+     20282.39,
+     59550.42
+    ],
+    [
+     20277.19,
+     59551.22
+    ],
+    [
+     20275.84,
+     59542.6
+    ],
+    [
+     20278.73,
+     59542.15
+    ],
+    [
+     20278.21,
+     59538.81
+    ],
+    [
+     20276.61,
+     59539.06
+    ],
+    [
+     20275.88,
+     59534.4
+    ],
+    [
+     20276.71,
+     59533.39
+    ],
+    [
+     20276.06,
+     59529.11
+    ],
+    [
+     20272.36,
+     59529.66
+    ]
+   ],
+   "pisos": 13,
+   "alto_piso": 2.65,
+   "muro": "rosa51",
+   "ventana": "vidrio51",
+   "zocalo": {
+    "alto": 3.0,
+    "tipo": "muro",
+    "color": "rosa51"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.3,
+    "ancho": 0.55,
+    "antepecho": 0.9,
+    "dintel": 0.45,
+    "min_ventanas": 2.6
+   },
+   "lados": [
+    {
+     "lados": [
+      5,
+      7,
+      13,
+      21
+     ],
+     "panos": [
+      [
+       0.12,
+       0.88,
+       "beige51"
+      ]
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 2,
+      "vuelo": 0.6,
+      "losa": "beige51",
+      "baranda": "beige51",
+      "unido": true
+     }
+    },
+    {
+     "lados": [
+      0
+     ],
+     "panos": [
+      [
+       0.375,
+       0.625,
+       "beige51"
+      ]
+     ]
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      20281.37,
+      59535.66
+     ],
+     "largo": 5,
+     "ancho": 4,
+     "rumbo": 81.5,
+     "alto": 2.8,
+     "color": "rosa51"
+    },
+    {
+     "c": [
+      20285.2,
+      59535.08
+     ],
+     "largo": 5,
+     "ancho": 4,
+     "rumbo": 81.5,
+     "alto": 2.8,
+     "color": "rosa51"
+    }
+   ],
+   "remate": {
+    "parapeto": 1.0,
+    "color": "beige51"
+   },
+   "estimado": "reparto de paños beige aproximado; caras sin foto y techo estimados"
+  },
+  {
+   "fila": "su19",
+   "numero": 911943,
+   "osm": 896752548,
+   "contorno": [
+    [
+     18009.18,
+     51730.7
+    ],
+    [
+     18019.29,
+     51721.45
+    ],
+    [
+     18034.96,
+     51707.12
+    ],
+    [
+     18020.86,
+     51691.78
+    ],
+    [
+     18005.82,
+     51705.54
+    ],
+    [
+     17995.08,
+     51715.35
+    ]
+   ],
+   "pisos": 25,
+   "alto_piso": 2.6,
+   "muro": "beige19",
+   "ventana": "vidrio19",
+   "zocalo": {
+    "alto": 6.4,
+    "filas": 2,
+    "tipo": "vitrina",
+    "color": "gris19",
+    "vidrio": "vidrio19",
+    "vidrio_hasta": 5.6,
+    "modulo": 3.4,
+    "margen": 0.35,
+    "perfil": "losa19"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.6,
+    "ancho": 0.6,
+    "antepecho": 0.8,
+    "dintel": 0.4
+   },
+   "lados": [
+    {
+     "lados": [
+      0
+     ],
+     "modulo": 2.7406,
+     "franjas": [
+      [
+       0.0,
+       0.2,
+       "gris19"
+      ]
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 2,
+      "vuelo": 0.4,
+      "losa": "losa19",
+      "baranda": "losa19",
+      "unido": true
+     }
+    },
+    {
+     "lados": [
+      1
+     ],
+     "modulo": 2.6543,
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "extremos",
+      "n": 3,
+      "vuelo": 0.6,
+      "losa": "losa19",
+      "baranda": "losa19",
+      "unido": true
+     },
+     "panos": [
+      [
+       0.375,
+       0.625,
+       "gris19"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      2
+     ],
+     "modulo": 2.6045,
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "extremos",
+      "n": 3,
+      "vuelo": 0.6,
+      "losa": "losa19",
+      "baranda": "losa19",
+      "unido": true
+     },
+     "panos": [
+      [
+       0.375,
+       0.625,
+       "gris19"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      3
+     ],
+     "modulo": 2.5481,
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "extremos",
+      "n": 3,
+      "vuelo": 0.6,
+      "losa": "losa19",
+      "baranda": "losa19",
+      "unido": true
+     },
+     "panos": [
+      [
+       0.375,
+       0.625,
+       "gris19"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      4
+     ],
+     "modulo": 2.9092,
+     "franjas": [
+      [
+       0.0,
+       0.2,
+       "gris19"
+      ]
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 2,
+      "vuelo": 0.4,
+      "losa": "losa19",
+      "baranda": "losa19",
+      "unido": true
+     }
+    },
+    {
+     "lados": [
+      5
+     ],
+     "modulo": 2.6054,
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "extremos",
+      "n": 3,
+      "vuelo": 0.6,
+      "losa": "losa19",
+      "baranda": "losa19",
+      "unido": true
+     },
+     "panos": [
+      [
+       0.375,
+       0.625,
+       "gris19"
+      ]
+     ]
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      18015.02,
+      51711.24
+     ],
+     "largo": 6,
+     "ancho": 6,
+     "rumbo": 47.6,
+     "alto": 3.2,
+     "color": "beige19"
+    }
+   ],
+   "remate": {
+    "parapeto": 1.4,
+    "color": "beige19"
+   },
+   "estimado": "base comercial simplificada, caras sin foto y techo estimados"
+  },
+  {
+   "fila": "su19b",
+   "numero": 913830,
+   "osm": 583381719,
+   "contorno": [
+    [
+     18052.44,
+     51729.56
+    ],
+    [
+     18063.12,
+     51741.75
+    ],
+    [
+     18047.81,
+     51755.12
+    ],
+    [
+     18036.76,
+     51764.76
+    ],
+    [
+     18026.08,
+     51752.57
+    ],
+    [
+     18037.33,
+     51742.74
+    ]
+   ],
+   "pisos": 24,
+   "alto_piso": 2.6,
+   "muro": "beige19",
+   "ventana": "vidrio19",
+   "zocalo": {
+    "alto": 6.4,
+    "filas": 2,
+    "tipo": "vitrina",
+    "color": "gris19",
+    "vidrio": "vidrio19",
+    "vidrio_hasta": 5.6,
+    "modulo": 3.4,
+    "margen": 0.35,
+    "perfil": "losa19"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.6,
+    "ancho": 0.6,
+    "antepecho": 0.8,
+    "dintel": 0.4
+   },
+   "lados": [
+    {
+     "lados": [
+      0
+     ],
+     "modulo": 3.2413,
+     "franjas": [
+      [
+       0.0,
+       0.2,
+       "gris19"
+      ]
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 2,
+      "vuelo": 0.4,
+      "losa": "losa19",
+      "baranda": "losa19",
+      "unido": true
+     }
+    },
+    {
+     "lados": [
+      1
+     ],
+     "modulo": 2.5408,
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "extremos",
+      "n": 3,
+      "vuelo": 0.6,
+      "losa": "losa19",
+      "baranda": "losa19",
+      "unido": true
+     },
+     "panos": [
+      [
+       0.375,
+       0.625,
+       "gris19"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      2
+     ],
+     "modulo": 2.9328,
+     "franjas": [
+      [
+       0.0,
+       0.2,
+       "gris19"
+      ]
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 2,
+      "vuelo": 0.4,
+      "losa": "losa19",
+      "baranda": "losa19",
+      "unido": true
+     }
+    },
+    {
+     "lados": [
+      3
+     ],
+     "modulo": 3.2413,
+     "franjas": [
+      [
+       0.0,
+       0.2,
+       "gris19"
+      ]
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 2,
+      "vuelo": 0.4,
+      "losa": "losa19",
+      "baranda": "losa19",
+      "unido": true
+     }
+    },
+    {
+     "lados": [
+      4
+     ],
+     "modulo": 2.9879,
+     "franjas": [
+      [
+       0.0,
+       0.2,
+       "gris19"
+      ]
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 2,
+      "vuelo": 0.4,
+      "losa": "losa19",
+      "baranda": "losa19",
+      "unido": true
+     }
+    },
+    {
+     "lados": [
+      5
+     ],
+     "modulo": 2.5063,
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "extremos",
+      "n": 3,
+      "vuelo": 0.6,
+      "losa": "losa19",
+      "baranda": "losa19",
+      "unido": true
+     },
+     "panos": [
+      [
+       0.375,
+       0.625,
+       "gris19"
+      ]
+     ]
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      18044.6,
+      51747.16
+     ],
+     "largo": 6,
+     "ancho": 6,
+     "rumbo": 228.9,
+     "alto": 3.2,
+     "color": "beige19"
+    }
+   ],
+   "remate": {
+    "parapeto": 1.4,
+    "color": "beige19"
+   },
+   "estimado": "base comercial simplificada, caras sin foto y techo estimados"
+  },
+  {
+   "fila": "su23",
+   "numero": 917520,
+   "osm": 451251346,
+   "contorno": [
+    [
+     19119.2,
+     51816.62
+    ],
+    [
+     19135.99,
+     51793.71
+    ],
+    [
+     19187.98,
+     51831.61
+    ],
+    [
+     19181.36,
+     51840.64
+    ],
+    [
+     19136.84,
+     51808.19
+    ],
+    [
+     19126.67,
+     51822.08
+    ]
+   ],
+   "pisos": 5,
+   "alto_piso": 3.5,
+   "muro": "beige23",
+   "ventana": "vidrio23",
+   "zocalo": {
+    "alto": 3.2,
+    "tipo": "muro",
+    "color": "hormigon23"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 4.0,
+    "ancho": 0.55,
+    "antepecho": 1.1,
+    "dintel": 0.9
+   },
+   "lados": [
+    {
+     "lados": [
+      4
+     ],
+     "tipo": "corrida",
+     "modulo": 3.443,
+     "franjas": [
+      [
+       0.0,
+       0.2,
+       "hormigon23"
+      ],
+      [
+       0.8,
+       1.0,
+       "hormigon23"
+      ]
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 1.2,
+    "color": "hormigon23"
+   },
+   "estimado": "el alero y el pórtico de hormigón de la entrada no se modelan; caras sin foto y techo estimados"
+  },
+  {
+   "fila": "su25",
+   "numero": 1059372,
+   "osm": 450620552,
+   "contorno": [
+    [
+     19616.31,
+     54873.38
+    ],
+    [
+     19617.01,
+     54872.87
+    ],
+    [
+     19664.57,
+     54873.35
+    ],
+    [
+     19665.36,
+     54908.38
+    ],
+    [
+     19631.25,
+     54908.85
+    ],
+    [
+     19631.14,
+     54904.5
+    ],
+    [
+     19626.94,
+     54904.83
+    ],
+    [
+     19626.97,
+     54893.67
+    ],
+    [
+     19625.16,
+     54893.69
+    ]
+   ],
+   "pisos": 6,
+   "alto_piso": 3.3,
+   "muro": "blanco25",
+   "ventana": "vidrio25",
+   "zocalo": {
+    "alto": 3.6,
+    "tipo": "vitrina",
+    "color": "gris25",
+    "vidrio": "vidrio25",
+    "vidrio_hasta": 2.8,
+    "modulo": 4.2,
+    "margen": 0.5
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.6,
+    "ancho": 0.34,
+    "antepecho": 1.2,
+    "dintel": 1.0
+   },
+   "lados": [
+    {
+     "lados": [
+      8
+     ],
+     "modulo": 3.6924,
+     "franjas": [
+      [
+       0.0,
+       0.5,
+       "verde25"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      6,
+      5,
+      4,
+      3
+     ],
+     "muro": "gris25",
+     "tipo": "ciega",
+     "columna": 0
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      19636.39,
+      54890.98
+     ],
+     "largo": 6,
+     "ancho": 5,
+     "rumbo": 90.6,
+     "alto": 2.4,
+     "color": "gris25"
+    },
+    {
+     "c": [
+      19646.17,
+      54891.08
+     ],
+     "largo": 6,
+     "ancho": 5,
+     "rumbo": 90.6,
+     "alto": 2.4,
+     "color": "gris25"
+    }
+   ],
+   "remate": {
+    "parapeto": 1.3,
+    "color": "blanco25"
+   },
+   "estimado": "muro cortina como paño verde sin perfiles; el letrero no se copia; caras sin foto y techo estimados"
+  },
+  {
+   "fila": "su66",
+   "numero": 1033259,
+   "osm": 974176224,
+   "contorno": [
+    [
+     19373.72,
+     54215.87
+    ],
+    [
+     19386.93,
+     54210.53
+    ],
+    [
+     19381.64,
+     54197.52
+    ],
+    [
+     19354.93,
+     54208.32
+    ],
+    [
+     19369.95,
+     54245.26
+    ],
+    [
+     19383.45,
+     54239.8
+    ]
+   ],
+   "pisos": 10,
+   "alto_piso": 2.75,
+   "muro": "claro66",
+   "ventana": "vidrio66",
+   "zocalo": {
+    "alto": 4.2,
+    "tipo": "vitrina",
+    "color": "oscuro66",
+    "vidrio": "vidrio66",
+    "vidrio_hasta": 3.4,
+    "modulo": 4.4,
+    "margen": 0.4
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.3,
+    "ancho": 0.7,
+    "antepecho": 1.0,
+    "dintel": 0.35
+   },
+   "lados": [
+    {
+     "lados": [
+      4,
+      0
+     ],
+     "muro": "oscuro66",
+     "ancho": 0.35
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      19374.44,
+      54218.05
+     ],
+     "largo": 6,
+     "ancho": 5,
+     "rumbo": 157.9,
+     "alto": 2.6,
+     "color": "oscuro66"
+    },
+    {
+     "c": [
+      19377.41,
+      54225.37
+     ],
+     "largo": 6,
+     "ancho": 5,
+     "rumbo": 157.9,
+     "alto": 2.6,
+     "color": "oscuro66"
+    }
+   ],
+   "remate": {
+    "parapeto": 1.0,
+    "color": "claro66"
+   },
+   "estimado": "caras sin foto y techo estimados"
+  }
+ ]
+}
