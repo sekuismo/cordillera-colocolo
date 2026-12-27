@@ -1,0 +1,860 @@
+{
+ "id": "edificios_varas_1a",
+ "nombre": "Antonio Varas 3 al 840 y Federico Froebel según fotos",
+ "fuente": "Contornos OpenStreetMap (ODbL); fotos Mapillary CC BY-SA 4.0, ver créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.1812,
+   0.1746,
+   0.162
+  ],
+  "m1": [
+   0.0252,
+   0.0212,
+   0.0176
+  ],
+  "v1": [
+   0.0545,
+   0.0612,
+   0.0612
+  ],
+  "v1b": [
+   0.1221,
+   0.117,
+   0.0976
+  ],
+  "v1c": [
+   0.0212,
+   0.0252,
+   0.0273
+  ],
+  "pod1": [
+   0.0319,
+   0.0252,
+   0.0212
+  ],
+  "r1": [
+   0.3916,
+   0.402,
+   0.402
+  ],
+  "m2": [
+   0.3916,
+   0.2961,
+   0.0976
+  ],
+  "v2": [
+   0.0612,
+   0.0723,
+   0.0762
+  ],
+  "c2": [
+   0.5271,
+   0.4793,
+   0.3231
+  ],
+  "m3": [
+   0.305,
+   0.3515,
+   0.3916
+  ],
+  "v3": [
+   0.0887,
+   0.1329,
+   0.1878
+  ],
+  "v3b": [
+   0.162,
+   0.2232,
+   0.2874
+  ],
+  "g3": [
+   0.2159,
+   0.2086,
+   0.1946
+  ],
+  "z3": [
+   0.15,
+   0.1384,
+   0.1221
+  ],
+  "m4": [
+   0.2462,
+   0.2623,
+   0.2874
+  ],
+  "v4": [
+   0.0578,
+   0.1022,
+   0.1812
+  ],
+  "v4b": [
+   0.1022,
+   0.162,
+   0.2542
+  ],
+  "b4": [
+   0.5149,
+   0.5271,
+   0.552
+  ],
+  "o4": [
+   0.0612,
+   0.0685,
+   0.0802
+  ],
+  "m5": [
+   0.2542,
+   0.1384,
+   0.1022
+  ],
+  "v5": [
+   0.0513,
+   0.0578,
+   0.0648
+  ],
+  "g5": [
+   0.107,
+   0.2016,
+   0.2961
+  ],
+  "r5": [
+   0.2384,
+   0.1812,
+   0.1384
+  ],
+  "l5": [
+   0.3813,
+   0.305,
+   0.2384
+  ],
+  "m6": [
+   0.3515,
+   0.1683,
+   0.1119
+  ],
+  "v6": [
+   0.1946,
+   0.2086,
+   0.2086
+  ],
+  "l6": [
+   0.5271,
+   0.4678,
+   0.3712
+  ],
+  "m7": [
+   0.491,
+   0.4342,
+   0.3325
+  ],
+  "v7": [
+   0.0612,
+   0.0685,
+   0.0762
+  ],
+  "la7": [
+   0.2542,
+   0.1329,
+   0.0976
+  ],
+  "b7": [
+   0.5149,
+   0.4564,
+   0.3515
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "va01",
+   "numero": 479114,
+   "osm": 305180851,
+   "contorno": [
+    [
+     16876.49,
+     41927.47
+    ],
+    [
+     16892.81,
+     41920.14
+    ],
+    [
+     16903.96,
+     41933.33
+    ],
+    [
+     16890.34,
+     41950.35
+    ],
+    [
+     16884.7,
+     41941.5
+    ],
+    [
+     16877.9,
+     41929.8
+    ]
+   ],
+   "pisos": 14,
+   "alto_piso": 3.0,
+   "muro": "m1",
+   "ventana": "v1",
+   "zocalo": {
+    "alto": 6.0,
+    "tipo": "muro",
+    "color": "pod1",
+    "vidrio": "v1c",
+    "vidrio_hasta": 3.0,
+    "modulo": 4.5,
+    "margen": 0.35,
+    "filas": 2,
+    "perfil": "pod1",
+    "marquesina": 1.4,
+    "marquesina_color": "pod1"
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 1.3,
+    "antepecho": 0.55,
+    "dintel": 0.08,
+    "dist_vidrio": 0.05,
+    "mezcla": [
+     "v1",
+     "v1",
+     "v1",
+     "v1c",
+     "v1b"
+    ]
+   },
+   "remate": {
+    "parapeto": 0.6,
+    "color": "m1"
+   },
+   "estimado": "Torre de muro cortina casi negro con paños de tonos distintos y basamento oscuro con alero. El ala baja del costado es otra huella y queda como está; techo estimado.",
+   "pisos_nota": "14 pisos SII, OSM y foto.",
+   "cuerpos": [
+    {
+     "c": [
+      16890,
+      41934
+     ],
+     "rumbo": 50,
+     "largo": 10,
+     "ancho": 8,
+     "alto": 3.0,
+     "color": "r1"
+    }
+   ]
+  },
+  {
+   "fila": "va02",
+   "numero": 485085,
+   "osm": 37021558,
+   "contorno": [
+    [
+     16988.18,
+     42058.46
+    ],
+    [
+     17006.08,
+     42126.05
+    ],
+    [
+     17019.55,
+     42122.36
+    ],
+    [
+     17000.8,
+     42055.03
+    ]
+   ],
+   "pisos": 5,
+   "alto_piso": 2.85,
+   "muro": "m2",
+   "ventana": "v2",
+   "zocalo": {
+    "alto": 2.85,
+    "tipo": "muro",
+    "color": "m2",
+    "vidrio": "v2",
+    "vidrio_hasta": 2.25,
+    "modulo": 4.5,
+    "margen": 0.35
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.2,
+    "ancho": 0.6,
+    "antepecho": 0.95,
+    "dintel": 0.4,
+    "marco": "c2"
+   },
+   "remate": {
+    "parapeto": 0.5,
+    "color": "c2"
+   },
+   "estimado": "Block largo de 5 pisos color mostaza apagado, ventanas anchas con marco claro y cuerpos curvos en la azotea (como cajas). Cara oriente sin foto.",
+   "pisos_nota": "5 pisos SII, OSM y foto.",
+   "losa": "c2",
+   "cuerpos": [
+    {
+     "c": [
+      16996,
+      42074
+     ],
+     "rumbo": 165,
+     "largo": 5,
+     "ancho": 9,
+     "alto": 1.7,
+     "color": "m2"
+    },
+    {
+     "c": [
+      17009,
+      42113
+     ],
+     "rumbo": 165,
+     "largo": 5,
+     "ancho": 9,
+     "alto": 1.7,
+     "color": "m2"
+    }
+   ]
+  },
+  {
+   "fila": "va03",
+   "numero": 489588,
+   "osm": 570565966,
+   "contorno": [
+    [
+     16945.93,
+     42216.75
+    ],
+    [
+     16968.0,
+     42210.54
+    ],
+    [
+     16977.88,
+     42207.76
+    ],
+    [
+     16980.7,
+     42219.73
+    ],
+    [
+     16971.23,
+     42223.65
+    ],
+    [
+     16950.69,
+     42232.23
+    ]
+   ],
+   "pisos": 14,
+   "alto_piso": 3.05,
+   "muro": "m3",
+   "ventana": "v3",
+   "zocalo": {
+    "alto": 6.1,
+    "tipo": "vitrina",
+    "color": "z3",
+    "vidrio": "v3",
+    "vidrio_hasta": 3.0,
+    "modulo": 4.5,
+    "margen": 0.35,
+    "filas": 2,
+    "perfil": "z3"
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 1.5,
+    "antepecho": 0.35,
+    "dintel": 0.2,
+    "mezcla": [
+     "v3",
+     "v3",
+     "v3b"
+    ]
+   },
+   "remate": {
+    "parapeto": 1.0,
+    "color": "m3"
+   },
+   "estimado": "Torre de vidrio azul con líneas claras por piso y un paño gris vertical en la cara sur, sobre basamento de piedra gris. Cara poniente estimada.",
+   "pisos_nota": "14 pisos SII; la foto cuenta unos 12 de vidrio sobre 2 de basamento.",
+   "losa": "m3",
+   "lados": [
+    {
+     "lados": [
+      4
+     ],
+     "franjas": [
+      [
+       0.2667,
+       0.5333,
+       "g3"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "fila": "va04",
+   "numero": 501547,
+   "osm": 448415487,
+   "contorno": [
+    [
+     17072.09,
+     42518.59
+    ],
+    [
+     17060.84,
+     42521.69
+    ],
+    [
+     17053.54,
+     42495.26
+    ],
+    [
+     17038.38,
+     42499.43
+    ],
+    [
+     17035.09,
+     42487.52
+    ],
+    [
+     17061.5,
+     42480.25
+    ]
+   ],
+   "pisos": 10,
+   "alto_piso": 3.3,
+   "muro": "m4",
+   "ventana": "v4",
+   "zocalo": {
+    "alto": 3.3,
+    "tipo": "vitrina",
+    "color": "m4",
+    "vidrio": "o4",
+    "vidrio_hasta": 2.6999999999999997,
+    "modulo": 4.5,
+    "margen": 0.35
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.0,
+    "ancho": 0.4,
+    "antepecho": 1.0,
+    "dintel": 0.8
+   },
+   "remate": {
+    "parapeto": 1.0,
+    "color": "m4"
+   },
+   "estimado": "Cuerpo gris con ventanas cuadradas en la cabecera sur, muro cortina azul en las caras largas y núcleo blanco alto con celosías al norte. Sin el logotipo.",
+   "pisos_nota": "10 pisos SII y foto; OSM dice 8.",
+   "lados": [
+    {
+     "hacia": [
+      75,
+      255,
+      345
+     ],
+     "tol": 30,
+     "min": 10,
+     "tipo": "corrida",
+     "modulo": 1.5,
+     "antepecho": 0.35,
+     "dintel": 0.2,
+     "mezcla": [
+      "v4",
+      "v4",
+      "v4b"
+     ]
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      17055.5,
+      42482.3
+     ],
+     "rumbo": 75,
+     "largo": 9.5,
+     "ancho": 5,
+     "y0": 0,
+     "alto": 8,
+     "color": "b4"
+    },
+    {
+     "c": [
+      17055.0,
+      42479.6
+     ],
+     "rumbo": 75,
+     "largo": 3.2,
+     "ancho": 0.5,
+     "y0": 8,
+     "alto": 6,
+     "color": "b4",
+     "bandas": {
+      "desde": 8,
+      "alto": 0.45,
+      "color": "o4"
+     }
+    }
+   ]
+  },
+  {
+   "fila": "va05",
+   "numero": 509464,
+   "osm": 48269688,
+   "contorno": [
+    [
+     17099.11,
+     42708.55
+    ],
+    [
+     17121.4,
+     42702.5
+    ],
+    [
+     17112.48,
+     42669.75
+    ],
+    [
+     17090.18,
+     42675.81
+    ]
+   ],
+   "pisos": 6,
+   "alto_piso": 3.3,
+   "muro": "m5",
+   "ventana": "v5",
+   "zocalo": {
+    "alto": 3.3,
+    "tipo": "muro",
+    "color": "m5",
+    "vidrio": "v5",
+    "vidrio_hasta": 2.6999999999999997,
+    "modulo": 4.5,
+    "margen": 0.35
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 1.7,
+    "ancho": 0.34,
+    "antepecho": 0.9,
+    "dintel": 0.55
+   },
+   "remate": {
+    "parapeto": 1.3,
+    "color": "r5"
+   },
+   "estimado": "Edificio de ladrillo de 6 pisos con ventanas verticales angostas, paño de vidrio azul al centro del frente y coronación gris café. Cara poniente sin foto.",
+   "pisos_nota": "6 pisos SII, OSM y foto.",
+   "losa": "l5",
+   "cuerpos": [
+    {
+     "c": [
+      17117.1,
+      42686.1
+     ],
+     "rumbo": 345,
+     "largo": 9,
+     "ancho": 0.6,
+     "y0": 3.6,
+     "alto": -3.4,
+     "color": "g5"
+    },
+    {
+     "c": [
+      17117.45,
+      42686.0
+     ],
+     "rumbo": 345,
+     "largo": 9,
+     "ancho": 0.2,
+     "y0": 6.5,
+     "alto": -13.05,
+     "color": "l5"
+    },
+    {
+     "c": [
+      17117.45,
+      42686.0
+     ],
+     "rumbo": 345,
+     "largo": 9,
+     "ancho": 0.2,
+     "y0": 9.799999999999999,
+     "alto": -9.750000000000002,
+     "color": "l5"
+    },
+    {
+     "c": [
+      17117.45,
+      42686.0
+     ],
+     "rumbo": 345,
+     "largo": 9,
+     "ancho": 0.2,
+     "y0": 13.1,
+     "alto": -6.450000000000001,
+     "color": "l5"
+    }
+   ]
+  },
+  {
+   "fila": "va06",
+   "numero": 509698,
+   "osm": 448329573,
+   "contorno": [
+    [
+     17191.4,
+     42712.95
+    ],
+    [
+     17157.53,
+     42715.35
+    ],
+    [
+     17146.94,
+     42677.61
+    ],
+    [
+     17170.32,
+     42674.88
+    ],
+    [
+     17172.16,
+     42691.8
+    ],
+    [
+     17188.1,
+     42690.15
+    ]
+   ],
+   "pisos": 6,
+   "alto_piso": 3.1,
+   "muro": "m6",
+   "ventana": "v6",
+   "zocalo": {
+    "alto": 3.1,
+    "tipo": "vitrina",
+    "color": "m6",
+    "vidrio": "v6",
+    "vidrio_hasta": 2.5,
+    "modulo": 4.5,
+    "margen": 0.35
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.1,
+    "ancho": 0.5,
+    "antepecho": 0.75,
+    "dintel": 0.35,
+    "marco": "l6",
+    "pilares": {
+     "paso": 6.2,
+     "ancho": 0.35,
+     "vuelo": 0.08,
+     "color": "m6"
+    }
+   },
+   "remate": {
+    "parapeto": 0.5,
+    "color": "l6"
+   },
+   "estimado": "Ladrillo anaranjado de 6 pisos con fajas de hormigón en cada piso y ventanas verticales dobles. Caras oriente y norte estimadas.",
+   "pisos_nota": "6 pisos SII, OSM y foto.",
+   "losa": "l6"
+  },
+  {
+   "fila": "va07",
+   "numero": 504192,
+   "osm": 48269690,
+   "contorno": [
+    [
+     17120.49,
+     42577.61
+    ],
+    [
+     17126.11,
+     42576.42
+    ],
+    [
+     17126.38,
+     42577.72
+    ],
+    [
+     17131.43,
+     42576.66
+    ],
+    [
+     17131.1,
+     42575.09
+    ],
+    [
+     17152.75,
+     42570.68
+    ],
+    [
+     17152.33,
+     42568.51
+    ],
+    [
+     17153.07,
+     42568.36
+    ],
+    [
+     17152.42,
+     42565.04
+    ],
+    [
+     17151.71,
+     42561.08
+    ],
+    [
+     17150.37,
+     42557.97
+    ],
+    [
+     17149.1,
+     42556.29
+    ],
+    [
+     17148.54,
+     42553.88
+    ],
+    [
+     17143.86,
+     42554.98
+    ],
+    [
+     17144.03,
+     42555.69
+    ],
+    [
+     17136.94,
+     42557.36
+    ],
+    [
+     17136.39,
+     42555.04
+    ],
+    [
+     17131.56,
+     42555.05
+    ],
+    [
+     17126.62,
+     42556.3
+    ],
+    [
+     17122.99,
+     42558.12
+    ],
+    [
+     17123.53,
+     42560.63
+    ],
+    [
+     17116.64,
+     42562.12
+    ],
+    [
+     17117.24,
+     42564.9
+    ],
+    [
+     17116.12,
+     42565.14
+    ],
+    [
+     17118.01,
+     42573.61
+    ]
+   ],
+   "pisos": 10,
+   "alto_piso": 2.8,
+   "muro": "la7",
+   "ventana": "v7",
+   "zocalo": {
+    "alto": 2.8,
+    "tipo": "muro",
+    "color": "la7",
+    "vidrio": "v7",
+    "vidrio_hasta": 2.1999999999999997,
+    "modulo": 4.5,
+    "margen": 0.35
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.6,
+    "ancho": 0.55,
+    "antepecho": 0.95,
+    "dintel": 0.4,
+    "marco": "b7"
+   },
+   "remate": {
+    "parapeto": 0.8,
+    "color": "b7"
+   },
+   "estimado": "Torre de 10 pisos con balcones corridos crema y un paño de ladrillo al poniente; la cara oriente no se ve y repite los balcones. Las curvas de los balcones se dibujan rectas.",
+   "pisos_nota": "10 pisos SII, OSM y foto.",
+   "losa": "b7",
+   "lados": [
+    {
+     "lados": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24
+     ],
+     "min": 1,
+     "min_ventanas": 1,
+     "muro": "m7",
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.7,
+      "losa": "b7",
+      "baranda": "b7"
+     }
+    },
+    {
+     "lados": [
+      23
+     ],
+     "muro": "la7",
+     "balcon": null,
+     "ancho": 0.5
+    }
+   ]
+  }
+ ]
+}

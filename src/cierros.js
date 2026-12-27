@@ -3,11 +3,13 @@
 // divide en módulos de 2,6 m (cuadra): el frente de cada casa lleva su portón y una puerta de calle entreabierta, el
 // hueco hasta la casa vecina se cierra, y no hay cierro donde la fachada ya está en la línea, donde un edificio la tapa
 // ni donde pasa otra calle. Lo que choca (choque, barre) son los mismos paños que se dibujan.
+import { tonoCierro } from './cierros_color.js';
+
 export const MODULO = 2.6, RETIRO = 2.6; // m: módulo entre pilares; de la calzada a la línea de propiedad, pasada la berma (carve.js). Con veredas, mover() la lleva al fondo
 const UNE = 14, PUNTA = 1.6, LIBRE = 0.7, FONDO = 15; // m: hueco entre casas que se cierra; vuelta en la punta; antejardín mínimo y máximo
 // Dibujo de cada paño (props.js, TYPE 8): va en la parte entera de la semilla.
-const REJA = 0, MURO = 1, TABLA = 2, PORTON_REJA = 3, PORTON_PLANCHA = 4, PORTON_TABLA = 5, MURO_REJA = 6, ALAMBRE = 7;
-const ESTILO = { reja: REJA, pandereta: MURO, muro: MURO, muro_reja: MURO_REJA, madera: TABLA, alambre: ALAMBRE }; // relevados a mano (pueblos.js), vistos en foto y zonas rurales
+const REJA = 0, MURO = 1, TABLA = 2, PORTON_REJA = 3, PORTON_PLANCHA = 4, PORTON_TABLA = 5, MURO_REJA = 6, ALAMBRE = 7, SETO = 8;
+const ESTILO = { reja: REJA, pandereta: MURO, muro: MURO, muro_reja: MURO_REJA, madera: TABLA, alambre: ALAMBRE, seto: SETO }; // relevados a mano (pueblos.js), vistos en foto y zonas rurales
 const azar = (a, b, k) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(k + 1, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 // Lo observado en fotos libres de 20 cuadras (investigacion/fuentes_visuales/observado.csv, 135 cierros a la vista), por comuna:
@@ -75,7 +77,8 @@ export function cuadra({ t, lado, casas }, calles, pon) {
   for (let i = 0; i < n;) {
     const h = dueno[i]; if (!h) { i++; continue; }
     let j = i; while (j < n && dueno[j] === h) j++;
-    const r = (k) => azar(h.x, h.z, k), e = r(42) < 0.55 ? deCuadra : r(43), v = r(44) * 0.998, m = j - i;
+    const r = (k) => azar(h.x, h.z, k), e = r(42) < 0.55 ? deCuadra : r(43), visto = h.cierre && h.cierre !== 'seto' && tonoCierro(h.x / 4, h.z / 4), m = j - i;
+    const v = visto ? (Math.floor(r(44) * 7) + visto) / 7.31 : r(44) * 0.998; // props.js saca el color de fract(v * 7.31)
     const estilo = ESTILO[h.cierre] ?? (h.tapa ? MURO : mezcla(t.x0, t.z0, e));
     // El portón va hacia un costado del frente, con la puerta de calle al lado; una casa tapada o un paño suelto no llevan.
     const conPorton = m >= 3 && !h.tapa, porton = conPorton ? i + (r(45) < 0.5 ? 0 : m - 1) : -1, puerta = conPorton ? (porton === i ? i + 1 : j - 2) : -1;

@@ -474,7 +474,8 @@ void main() {
     vec3 madera = (tono < 0.5 ? vec3(0.13, 0.075, 0.042) : vec3(0.17, 0.125, 0.085)) * (0.7 + 0.6 * fract(sin(floor(al * 7.0) * 91.7 + v * 13.0) * 43758.5)) * (0.85 + 0.3 * speck);
     float px = max(length(vec2(dFdx(al), dFdy(al))), 1e-5), py = max(length(vec2(dFdx(hg), dFdy(hg))), 1e-5); // metros de paño por píxel
     float zoc = kind > 5.5 && kind < 6.5 ? 1.05 : 0.0, calado = 0.0; // 1: aquí solo hay barrotes
-    if (kind > 6.5 && kind < 7.5) {
+    if (kind > 7.5) { if (hg > 1.95 + 0.1 * fract(v * 3.7) - 0.16 * vnoise(wp * 5.0)) discard; col = vec3(0.042, 0.058, 0.034) * (0.55 + 0.5 * vnoise(wp * 9.0) + 0.4 * fino * vnoise(wp * 31.0)); } // 8: cerco vivo
+    else if (kind > 6.5 && kind < 7.5) {
       if (hg > alto + 0.08 * pil) discard;
       if (pil > 0.5) col = madera;
       else {
