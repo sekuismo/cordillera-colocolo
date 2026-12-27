@@ -1,0 +1,6275 @@
+{
+ "id": "edificios_sur_1",
+ "nombre": "La Florida y Puente Alto: edificios con ficha",
+ "fuente": "Contornos OSM ODbL; referencias Mapillary CC BY-SA 4.0, ver creditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "ladrillo22": [
+   0.2462,
+   0.1119,
+   0.0685
+  ],
+  "vidrio22": [
+   0.1274,
+   0.1878,
+   0.2705
+  ],
+  "marco22": [
+   0.0482,
+   0.0578,
+   0.0685
+  ],
+  "local22": [
+   0.0482,
+   0.0723,
+   0.0395
+  ],
+  "cortina": [
+   0.162,
+   0.162,
+   0.15
+  ],
+  "beige26": [
+   0.3916,
+   0.3231,
+   0.2016
+  ],
+  "vidrio26": [
+   0.0423,
+   0.0612,
+   0.0648
+  ],
+  "verde26": [
+   0.1384,
+   0.2232,
+   0.2086
+  ],
+  "oscuro26": [
+   0.0343,
+   0.0369,
+   0.0319
+  ],
+  "columna26": [
+   0.4342,
+   0.4125,
+   0.3515
+  ],
+  "techo": [
+   0.2051,
+   0.2016,
+   0.1878
+  ],
+  "cafe07": [
+   0.162,
+   0.1248,
+   0.0865
+  ],
+  "losa07": [
+   0.4125,
+   0.3712,
+   0.3005
+  ],
+  "vidrio07": [
+   0.0452,
+   0.0545,
+   0.0648
+  ],
+  "oscuro07": [
+   0.0343,
+   0.0319,
+   0.0273
+  ],
+  "crema12": [
+   0.51,
+   0.485,
+   0.42
+  ],
+  "vidrio12": [
+   0.0612,
+   0.0685,
+   0.0723
+  ],
+  "salmon12": [
+   0.36,
+   0.2,
+   0.15
+  ],
+  "amarillo12": [
+   0.4,
+   0.31,
+   0.155
+  ],
+  "base12": [
+   0.0612,
+   0.0482,
+   0.0395
+  ],
+  "rojo12": [
+   0.1878,
+   0.0482,
+   0.0369
+  ],
+  "gris05": [
+   0.2874,
+   0.2874,
+   0.2705
+  ],
+  "losa05": [
+   0.3813,
+   0.3813,
+   0.3515
+  ],
+  "banda05": [
+   0.1441,
+   0.15,
+   0.15
+  ],
+  "vidrio05": [
+   0.0723,
+   0.0931,
+   0.1119
+  ],
+  "amarillo05": [
+   0.43,
+   0.315,
+   0.15
+  ],
+  "cafe05": [
+   0.19,
+   0.135,
+   0.085
+  ],
+  "gris38": [
+   0.1221,
+   0.1195,
+   0.1119
+  ],
+  "beige38": [
+   0.4125,
+   0.3813,
+   0.305
+  ],
+  "vidrio38": [
+   0.0395,
+   0.0452,
+   0.0482
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "su22",
+   "numero": 916722,
+   "osm": 426457037,
+   "contorno": [
+    [
+     18441.79,
+     51789.96
+    ],
+    [
+     18454.04,
+     51809.06
+    ],
+    [
+     18452.11,
+     51810.17
+    ],
+    [
+     18429.42,
+     51824.0
+    ],
+    [
+     18417.32,
+     51803.51
+    ]
+   ],
+   "pisos": 16,
+   "pisos_reales": 8,
+   "alto_piso": 1.75,
+   "muro": "ladrillo22",
+   "ventana": "vidrio22",
+   "zocalo": {
+    "alto": 5.25,
+    "filas": 1,
+    "tipo": "vitrina",
+    "color": "ladrillo22",
+    "vidrio": "local22",
+    "vidrio_hasta": 3.6,
+    "modulo": 4.6,
+    "margen": 0.6
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 1.13,
+    "antepecho": 0.05,
+    "dintel": 0.05,
+    "dist_vidrio": 0.08
+   },
+   "lados": [
+    {
+     "lados": [
+      3
+     ],
+     "modulo": 1.1331,
+     "franjas": [
+      [
+       0.0,
+       0.0952,
+       "ladrillo22"
+      ],
+      [
+       0.1905,
+       0.2381,
+       "ladrillo22"
+      ],
+      [
+       0.3333,
+       0.381,
+       "ladrillo22"
+      ],
+      [
+       0.4762,
+       0.5238,
+       "ladrillo22"
+      ],
+      [
+       0.619,
+       0.6667,
+       "ladrillo22"
+      ],
+      [
+       0.7619,
+       0.8095,
+       "ladrillo22"
+      ],
+      [
+       0.9048,
+       1.0,
+       "ladrillo22"
+      ]
+     ],
+     "panos": [
+      [
+       0.0952,
+       0.1905,
+       "marco22"
+      ],
+      [
+       0.2381,
+       0.3333,
+       "marco22"
+      ],
+      [
+       0.381,
+       0.4762,
+       "marco22"
+      ],
+      [
+       0.5238,
+       0.619,
+       "marco22"
+      ],
+      [
+       0.6667,
+       0.7619,
+       "marco22"
+      ],
+      [
+       0.8095,
+       0.9048,
+       "marco22"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      2
+     ],
+     "modulo": 1.1072,
+     "franjas": [
+      [
+       0.0,
+       0.0833,
+       "ladrillo22"
+      ],
+      [
+       0.1667,
+       0.2083,
+       "ladrillo22"
+      ],
+      [
+       0.2917,
+       0.3333,
+       "ladrillo22"
+      ],
+      [
+       0.4167,
+       0.4583,
+       "ladrillo22"
+      ],
+      [
+       0.5417,
+       0.5833,
+       "ladrillo22"
+      ],
+      [
+       0.6667,
+       0.7083,
+       "ladrillo22"
+      ],
+      [
+       0.7917,
+       0.8333,
+       "ladrillo22"
+      ],
+      [
+       0.9167,
+       1.0,
+       "ladrillo22"
+      ]
+     ],
+     "panos": [
+      [
+       0.0833,
+       0.1667,
+       "marco22"
+      ],
+      [
+       0.2083,
+       0.2917,
+       "marco22"
+      ],
+      [
+       0.3333,
+       0.4167,
+       "marco22"
+      ],
+      [
+       0.4583,
+       0.5417,
+       "marco22"
+      ],
+      [
+       0.5833,
+       0.6667,
+       "marco22"
+      ],
+      [
+       0.7083,
+       0.7917,
+       "marco22"
+      ],
+      [
+       0.8333,
+       0.9167,
+       "marco22"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      4
+     ],
+     "modulo": 1.1655,
+     "franjas": [
+      [
+       0.0,
+       0.0833,
+       "ladrillo22"
+      ],
+      [
+       0.1667,
+       0.2083,
+       "ladrillo22"
+      ],
+      [
+       0.2917,
+       0.3333,
+       "ladrillo22"
+      ],
+      [
+       0.4167,
+       0.4583,
+       "ladrillo22"
+      ],
+      [
+       0.5417,
+       0.5833,
+       "ladrillo22"
+      ],
+      [
+       0.6667,
+       0.7083,
+       "ladrillo22"
+      ],
+      [
+       0.7917,
+       0.8333,
+       "ladrillo22"
+      ],
+      [
+       0.9167,
+       1.0,
+       "ladrillo22"
+      ]
+     ],
+     "panos": [
+      [
+       0.0833,
+       0.1667,
+       "marco22"
+      ],
+      [
+       0.2083,
+       0.2917,
+       "marco22"
+      ],
+      [
+       0.3333,
+       0.4167,
+       "marco22"
+      ],
+      [
+       0.4583,
+       0.5417,
+       "marco22"
+      ],
+      [
+       0.5833,
+       0.6667,
+       "marco22"
+      ],
+      [
+       0.7083,
+       0.7917,
+       "marco22"
+      ],
+      [
+       0.8333,
+       0.9167,
+       "marco22"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      0
+     ],
+     "modulo": 1.1345,
+     "franjas": [
+      [
+       0.0,
+       0.4,
+       "ladrillo22"
+      ],
+      [
+       0.5,
+       0.55,
+       "ladrillo22"
+      ],
+      [
+       0.65,
+       1.0,
+       "ladrillo22"
+      ]
+     ],
+     "panos": [
+      [
+       0.4,
+       0.5,
+       "marco22"
+      ],
+      [
+       0.55,
+       0.65,
+       "marco22"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      1
+     ],
+     "franjas": [
+      [
+       0,
+       1,
+       "ladrillo22"
+      ]
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 1.2,
+    "color": "ladrillo22"
+   },
+   "estimado": "cara norte, techo y remate estimados"
+  },
+  {
+   "fila": "su26",
+   "numero": 1266722,
+   "osm": 346127247,
+   "contorno": [
+    [
+     20540.54,
+     60420.67
+    ],
+    [
+     20536.48,
+     60421.01
+    ],
+    [
+     20535.44,
+     60408.8
+    ],
+    [
+     20539.71,
+     60408.43
+    ],
+    [
+     20539.18,
+     60402.26
+    ],
+    [
+     20561.67,
+     60400.36
+    ],
+    [
+     20561.97,
+     60404.01
+    ],
+    [
+     20566.63,
+     60403.62
+    ],
+    [
+     20568.13,
+     60421.11
+    ],
+    [
+     20564.26,
+     60421.44
+    ],
+    [
+     20564.53,
+     60424.62
+    ],
+    [
+     20541.05,
+     60426.61
+    ]
+   ],
+   "pisos": 6,
+   "alto_piso": 3.4,
+   "muro": "beige26",
+   "ventana": "vidrio26",
+   "zocalo": {
+    "alto": 3.4,
+    "tipo": "muro",
+    "color": "beige26"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.8,
+    "ancho": 0.4,
+    "antepecho": 1.0,
+    "dintel": 0.9
+   },
+   "lados": [
+    {
+     "lados": [
+      1
+     ],
+     "tipo": "ciega"
+    },
+    {
+     "lados": [
+      3
+     ],
+     "franjas": [
+      [
+       0.0,
+       0.2,
+       "oscuro26"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      0,
+      2,
+      5,
+      6,
+      8,
+      9
+     ],
+     "tipo": "ciega"
+    }
+   ],
+   "adornos": [
+    {
+     "tipo": "rect",
+     "p": [
+      20535.55,
+      60414.9
+     ],
+     "rumbo": 265,
+     "y": 18.1,
+     "ancho": 8.0,
+     "alto": 4.2,
+     "color": "vidrio26",
+     "luz": 1
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      20550.4,
+      60401.2
+     ],
+     "rumbo": 355,
+     "y": 4.4,
+     "ancho": 7.0,
+     "alto": 1.5,
+     "color": "verde26",
+     "luz": 1
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      20552.8,
+      60425.72
+     ],
+     "rumbo": 175,
+     "y": 4.4,
+     "ancho": 7.0,
+     "alto": 1.5,
+     "color": "verde26",
+     "luz": 1
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      20550.4,
+      60401.2
+     ],
+     "rumbo": 355,
+     "y": 7.8,
+     "ancho": 7.0,
+     "alto": 1.5,
+     "color": "verde26",
+     "luz": 1
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      20552.8,
+      60425.72
+     ],
+     "rumbo": 175,
+     "y": 7.8,
+     "ancho": 7.0,
+     "alto": 1.5,
+     "color": "verde26",
+     "luz": 1
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      20550.4,
+      60401.2
+     ],
+     "rumbo": 355,
+     "y": 11.2,
+     "ancho": 7.0,
+     "alto": 1.5,
+     "color": "verde26",
+     "luz": 1
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      20552.8,
+      60425.72
+     ],
+     "rumbo": 175,
+     "y": 11.2,
+     "ancho": 7.0,
+     "alto": 1.5,
+     "color": "verde26",
+     "luz": 1
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      20550.4,
+      60401.2
+     ],
+     "rumbo": 355,
+     "y": 14.6,
+     "ancho": 7.0,
+     "alto": 1.5,
+     "color": "verde26",
+     "luz": 1
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      20552.8,
+      60425.72
+     ],
+     "rumbo": 175,
+     "y": 14.6,
+     "ancho": 7.0,
+     "alto": 1.5,
+     "color": "verde26",
+     "luz": 1
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      20550.4,
+      60401.2
+     ],
+     "rumbo": 355,
+     "y": 18.0,
+     "ancho": 7.0,
+     "alto": 1.5,
+     "color": "verde26",
+     "luz": 1
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      20552.8,
+      60425.72
+     ],
+     "rumbo": 175,
+     "y": 18.0,
+     "ancho": 7.0,
+     "alto": 1.5,
+     "color": "verde26",
+     "luz": 1
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      20535.32,
+      60411.6
+     ],
+     "rumbo": 265,
+     "y": 3.6,
+     "ancho": 1.5,
+     "alto": 3.4,
+     "color": "vidrio26",
+     "luz": 1
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      20535.6,
+      60414.9
+     ],
+     "rumbo": 265,
+     "y": 3.6,
+     "ancho": 3.9,
+     "alto": 3.4,
+     "color": "vidrio26",
+     "luz": 1
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      20535.88,
+      60418.2
+     ],
+     "rumbo": 265,
+     "y": 3.6,
+     "ancho": 1.5,
+     "alto": 3.4,
+     "color": "vidrio26",
+     "luz": 1
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      20535.32,
+      60411.6
+     ],
+     "rumbo": 265,
+     "y": 8.2,
+     "ancho": 1.5,
+     "alto": 3.2,
+     "color": "vidrio26",
+     "luz": 1
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      20535.6,
+      60414.9
+     ],
+     "rumbo": 265,
+     "y": 8.2,
+     "ancho": 3.9,
+     "alto": 3.2,
+     "color": "vidrio26",
+     "luz": 1
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      20535.88,
+      60418.2
+     ],
+     "rumbo": 265,
+     "y": 8.2,
+     "ancho": 1.5,
+     "alto": 3.2,
+     "color": "vidrio26",
+     "luz": 1
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      20535.32,
+      60411.6
+     ],
+     "rumbo": 265,
+     "y": 12.5,
+     "ancho": 1.5,
+     "alto": 3.0,
+     "color": "vidrio26",
+     "luz": 1
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      20535.6,
+      60414.9
+     ],
+     "rumbo": 265,
+     "y": 12.5,
+     "ancho": 3.9,
+     "alto": 3.0,
+     "color": "vidrio26",
+     "luz": 1
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      20535.88,
+      60418.2
+     ],
+     "rumbo": 265,
+     "y": 12.5,
+     "ancho": 1.5,
+     "alto": 3.0,
+     "color": "vidrio26",
+     "luz": 1
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      20539.75,
+      60415.15
+     ],
+     "largo": 12.2,
+     "ancho": 8,
+     "rumbo": 355,
+     "y0": 17.0,
+     "alto": 3.0,
+     "color": "beige26"
+    },
+    {
+     "c": [
+      20539.9,
+      60415.15
+     ],
+     "largo": 9.6,
+     "ancho": 7,
+     "rumbo": 355,
+     "y0": 23.4,
+     "alto": 3.8,
+     "color": "beige26"
+    },
+    {
+     "c": [
+      20535.52,
+      60412.7
+     ],
+     "largo": 0.55,
+     "ancho": 0.5,
+     "rumbo": 355,
+     "y0": 3.4,
+     "alto": -4.9,
+     "color": "columna26"
+    },
+    {
+     "c": [
+      20535.9,
+      60417.1
+     ],
+     "largo": 0.55,
+     "ancho": 0.5,
+     "rumbo": 355,
+     "y0": 3.4,
+     "alto": -4.9,
+     "color": "columna26"
+    }
+   ],
+   "remate": {
+    "parapeto": 0.9,
+    "color": "beige26"
+   },
+   "estimado": "cara este, techo y planta baja (tapada por el cierro) estimados"
+  },
+  {
+   "fila": "su07",
+   "numero": 907417,
+   "osm": 583381722,
+   "contorno": [
+    [
+     17854.86,
+     51603.4
+    ],
+    [
+     17862.0,
+     51614.76
+    ],
+    [
+     17818.91,
+     51641.71
+    ],
+    [
+     17811.77,
+     51630.35
+    ]
+   ],
+   "pisos": 20,
+   "alto_piso": 3.0,
+   "muro": "cafe07",
+   "ventana": "vidrio07",
+   "losa": "losa07",
+   "zocalo": {
+    "alto": 6.0,
+    "filas": 2,
+    "tipo": "vitrina",
+    "color": "cafe07",
+    "vidrio": "vidrio07",
+    "vidrio_hasta": 5.2,
+    "modulo": 4.2,
+    "margen": 0.3,
+    "perfil": "losa07"
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 3.0,
+    "antepecho": 0.9,
+    "dintel": 0.4
+   },
+   "lados": [
+    {
+     "lados": [
+      1,
+      3
+     ],
+     "modulo": 3.175,
+     "tipo": "corrida",
+     "balcon": {
+      "tipo": "saliente",
+      "cada": 2,
+      "desde": 2,
+      "vuelo": 0.55,
+      "losa": "losa07",
+      "baranda": "losa07"
+     },
+     "pilares": {
+      "paso": 6.35,
+      "ancho": 0.7,
+      "vuelo": 0.75,
+      "color": "cafe07",
+      "sobre": 0.3
+     }
+    },
+    {
+     "lados": [
+      0,
+      2
+     ],
+     "modulo": 1.49,
+     "franjas": [
+      [
+       0.4444,
+       0.5556,
+       "oscuro07"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      0
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "der",
+      "n": 4,
+      "desde": 2,
+      "vuelo": 0.6,
+      "losa": "losa07",
+      "baranda": "losa07"
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 1.3,
+    "color": "losa07"
+   },
+   "estimado": "contrafrente, cabecera poniente, techo y podio simplificados o estimados"
+  },
+  {
+   "fila": "su12",
+   "numero": 938704,
+   "osm": 574906571,
+   "contorno": [
+    [
+     18750.07,
+     52238.62
+    ],
+    [
+     18725.13,
+     52278.13
+    ],
+    [
+     18736.85,
+     52285.48
+    ],
+    [
+     18761.78,
+     52245.97
+    ],
+    [
+     18759.21,
+     52244.35
+    ]
+   ],
+   "pisos": 25,
+   "alto_piso": 2.65,
+   "muro": "crema12",
+   "ventana": "vidrio12",
+   "losa": "crema12",
+   "zocalo": {
+    "alto": 5.3,
+    "filas": 1,
+    "tipo": "vitrina",
+    "color": "base12",
+    "vidrio": "vidrio12",
+    "vidrio_hasta": 3.2,
+    "modulo": 3.9,
+    "margen": 0.3,
+    "marquesina": 1.0,
+    "marquesina_color": "rojo12"
+   },
+   "fachada": {
+    "tipo": "ciega",
+    "columna": 1.7
+   },
+   "lados": [
+    {
+     "lados": [
+      0,
+      2
+     ],
+     "tipo": "corrida",
+     "modulo": 3.3374,
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.5,
+      "losa": "crema12",
+      "baranda": "crema12"
+     },
+     "pilares": {
+      "paso": 6.67,
+      "ancho": 0.45,
+      "vuelo": 0.75,
+      "color": "crema12",
+      "sobre": 0.5
+     }
+    },
+    {
+     "lados": [
+      3
+     ],
+     "columna": 0
+    }
+   ],
+   "adornos": [
+    {
+     "tipo": "rect",
+     "p": [
+      18747.85,
+      52241.16
+     ],
+     "rumbo": 302.3,
+     "y": 55.85,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18747.85,
+      52241.16
+     ],
+     "rumbo": 302.3,
+     "y": 58.5,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18747.85,
+      52241.16
+     ],
+     "rumbo": 302.3,
+     "y": 61.15,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18747.85,
+      52241.16
+     ],
+     "rumbo": 302.3,
+     "y": 63.8,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18747.85,
+      52241.16
+     ],
+     "rumbo": 302.3,
+     "y": 37.3,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18747.85,
+      52241.16
+     ],
+     "rumbo": 302.3,
+     "y": 39.95,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18747.85,
+      52241.16
+     ],
+     "rumbo": 302.3,
+     "y": 42.6,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18747.85,
+      52241.16
+     ],
+     "rumbo": 302.3,
+     "y": 45.25,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18747.85,
+      52241.16
+     ],
+     "rumbo": 302.3,
+     "y": 47.9,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18747.85,
+      52241.16
+     ],
+     "rumbo": 302.3,
+     "y": 50.55,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18747.85,
+      52241.16
+     ],
+     "rumbo": 302.3,
+     "y": 24.05,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18747.85,
+      52241.16
+     ],
+     "rumbo": 302.3,
+     "y": 26.7,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18747.85,
+      52241.16
+     ],
+     "rumbo": 302.3,
+     "y": 29.35,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18747.85,
+      52241.16
+     ],
+     "rumbo": 302.3,
+     "y": 8.15,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18747.85,
+      52241.16
+     ],
+     "rumbo": 302.3,
+     "y": 10.8,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18747.85,
+      52241.16
+     ],
+     "rumbo": 302.3,
+     "y": 13.45,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18747.85,
+      52241.16
+     ],
+     "rumbo": 302.3,
+     "y": 16.1,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18747.85,
+      52241.16
+     ],
+     "rumbo": 302.3,
+     "y": 18.75,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18747.85,
+      52241.16
+     ],
+     "rumbo": 302.3,
+     "y": 21.4,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18744.29,
+      52246.81
+     ],
+     "rumbo": 302.3,
+     "y": 55.85,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18744.29,
+      52246.81
+     ],
+     "rumbo": 302.3,
+     "y": 58.5,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18744.29,
+      52246.81
+     ],
+     "rumbo": 302.3,
+     "y": 61.15,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18744.29,
+      52246.81
+     ],
+     "rumbo": 302.3,
+     "y": 42.6,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18744.29,
+      52246.81
+     ],
+     "rumbo": 302.3,
+     "y": 45.25,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18744.29,
+      52246.81
+     ],
+     "rumbo": 302.3,
+     "y": 47.9,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18744.29,
+      52246.81
+     ],
+     "rumbo": 302.3,
+     "y": 50.55,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18744.29,
+      52246.81
+     ],
+     "rumbo": 302.3,
+     "y": 32.0,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18744.29,
+      52246.81
+     ],
+     "rumbo": 302.3,
+     "y": 34.65,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18744.29,
+      52246.81
+     ],
+     "rumbo": 302.3,
+     "y": 13.45,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18744.29,
+      52246.81
+     ],
+     "rumbo": 302.3,
+     "y": 16.1,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18744.29,
+      52246.81
+     ],
+     "rumbo": 302.3,
+     "y": 18.75,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18744.29,
+      52246.81
+     ],
+     "rumbo": 302.3,
+     "y": 21.4,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18744.29,
+      52246.81
+     ],
+     "rumbo": 302.3,
+     "y": 24.05,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18744.29,
+      52246.81
+     ],
+     "rumbo": 302.3,
+     "y": 26.7,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18740.72,
+      52252.45
+     ],
+     "rumbo": 302.3,
+     "y": 50.55,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18740.72,
+      52252.45
+     ],
+     "rumbo": 302.3,
+     "y": 53.2,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18740.72,
+      52252.45
+     ],
+     "rumbo": 302.3,
+     "y": 55.85,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18740.72,
+      52252.45
+     ],
+     "rumbo": 302.3,
+     "y": 58.5,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18740.72,
+      52252.45
+     ],
+     "rumbo": 302.3,
+     "y": 61.15,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18740.72,
+      52252.45
+     ],
+     "rumbo": 302.3,
+     "y": 29.35,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18740.72,
+      52252.45
+     ],
+     "rumbo": 302.3,
+     "y": 32.0,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18740.72,
+      52252.45
+     ],
+     "rumbo": 302.3,
+     "y": 34.65,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18740.72,
+      52252.45
+     ],
+     "rumbo": 302.3,
+     "y": 37.3,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18740.72,
+      52252.45
+     ],
+     "rumbo": 302.3,
+     "y": 13.45,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18740.72,
+      52252.45
+     ],
+     "rumbo": 302.3,
+     "y": 16.1,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18740.72,
+      52252.45
+     ],
+     "rumbo": 302.3,
+     "y": 18.75,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18740.72,
+      52252.45
+     ],
+     "rumbo": 302.3,
+     "y": 21.4,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18737.16,
+      52258.1
+     ],
+     "rumbo": 302.3,
+     "y": 53.2,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18737.16,
+      52258.1
+     ],
+     "rumbo": 302.3,
+     "y": 55.85,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18737.16,
+      52258.1
+     ],
+     "rumbo": 302.3,
+     "y": 58.5,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18737.16,
+      52258.1
+     ],
+     "rumbo": 302.3,
+     "y": 34.65,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18737.16,
+      52258.1
+     ],
+     "rumbo": 302.3,
+     "y": 37.3,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18737.16,
+      52258.1
+     ],
+     "rumbo": 302.3,
+     "y": 39.95,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18737.16,
+      52258.1
+     ],
+     "rumbo": 302.3,
+     "y": 42.6,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18737.16,
+      52258.1
+     ],
+     "rumbo": 302.3,
+     "y": 45.25,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18737.16,
+      52258.1
+     ],
+     "rumbo": 302.3,
+     "y": 16.1,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18737.16,
+      52258.1
+     ],
+     "rumbo": 302.3,
+     "y": 18.75,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18737.16,
+      52258.1
+     ],
+     "rumbo": 302.3,
+     "y": 21.4,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18737.16,
+      52258.1
+     ],
+     "rumbo": 302.3,
+     "y": 24.05,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18737.16,
+      52258.1
+     ],
+     "rumbo": 302.3,
+     "y": 5.5,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18737.16,
+      52258.1
+     ],
+     "rumbo": 302.3,
+     "y": 8.15,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18737.16,
+      52258.1
+     ],
+     "rumbo": 302.3,
+     "y": 10.8,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18733.6,
+      52263.74
+     ],
+     "rumbo": 302.3,
+     "y": 55.85,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18733.6,
+      52263.74
+     ],
+     "rumbo": 302.3,
+     "y": 58.5,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18733.6,
+      52263.74
+     ],
+     "rumbo": 302.3,
+     "y": 61.15,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18733.6,
+      52263.74
+     ],
+     "rumbo": 302.3,
+     "y": 63.8,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18733.6,
+      52263.74
+     ],
+     "rumbo": 302.3,
+     "y": 39.95,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18733.6,
+      52263.74
+     ],
+     "rumbo": 302.3,
+     "y": 42.6,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18733.6,
+      52263.74
+     ],
+     "rumbo": 302.3,
+     "y": 45.25,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18733.6,
+      52263.74
+     ],
+     "rumbo": 302.3,
+     "y": 47.9,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18733.6,
+      52263.74
+     ],
+     "rumbo": 302.3,
+     "y": 21.4,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18733.6,
+      52263.74
+     ],
+     "rumbo": 302.3,
+     "y": 24.05,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18733.6,
+      52263.74
+     ],
+     "rumbo": 302.3,
+     "y": 26.7,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18733.6,
+      52263.74
+     ],
+     "rumbo": 302.3,
+     "y": 29.35,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18730.03,
+      52269.39
+     ],
+     "rumbo": 302.3,
+     "y": 47.9,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18730.03,
+      52269.39
+     ],
+     "rumbo": 302.3,
+     "y": 50.55,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18730.03,
+      52269.39
+     ],
+     "rumbo": 302.3,
+     "y": 53.2,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18730.03,
+      52269.39
+     ],
+     "rumbo": 302.3,
+     "y": 55.85,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18730.03,
+      52269.39
+     ],
+     "rumbo": 302.3,
+     "y": 58.5,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18730.03,
+      52269.39
+     ],
+     "rumbo": 302.3,
+     "y": 26.7,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18730.03,
+      52269.39
+     ],
+     "rumbo": 302.3,
+     "y": 29.35,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18730.03,
+      52269.39
+     ],
+     "rumbo": 302.3,
+     "y": 32.0,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18730.03,
+      52269.39
+     ],
+     "rumbo": 302.3,
+     "y": 34.65,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18730.03,
+      52269.39
+     ],
+     "rumbo": 302.3,
+     "y": 37.3,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18730.03,
+      52269.39
+     ],
+     "rumbo": 302.3,
+     "y": 8.15,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18730.03,
+      52269.39
+     ],
+     "rumbo": 302.3,
+     "y": 10.8,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18730.03,
+      52269.39
+     ],
+     "rumbo": 302.3,
+     "y": 13.45,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18726.47,
+      52275.03
+     ],
+     "rumbo": 302.3,
+     "y": 42.6,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18726.47,
+      52275.03
+     ],
+     "rumbo": 302.3,
+     "y": 45.25,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18726.47,
+      52275.03
+     ],
+     "rumbo": 302.3,
+     "y": 47.9,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18726.47,
+      52275.03
+     ],
+     "rumbo": 302.3,
+     "y": 50.55,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18726.47,
+      52275.03
+     ],
+     "rumbo": 302.3,
+     "y": 53.2,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18726.47,
+      52275.03
+     ],
+     "rumbo": 302.3,
+     "y": 18.75,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18726.47,
+      52275.03
+     ],
+     "rumbo": 302.3,
+     "y": 21.4,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18726.47,
+      52275.03
+     ],
+     "rumbo": 302.3,
+     "y": 24.05,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18726.47,
+      52275.03
+     ],
+     "rumbo": 302.3,
+     "y": 26.7,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18726.47,
+      52275.03
+     ],
+     "rumbo": 302.3,
+     "y": 29.35,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18726.47,
+      52275.03
+     ],
+     "rumbo": 302.3,
+     "y": 32.0,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18726.47,
+      52275.03
+     ],
+     "rumbo": 302.3,
+     "y": 5.5,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18726.47,
+      52275.03
+     ],
+     "rumbo": 302.3,
+     "y": 8.15,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18726.47,
+      52275.03
+     ],
+     "rumbo": 302.3,
+     "y": 10.8,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18739.07,
+      52282.94
+     ],
+     "rumbo": 122.3,
+     "y": 55.85,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18739.07,
+      52282.94
+     ],
+     "rumbo": 122.3,
+     "y": 58.5,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18739.07,
+      52282.94
+     ],
+     "rumbo": 122.3,
+     "y": 61.15,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18739.07,
+      52282.94
+     ],
+     "rumbo": 122.3,
+     "y": 63.8,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18739.07,
+      52282.94
+     ],
+     "rumbo": 122.3,
+     "y": 37.3,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18739.07,
+      52282.94
+     ],
+     "rumbo": 122.3,
+     "y": 39.95,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18739.07,
+      52282.94
+     ],
+     "rumbo": 122.3,
+     "y": 42.6,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18739.07,
+      52282.94
+     ],
+     "rumbo": 122.3,
+     "y": 45.25,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18739.07,
+      52282.94
+     ],
+     "rumbo": 122.3,
+     "y": 47.9,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18739.07,
+      52282.94
+     ],
+     "rumbo": 122.3,
+     "y": 50.55,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18739.07,
+      52282.94
+     ],
+     "rumbo": 122.3,
+     "y": 24.05,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18739.07,
+      52282.94
+     ],
+     "rumbo": 122.3,
+     "y": 26.7,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18739.07,
+      52282.94
+     ],
+     "rumbo": 122.3,
+     "y": 29.35,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18739.07,
+      52282.94
+     ],
+     "rumbo": 122.3,
+     "y": 8.15,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18739.07,
+      52282.94
+     ],
+     "rumbo": 122.3,
+     "y": 10.8,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18739.07,
+      52282.94
+     ],
+     "rumbo": 122.3,
+     "y": 13.45,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18739.07,
+      52282.94
+     ],
+     "rumbo": 122.3,
+     "y": 16.1,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18739.07,
+      52282.94
+     ],
+     "rumbo": 122.3,
+     "y": 18.75,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18739.07,
+      52282.94
+     ],
+     "rumbo": 122.3,
+     "y": 21.4,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18742.63,
+      52277.29
+     ],
+     "rumbo": 122.3,
+     "y": 55.85,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18742.63,
+      52277.29
+     ],
+     "rumbo": 122.3,
+     "y": 58.5,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18742.63,
+      52277.29
+     ],
+     "rumbo": 122.3,
+     "y": 61.15,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18742.63,
+      52277.29
+     ],
+     "rumbo": 122.3,
+     "y": 42.6,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18742.63,
+      52277.29
+     ],
+     "rumbo": 122.3,
+     "y": 45.25,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18742.63,
+      52277.29
+     ],
+     "rumbo": 122.3,
+     "y": 47.9,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18742.63,
+      52277.29
+     ],
+     "rumbo": 122.3,
+     "y": 50.55,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18742.63,
+      52277.29
+     ],
+     "rumbo": 122.3,
+     "y": 32.0,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18742.63,
+      52277.29
+     ],
+     "rumbo": 122.3,
+     "y": 34.65,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18742.63,
+      52277.29
+     ],
+     "rumbo": 122.3,
+     "y": 13.45,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18742.63,
+      52277.29
+     ],
+     "rumbo": 122.3,
+     "y": 16.1,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18742.63,
+      52277.29
+     ],
+     "rumbo": 122.3,
+     "y": 18.75,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18742.63,
+      52277.29
+     ],
+     "rumbo": 122.3,
+     "y": 21.4,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18742.63,
+      52277.29
+     ],
+     "rumbo": 122.3,
+     "y": 24.05,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18742.63,
+      52277.29
+     ],
+     "rumbo": 122.3,
+     "y": 26.7,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18746.19,
+      52271.65
+     ],
+     "rumbo": 122.3,
+     "y": 50.55,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18746.19,
+      52271.65
+     ],
+     "rumbo": 122.3,
+     "y": 53.2,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18746.19,
+      52271.65
+     ],
+     "rumbo": 122.3,
+     "y": 55.85,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18746.19,
+      52271.65
+     ],
+     "rumbo": 122.3,
+     "y": 58.5,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18746.19,
+      52271.65
+     ],
+     "rumbo": 122.3,
+     "y": 61.15,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18746.19,
+      52271.65
+     ],
+     "rumbo": 122.3,
+     "y": 29.35,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18746.19,
+      52271.65
+     ],
+     "rumbo": 122.3,
+     "y": 32.0,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18746.19,
+      52271.65
+     ],
+     "rumbo": 122.3,
+     "y": 34.65,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18746.19,
+      52271.65
+     ],
+     "rumbo": 122.3,
+     "y": 37.3,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18746.19,
+      52271.65
+     ],
+     "rumbo": 122.3,
+     "y": 13.45,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18746.19,
+      52271.65
+     ],
+     "rumbo": 122.3,
+     "y": 16.1,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18746.19,
+      52271.65
+     ],
+     "rumbo": 122.3,
+     "y": 18.75,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18746.19,
+      52271.65
+     ],
+     "rumbo": 122.3,
+     "y": 21.4,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18749.75,
+      52266.0
+     ],
+     "rumbo": 122.3,
+     "y": 53.2,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18749.75,
+      52266.0
+     ],
+     "rumbo": 122.3,
+     "y": 55.85,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18749.75,
+      52266.0
+     ],
+     "rumbo": 122.3,
+     "y": 58.5,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18749.75,
+      52266.0
+     ],
+     "rumbo": 122.3,
+     "y": 34.65,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18749.75,
+      52266.0
+     ],
+     "rumbo": 122.3,
+     "y": 37.3,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18749.75,
+      52266.0
+     ],
+     "rumbo": 122.3,
+     "y": 39.95,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18749.75,
+      52266.0
+     ],
+     "rumbo": 122.3,
+     "y": 42.6,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18749.75,
+      52266.0
+     ],
+     "rumbo": 122.3,
+     "y": 45.25,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18749.75,
+      52266.0
+     ],
+     "rumbo": 122.3,
+     "y": 16.1,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18749.75,
+      52266.0
+     ],
+     "rumbo": 122.3,
+     "y": 18.75,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18749.75,
+      52266.0
+     ],
+     "rumbo": 122.3,
+     "y": 21.4,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18749.75,
+      52266.0
+     ],
+     "rumbo": 122.3,
+     "y": 24.05,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18749.75,
+      52266.0
+     ],
+     "rumbo": 122.3,
+     "y": 5.5,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18749.75,
+      52266.0
+     ],
+     "rumbo": 122.3,
+     "y": 8.15,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18749.75,
+      52266.0
+     ],
+     "rumbo": 122.3,
+     "y": 10.8,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18753.32,
+      52260.36
+     ],
+     "rumbo": 122.3,
+     "y": 55.85,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18753.32,
+      52260.36
+     ],
+     "rumbo": 122.3,
+     "y": 58.5,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18753.32,
+      52260.36
+     ],
+     "rumbo": 122.3,
+     "y": 61.15,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18753.32,
+      52260.36
+     ],
+     "rumbo": 122.3,
+     "y": 63.8,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18753.32,
+      52260.36
+     ],
+     "rumbo": 122.3,
+     "y": 39.95,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18753.32,
+      52260.36
+     ],
+     "rumbo": 122.3,
+     "y": 42.6,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18753.32,
+      52260.36
+     ],
+     "rumbo": 122.3,
+     "y": 45.25,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18753.32,
+      52260.36
+     ],
+     "rumbo": 122.3,
+     "y": 47.9,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18753.32,
+      52260.36
+     ],
+     "rumbo": 122.3,
+     "y": 21.4,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18753.32,
+      52260.36
+     ],
+     "rumbo": 122.3,
+     "y": 24.05,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18753.32,
+      52260.36
+     ],
+     "rumbo": 122.3,
+     "y": 26.7,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18753.32,
+      52260.36
+     ],
+     "rumbo": 122.3,
+     "y": 29.35,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18756.88,
+      52254.71
+     ],
+     "rumbo": 122.3,
+     "y": 47.9,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18756.88,
+      52254.71
+     ],
+     "rumbo": 122.3,
+     "y": 50.55,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18756.88,
+      52254.71
+     ],
+     "rumbo": 122.3,
+     "y": 53.2,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18756.88,
+      52254.71
+     ],
+     "rumbo": 122.3,
+     "y": 55.85,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18756.88,
+      52254.71
+     ],
+     "rumbo": 122.3,
+     "y": 58.5,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18756.88,
+      52254.71
+     ],
+     "rumbo": 122.3,
+     "y": 26.7,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18756.88,
+      52254.71
+     ],
+     "rumbo": 122.3,
+     "y": 29.35,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18756.88,
+      52254.71
+     ],
+     "rumbo": 122.3,
+     "y": 32.0,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18756.88,
+      52254.71
+     ],
+     "rumbo": 122.3,
+     "y": 34.65,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18756.88,
+      52254.71
+     ],
+     "rumbo": 122.3,
+     "y": 37.3,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18756.88,
+      52254.71
+     ],
+     "rumbo": 122.3,
+     "y": 8.15,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18756.88,
+      52254.71
+     ],
+     "rumbo": 122.3,
+     "y": 10.8,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18756.88,
+      52254.71
+     ],
+     "rumbo": 122.3,
+     "y": 13.45,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18760.44,
+      52249.07
+     ],
+     "rumbo": 122.3,
+     "y": 42.6,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18760.44,
+      52249.07
+     ],
+     "rumbo": 122.3,
+     "y": 45.25,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18760.44,
+      52249.07
+     ],
+     "rumbo": 122.3,
+     "y": 47.9,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18760.44,
+      52249.07
+     ],
+     "rumbo": 122.3,
+     "y": 50.55,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18760.44,
+      52249.07
+     ],
+     "rumbo": 122.3,
+     "y": 53.2,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18760.44,
+      52249.07
+     ],
+     "rumbo": 122.3,
+     "y": 18.75,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18760.44,
+      52249.07
+     ],
+     "rumbo": 122.3,
+     "y": 21.4,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18760.44,
+      52249.07
+     ],
+     "rumbo": 122.3,
+     "y": 24.05,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18760.44,
+      52249.07
+     ],
+     "rumbo": 122.3,
+     "y": 26.7,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18760.44,
+      52249.07
+     ],
+     "rumbo": 122.3,
+     "y": 29.35,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18760.44,
+      52249.07
+     ],
+     "rumbo": 122.3,
+     "y": 32.0,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18760.44,
+      52249.07
+     ],
+     "rumbo": 122.3,
+     "y": 5.5,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18760.44,
+      52249.07
+     ],
+     "rumbo": 122.3,
+     "y": 8.15,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18760.44,
+      52249.07
+     ],
+     "rumbo": 122.3,
+     "y": 10.8,
+     "ancho": 6.07,
+     "alto": 0.75,
+     "color": "salmon12"
+    }
+   ],
+   "remate": {
+    "parapeto": 1.6,
+    "color": "crema12"
+   },
+   "estimado": "25 pisos contados en foto (OSM y catastro dicen 20); reparto de paneles de color aproximado; cabecera sur y techo estimados"
+  },
+  {
+   "fila": "su41",
+   "numero": 939342,
+   "osm": 444812701,
+   "contorno": [
+    [
+     18678.15,
+     52256.14
+    ],
+    [
+     18695.82,
+     52299.59
+    ],
+    [
+     18705.76,
+     52295.57
+    ],
+    [
+     18706.75,
+     52295.18
+    ],
+    [
+     18708.7,
+     52294.39
+    ],
+    [
+     18691.04,
+     52250.93
+    ]
+   ],
+   "pisos": 25,
+   "alto_piso": 2.65,
+   "muro": "crema12",
+   "ventana": "vidrio12",
+   "losa": "crema12",
+   "zocalo": {
+    "alto": 5.3,
+    "filas": 1,
+    "tipo": "vitrina",
+    "color": "base12",
+    "vidrio": "vidrio12",
+    "vidrio_hasta": 3.2,
+    "modulo": 3.9,
+    "margen": 0.3,
+    "marquesina": 1.0,
+    "marquesina_color": "rojo12"
+   },
+   "fachada": {
+    "tipo": "ciega",
+    "columna": 1.7
+   },
+   "lados": [
+    {
+     "lados": [
+      0,
+      4
+     ],
+     "tipo": "corrida",
+     "modulo": 3.3504,
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.5,
+      "losa": "crema12",
+      "baranda": "crema12"
+     },
+     "pilares": {
+      "paso": 6.7,
+      "ancho": 0.45,
+      "vuelo": 0.75,
+      "color": "crema12",
+      "sobre": 0.5
+     }
+    },
+    {
+     "lados": [
+      2
+     ],
+     "columna": 0
+    }
+   ],
+   "adornos": [
+    {
+     "tipo": "rect",
+     "p": [
+      18678.93,
+      52259.44
+     ],
+     "rumbo": 247.9,
+     "y": 55.85,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18678.93,
+      52259.44
+     ],
+     "rumbo": 247.9,
+     "y": 58.5,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18678.93,
+      52259.44
+     ],
+     "rumbo": 247.9,
+     "y": 61.15,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18678.93,
+      52259.44
+     ],
+     "rumbo": 247.9,
+     "y": 63.8,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18678.93,
+      52259.44
+     ],
+     "rumbo": 247.9,
+     "y": 37.3,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18678.93,
+      52259.44
+     ],
+     "rumbo": 247.9,
+     "y": 39.95,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18678.93,
+      52259.44
+     ],
+     "rumbo": 247.9,
+     "y": 42.6,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18678.93,
+      52259.44
+     ],
+     "rumbo": 247.9,
+     "y": 45.25,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18678.93,
+      52259.44
+     ],
+     "rumbo": 247.9,
+     "y": 47.9,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18678.93,
+      52259.44
+     ],
+     "rumbo": 247.9,
+     "y": 50.55,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18678.93,
+      52259.44
+     ],
+     "rumbo": 247.9,
+     "y": 24.05,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18678.93,
+      52259.44
+     ],
+     "rumbo": 247.9,
+     "y": 26.7,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18678.93,
+      52259.44
+     ],
+     "rumbo": 247.9,
+     "y": 29.35,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18678.93,
+      52259.44
+     ],
+     "rumbo": 247.9,
+     "y": 8.15,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18678.93,
+      52259.44
+     ],
+     "rumbo": 247.9,
+     "y": 10.8,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18678.93,
+      52259.44
+     ],
+     "rumbo": 247.9,
+     "y": 13.45,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18678.93,
+      52259.44
+     ],
+     "rumbo": 247.9,
+     "y": 16.1,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18678.93,
+      52259.44
+     ],
+     "rumbo": 247.9,
+     "y": 18.75,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18678.93,
+      52259.44
+     ],
+     "rumbo": 247.9,
+     "y": 21.4,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18681.45,
+      52265.65
+     ],
+     "rumbo": 247.9,
+     "y": 55.85,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18681.45,
+      52265.65
+     ],
+     "rumbo": 247.9,
+     "y": 58.5,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18681.45,
+      52265.65
+     ],
+     "rumbo": 247.9,
+     "y": 61.15,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18681.45,
+      52265.65
+     ],
+     "rumbo": 247.9,
+     "y": 42.6,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18681.45,
+      52265.65
+     ],
+     "rumbo": 247.9,
+     "y": 45.25,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18681.45,
+      52265.65
+     ],
+     "rumbo": 247.9,
+     "y": 47.9,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18681.45,
+      52265.65
+     ],
+     "rumbo": 247.9,
+     "y": 50.55,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18681.45,
+      52265.65
+     ],
+     "rumbo": 247.9,
+     "y": 32.0,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18681.45,
+      52265.65
+     ],
+     "rumbo": 247.9,
+     "y": 34.65,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18681.45,
+      52265.65
+     ],
+     "rumbo": 247.9,
+     "y": 13.45,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18681.45,
+      52265.65
+     ],
+     "rumbo": 247.9,
+     "y": 16.1,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18681.45,
+      52265.65
+     ],
+     "rumbo": 247.9,
+     "y": 18.75,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18681.45,
+      52265.65
+     ],
+     "rumbo": 247.9,
+     "y": 21.4,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18681.45,
+      52265.65
+     ],
+     "rumbo": 247.9,
+     "y": 24.05,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18681.45,
+      52265.65
+     ],
+     "rumbo": 247.9,
+     "y": 26.7,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18683.98,
+      52271.85
+     ],
+     "rumbo": 247.9,
+     "y": 50.55,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18683.98,
+      52271.85
+     ],
+     "rumbo": 247.9,
+     "y": 53.2,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18683.98,
+      52271.85
+     ],
+     "rumbo": 247.9,
+     "y": 55.85,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18683.98,
+      52271.85
+     ],
+     "rumbo": 247.9,
+     "y": 58.5,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18683.98,
+      52271.85
+     ],
+     "rumbo": 247.9,
+     "y": 61.15,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18683.98,
+      52271.85
+     ],
+     "rumbo": 247.9,
+     "y": 29.35,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18683.98,
+      52271.85
+     ],
+     "rumbo": 247.9,
+     "y": 32.0,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18683.98,
+      52271.85
+     ],
+     "rumbo": 247.9,
+     "y": 34.65,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18683.98,
+      52271.85
+     ],
+     "rumbo": 247.9,
+     "y": 37.3,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18683.98,
+      52271.85
+     ],
+     "rumbo": 247.9,
+     "y": 13.45,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18683.98,
+      52271.85
+     ],
+     "rumbo": 247.9,
+     "y": 16.1,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18683.98,
+      52271.85
+     ],
+     "rumbo": 247.9,
+     "y": 18.75,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18683.98,
+      52271.85
+     ],
+     "rumbo": 247.9,
+     "y": 21.4,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18686.5,
+      52278.06
+     ],
+     "rumbo": 247.9,
+     "y": 53.2,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18686.5,
+      52278.06
+     ],
+     "rumbo": 247.9,
+     "y": 55.85,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18686.5,
+      52278.06
+     ],
+     "rumbo": 247.9,
+     "y": 58.5,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18686.5,
+      52278.06
+     ],
+     "rumbo": 247.9,
+     "y": 34.65,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18686.5,
+      52278.06
+     ],
+     "rumbo": 247.9,
+     "y": 37.3,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18686.5,
+      52278.06
+     ],
+     "rumbo": 247.9,
+     "y": 39.95,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18686.5,
+      52278.06
+     ],
+     "rumbo": 247.9,
+     "y": 42.6,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18686.5,
+      52278.06
+     ],
+     "rumbo": 247.9,
+     "y": 45.25,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18686.5,
+      52278.06
+     ],
+     "rumbo": 247.9,
+     "y": 16.1,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18686.5,
+      52278.06
+     ],
+     "rumbo": 247.9,
+     "y": 18.75,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18686.5,
+      52278.06
+     ],
+     "rumbo": 247.9,
+     "y": 21.4,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18686.5,
+      52278.06
+     ],
+     "rumbo": 247.9,
+     "y": 24.05,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18686.5,
+      52278.06
+     ],
+     "rumbo": 247.9,
+     "y": 5.5,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18686.5,
+      52278.06
+     ],
+     "rumbo": 247.9,
+     "y": 8.15,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18686.5,
+      52278.06
+     ],
+     "rumbo": 247.9,
+     "y": 10.8,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18689.03,
+      52284.27
+     ],
+     "rumbo": 247.9,
+     "y": 55.85,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18689.03,
+      52284.27
+     ],
+     "rumbo": 247.9,
+     "y": 58.5,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18689.03,
+      52284.27
+     ],
+     "rumbo": 247.9,
+     "y": 61.15,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18689.03,
+      52284.27
+     ],
+     "rumbo": 247.9,
+     "y": 63.8,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18689.03,
+      52284.27
+     ],
+     "rumbo": 247.9,
+     "y": 39.95,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18689.03,
+      52284.27
+     ],
+     "rumbo": 247.9,
+     "y": 42.6,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18689.03,
+      52284.27
+     ],
+     "rumbo": 247.9,
+     "y": 45.25,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18689.03,
+      52284.27
+     ],
+     "rumbo": 247.9,
+     "y": 47.9,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18689.03,
+      52284.27
+     ],
+     "rumbo": 247.9,
+     "y": 21.4,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18689.03,
+      52284.27
+     ],
+     "rumbo": 247.9,
+     "y": 24.05,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18689.03,
+      52284.27
+     ],
+     "rumbo": 247.9,
+     "y": 26.7,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18689.03,
+      52284.27
+     ],
+     "rumbo": 247.9,
+     "y": 29.35,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18691.55,
+      52290.48
+     ],
+     "rumbo": 247.9,
+     "y": 47.9,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18691.55,
+      52290.48
+     ],
+     "rumbo": 247.9,
+     "y": 50.55,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18691.55,
+      52290.48
+     ],
+     "rumbo": 247.9,
+     "y": 53.2,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18691.55,
+      52290.48
+     ],
+     "rumbo": 247.9,
+     "y": 55.85,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18691.55,
+      52290.48
+     ],
+     "rumbo": 247.9,
+     "y": 58.5,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18691.55,
+      52290.48
+     ],
+     "rumbo": 247.9,
+     "y": 26.7,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18691.55,
+      52290.48
+     ],
+     "rumbo": 247.9,
+     "y": 29.35,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18691.55,
+      52290.48
+     ],
+     "rumbo": 247.9,
+     "y": 32.0,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18691.55,
+      52290.48
+     ],
+     "rumbo": 247.9,
+     "y": 34.65,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18691.55,
+      52290.48
+     ],
+     "rumbo": 247.9,
+     "y": 37.3,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18691.55,
+      52290.48
+     ],
+     "rumbo": 247.9,
+     "y": 8.15,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18691.55,
+      52290.48
+     ],
+     "rumbo": 247.9,
+     "y": 10.8,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18691.55,
+      52290.48
+     ],
+     "rumbo": 247.9,
+     "y": 13.45,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18694.08,
+      52296.68
+     ],
+     "rumbo": 247.9,
+     "y": 42.6,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18694.08,
+      52296.68
+     ],
+     "rumbo": 247.9,
+     "y": 45.25,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18694.08,
+      52296.68
+     ],
+     "rumbo": 247.9,
+     "y": 47.9,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18694.08,
+      52296.68
+     ],
+     "rumbo": 247.9,
+     "y": 50.55,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18694.08,
+      52296.68
+     ],
+     "rumbo": 247.9,
+     "y": 53.2,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18694.08,
+      52296.68
+     ],
+     "rumbo": 247.9,
+     "y": 18.75,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18694.08,
+      52296.68
+     ],
+     "rumbo": 247.9,
+     "y": 21.4,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18694.08,
+      52296.68
+     ],
+     "rumbo": 247.9,
+     "y": 24.05,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18694.08,
+      52296.68
+     ],
+     "rumbo": 247.9,
+     "y": 26.7,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18694.08,
+      52296.68
+     ],
+     "rumbo": 247.9,
+     "y": 29.35,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18694.08,
+      52296.68
+     ],
+     "rumbo": 247.9,
+     "y": 32.0,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18694.08,
+      52296.68
+     ],
+     "rumbo": 247.9,
+     "y": 5.5,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18694.08,
+      52296.68
+     ],
+     "rumbo": 247.9,
+     "y": 8.15,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18694.08,
+      52296.68
+     ],
+     "rumbo": 247.9,
+     "y": 10.8,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18707.92,
+      52291.09
+     ],
+     "rumbo": 67.9,
+     "y": 55.85,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18707.92,
+      52291.09
+     ],
+     "rumbo": 67.9,
+     "y": 58.5,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18707.92,
+      52291.09
+     ],
+     "rumbo": 67.9,
+     "y": 61.15,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18707.92,
+      52291.09
+     ],
+     "rumbo": 67.9,
+     "y": 63.8,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18707.92,
+      52291.09
+     ],
+     "rumbo": 67.9,
+     "y": 37.3,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18707.92,
+      52291.09
+     ],
+     "rumbo": 67.9,
+     "y": 39.95,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18707.92,
+      52291.09
+     ],
+     "rumbo": 67.9,
+     "y": 42.6,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18707.92,
+      52291.09
+     ],
+     "rumbo": 67.9,
+     "y": 45.25,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18707.92,
+      52291.09
+     ],
+     "rumbo": 67.9,
+     "y": 47.9,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18707.92,
+      52291.09
+     ],
+     "rumbo": 67.9,
+     "y": 50.55,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18707.92,
+      52291.09
+     ],
+     "rumbo": 67.9,
+     "y": 24.05,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18707.92,
+      52291.09
+     ],
+     "rumbo": 67.9,
+     "y": 26.7,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18707.92,
+      52291.09
+     ],
+     "rumbo": 67.9,
+     "y": 29.35,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18707.92,
+      52291.09
+     ],
+     "rumbo": 67.9,
+     "y": 8.15,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18707.92,
+      52291.09
+     ],
+     "rumbo": 67.9,
+     "y": 10.8,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18707.92,
+      52291.09
+     ],
+     "rumbo": 67.9,
+     "y": 13.45,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18707.92,
+      52291.09
+     ],
+     "rumbo": 67.9,
+     "y": 16.1,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18707.92,
+      52291.09
+     ],
+     "rumbo": 67.9,
+     "y": 18.75,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18707.92,
+      52291.09
+     ],
+     "rumbo": 67.9,
+     "y": 21.4,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18705.4,
+      52284.88
+     ],
+     "rumbo": 67.9,
+     "y": 55.85,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18705.4,
+      52284.88
+     ],
+     "rumbo": 67.9,
+     "y": 58.5,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18705.4,
+      52284.88
+     ],
+     "rumbo": 67.9,
+     "y": 61.15,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18705.4,
+      52284.88
+     ],
+     "rumbo": 67.9,
+     "y": 42.6,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18705.4,
+      52284.88
+     ],
+     "rumbo": 67.9,
+     "y": 45.25,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18705.4,
+      52284.88
+     ],
+     "rumbo": 67.9,
+     "y": 47.9,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18705.4,
+      52284.88
+     ],
+     "rumbo": 67.9,
+     "y": 50.55,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18705.4,
+      52284.88
+     ],
+     "rumbo": 67.9,
+     "y": 32.0,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18705.4,
+      52284.88
+     ],
+     "rumbo": 67.9,
+     "y": 34.65,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18705.4,
+      52284.88
+     ],
+     "rumbo": 67.9,
+     "y": 13.45,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18705.4,
+      52284.88
+     ],
+     "rumbo": 67.9,
+     "y": 16.1,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18705.4,
+      52284.88
+     ],
+     "rumbo": 67.9,
+     "y": 18.75,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18705.4,
+      52284.88
+     ],
+     "rumbo": 67.9,
+     "y": 21.4,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18705.4,
+      52284.88
+     ],
+     "rumbo": 67.9,
+     "y": 24.05,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18705.4,
+      52284.88
+     ],
+     "rumbo": 67.9,
+     "y": 26.7,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18702.87,
+      52278.67
+     ],
+     "rumbo": 67.9,
+     "y": 50.55,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18702.87,
+      52278.67
+     ],
+     "rumbo": 67.9,
+     "y": 53.2,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18702.87,
+      52278.67
+     ],
+     "rumbo": 67.9,
+     "y": 55.85,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18702.87,
+      52278.67
+     ],
+     "rumbo": 67.9,
+     "y": 58.5,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18702.87,
+      52278.67
+     ],
+     "rumbo": 67.9,
+     "y": 61.15,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18702.87,
+      52278.67
+     ],
+     "rumbo": 67.9,
+     "y": 29.35,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18702.87,
+      52278.67
+     ],
+     "rumbo": 67.9,
+     "y": 32.0,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18702.87,
+      52278.67
+     ],
+     "rumbo": 67.9,
+     "y": 34.65,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18702.87,
+      52278.67
+     ],
+     "rumbo": 67.9,
+     "y": 37.3,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18702.87,
+      52278.67
+     ],
+     "rumbo": 67.9,
+     "y": 13.45,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18702.87,
+      52278.67
+     ],
+     "rumbo": 67.9,
+     "y": 16.1,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18702.87,
+      52278.67
+     ],
+     "rumbo": 67.9,
+     "y": 18.75,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18702.87,
+      52278.67
+     ],
+     "rumbo": 67.9,
+     "y": 21.4,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18700.35,
+      52272.46
+     ],
+     "rumbo": 67.9,
+     "y": 53.2,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18700.35,
+      52272.46
+     ],
+     "rumbo": 67.9,
+     "y": 55.85,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18700.35,
+      52272.46
+     ],
+     "rumbo": 67.9,
+     "y": 58.5,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18700.35,
+      52272.46
+     ],
+     "rumbo": 67.9,
+     "y": 34.65,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18700.35,
+      52272.46
+     ],
+     "rumbo": 67.9,
+     "y": 37.3,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18700.35,
+      52272.46
+     ],
+     "rumbo": 67.9,
+     "y": 39.95,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18700.35,
+      52272.46
+     ],
+     "rumbo": 67.9,
+     "y": 42.6,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18700.35,
+      52272.46
+     ],
+     "rumbo": 67.9,
+     "y": 45.25,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18700.35,
+      52272.46
+     ],
+     "rumbo": 67.9,
+     "y": 16.1,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18700.35,
+      52272.46
+     ],
+     "rumbo": 67.9,
+     "y": 18.75,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18700.35,
+      52272.46
+     ],
+     "rumbo": 67.9,
+     "y": 21.4,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18700.35,
+      52272.46
+     ],
+     "rumbo": 67.9,
+     "y": 24.05,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18700.35,
+      52272.46
+     ],
+     "rumbo": 67.9,
+     "y": 5.5,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18700.35,
+      52272.46
+     ],
+     "rumbo": 67.9,
+     "y": 8.15,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18700.35,
+      52272.46
+     ],
+     "rumbo": 67.9,
+     "y": 10.8,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18697.83,
+      52266.26
+     ],
+     "rumbo": 67.9,
+     "y": 55.85,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18697.83,
+      52266.26
+     ],
+     "rumbo": 67.9,
+     "y": 58.5,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18697.83,
+      52266.26
+     ],
+     "rumbo": 67.9,
+     "y": 61.15,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18697.83,
+      52266.26
+     ],
+     "rumbo": 67.9,
+     "y": 63.8,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18697.83,
+      52266.26
+     ],
+     "rumbo": 67.9,
+     "y": 39.95,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18697.83,
+      52266.26
+     ],
+     "rumbo": 67.9,
+     "y": 42.6,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18697.83,
+      52266.26
+     ],
+     "rumbo": 67.9,
+     "y": 45.25,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18697.83,
+      52266.26
+     ],
+     "rumbo": 67.9,
+     "y": 47.9,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18697.83,
+      52266.26
+     ],
+     "rumbo": 67.9,
+     "y": 21.4,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18697.83,
+      52266.26
+     ],
+     "rumbo": 67.9,
+     "y": 24.05,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18697.83,
+      52266.26
+     ],
+     "rumbo": 67.9,
+     "y": 26.7,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18697.83,
+      52266.26
+     ],
+     "rumbo": 67.9,
+     "y": 29.35,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18695.31,
+      52260.05
+     ],
+     "rumbo": 67.9,
+     "y": 47.9,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18695.31,
+      52260.05
+     ],
+     "rumbo": 67.9,
+     "y": 50.55,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18695.31,
+      52260.05
+     ],
+     "rumbo": 67.9,
+     "y": 53.2,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18695.31,
+      52260.05
+     ],
+     "rumbo": 67.9,
+     "y": 55.85,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18695.31,
+      52260.05
+     ],
+     "rumbo": 67.9,
+     "y": 58.5,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18695.31,
+      52260.05
+     ],
+     "rumbo": 67.9,
+     "y": 26.7,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18695.31,
+      52260.05
+     ],
+     "rumbo": 67.9,
+     "y": 29.35,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18695.31,
+      52260.05
+     ],
+     "rumbo": 67.9,
+     "y": 32.0,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18695.31,
+      52260.05
+     ],
+     "rumbo": 67.9,
+     "y": 34.65,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18695.31,
+      52260.05
+     ],
+     "rumbo": 67.9,
+     "y": 37.3,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18695.31,
+      52260.05
+     ],
+     "rumbo": 67.9,
+     "y": 8.15,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18695.31,
+      52260.05
+     ],
+     "rumbo": 67.9,
+     "y": 10.8,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18695.31,
+      52260.05
+     ],
+     "rumbo": 67.9,
+     "y": 13.45,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18692.78,
+      52253.84
+     ],
+     "rumbo": 67.9,
+     "y": 42.6,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18692.78,
+      52253.84
+     ],
+     "rumbo": 67.9,
+     "y": 45.25,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18692.78,
+      52253.84
+     ],
+     "rumbo": 67.9,
+     "y": 47.9,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18692.78,
+      52253.84
+     ],
+     "rumbo": 67.9,
+     "y": 50.55,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18692.78,
+      52253.84
+     ],
+     "rumbo": 67.9,
+     "y": 53.2,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18692.78,
+      52253.84
+     ],
+     "rumbo": 67.9,
+     "y": 18.75,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18692.78,
+      52253.84
+     ],
+     "rumbo": 67.9,
+     "y": 21.4,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18692.78,
+      52253.84
+     ],
+     "rumbo": 67.9,
+     "y": 24.05,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18692.78,
+      52253.84
+     ],
+     "rumbo": 67.9,
+     "y": 26.7,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18692.78,
+      52253.84
+     ],
+     "rumbo": 67.9,
+     "y": 29.35,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18692.78,
+      52253.84
+     ],
+     "rumbo": 67.9,
+     "y": 32.0,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "amarillo12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18692.78,
+      52253.84
+     ],
+     "rumbo": 67.9,
+     "y": 5.5,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18692.78,
+      52253.84
+     ],
+     "rumbo": 67.9,
+     "y": 8.15,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      18692.78,
+      52253.84
+     ],
+     "rumbo": 67.9,
+     "y": 10.8,
+     "ancho": 6.1,
+     "alto": 0.75,
+     "color": "salmon12"
+    }
+   ],
+   "remate": {
+    "parapeto": 1.6,
+    "color": "crema12"
+   },
+   "estimado": "25 pisos contados en foto (OSM y catastro dicen 20); reparto de paneles de color aproximado; cabecera sur y techo estimados"
+  },
+  {
+   "fila": "su05",
+   "numero": 901851,
+   "osm": 448839094,
+   "contorno": [
+    [
+     17828.36,
+     51515.07
+    ],
+    [
+     17831.8,
+     51519.95
+    ],
+    [
+     17837.29,
+     51518.55
+    ],
+    [
+     17841.38,
+     51523.79
+    ],
+    [
+     17843.42,
+     51523.2
+    ],
+    [
+     17892.81,
+     51509.12
+    ],
+    [
+     17889.51,
+     51497.61
+    ],
+    [
+     17839.97,
+     51511.81
+    ]
+   ],
+   "pisos": 18,
+   "alto_piso": 2.75,
+   "muro": "gris05",
+   "ventana": "vidrio05",
+   "losa": "losa05",
+   "zocalo": {
+    "alto": 5.5,
+    "filas": 1,
+    "tipo": "cortina",
+    "color": "banda05",
+    "cortina": "gris05",
+    "modulo": 3.6,
+    "margen": 0.25
+   },
+   "fachada": {
+    "tipo": "ciega",
+    "columna": 1.6,
+    "antepecho": 0.8,
+    "dintel": 0.4
+   },
+   "lados": [
+    {
+     "lados": [
+      4,
+      6
+     ],
+     "modulo": 2.86,
+     "tipo": "sueltas",
+     "ancho": 0.7,
+     "panos": [
+      [
+       0.4444,
+       0.6111,
+       "banda05"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      0,
+      1,
+      2,
+      7
+     ],
+     "tipo": "corrida",
+     "modulo": 1.9,
+     "mezcla": [
+      "amarillo05",
+      "vidrio05",
+      "cafe05",
+      "vidrio05",
+      "amarillo05"
+     ],
+     "antepecho": 0.35,
+     "dintel": 0.3,
+     "muro": "cafe05"
+    },
+    {
+     "lados": [
+      3
+     ],
+     "franjas": [
+      [
+       0,
+       1,
+       "banda05"
+      ]
+     ]
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      17855.4,
+      51513.6
+     ],
+     "largo": 28.0,
+     "ancho": 12.2,
+     "rumbo": 74,
+     "alto": 5.5,
+     "color": "gris05",
+     "ventanas_corridas": true,
+     "solido": false
+    }
+   ],
+   "remate": {
+    "parapeto": 0.9,
+    "color": "gris05"
+   },
+   "estimado": "cara norte, cabecera oriente y techo estimados; anexo bajo del frente no incluido"
+  },
+  {
+   "fila": "su38",
+   "numero": 1088196,
+   "osm": 1328444380,
+   "contorno": [
+    [
+     19673.55,
+     55586.26
+    ],
+    [
+     19716.55,
+     55585.17
+    ],
+    [
+     19716.96,
+     55601.13
+    ],
+    [
+     19673.96,
+     55602.21
+    ]
+   ],
+   "pisos": 7,
+   "alto_piso": 3.0,
+   "muro": "gris38",
+   "ventana": "vidrio38",
+   "losa": null,
+   "zocalo": {
+    "alto": 3.2,
+    "tipo": "vitrina",
+    "color": "gris38",
+    "vidrio": "vidrio38",
+    "vidrio_hasta": 2.7,
+    "modulo": 2.7,
+    "margen": 0.25
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 3.58,
+    "antepecho": 0.9,
+    "dintel": 0.45
+   },
+   "lados": [
+    {
+     "lados": [
+      0,
+      2
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "cada": 2,
+      "vuelo": 0.8,
+      "losa": "beige38",
+      "baranda": "beige38"
+     }
+    },
+    {
+     "lados": [
+      1
+     ],
+     "modulo": 1.6,
+     "franjas": [
+      [
+       0.0,
+       0.2,
+       "gris38"
+      ],
+      [
+       0.8,
+       1.0,
+       "gris38"
+      ]
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 6,
+      "vuelo": 1.0,
+      "losa": "beige38",
+      "baranda": "beige38"
+     }
+    },
+    {
+     "lados": [
+      3
+     ],
+     "tipo": "sueltas",
+     "ancho": 0.4
+    }
+   ],
+   "remate": {
+    "parapeto": 0.9,
+    "color": "beige38"
+   },
+   "estimado": "cabecera poniente, contrafrente y techo estimados"
+  }
+ ]
+}
