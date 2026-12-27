@@ -444,7 +444,7 @@ function casa_pareada(T, C) {
     m.caja(-0.06, 0.06, 0, hc + 0.06, -0.06, 0.06, tipo === 'tablas' ? C.madera : tipo === 'pandereta' ? C.pandereta || C.gris : C.reja);
     return m.geometria();
   };
-  for (const k of Object.keys(T.cierre || { barrotes: 1 })) piezas['cierre_' + k] = cierre(k);
+  if (T.cierre !== 'ninguno') for (const k of Object.keys(T.cierre || { barrotes: 1 })) piezas['cierre_' + k] = cierre(k);
   const lado = new Pieza(); lado.dibujo = 1; lado.quad([0, 0, -1], [0, 0, 0], [0, hc - 0.1, 0], [0, hc - 0.1, -1], [1, 0, 0], C.reja); piezas.lado = lado.geometria();
   const cob = new Pieza(); cob.dibujo = 5; cob.quad([0, 2.25, -1], [M, 2.25, -1], [M, 2.6, 0], [0, 2.6, 0], [0, 1, 0.3], C.cobertizo || C.techo); piezas.cobertizo = cob.geometria();
   const an = new Pieza(); an.caja(0.2, M - 0.2, 0, 2.5, -1, 0, PINTA(0.94), { arriba: C.techo }); plano(an, -1.01, -1, M * 0.3, M * 0.3 + 1.4, 0.9, 2.0, C.ventana, 1); piezas.anexo = an.geometria();
@@ -808,9 +808,12 @@ export class Conjuntos {
         pon(lad ? 'cuerpo_ladrillo' : 'cuerpo', M4(ed, t0, 0, sC, ex, es), col);
         if (T.maderos_ventana && h(9) < T.maderos_ventana.proporcion) pon('maderos', M4(ed, t0, 0, sC, ex, es), col);
         if (T.hastial_calle) {
-          pon('techo_calle', M4(ed, t0, 0, sC, ex, es), col, tec);
-          pon('hastial_frente', M4(ed, t0, 0, sC, ex, es), col, tec);
-          pon('lejos_calle', M4(ed, t0, 0, sC, ex, es), col, tec);
+          const w = T.hastial_por === 2 ? (k % 2 === 0 ? (k + 1 < n ? 2 : 1) : 0) : 1; // hastial_por:2 = una punta cubre dos casas; la impar queda con la suya
+          if (w) {
+            pon('techo_calle', M4(ed, t0, 0, sC, ex, es, w), col, tec);
+            pon('hastial_frente', M4(ed, t0, 0, sC, ex, es, w), col, tec);
+            pon('lejos_calle', M4(ed, t0, 0, sC, ex, es, w), col, tec);
+          }
         } else if (T.pareja === 2) {
           if (k % 2 === 0) {
             const w = k + 1 < n ? 2 : 1;
@@ -824,10 +827,13 @@ export class Conjuntos {
         }
         if (T.techo_piso) pon('techo_piso', M4(ed, t0, 0, sC, ex, es), col, tec);
         if (F - D > 1.5) pon('atras', M4(ed, t0, 0, sC + D / 2, ex, F - D), col);
-        let u = h(3), tipo = Object.keys(T.cierre)[0]; for (const [q, p] of Object.entries(T.cierre)) { if (u < p) { tipo = q; break; } u -= p; }
-        pon('cierre_' + tipo, M4(ed, t0, 0, sF - ante, ex, 1), col);
+        let tipo = 'barrotes';
+        if (T.cierre !== 'ninguno') {
+          let u = h(3); tipo = Object.keys(T.cierre)[0]; for (const [q, p] of Object.entries(T.cierre)) { if (u < p) { tipo = q; break; } u -= p; }
+          pon('cierre_' + tipo, M4(ed, t0, 0, sF - ante, ex, 1), col);
+          pon('lado', M4(ed, t0, 0, sF, 1, ante), col);
+        }
         if (k === 0) k0 = tipo; k1 = tipo;
-        pon('lado', M4(ed, t0, 0, sF, 1, ante), col);
         const w = h(4);
         if (ante >= 2.2 && w < (am.anexo || 0)) pon('anexo', M4(ed, t0, 0, sF, ex, Math.min(3, ante - 0.6)), col);
         else if (ante >= 1.5 && w < (am.anexo || 0) + (am.crecido || 0)) pon('crecido', M4(ed, t0, 0, sF, ex, Math.min(2.5, ante - 0.4)), col);
@@ -836,23 +842,26 @@ export class Conjuntos {
           let u10 = h(10); const tp = [].concat(T.techo_porton); for (let i = 0; i < tp.length; i++) { if (u10 < tp[i].proporcion) { pon('porton_' + i, M4(ed, t0, 0, sF, ex, ante), col); break; } u10 -= tp[i].proporcion; }
         }
       }
-      pon('lado', M4(ed, hr, 0, sF, 1, ante), c1);
+      if (T.cierre !== 'ninguno') pon('lado', M4(ed, hr, 0, sF, 1, ante), c1);
       if (al) {
         const ta = al > 0 ? hr : -l, ca = al > 0 ? c1 : c0, ka = al > 0 ? k1 : k0;
-        pon('lateral', M4(ed, ta, 0, sC, Math.abs(al), es), ca); pon('cierre_' + ka, M4(ed, ta, 0, sF - ante, Math.abs(al) / T.modulo, 1), ca);
-        if (al > 0) pon('lado', M4(ed, l, 0, sF, 1, ante), ca);
+        pon('lateral', M4(ed, ta, 0, sC, Math.abs(al), es), ca);
+        if (T.cierre !== 'ninguno') pon('cierre_' + ka, M4(ed, ta, 0, sF - ante, Math.abs(al) / T.modulo, 1), ca);
+        if (al > 0 && T.cierre !== 'ninguno') pon('lado', M4(ed, l, 0, sF, 1, ante), ca);
       }
-      const ii = ei + ci, dd = ed2 + cd;
-      if (ii) pon('cierre_' + k0, M4(ed, -l - ii, 0, sF - ante, ii / T.modulo, 1), c0);
-      if (dd) pon('cierre_' + k1, M4(ed, l, 0, sF - ante, dd / T.modulo, 1), c1);
-      const esq = azar(num, 7) < 0.5 ? 'esquina_pandereta' : 'esquina_reja', largoE = F + ante;
-      if (ci) pon(esq, M4(ed, -l - ci, 0, sF - ante, 1, largoE), c0);
-      if (cd) pon(esq, M4(ed, l + cd, 0, sF - ante, 1, largoE), c1);
+      const ii = ei + ci, dd = ed2 + cd, largoE = F + ante;
+      if (T.cierre !== 'ninguno') {
+        if (ii) pon('cierre_' + k0, M4(ed, -l - ii, 0, sF - ante, ii / T.modulo, 1), c0);
+        if (dd) pon('cierre_' + k1, M4(ed, l, 0, sF - ante, dd / T.modulo, 1), c1);
+        const esq = azar(num, 7) < 0.5 ? 'esquina_pandereta' : 'esquina_reja';
+        if (ci) pon(esq, M4(ed, -l - ci, 0, sF - ante, 1, largoE), c0);
+        if (cd) pon(esq, M4(ed, l + cd, 0, sF - ante, 1, largoE), c1);
+        pon('lejos_cierre', M4(ed, -l - ii, 0, sF - ante, L + ii + dd, 1), c0);
+      }
       if (T.pareja !== 2 && !T.hastial_calle) {
         pon('hastial', M4(ed, hl, 0, sC, 1, es), c0, r0); pon('hastial', M4(ed, hr, 0, sC, 1, es, -1), c1, r1);
         pon('lejos_hastial', M4(ed, hl, 0, sC, hr - hl, es), c0);
       }
-      pon('lejos_cierre', M4(ed, -l - ii, 0, sF - ante, L + ii + dd, 1), c0);
       const nt = [ux, uz], ns = [-uz, ux], sc = sF - ante;
       const b1 = { x, z, nt, ns, S: f, vuelo: 0, izq: 0, der: 0, T: [[-l, ed.y0 + H], [l, ed.y0 + H]] };
       const b2 = { x: x - uz * sc, z: z + ux * sc, nt, ns, S: 0.06, vuelo: 0, izq: 0, der: 0, T: [[-l - ii, ed.y0 + 2], [l + dd, ed.y0 + 2]] };
