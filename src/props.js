@@ -959,30 +959,33 @@ export class Props {
     const B = data.bld, bEnd = Math.min(B.length, job.b + n * 6);
     for (let n = job.b; n < bEnd; n += 6) {
       if (B[n + 5] >= 5) { job.casas.push(B[n], B[n + 1], -B[n + 4], B[n + 2], B[n + 3], cierroVisto(B[n], B[n + 1]), !cierroVisto(B[n], B[n + 1])); continue; } // los edificios altos están en el skyline (city.js), que se dibuja a cualquier distancia
-      const x = B[n], z = B[n + 1], L = B[n + 2], W = B[n + 3], area = L * W, r = hash2(Math.round(x * 4), Math.round(z * 4), 13);
+      const x = B[n], z = B[n + 1], L = B[n + 2], W = B[n + 3], area = L * W;
+      const origen = this.origenesEpoca?.get([x, z, L, W].join(',')), partido = (origen?.[4] ?? 0) > 0, sx = partido ? origen[0] : x, sz = partido ? origen[1] : z;
+      const sl = partido ? origen[2] : L, sw = partido ? origen[3] : W, areaSemilla = partido ? sl * sw : area, r = hash2(Math.round(sx * 4), Math.round(sz * 4), 13);
       // Sin dato de pisos (casi todo lo que no es OSM): un piso. Solo en ciudad una parte de las casas medianas tiene dos.
       // Una huella grande no es un edificio alto: es un galpón, un colegio o varias casas pareadas fundidas en una.
-      let floors = B[n + 5] || (area > 110 && area < 320 && r < 0.3 && this._cls(x, z) === 5 && hf.base(x, z) < 900 ? 2 : 1);
-      const zr = zonaRural(x, z);
+      let floors = B[n + 5] || (areaSemilla > 110 && areaSemilla < 320 && r < 0.3 && this._cls(sx, sz) === 5 && hf.base(sx, sz) < 900 ? 2 : 1);
+      const zr = zonaRural(sx, sz);
       if (zr && zr.casa && !B[n + 5]) floors = 1; // un piso salvo que el dato de la huella ya traiga dos
       // Edificio relevado a mano: sus pisos y el tono real de su muro. Los demás sortean entre los tonos comunes.
-      const rv = this.relevados && this.relevados.at(x, z, L, W, -B[n + 4]);
+      const rv = this.relevados && this.relevados.at(sx, sz, sl, sw, -B[n + 4]);
       if (rv && rv.hito) continue; // los hitos (la iglesia) se construyen aparte, a mano: hitos_pueblo.js
       if (rv && rv.pisos) floors = rv.pisos;
       // Tipo de casa (casas_tipos.js): por comuna, tamaño y si está pegada a otra. Los edificios relevados quedan como se vieron.
       if (!job.pegada) job.pegada = pegadas(B);
-      const casa = rv ? { tipo: 0, pisos: floors } : casaDe(x, z, { area, pisos: floors, pegada: job.pegada(n), sinDato: !B[n + 5], u: hash2(Math.round(x * 4), Math.round(z * 4), 71), w: hash2(Math.round(x * 4), Math.round(z * 4), 72) });
-      const te = !rv && !(zr && zr.casa) && this.epoca && area >= 16 && area <= 420 ? this.epoca.tipoDe(x, z, casa.pisos, this.streets, L, W, B[n + 4]) : null; // época y material del SII (epoca.js): fija el tipo y la paleta, no los pisos
+      const casa = rv ? { tipo: 0, pisos: floors } : casaDe(sx, sz, { area: areaSemilla, pisos: floors, pegada: partido ? false : job.pegada(n), sinDato: !B[n + 5], u: hash2(Math.round(sx * 4), Math.round(sz * 4), 71), w: hash2(Math.round(sx * 4), Math.round(sz * 4), 72) });
+      const areaEpoca = partido ? areaSemilla : area;
+      const te = !rv && !(zr && zr.casa) && this.epoca && areaEpoca >= 16 && areaEpoca <= 420 ? this.epoca.tipoDe(sx, sz, casa.pisos, this.streets, sl, sw, B[n + 4], origen) : null; // una partición conserva la época y el tipo de su caja original
       if (te) { casa.tipo = te[0]; casa.epoca = te[1]; }
       floors = casa.pisos;
       const seed = rv && rv.tono >= 0 ? (rv.tono + 0.15 + r * 0.7) / 16 : (r * COMUNES) / 16;
       // El material va sumado al giro como vueltas completas: no cambia ni la forma ni el tamaño de ninguna casa.
-      const mt = this.materiales && this.materiales.en(x, z, { area, pisos: floors, tono: rv ? rv.tono : -1 });
-      const kc = casa.tipo ? 200 * (casa.epoca && tonoVisto(x, z) < 0 ? 10 + casa.epoca : 9 + casa.tipo + (tonoVisto(x, z) >= 0 ? 6 : 0)) : 0; // 22: clase 1 y 2 de epoca.js
+      const mt = this.materiales && this.materiales.en(sx, sz, { area: areaSemilla, pisos: floors, tono: rv ? rv.tono : -1 });
+      const kc = casa.tipo ? 200 * (casa.epoca && tonoVisto(sx, sz) < 0 ? 10 + casa.epoca : 9 + casa.tipo + (tonoVisto(sx, sz) >= 0 ? 6 : 0)) : 0; // 22: clase 1 y 2 de epoca.js
       const vueltas = (mt ? 1 + (mt.tono < 0 ? Math.floor(seed * 16) : mt.tono) * 10 + mt.color : 0) + kc;
       const li = this.canal ? this.canal.libra(x, z, -B[n + 4], L / 2, W / 2) : CERO; if (!li) continue; // encima de un cauce entre muros no hay casas
       const altoCasa = zr && zr.casa && floors < 2 ? 0.72 + r * 0.16 : Math.min(99, floors) + seed * 0.999;
-      push(5, x + li[0], z + li[1], -B[n + 4] - (vueltas + 200 * (tipoBajo(x, z, L, W, floors, !!rv) + 1)) * 2 * Math.PI, -(Math.min(3200, Math.round(L * 10)) * 1000 + Math.min(999, Math.round(W * 10))), altoCasa);
+      push(5, x + li[0], z + li[1], -B[n + 4] - (vueltas + 200 * (tipoBajo(sx, sz, sl, sw, floors, !!rv) + 1)) * 2 * Math.PI, -(Math.min(3200, Math.round(L * 10)) * 1000 + Math.min(999, Math.round(W * 10))), altoCasa);
       if (zr && zr.alamos && hf.base(x, z) <= 2600) {
         const g0 = (zr.alamos.grupo || [2, 4])[0], g1 = (zr.alamos.grupo || [2, 4])[1];
         const nG = g0 + Math.floor(r * (g1 - g0 + 1));
@@ -993,7 +996,7 @@ export class Props {
         }
       }
       // Cierro del antejardín: se arma después, por cuadra, cuando ya están las casas de la zona (ver _cierra).
-      const cierre = (rv && rv.cierre) || cierreRural(x, z) || cierroVisto(x, z) || (casa.epoca === 13 ? 'ninguno' : null); // el adobe de fachada continua no tiene antejardín ni reja
+      const cierre = (partido && origen[4] > 1 ? 'ninguno' : null) || (rv && rv.cierre) || cierreRural(x, z) || cierroVisto(x, z) || (casa.epoca === 13 ? 'ninguno' : null); // el adobe de fachada continua no tiene antejardín ni reja
       job.casas.push(x + li[0], z + li[1], -B[n + 4], L, W, cierre, !cierre && (floors > 4 || area > 2500));
     }
     job.b = bEnd; return bEnd >= B.length;

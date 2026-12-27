@@ -35,8 +35,8 @@ export class Epoca {
   }
   tipo(x, z) { return TIPO[this.clase(x, z)] || 0; }
   // [tipo, marca] de la casa, o null si no tiene clase o su huella no admite el tipo: 3 y 5 solo de 1 piso, 5 solo junto a la calle.
-  tipoDe(x, z, pisos, calles, L, W, rumbo) {
-    const c = this.clase(x, z); if (!TIPO[c] || pisos > (c >= 3 ? 1 : 2)) return null;
+  tipoDe(x, z, pisos, calles, L, W, rumbo, origen) {
+    const c = this.clase(...(origen || [x, z])); if (!TIPO[c] || pisos > (c >= 3 ? 1 : 2)) return null;
     if (c === 5 && !junto(calles, x, z, L, W, rumbo)) return null;
     return [TIPO[c], MARCA[c]];
   }

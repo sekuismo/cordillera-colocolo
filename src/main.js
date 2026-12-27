@@ -55,7 +55,8 @@ import { Refugios, REFUGIOS } from './refugios.js';
 import { Relevados, EDIFICIOS } from './pueblos.js';
 import { UrbanSet, DROP } from './urban.js';
 import { Conjuntos } from './conjuntos.js';
-import { indiceRecortes, aplicarRecortes } from './recortes.js';
+import { indiceRecortes, aplicarRecortes, origenesRecortes } from './recortes.js';
+import { indiceParticiones, origenesParticiones, aplicarParticiones } from './particiones.js';
 import { Epoca } from './epoca.js';
 import { Vida } from './vida.js';
 import { Npcs } from './npcs.js';
@@ -65,7 +66,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26da';
+const VERSION = '2026-12-26db';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -103,6 +104,7 @@ vec3 CustomToneMapping(vec3 color) {
   const recortesP = fetch(new URL('../data/recortes.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).catch((e) => { console.warn('recortes', e); return []; }); // sin el archivo, las cajas quedan como vienen
   const data = await loadAll(manifest, quality, (p) => { $('#bar i').style.width = (p * 100).toFixed(1) + '%'; $('#status').textContent = `Cargando relieve e imagen satelital… ${(p * 100) | 0}%`; });
   const recortes = indiceRecortes(await recortesP);
+  const particiones = indiceParticiones(await fetch(new URL('../data/particiones.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).catch((e) => { console.warn('particiones', e); return []; }));
   const [especies, materiales, verde, obras] = await extra; // qué especie es cada árbol y de qué son las casas, donde hay dato
   $('#status').textContent = 'Levantando la cordillera…';
   await new Promise((r) => setTimeout(r, 40)); // deja pintar el estado antes del trabajo pesado (sin rAF: no corre con la pestaña oculta)
@@ -146,6 +148,7 @@ vec3 CustomToneMapping(vec3 color) {
   const makeModel = (id) => (id === 'condor' ? new Condor(env.uniforms, { scale: ANIMALS.condor.scale }) : new Cat(env.uniforms, { puma: id === 'puma', scale: ANIMALS[id].scale }));
   let cat = null; // el modelo del animal en juego
   const props = new Props({ hf, manifest, env: env.uniforms, coreAlb: tex.coreAlb, land: data.land, streets: new StreetIndex(overlay), amount: quality.props, labels: data.labels, shadowTex: shadows.tex, formas: especies.formas, reglas: especies.reglas, materiales });
+  props.origenesEpoca = origenesParticiones(particiones, origenesRecortes(recortes));
   const cuadra = qc === '0' ? null : new Cuadras({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, aniso, liviana: qc === 'tel' || quality.tier !== 'hi' });
   const conjuntos = new URLSearchParams(location.search).get('conjuntos') === '0' ? null : await Conjuntos.carga({ hf, env: env.uniforms, manifest }); // villas por tipología (data/conjuntos); ?conjuntos=0 las apaga
   if (cuadra) { props.plantado = (x, z) => cuadra.plantado(x, z); props.deFoto = (x, z) => cuadra.deFoto(x, z);
@@ -185,7 +188,7 @@ vec3 CustomToneMapping(vec3 color) {
   if (zones && conjuntos) { const poner = zones.onBin; zones.onBin = (key, d) => poner(key, conjuntos.filtra(d)); } // sin casas genéricas en las huellas del conjunto
   const epoca = zones && new URLSearchParams(location.search).get('epoca') !== '0' ? Epoca.carga(manifest) : null; // época y material de cada casa (SII, src/epoca.js); ?epoca=0 lo apaga
   if (epoca) { const poner = zones.onBin; zones.onBin = (key, d) => epoca.then((e) => { props.epoca = e; return e && e.zona(key); }).then(() => { if (zones.bins.get(key) === d) poner(key, d); }); }
-  if (zones) { const poner = zones.onBin; zones.onBin = (key, d) => poner(key, aplicarRecortes(key, d, recortes)); } // antes de los demás filtros; preBin ya corrigió los pisos
+  if (zones) { const poner = zones.onBin; zones.onBin = (key, d) => poner(key, aplicarParticiones(key, aplicarRecortes(key, d, recortes), particiones)); } // antes de los demás filtros; preBin ya corrigió los pisos
   const scene = new THREE.Scene();
   const speedfx = new SpeedFX(env.uniforms, $('#rush'), quality.props, env.pu.uPx);
   scene.add(terrain.group, props.group, city.mesh, env.sky, env.precip, speedfx.group);

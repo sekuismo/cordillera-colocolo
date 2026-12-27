@@ -9,6 +9,16 @@ export function indiceRecortes(filas) {
   }
   return zonas;
 }
+// La época se consulta con el centro de la huella original, no el centro movido.
+export function origenesRecortes(zonas) {
+  const origenes = new Map();
+  for (const mapa of zonas.values()) for (const [original, q] of mapa) {
+    const k = q.map(Math.fround).join(',');
+    if (origenes.has(k)) throw new Error('origen de recorte ambiguo: ' + k);
+    origenes.set(k, original.split(',').slice(0, 2).map(Number));
+  }
+  return origenes;
+}
 export function aplicarRecortes(zona, d, zonas) {
   const mapa = zonas.get(zona); if (!mapa) return d;
   const b = d.bld;
