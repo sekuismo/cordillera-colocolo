@@ -68,8 +68,8 @@ export function cuadra({ t, lado, casas }, calles, pon) {
     if (!mejor) {
       const p = antes ? u - antes.b : Infinity, q = luego ? luego.a - u : Infinity;
       if (p + q > UNE && Math.min(p, q) > PUNTA) continue;
-      if (antes && luego && antes.cierre === 'ninguno' && luego.cierre === 'ninguno') continue; // relevado a mano: así está en la foto
       mejor = p < q ? antes : luego;
+      if (mejor.cierre === 'ninguno') continue; // junto a un local o a una casa vista sin cierro, su mitad del hueco queda abierta
     }
     dueno[i] = mejor;
   }
