@@ -135,6 +135,7 @@ export class Signs {
   }
   // ¿Se puede plantar un poste aquí? Ni calzada, ni agua, ni dentro de un edificio.
   _seco(x, z) {
+    if (this.ocupado && this.ocupado(x, z)) return false; // obras de los cerros (cumbre.js)
     const P = this.props, st = P.streets && P.streets.nearest(x, z, 30); if (st && st.d < st.hw + 0.5) return false;
     const u = P.urban && P.urban._en(x, z); if (u && u._capa(x - u.x0, z - u.z0) === 5) return false; // pileta
     if (P._cls(x, z) === 8) return false; // agua en la cobertura de suelo

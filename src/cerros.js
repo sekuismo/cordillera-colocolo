@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { SOLID_VERT, SOLID_FRAG } from './roadside.js';
 import { Solidos } from './centros_ski.js';
+import { armaCumbre, cargaCumbre, nivelaCumbre, ocupadoCumbre, plantaCumbre } from './cumbre.js';
 
 const CREMA = [0.42, 0.345, 0.215], CREMA2 = [0.33, 0.265, 0.165], OCRE = [0.347, 0.205, 0.037], PIEDRA = [0.167, 0.149, 0.13], ROSA = [0.236, 0.167, 0.143], SOMBRA = [0.03, 0.03, 0.03];
 const LADRILLO = [0.198, 0.074, 0.043], LADRILLO2 = [0.149, 0.053, 0.031], ROJO = [0.236, 0.037, 0.025], AMARILLO = [0.372, 0.285, 0.124], MAICILLO = [0.223, 0.18, 0.124], ADOQUIN = [0.149, 0.13, 0.118], ASFALTO = [0.075, 0.075, 0.078];
@@ -16,16 +17,17 @@ const VER = 1500, CERCA = 420; // m: hasta dónde se dibuja cada cerro; más cer
 // Carga los datos; sin ellos el juego sigue igual que antes.
 export async function cargarCerros() {
   try {
-    const [j, b] = await Promise.all(['cerros.json', 'cerros.bin'].map((f) => fetch(new URL('../data/' + f, import.meta.url))));
+    const [j, b] = await Promise.all([...['cerros.json', 'cerros.bin'].map((f) => fetch(new URL('../data/' + f, import.meta.url))), cargaCumbre()]);
     if (!j.ok || !b.ok) return null;
     const D = await j.json(), buf = await b.arrayBuffer(), relieves = [];
     for (const [id, c] of Object.entries(D)) {
       const [x0, z0, w, h] = c.caja, n = w * h, q = new Uint16Array(buf.slice(c.desde, c.desde + n * 2)), y = new Float32Array(n);
       let lo = Infinity, hi = -Infinity; for (let i = 0; i < n; i++) { const v = (y[i] = c.y0 + q[i] / 50); if (v < lo) lo = v; if (v > hi) hi = v; }
       c.r = { id, x0, z0, w, h, lo, hi, y, p: new Uint8Array(buf.slice(c.desde + n * 2, c.desde + n * 3)), o: new Uint8Array(buf.slice(c.desde + n * 3, c.desde + n * 4)) };
+      if (id === 'san_cristobal') nivelaCumbre(c);
       relieves.push(c.r);
     }
-    return { D, relieves, filtraZona: (d) => filtra(D, d) };
+    return { D, relieves, filtraZona: (d) => plantaCumbre(filtra(D, d), D.san_cristobal) };
   } catch (e) { console.warn('[cerros]', e); return null; }
 }
 const dentro = (g, x, z) => { let r = false; for (let i = 0, j = g.length - 1; i < g.length; j = i++) if ((g[i][1] > z) !== (g[j][1] > z) && x < ((g[j][0] - g[i][0]) * (z - g[i][1])) / (g[j][1] - g[i][1]) + g[i][0]) r = !r; return r; };
@@ -101,7 +103,7 @@ const FRAG = SOLID_FRAG.replace('uAmbient * (0.6 + 0.4 * N.y)', `mix(uAmbient, v
 
 export class Cerros {
   constructor({ hf, env, shadowTex, manifest, obras }) {
-    this.hf = hf; this.D = obras.D; this.group = new THREE.Group(); this.stats = {}; this.solidos = []; this.pisos = []; this.bloques = []; this.planas = []; this._S = null;
+    this.hf = hf; this.D = obras.D; this.group = new THREE.Group(); this.stats = {}; this.solidos = []; this.pisos = []; this.bloques = []; this.planas = []; this._S = null; this.ocupado = ocupadoCumbre;
     const u = { ...env, uShadow: { value: shadowTex }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) } };
     this.mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: SOLID_VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
     this.partes = Object.entries(this.D).map(([id, c]) => ({ id, c, cx: c.caja[0] + c.caja[2] / 2, cz: c.caja[1] + c.caja[3] / 2, g: null }));
@@ -112,8 +114,9 @@ export class Cerros {
       const d = Math.hypot(x - p.cx, z - p.cz), ver = d < VER;
       if (ver && !p.g) { this._arma(p); return; } // uno por cuadro
       if (!p.g) continue;
-      p.g.visible = ver; p.fino.visible = d < CERCA;
+      p.g.visible = ver; p.fino.visible = d < CERCA; if (p.fino2) p.fino2.visible = p.fino.visible;
     }
+    const q = this.cola; if (q && q.paso.next().done) { const p = this.partes.find((o) => o.id === q.id); p.g.add(q.A.mesh(this.mat), (p.fino2 = q.B.mesh(this.mat))); this.stats[p.id].tri += (q.A.pos.length + q.B.pos.length) / 9; this.cola = null; }
   }
   _arma(p) {
     const t0 = performance.now(), M = new Malla(p.cx, p.cz), F = new Malla(p.cx, p.cz), c = p.c; p.g = new THREE.Group();
@@ -277,22 +280,7 @@ export class Cerros {
     const vx = 15467, vz = 41630.3, y0 = Math.max(858, this.hf.base(vx, vz));
     this._poli(this._aro(vx, vz, 4, 16), 845, y0 + 7.8); this._poli(this._aro(vx, vz, 1.3, 8), y0 + 7.8, y0 + 21.2);
     this._disco(vx, vz, 2.9, y0 + 8.3); this._disco(vx, vz, 1.3, y0 + 21.7);
-    this._iglesia(M, c.terrazas.find((t) => t.id === 210926507)); this._funicular(M, c.funicular); this._tudor(M, c.terrazas.find((t) => t.id === 480865299));
-  }
-  _iglesia(M, t) {
-    if (!t) return; const y = t.y, H = 6.5; M.muro(t.g, y - 4, y + H, GRIS); // Maternidad Divina de María: piedra gris, dos aguas y espadaña
-    M.marco(15498.5, 41652, 0.935, () => {
-      this._aguas(M, 0, 0, 31.4, 13.8, y + H - 0.1, 4); M.techo(0, y + H - 0.1, 0, 31.4, 13.8, 4, 0, TEJA, GRIS); M.box(-15.3, y - 1, 0, 0.9, H + 1, 13, 0, GRIS);
-      M.box(-15.85, y, 0, 0.12, 3.6, 2.4, 0, SOMBRA); M.box(-15.95, y + 3.6, 0, 0.2, 1.2, 3, 0, ROSA); M.box(-15.85, y + 5.6, 0, 0.12, 2.4, 1.1, 0, ROSA); M.box(-15.95, y + 5.8, 0, 0.14, 1.9, 0.5, 0, BLANCO);
-      M.arco(-15.3, y + H, -4.8, 2.6, 0.9, y + H + 5, 1, y + H + 2.8, 0.6, Math.PI / 2, GRIS); M.techo(-15.3, y + H + 5, -4.8, 1.5, 3.2, 0.9, 0, TEJA, GRIS);
-      for (const s of [3.2, 4.6]) M.box(-15.85, y + 4, s, 0.12, 1.7, 0.7, 0, SOMBRA);
-    });
-    this._poli(t.g, y - 4, y + H);
-  }
-  _tudor(M, t) {
-    if (!t) return; const y = t.y; M.muro(t.g, y - 3, y + 3.6, [0.5, 0.46, 0.38]); // Café Tudor (1925): entramado a la vista
-    M.marco(15436.7, 41757, 0.38, () => { this._aguas(M, 0, 0, 11.5, 12.4, y + 3.6, 3.6, true); M.techo(0, y + 3.6, 0, 11.5, 12.4, 3.6, Math.PI / 2, TEJA, [0.5, 0.46, 0.38]); for (const s of [-1, 1]) for (let i = -2; i <= 2; i++) { M.box(s * 5.05, y, i * 2.3, 0.14, 3.6, 0.2, 0, MADERA); M.box(i * 2, y, s * 5.3, 0.2, 3.6, 0.14, 0, MADERA); } });
-    this._poli(t.g, y - 3, y + 3.6);
+    this._funicular(M, c.funicular); const A = new Malla(M.ax, M.az), B = new Malla(M.ax, M.az); this.cola = { A, B, id: 'san_cristobal', paso: armaCumbre(this, A, B, c) }; // iglesia, café Tudor, gradas y lo demás: cumbre.js
   }
   _funicular(M, L) {
     if (!L) return; // [x, z, cota del riel, cota del suelo], cada 4 m: lo arma tools/build_cerros.py
