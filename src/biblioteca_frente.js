@@ -1,7 +1,7 @@
 // Fachada de la Biblioteca Nacional hacia la Alameda, sobre los muros que ya existen en centro.json. Proporciones tomadas a ojo
 // de fotos de Mapillary (CC BY-SA 4.0); los otros tres lados quedan como estaban. Metros: s a lo largo del frente, desde el
 // extremo poniente; y sobre la base; d hacia la calle.
-export function bibliotecaFrente(m, base, tono) {
+export function bibliotecaFrente(m, base, tono, suelo = base) {
   const ax = 1159.2, az = 945.1, bx = 1225.2, bz = 928.6, L = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / L, tz = (bz - az) / L, nx = -tz, nz = tx;
   const piedra = tono('B2A995'), clara = tono('C6BFAC'), sombra = tono('8D8573'), honda = tono('756E60'), basa = tono('9A927F');
   const vidrio = tono('454E52'), marco = tono('A9A595'), madera = tono('3B3029'), techo = tono('949B90'), filete = tono('6F766D');
@@ -90,6 +90,8 @@ export function bibliotecaFrente(m, base, tono) {
   }
   // ---------- cuerpo central: seis columnas, puertas en arco, ático con paneles y la gran cubierta curva ----------
   rect(C - 7.6, C + 7.6, 2.6, 10.15, dc + 0.04, sombra);
+  // escalinata: peldaños bajos, solo dibujo (el choque sigue siendo el muro)
+  for (let i = 0; i < 4; i++) bloque(C - 7.6 + i * 0.12, C + 7.6 - i * 0.12, suelo - base - 0.8, 0.96 - i * 0.04, dc, dc + 1.3 + i * 0.34, i % 2 ? basa : clara);
   // puerta principal y las dos laterales en arco
   rect(C - 1.35, C + 1.35, 0, 5.4, dc + 0.16, clara); rect(C - 1.05, C + 1.05, 0, 5.1, dc + 0.2, madera); rect(C - 0.04, C + 0.04, 0, 5.1, dc + 0.23, honda);
   for (const u of [-4.8, 4.8]) { rect(C + u - 1.15, C + u + 1.15, 0, 4.7, dc + 0.16, clara); arco(C + u, 4.7, 1.15, 1.15, dc + 0.16, clara); rect(C + u - 0.88, C + u + 0.88, 0, 4.7, dc + 0.2, madera); arco(C + u, 4.7, 0.88, 0.88, dc + 0.2, madera); }

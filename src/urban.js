@@ -415,7 +415,8 @@ export class Urban {
 
     // Biblioteca Nacional: fachada propia, en su malla porque queda lejos de la Catedral
     const bib = this.b.find((b) => b.nombre === 'Biblioteca Nacional de Chile'), portada = bib ? new Malla() : null;
-    if (portada) bibliotecaFrente(portada, bib.techo - bib.alto, tono);
+    if (portada) bibliotecaFrente(portada, bib.techo - bib.alto, tono, this.cota(1192.6, 939) + this.alza);
+    if (portada) bib.F = { ...bib.F, sinLocales: 1 }; // sin locales genéricos (puerta ni rótulo) sobre la fachada
 
     // --- sombras: rejilla de 2 m con el tope de la sombra (r) y la altura de lo construido (g)
     this.sx = Math.ceil(this.W / SR); this.sz = Math.ceil(this.H / SR); const ns = this.sx * this.sz;

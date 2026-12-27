@@ -291,7 +291,7 @@ export class Comercios {
   _muroUrbano(u, w, t, d) {
     const b = u.b[w.e], f = u.fich.image.data, k = w.e * 44, pb = f[k + 11], P = f[k + 15], paso = f[k + 20] || 3, F = b.F || {};
     const ax = w.ax + u.x0, az = w.az + u.z0, m = { d, ax, az, dx: w.dx, dz: w.dz, nx: w.nx, nz: w.nz, L: w.L, t, clase: 'urbano', suelo: (px, pz) => u.suelo(px, pz), alto: (g) => b.techo - g };
-    if (F.e === 0) return Object.assign(m, { modulos: [] }); // fachada que en la realidad no lleva letreros (urban.js): sin frente
+    if (F.e === 0 || F.sinLocales) return Object.assign(m, { modulos: [] }); // fachada que en la realidad no lleva letreros (urban.js): sin frente
     // Metros ya recorridos de la fachada a la que pertenece el paño (el shader reparte los vanos sobre ella entera).
     let u0 = 0, largo = w.L;
     for (let h = 0; h < (b.rings || []).length; h++) {

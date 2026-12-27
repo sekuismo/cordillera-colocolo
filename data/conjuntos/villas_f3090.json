@@ -22,14 +22,14 @@
    0.03
   ],
   "terracota": [
-   0.2,
-   0.075,
-   0.04
+   0.18,
+   0.085,
+   0.057
   ],
   "amarillo": [
-   0.42,
-   0.29,
-   0.08
+   0.38,
+   0.28,
+   0.12
   ],
   "blanco": [
    0.72,
@@ -57,9 +57,9 @@
    0.2
   ],
   "ladrillo": [
-   0.17,
-   0.055,
-   0.036
+   0.15,
+   0.065,
+   0.048
   ],
   "techo": [
    0.181,
@@ -172,9 +172,9 @@
    0.29
   ],
   "ocre": [
-   0.26,
-   0.18,
-   0.06
+   0.22,
+   0.17,
+   0.1
   ],
   "cafe_oscuro": [
    0.08,
@@ -202,9 +202,9 @@
    0.034
   ],
   "naranjo_apagado": [
-   0.33,
-   0.14,
-   0.06
+   0.28,
+   0.15,
+   0.09
   ],
   "durazno": [
    0.4,
@@ -247,9 +247,9 @@
    0.47
   ],
   "teja": [
-   0.3,
-   0.1,
-   0.055
+   0.21,
+   0.095,
+   0.062
   ]
  },
  "tipos": {
@@ -284,7 +284,12 @@
    "ladrillo_vista": 0,
    "alero": 0.18,
    "pisos": 1,
-   "hastial_calle": true
+   "hastial_calle": true,
+   "hastial_ventana": {
+    "ancho": 1.2,
+    "alto": 0.95,
+    "base": 0.3
+   }
   },
   "g_fila_b": {
    "familia": "casa_pareada",
@@ -317,7 +322,12 @@
    "ladrillo_vista": 0,
    "alero": 0.18,
    "pisos": 1,
-   "hastial_calle": true
+   "hastial_calle": true,
+   "hastial_ventana": {
+    "ancho": 1.2,
+    "alto": 0.95,
+    "base": 0.3
+   }
   },
   "g_fila_c": {
    "familia": "casa_pareada",
@@ -350,7 +360,12 @@
    "ladrillo_vista": 0,
    "alero": 0.18,
    "pisos": 1,
-   "hastial_calle": true
+   "hastial_calle": true,
+   "hastial_ventana": {
+    "ancho": 1.2,
+    "alto": 0.95,
+    "base": 0.3
+   }
   }
  },
  "quita_viejas": [
@@ -385,6 +400,13 @@
   [
    18530.4,
    51562.1,
+   1.0,
+   1.0,
+   0
+  ],
+  [
+   20475.1,
+   53195.5,
    1.0,
    1.0,
    0

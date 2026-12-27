@@ -404,6 +404,12 @@ function casa_pareada(T, C) {
       b(0, H, M, H); b(0, H, tm, yC); b(tm, yC, M, H);
       for (const f of [0.25, 0.5, 0.75]) b(f * M, H, f * M, H + (1 - Math.abs(2 * f - 1)) * (yC - H));
     }
+    if (T.hastial_ventana) { // ventana en el hastial de la calle: opción por datos {ancho, alto, base: m sobre el alero}
+      const o = T.hastial_ventana, a = (o.ancho ?? 1.1) / 2, y = H + (o.base ?? 0.35), h = o.alto ?? 0.95, z = sF - 0.01, m = C.marco || C.blanco;
+      plano(hc, z - 0.015, -1, tm - a - 0.08, tm + a + 0.08, y - 0.08, y + h + 0.08, m);
+      plano(hc, z - 0.03, -1, tm - a, tm + a, y, y + h, C.ventana, 1);
+      plano(hc, z - 0.04, -1, tm - 0.03, tm + 0.03, y, y + h, m);
+    }
     piezas.hastial_frente = hc.geometria();
     const lj = new Pieza(); lj.dibujo = 7; lj.caja(0, M, 0, H, sF, -sF, PINTA(), { arriba: TECHO }); lj.dibujo = 0;
     lj.quad([0, H, sF - al], [0, H, -sF + al], [tm, yC, -sF + al], [tm, yC, sF - al], [-nlc, nlc, 0], TECHO);
