@@ -703,6 +703,7 @@ export class Conjuntos {
       if (v.casas) this._preparaCasas(v, rec);
       else if (v.fichas) this._fichas(v, rec);
       else this._preparaEdificios(v, rec);
+      if (v.quita_viejas) this._ponQuita(v);
       this._refrescaSolidos();
     })().finally(() => this._promesas.delete(id));
     this._promesas.set(id, p);
@@ -1004,6 +1005,12 @@ export class Conjuntos {
         const bl = { x: cx + nt[0] * tm + ns[0] * sm, z: cz + nt[1] * tm + ns[1] * sm, nt, ns, S: (hi - lo) / 2, vuelo: 0, izq: 0, der: 0, T: [[-w / 2, y0 + alto], [w / 2, y0 + alto]] };
         this.bloques.push(bl); rec.bloques.push(bl);
       }
+    }
+  }
+  _ponQuita(v) {
+    for (const q of v.quita_viejas) {
+      const x = q[0], z = q[1], L = q[2], F = q[3], r = (q[4] || 0) / 1000;
+      this._ponRejilla({ x, z, largo: L, ancho: F, rumbo: r });
     }
   }
   en(x, z, m = 1) {
