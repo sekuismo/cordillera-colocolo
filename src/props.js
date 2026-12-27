@@ -470,10 +470,12 @@ void main() {
       alto = (kind > 6.5 ? 1.12 : kind > 0.5 && kind < 1.5 ? 2.15 : 1.95) + 0.1 * fract(v * 3.7);
     float pil = step(abs(fract(al / 2.6 + 0.5) - 0.5) * 2.6, 0.13), fino = 1.0 - smoothstep(14.0, 45.0, dcam);
     vec3 muro = (tono < 0.3 ? vec3(0.33, 0.318, 0.29) : tono < 0.55 ? vec3(0.27, 0.262, 0.245) : tono < 0.75 ? vec3(0.36, 0.30, 0.215) : tono < 0.9 ? vec3(0.185, 0.095, 0.065) : vec3(0.21, 0.19, 0.165)) * (0.84 + 0.2 * speck + 0.1 * vnoise(wp * 0.9));
-    vec3 visto = nuevo < 0.5 ? vec3(0.212, 0.062, 0.045) : nuevo < 1.5 ? vec3(0.062, 0.105, 0.082) : nuevo < 2.5 ? vec3(0.013, 0.013, 0.014) : vec3(0.235, 0.095, 0.052); // ladrillo, verde oscuro, negro, café rojizo
-    if (nuevo > -0.5) muro = visto * (0.84 + 0.2 * speck + 0.1 * vnoise(wp * 0.9));
+    vec3 visto = nuevo < 0.5 ? vec3(0.145, 0.058, 0.046) : nuevo < 1.5 ? vec3(0.045, 0.062, 0.052) : nuevo < 2.5 ? vec3(0.013, 0.013, 0.014) : vec3(0.235, 0.095, 0.052); // ladrillo, verde oscuro, negro, café rojizo
+    bool murete = kind > 5.5 && kind < 6.5 && nuevo > 0.5 && nuevo < 1.5; // verde en un muro bajo con reja: solo los barrotes
+    if (murete) muro *= 0.78; else if (nuevo > -0.5) muro = visto * (0.84 + 0.2 * speck + 0.1 * vnoise(wp * 0.9));
     muro *= 0.72 + 0.28 * smoothstep(0.0, 0.35, hg); // el pie, sucio de tierra
     vec3 fierro = tono < 0.70 ? vec3(0.013, 0.013, 0.014) : tono < 0.84 ? vec3(0.045, 0.047, 0.05) : tono < 0.91 ? vec3(0.022, 0.052, 0.034) : tono < 0.95 ? vec3(0.42, 0.42, 0.40) : vec3(0.085, 0.03, 0.022);
+    if (nuevo > 0.5 && nuevo < 1.5) fierro = visto;
     vec3 madera = (tono < 0.5 ? vec3(0.13, 0.075, 0.042) : vec3(0.17, 0.125, 0.085)) * (0.7 + 0.6 * fract(sin(floor(al * 7.0) * 91.7 + v * 13.0) * 43758.5)) * (0.85 + 0.3 * speck);
     if (nuevo > -0.5) madera = visto * (0.7 + 0.6 * fract(sin(floor(al * 7.0) * 91.7 + v * 13.0) * 43758.5)) * (0.85 + 0.3 * speck);
     float px = max(length(vec2(dFdx(al), dFdy(al))), 1e-5), py = max(length(vec2(dFdx(hg), dFdy(hg))), 1e-5); // metros de paño por píxel
