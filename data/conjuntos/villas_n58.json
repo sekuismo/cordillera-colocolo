@@ -24,6 +24,7 @@
   ]
  ],
  "colores": {
+  "porton_oscuro": [0.085, 0.07, 0.062],
   "guindo": [
    0.093,
    0.02,
@@ -182,7 +183,7 @@
  },
  "tipos": {
   "g_roja": {
-   "familia": "casa_pareada",
+   "familia": "casa_pareada", "techo_porton": [{"proporcion": 0.25, "tipo": "plano", "color": "porton_oscuro"}],
    "fondo": 6.2,
    "alto_piso": 2.4,
    "tapacan": "crema",

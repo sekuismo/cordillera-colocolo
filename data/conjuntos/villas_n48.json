@@ -24,6 +24,8 @@
   ]
  ],
  "colores": {
+  "porton_claro": [0.5, 0.5, 0.47],
+  "porton_madera": [0.13, 0.06, 0.028],
   "madero": [0.05, 0.021, 0.011],
   "guindo": [
    0.15,
@@ -183,7 +185,7 @@
  },
  "tipos": {
   "g_franja": {
-   "familia": "casa_pareada", "maderos_ventana": {"proporcion": 0.25, "color": "madero", "forma": "v"},
+   "familia": "casa_pareada", "techo_porton": [{"proporcion": 0.25, "tipo": "plano", "color": "porton_claro"}, {"proporcion": 0.1, "tipo": "dos_aguas", "color": "porton_madera"}], "maderos_ventana": {"proporcion": 0.25, "color": "madero", "forma": "v"},
    "fondo": 5.5,
    "alto_piso": 2.4,
    "tapacan": "blanco",

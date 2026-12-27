@@ -24,6 +24,8 @@
   ]
  ],
  "colores": {
+  "porton_madera": [0.13, 0.06, 0.028],
+  "porton_oscuro": [0.085, 0.07, 0.062],
   "guindo": [
    0.24,
    0.03,
@@ -172,7 +174,7 @@
  },
  "tipos": {
   "g_fila": {
-   "familia": "casa_pareada",
+   "familia": "casa_pareada", "techo_porton": [{"proporcion": 0.08, "tipo": "dos_aguas", "color": "porton_madera"}, {"proporcion": 0.14, "tipo": "plano", "color": "porton_oscuro"}],
    "fondo": 5.5,
    "alto_piso": 2.4,
    "tapacan": "techo_oscuro",

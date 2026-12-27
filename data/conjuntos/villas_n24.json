@@ -24,6 +24,7 @@
   ]
  ],
  "colores": {
+  "porton_oscuro": [0.085, 0.07, 0.062],
   "guindo": [
    0.392,
    0.042,
@@ -177,7 +178,7 @@
  },
  "tipos": {
   "g_hastial_oscuro": {
-   "familia": "casa_pareada",
+   "familia": "casa_pareada", "techo_porton": [{"proporcion": 0.15, "tipo": "plano", "color": "porton_oscuro"}],
    "fondo": 6.0,
    "alto_piso": 2.4,
    "tapacan": "techo_oscuro",
@@ -213,7 +214,7 @@
    }
   },
   "g_hastial_reja_blanca": {
-   "familia": "casa_pareada",
+   "familia": "casa_pareada", "techo_porton": [{"proporcion": 0.15, "tipo": "plano", "color": "porton_oscuro"}],
    "fondo": 6.0,
    "alto_piso": 2.4,
    "tapacan": "techo_oscuro",

@@ -414,6 +414,23 @@ function casa_pareada(T, C) {
     else { b(c - w, y0, c, y1); b(c, y1, c + w, y0); }
     piezas.maderos = m.geometria();
   }
+  const techos = [].concat(T.techo_porton || []); // techo sobre el portón o el auto: opción por datos {proporcion, tipo: 'dos_aguas' | 'plano', color}, o una lista
+  techos.forEach((o, i) => { // s va de -1 (cierre) a 0 (fachada); queda bajo las ventanas del piso alto
+    const m = new Pieza(), col = C[o.color] || C.madera, w = Math.min(3.0, M - 0.3), a = 0.15, b = a + w, c = a + w / 2, z = -0.97;
+    for (const t of [a, b - 0.08]) m.caja(t, t + 0.08, 0, 2.45, z, z + 0.02, col);
+    if (o.tipo === 'dos_aguas') {
+      m.dibujo = 5;
+      m.quad([a - 0.1, 2.45, -0.99], [c, 3.18, -0.99], [c, 3.18, 0], [a - 0.1, 2.45, 0], [-0.6, 0.8, 0], col);
+      m.quad([b + 0.1, 2.45, -0.99], [c, 3.18, -0.99], [c, 3.18, 0], [b + 0.1, 2.45, 0], [0.6, 0.8, 0], col);
+      m.dibujo = 0;
+      const v = (p, y, q, u) => m.quad([p, y - 0.07, z], [q, u - 0.07, z], [q, u + 0.07, z], [p, y + 0.07, z], [0, 0, -1], col); // cercha a la vista
+      v(a - 0.1, 2.45, b + 0.1, 2.45); v(a - 0.1, 2.45, c, 3.18); v(c, 3.18, b + 0.1, 2.45); m.caja(c - 0.04, c + 0.04, 2.45, 3.12, z, z + 0.01, col);
+    } else {
+      m.dibujo = 5; m.quad([a, 2.45, -0.99], [b, 2.45, -0.99], [b, 2.85, 0], [a, 2.85, 0], [0, 1, -0.25], col); m.dibujo = 0;
+      m.quad([a, 2.27, -0.99], [b, 2.27, -0.99], [b, 2.47, -0.99], [a, 2.47, -0.99], [0, 0, -1], col);
+    }
+    piezas['porton_' + i] = m.geometria();
+  });
   // cierres de unos 2 m en el borde del antejardín, de 0 a M en t sobre s = 0
   const hc = T.alto_cierre || 2.0;
   const cierre = (tipo) => {
@@ -814,7 +831,10 @@ export class Conjuntos {
         const w = h(4);
         if (ante >= 2.2 && w < (am.anexo || 0)) pon('anexo', M4(ed, t0, 0, sF, ex, Math.min(3, ante - 0.6)), col);
         else if (ante >= 1.5 && w < (am.anexo || 0) + (am.crecido || 0)) pon('crecido', M4(ed, t0, 0, sF, ex, Math.min(2.5, ante - 0.4)), col);
-        else if (h(5) < (T.cobertizo || 0)) pon('cobertizo', M4(ed, t0, 0, sF, ex, ante), col);
+        else if (!T.techo_porton && h(5) < (T.cobertizo || 0)) pon('cobertizo', M4(ed, t0, 0, sF, ex, ante), col);
+        if (T.techo_porton && ante >= 0.8 && !(ante >= 1.5 && w < (am.anexo || 0) + (am.crecido || 0))) { // no encima de una ampliación
+          let u10 = h(10); const tp = [].concat(T.techo_porton); for (let i = 0; i < tp.length; i++) { if (u10 < tp[i].proporcion) { pon('porton_' + i, M4(ed, t0, 0, sF, ex, ante), col); break; } u10 -= tp[i].proporcion; }
+        }
       }
       pon('lado', M4(ed, hr, 0, sF, 1, ante), c1);
       if (al) {
