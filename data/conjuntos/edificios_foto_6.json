@@ -1,0 +1,286 @@
+{
+ "id": "edificios_foto_6",
+ "nombre": "Providencia: edificios con ficha",
+ "fuente": "Contorno OSM ODbL; referencias Mapillary CC BY-SA 4.0, ver creditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "muro": [
+   0.3663,
+   0.3185,
+   0.2582
+  ],
+  "losa": [
+   0.5149,
+   0.4735,
+   0.3864
+  ],
+  "brick": [
+   0.162,
+   0.0545,
+   0.0369
+  ],
+  "ventana": [
+   0.0666,
+   0.0762,
+   0.0742
+  ],
+  "zocalo": [
+   0.1301,
+   0.1329,
+   0.1301
+  ],
+  "techo": [
+   0.2423,
+   0.2232,
+   0.1878
+  ],
+  "gris12": [
+   0.4397,
+   0.4508,
+   0.4397
+  ],
+  "marco12": [
+   0.7157,
+   0.7231,
+   0.6867
+  ],
+  "vid12": [
+   0.0482,
+   0.0578,
+   0.0612
+  ],
+  "base12": [
+   0.2789,
+   0.314,
+   0.3185
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "e14",
+   "numero": 510207,
+   "osm": 235223420,
+   "contorno": [
+    [
+     15992.74,
+     42690.44
+    ],
+    [
+     15991.55,
+     42686.93
+    ],
+    [
+     15990.2,
+     42684.49
+    ],
+    [
+     15988.15,
+     42682.86
+    ],
+    [
+     15985.77,
+     42681.79
+    ],
+    [
+     15982.93,
+     42681.49
+    ],
+    [
+     15979.35,
+     42682.24
+    ],
+    [
+     15975.19,
+     42684.27
+    ],
+    [
+     15962.55,
+     42691.3
+    ],
+    [
+     15967.95,
+     42701.78
+    ],
+    [
+     15969.97,
+     42705.7
+    ],
+    [
+     15976.66,
+     42701.99
+    ],
+    [
+     15978.94,
+     42702.78
+    ],
+    [
+     15982.13,
+     42716.64
+    ],
+    [
+     15986.95,
+     42715.46
+    ],
+    [
+     15990.6,
+     42731.57
+    ],
+    [
+     15992.28,
+     42731.21
+    ],
+    [
+     16001.57,
+     42729.21
+    ]
+   ],
+   "pisos": 25,
+   "alto_piso": 2.9,
+   "muro": "muro",
+   "losa": "losa",
+   "ventana": "ventana",
+   "zocalo": {
+    "alto": 4.2,
+    "tipo": "muro",
+    "color": "zocalo"
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 3.0,
+    "antepecho": 1.0,
+    "dintel": 0.5,
+    "dist_vidrio": 0.16
+   },
+   "lados": [
+    {
+     "lados": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "min_ventanas": 0.8,
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.8,
+      "losa": "losa",
+      "baranda": "losa"
+     }
+    },
+    {
+     "lados": [
+      7,
+      17
+     ],
+     "pilares": {
+      "paso": 5.5,
+      "ancho": 0.7,
+      "vuelo": 0.18,
+      "color": "brick"
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 0.8,
+    "color": "muro"
+   },
+   "estimado": "25 pisos SII; fotos 3 y 4 cortan el remate, por lo que altura superior y posterior son estimadas"
+  },
+  {
+   "fila": "e12",
+   "numero": 507038,
+   "osm": 604384346,
+   "contorno": [
+    [
+     16020.77,
+     42652.7
+    ],
+    [
+     16069.5,
+     42605.1
+    ],
+    [
+     16076.15,
+     42611.9
+    ],
+    [
+     16067.26,
+     42620.58
+    ],
+    [
+     16070.5,
+     42623.89
+    ],
+    [
+     16030.67,
+     42662.81
+    ]
+   ],
+   "pisos": 7,
+   "pisos_reales": 9,
+   "alto_piso": 3.0,
+   "alto_total": 27.6,
+   "muro": "gris12",
+   "losa": "marco12",
+   "ventana": "vid12",
+   "zocalo": {
+    "alto": 3.0,
+    "tipo": "vitrina",
+    "color": "base12",
+    "vidrio": "vid12",
+    "vidrio_desde": 1.45,
+    "vidrio_hasta": 2.6,
+    "margen": 0.75,
+    "modulo": 4
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 3.4,
+    "antepecho": 0.95,
+    "dintel": 0.55,
+    "dist_vidrio": 0.16
+   },
+   "lados": [
+    {
+     "lados": [
+      0,
+      4
+     ],
+     "balcon": {
+      "tipo": "vidriado",
+      "cada": 7,
+      "desfase": 2,
+      "grupo": 3,
+      "vuelo": 1.0,
+      "losa": "marco12",
+      "baranda": "marco12"
+     }
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      16048.4,
+      42634.0
+     ],
+     "largo": 60,
+     "ancho": 8.5,
+     "rumbo": 45.7,
+     "y0": 21,
+     "alto": 6,
+     "color": "gris12",
+     "ventanas_corridas": true,
+     "solido": true
+    }
+   ],
+   "remate": {
+    "parapeto": 0.5,
+    "color": "gris12"
+   },
+   "estimado": "dos pisos superiores retirados; volumen posterior, ancho del retiro y azotea estimados"
+  }
+ ]
+}

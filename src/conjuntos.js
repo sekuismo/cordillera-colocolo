@@ -534,7 +534,7 @@ function ficha(F, C, ax, az, y0) {
       const Mz = zc.modulo || 4.5, kz = Math.max(1, Math.round(L / Mz)), mz = L / kz;
       if (L > 2.5 && zc.tipo !== 'muro') for (let k = 0; k < kz; k++) {
         const a = k * mz + (zc.margen ?? 0.35), b = (k + 1) * mz - (zc.margen ?? 0.35), tipo = zc.tipo === 'mixto' ? (hash(F.numero, k) < 0.5 ? 'vitrina' : 'cortina') : zc.tipo;
-        q(a, b, 0.15, (zc.vidrio_hasta == null ? Math.min(hzi - 0.5, 3.2) : Math.min(hzi - 0.3, zc.vidrio_hasta)), 0.04 + ro, tipo === 'cortina' ? col(zc.cortina, [0.25, 0.25, 0.24]) : col(zc.vidrio, vid), tipo === 'cortina' ? 0 : 1);
+        q(a, b, zc.vidrio_desde ?? 0.15, (zc.vidrio_hasta == null ? Math.min(hzi - 0.5, 3.2) : Math.min(hzi - 0.3, zc.vidrio_hasta)), 0.04 + ro, tipo === 'cortina' ? col(zc.cortina, [0.25, 0.25, 0.24]) : col(zc.vidrio, vid), tipo === 'cortina' ? 0 : 1);
         if (zc.pilastras) caja(Math.max(0, k * mz - 0.25), k * mz + 0.25, 0, hzi, ro, ro + 0.3, col(zc.pilastras));
         if (hzi > 4.5 && !zc.filas) q(a, b, hp + 0.9, hzi - 0.4, 0.04 + ro, vid, 1); // segundo piso del zócalo
       }
@@ -552,7 +552,7 @@ function ficha(F, C, ax, az, y0) {
     const M = R.modulo || 3, K = Math.max(1, Math.round(L / M)), m = L / K, bal = R.balcon, mez = (R.mezcla || []).map((c) => col(c));
     const conBalcon = (k) => {
       if (!bal) return false; const w = bal.n || 1, c0 = Math.floor((K - w) / 2);
-      return bal.donde === 'centro' ? k >= c0 && k < c0 + w : bal.donde === 'izq' ? k < w : bal.donde === 'der' ? k >= K - w : bal.donde === 'extremos' ? k < w || k >= K - w : k % (bal.cada || 1) === (bal.desfase || 0);
+      return bal.donde === 'centro' ? k >= c0 && k < c0 + w : bal.donde === 'izq' ? k < w : bal.donde === 'der' ? k >= K - w : bal.donde === 'extremos' ? k < w || k >= K - w : bal.grupo ? (k - (bal.desfase || 0) + bal.cada) % bal.cada < bal.grupo : k % (bal.cada || 1) === (bal.desfase || 0);
     };
     if (L < (R.min_ventanas ?? 2.4)) continue;
     for (let f = f1; f < n; f++) {
@@ -567,8 +567,19 @@ function ficha(F, C, ax, az, y0) {
       for (let k = 0; k < K; k++) {
         const t0 = k * m, t1 = t0 + m, c = (t0 + t1) / 2; if (enFranja(c)) continue;
         if (conBalcon(k) && f >= (bal.desde ?? 1)) {
-          const a = t0 + 0.15, b = t1 - 0.15;
+          const junto = bal.tipo === 'vidriado' ? 0 : 0.15, a = t0 + junto, b = t1 - junto;
           if (bal.tipo === 'logia') { q(a, b, y + 0.1, y + hp - 0.15, 0.025, col(bal.fondo, [0.08, 0.08, 0.08])); q(a + 0.3, b - 0.3, y + 1.0, y + hp - 0.3, 0.03, vid, 1); q(a, b, y + 0.1, y + 1.0, 0.045, col(bal.baranda, losa || mur)); }
+          else if (bal.tipo === 'vidriado') {
+            const v = bal.vuelo ?? 1.0, marco = col(bal.baranda, losa || mur);
+            caja(a, b, y - 0.05, y + 0.15, 0, v, col(bal.losa, losa || mur));
+            q(a, b, y + 0.2, y + hp - 0.2, v, vid, 1);
+            for (const t of [a, (a + b) / 2, b - 0.08]) caja(t, Math.min(b, t + 0.08), y + 0.15, y + hp - 0.15, v, v + 0.08, marco);
+            caja(a, b, y + 0.98, y + 1.05, v, v + 0.05, marco);
+            if (k === 0 || !conBalcon(k - 1)) caja(a, a + 0.08, y + 0.15, y + hp - 0.05, 0, v, marco);
+            if (k === K - 1 || !conBalcon(k + 1)) caja(b - 0.08, b, y + 0.15, y + hp - 0.05, 0, v, marco);
+            if (f === n - 1) caja(a, b, y + hp - 0.15, y + hp - 0.05, 0, v + 0.08, marco);
+            caja(a, b, y + hp - 0.23, y + hp - 0.15, v, v + 0.08, marco);
+          }
           else { const v = bal.vuelo ?? 1.2; caja(a, b, y - 0.05, y + 0.15, 0, v, col(bal.losa, losa || mur)); q(a, b, y + 0.15, y + 1.0, v, col(bal.baranda, losa || mur)); q(a + 0.2, b - 0.2, y + 0.2, y + hp - 0.3, 0.03, vid, 1); }
           continue;
         }
@@ -610,6 +621,8 @@ function ficha(F, C, ax, az, y0) {
     const r = ((c.rumbo ?? 0) * Math.PI) / 180, ux = Math.sin(r), uz = -Math.cos(r), l = c.largo / 2, w = c.ancho / 2, x = c.c[0] - ax, z = c.c[1] - az, ya = c.y0 ?? H, yb = H + c.alto, cc = col(c.color, muro);
     const V = (t, s, y) => [x + ux * t - uz * s, y0 + y, z + uz * t + ux * s], cara = (p, q2, nrm) => g.quad(V(...p, ya), V(...q2, ya), V(...q2, yb), V(...p, yb), nrm, cc);
     cara([-l, -w], [l, -w], [uz, 0, -ux]); cara([l, -w], [l, w], [ux, 0, uz]); cara([l, w], [-l, w], [-uz, 0, ux]); cara([-l, w], [-l, -w], [-ux, 0, -uz]);
+    if (c.ventanas_corridas) for (let y = ya; y < yb - 0.1; y += hp) for (const side of [-w - 0.10, w + 0.10])
+      g.quad(V(-l + 0.4, side, y + 0.9), V(l - 0.4, side, y + 0.9), V(l - 0.4, side, Math.min(yb - 0.3, y + hp - 0.5)), V(-l + 0.4, side, Math.min(yb - 0.3, y + hp - 0.5)), [uz, 0, -ux], vid, 1);
     if (c.columna) for (let f = Math.ceil(ya / hp); f < n + c.alto / hp - 0.5; f++) { const yv = f * hp; g.quad(V(-c.columna / 2, -w - 0.03, yv + 0.8), V(c.columna / 2, -w - 0.03, yv + 0.8), V(c.columna / 2, -w - 0.03, yv + hp - 0.4), V(-c.columna / 2, -w - 0.03, yv + hp - 0.4), [uz, 0, -ux], vid, 1); }
     const caras = [[-l, -w, l, -w], [l, -w, l, w], [l, w, -l, w], [-l, w, -l, -w]].map(([t0, s0, t1, s1]) => { const tm = (t0 + t1) / 2, sm = (s0 + s1) / 2, k = Math.hypot(tm, sm) || 1; return [t0, s0, t1, s1, tm / k, sm / k]; });
     const enCara = ([t0, s0, t1, s1, nt2, ns2], f, y, o) => { const t = t0 + (t1 - t0) * f + nt2 * o, s = s0 + (s1 - s0) * f + ns2 * o; return V(t, s, y); };
@@ -997,7 +1010,7 @@ export class Conjuntos {
       y0 -= 0.15;
       let L = 0, r = 0; for (let i = 0; i < N; i++) { const [a, b] = P[i], [c, d] = P[(i + 1) % N], l = Math.hypot(c - a, d - b); if (l > L) { L = l; r = Math.atan2(d - b, c - a); } }
       const nt = [Math.cos(r), Math.sin(r)], ns = [-nt[1], nt[0]], T = P.map(([x, z]) => (x - cx) * nt[0] + (z - cz) * nt[1]), S = P.map(([x, z]) => (x - cx) * ns[0] + (z - cz) * ns[1]);
-      const t0 = Math.min(...T), t1 = Math.max(...T), s0 = Math.min(...S), s1 = Math.max(...S), alto = F.pisos * F.alto_piso + (F.remate?.parapeto ?? 0.9);
+      const t0 = Math.min(...T), t1 = Math.max(...T), s0 = Math.min(...S), s1 = Math.max(...S), altoBase = F.pisos * F.alto_piso + (F.remate?.parapeto ?? 0.9), alto = F.alto_total ?? altoBase;
       const ed = { x: cx + nt[0] * (t0 + t1) / 2 + ns[0] * (s0 + s1) / 2, z: cz + nt[1] * (t0 + t1) / 2 + ns[1] * (s0 + s1) / 2, largo: t1 - t0, ancho: s1 - s0, rumbo: r, poly: P, y0, cerca: 1e9, i: this.ed.length, villa: v.id, alto };
       this.ed.push(ed); rec.eds.push(ed); this.cerca.push(2); this._ponRejilla(ed);
       const g = ficha(F, v.colores, ox, oz, y0).geometria(), mesh = new THREE.InstancedMesh(g, mat, 1);
@@ -1016,7 +1029,12 @@ export class Conjuntos {
         }
         if (hi <= lo) continue;
         const tm = (a + b) / 2, sm = (lo + hi) / 2;
-        const bl = { x: cx + nt[0] * tm + ns[0] * sm, z: cz + nt[1] * tm + ns[1] * sm, nt, ns, S: (hi - lo) / 2, vuelo: 0, izq: 0, der: 0, T: [[-w / 2, y0 + alto], [w / 2, y0 + alto]] };
+        const bl = { x: cx + nt[0] * tm + ns[0] * sm, z: cz + nt[1] * tm + ns[1] * sm, nt, ns, S: (hi - lo) / 2, vuelo: 0, izq: 0, der: 0, T: [[-w / 2, y0 + altoBase], [w / 2, y0 + altoBase]] };
+        this.bloques.push(bl); rec.bloques.push(bl);
+      }
+      for (const c of F.cuerpos || []) if (c.solido) {
+        const a = (c.rumbo ?? 0) * Math.PI / 180, nt = [Math.sin(a), -Math.cos(a)], ns = [-nt[1], nt[0]], hh = F.pisos * F.alto_piso + c.alto;
+        const bl = { x: c.c[0], z: c.c[1], nt, ns, S: c.ancho / 2, vuelo: 0, izq: 0, der: 0, T: [[-c.largo / 2, y0 + hh], [c.largo / 2, y0 + hh]] };
         this.bloques.push(bl); rec.bloques.push(bl);
       }
     }
