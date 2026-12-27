@@ -1059,9 +1059,9 @@ export class Conjuntos {
       this._ponRejilla({ x, z, largo: L, ancho: F, rumbo: r });
     }
   }
-  en(x, z, m = 1) {
+  en(x, z, m = 1, ficha = false) { // ficha: solo edificios con contorno propio
     for (const e of this.rejilla.get(Math.floor(x / 32) * 65536 + Math.floor(z / 32)) || []) {
-      const dx = x - e.x, dz = z - e.z; if (dx * dx + dz * dz > (e.largo + e.ancho) ** 2) continue;
+      const dx = x - e.x, dz = z - e.z; if ((ficha && !e.poly) || dx * dx + dz * dz > (e.largo + e.ancho) ** 2) continue;
       if (e.poly) { if (enPoligono(x, z, e.poly) || aBorde(x, z, e.poly) < m) return true; continue; }
       const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo), t = dx * ux + dz * uz, s = -dx * uz + dz * ux;
       if (Math.abs(t) < e.largo / 2 + m && Math.abs(s) < e.ancho / 2 + m) return true;
@@ -1071,9 +1071,10 @@ export class Conjuntos {
   filtra(d) {
     const toca = this.indice.some((m) => m.x0 == null || (m.x1 > d.x0 - 100 && m.x0 < d.x0 + 4196 && m.z1 > d.z0 - 100 && m.z0 < d.z0 + 4196));
     if (!toca && !this.ed.some((e) => e.x > d.x0 - 100 && e.x < d.x0 + 4196 && e.z > d.z0 - 100 && e.z < d.z0 + 4196)) return d;
-    const saca = (A, n, m, fuera = () => false) => { if (!A) return A; const o = []; for (let k = 0; k < A.length; k += n) if (!this.en(A[k], A[k + 1], m) && !fuera(A[k], A[k + 1])) for (let i = 0; i < n; i++) o.push(A[k + i]); return o.length === A.length ? A : new Float32Array(o); };
+    const saca = (A, n, m, fuera = () => false, queda = () => false) => { if (!A) return A; const o = []; for (let k = 0; k < A.length; k += n) if (queda(A, k) || (!this.en(A[k], A[k + 1], m) && !fuera(A[k], A[k + 1]))) for (let i = 0; i < n; i++) o.push(A[k + i]); return o.length === A.length ? A : new Float32Array(o); };
     const despeje = this.villas.flatMap((v) => v.sin_arboles || []);
-    return { ...d, bld: saca(d.bld, 6, 1), trees: saca(d.trees, 4, 0.3, (x, z) => despeje.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < r * r)) };
+    return { ...d, bld: saca(d.bld, 6, 1, undefined, (A, k) => A[k + 5] >= 5 && this.en(A[k], A[k + 1], 1, true)), // la huella alta no se dibuja, pero sin ella la vereda queda sin árboles (hileras.js)
+      trees: saca(d.trees, 4, 0.3, (x, z) => despeje.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < r * r)) };
   }
   sinTorres(skyline) {
     const T = this.indice.flatMap((m) => m.torres || []);
