@@ -1,0 +1,721 @@
+{
+ "id": "edificios_varas_1c",
+ "nombre": "Antonio Varas 1568 al 2255 y Teniente Montt según fotos",
+ "fuente": "Contornos OpenStreetMap (ODbL); fotos Mapillary CC BY-SA 4.0, ver créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.1812,
+   0.1746,
+   0.162
+  ],
+  "c1": [
+   0.491,
+   0.4125,
+   0.2874
+  ],
+  "b1": [
+   0.3712,
+   0.1946,
+   0.1441
+  ],
+  "v1": [
+   0.0545,
+   0.0685,
+   0.0723
+  ],
+  "t1": [
+   0.2542,
+   0.1119,
+   0.0685
+  ],
+  "z1": [
+   0.0762,
+   0.0578,
+   0.0423
+  ],
+  "l1": [
+   0.162,
+   0.0931,
+   0.0612
+  ],
+  "s1": [
+   0.3325,
+   0.2705,
+   0.1878
+  ],
+  "w6": [
+   0.552,
+   0.552,
+   0.5149
+  ],
+  "v6": [
+   0.0545,
+   0.0648,
+   0.0723
+  ],
+  "z6": [
+   0.0844,
+   0.0844,
+   0.0844
+  ],
+  "r6": [
+   0.6584,
+   0.6584,
+   0.6172
+  ],
+  "g7": [
+   0.3231,
+   0.2874,
+   0.2307
+  ],
+  "g7b": [
+   0.4342,
+   0.402,
+   0.3325
+  ],
+  "v7": [
+   0.0513,
+   0.0685,
+   0.0762
+  ],
+  "e7": [
+   0.0844,
+   0.1946,
+   0.15
+  ],
+  "z7": [
+   0.0513,
+   0.0395,
+   0.0296
+  ],
+  "s8": [
+   0.4564,
+   0.2542,
+   0.15
+  ],
+  "k8": [
+   0.5029,
+   0.3916,
+   0.1946
+  ],
+  "v8": [
+   0.0513,
+   0.0578,
+   0.0612
+  ],
+  "z8": [
+   0.0931,
+   0.0545,
+   0.0343
+  ],
+  "w9": [
+   0.5395,
+   0.5271,
+   0.4793
+  ],
+  "n9": [
+   0.2159,
+   0.2016,
+   0.1746
+  ],
+  "v9": [
+   0.0423,
+   0.0545,
+   0.0648
+  ],
+  "z9": [
+   0.0612,
+   0.0612,
+   0.0578
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "va14",
+   "numero": 539968,
+   "osm": 38618993,
+   "contorno": [
+    [
+     17351.14,
+     43400.69
+    ],
+    [
+     17357.59,
+     43419.95
+    ],
+    [
+     17373.97,
+     43414.48
+    ],
+    [
+     17367.52,
+     43395.23
+    ]
+   ],
+   "pisos": 10,
+   "alto_piso": 2.8,
+   "muro": "c1",
+   "ventana": "v1",
+   "zocalo": {
+    "alto": 2.8,
+    "tipo": "muro",
+    "color": "z1",
+    "vidrio": "v1",
+    "vidrio_hasta": 2.1999999999999997,
+    "modulo": 4.5,
+    "margen": 0.35,
+    "retiro": 0.9,
+    "pilar": "t1",
+    "paso_pilar": 4.5,
+    "cielo": "s1"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.0,
+    "ancho": 0.55,
+    "antepecho": 0.9,
+    "dintel": 0.4,
+    "marco": "l1"
+   },
+   "remate": {
+    "parapeto": 0.8,
+    "color": "c1"
+   },
+   "estimado": "Torre beige de 10 pisos, mismo conjunto que el 1540: balcones curvos color rosa teja al centro del frente, ventanas con marco café y pilares teja abajo. Balcones dibujados rectos; caras sin foto como el frente, sin balcón.",
+   "pisos_nota": "10 pisos SII y foto.",
+   "losa": "s1",
+   "lados": [
+    {
+     "lados": [
+      0
+     ],
+     "balcon": {
+      "donde": "centro",
+      "n": 2,
+      "unido": true,
+      "vuelo": 0.9,
+      "losa": "b1",
+      "baranda": "b1"
+     }
+    }
+   ]
+  },
+  {
+   "fila": "va15",
+   "numero": 541972,
+   "osm": 38619000,
+   "contorno": [
+    [
+     17364.14,
+     43442.42
+    ],
+    [
+     17371.09,
+     43469.28
+    ],
+    [
+     17381.74,
+     43466.53
+    ],
+    [
+     17374.79,
+     43439.67
+    ]
+   ],
+   "pisos": 8,
+   "alto_piso": 2.8,
+   "muro": "c1",
+   "ventana": "v1",
+   "zocalo": {
+    "alto": 2.8,
+    "tipo": "muro",
+    "color": "z1",
+    "vidrio": "v1",
+    "vidrio_hasta": 2.1999999999999997,
+    "modulo": 4.5,
+    "margen": 0.35,
+    "retiro": 0.9,
+    "pilar": "t1",
+    "paso_pilar": 4.5,
+    "cielo": "s1"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.0,
+    "ancho": 0.55,
+    "antepecho": 0.9,
+    "dintel": 0.4,
+    "marco": "l1"
+   },
+   "remate": {
+    "parapeto": 0.8,
+    "color": "c1"
+   },
+   "estimado": "Block beige de 8 pisos, mismo conjunto que el 1540: balcones corridos curvos en el frente, ventanas con marco café y pilares teja. Balcones dibujados rectos; caras sur y oriente estimadas.",
+   "pisos_nota": "8 pisos SII; los árboles dejan ver los de arriba.",
+   "losa": "s1",
+   "lados": [
+    {
+     "lados": [
+      0
+     ],
+     "balcon": {
+      "donde": "izq",
+      "n": 6,
+      "unido": true,
+      "vuelo": 0.9,
+      "losa": "c1",
+      "baranda": "c1"
+     }
+    }
+   ]
+  },
+  {
+   "fila": "va16",
+   "numero": 546448,
+   "osm": 1265686287,
+   "contorno": [
+    [
+     17319.48,
+     43580.81
+    ],
+    [
+     17367.17,
+     43572.64
+    ],
+    [
+     17355.96,
+     43527.42
+    ],
+    [
+     17326.22,
+     43532.38
+    ],
+    [
+     17327.68,
+     43541.1
+    ],
+    [
+     17337.67,
+     43539.44
+    ],
+    [
+     17341.54,
+     43562.6
+    ],
+    [
+     17317.12,
+     43566.66
+    ]
+   ],
+   "pisos": 7,
+   "alto_piso": 2.9,
+   "muro": "w6",
+   "ventana": "v6",
+   "zocalo": {
+    "alto": 2.9,
+    "tipo": "vitrina",
+    "color": "z6",
+    "vidrio": "v6",
+    "vidrio_hasta": 2.3,
+    "modulo": 4.5,
+    "margen": 0.35
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 2.4,
+    "antepecho": 0.75,
+    "dintel": 0.3
+   },
+   "remate": {
+    "parapeto": 0.5,
+    "color": "r6"
+   },
+   "estimado": "Edificio blanco de 7 pisos con ventanales oscuros en cinta, balcones con baranda, planta baja gris y alero plano sobre la azotea. Cara sur y patio estimados.",
+   "pisos_nota": "7 pisos SII y foto.",
+   "losa": "r6",
+   "lados": [
+    {
+     "lados": [
+      1,
+      2
+     ],
+     "balcon": {
+      "cada": 3,
+      "desfase": 1,
+      "vuelo": 0.9,
+      "losa": "r6",
+      "baranda": "n9"
+     },
+     "pilares": {
+      "paso": 7.3,
+      "ancho": 0.4,
+      "vuelo": 0.5,
+      "color": "w6"
+     },
+     "cornisas": [
+      {
+       "y": 20.3,
+       "alto": 0.45,
+       "vuelo": 1.1,
+       "color": "r6"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "fila": "va17",
+   "numero": 554904,
+   "osm": 171401939,
+   "contorno": [
+    [
+     17384.26,
+     43732.43
+    ],
+    [
+     17388.1,
+     43731.65
+    ],
+    [
+     17387.93,
+     43730.8
+    ],
+    [
+     17395.64,
+     43729.25
+    ],
+    [
+     17395.88,
+     43730.4
+    ],
+    [
+     17398.54,
+     43729.86
+    ],
+    [
+     17398.36,
+     43728.96
+    ],
+    [
+     17406.08,
+     43727.4
+    ],
+    [
+     17406.25,
+     43728.27
+    ],
+    [
+     17409.64,
+     43727.58
+    ],
+    [
+     17413.46,
+     43746.42
+    ],
+    [
+     17410.54,
+     43747.0
+    ],
+    [
+     17410.69,
+     43747.74
+    ],
+    [
+     17397.32,
+     43750.43
+    ],
+    [
+     17397.12,
+     43749.44
+    ],
+    [
+     17389.16,
+     43751.05
+    ],
+    [
+     17387.65,
+     43743.57
+    ],
+    [
+     17386.56,
+     43743.78
+    ]
+   ],
+   "pisos": 7,
+   "alto_piso": 3.0,
+   "muro": "g7",
+   "ventana": "v7",
+   "zocalo": {
+    "alto": 3.0,
+    "tipo": "vitrina",
+    "color": "z7",
+    "vidrio": "v7",
+    "vidrio_hasta": 2.4,
+    "modulo": 4.5,
+    "margen": 0.35
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.6,
+    "ancho": 0.55,
+    "antepecho": 0.95,
+    "dintel": 0.45
+   },
+   "remate": {
+    "parapeto": 0.7,
+    "color": "g7b"
+   },
+   "estimado": "Edificio gris piedra de 7 pisos con columna de ventanales verdes en el frente, balcones claros hacia el norte y ventanas chicas. Balcones curvos dibujados rectos; caras sur y poniente estimadas.",
+   "pisos_nota": "7 pisos SII y foto.",
+   "losa": "g7b",
+   "lados": [
+    {
+     "lados": [
+      9
+     ],
+     "modulo": 3.17,
+     "franjas": [
+      [
+       0.5,
+       0.8333,
+       "e7"
+      ]
+     ],
+     "balcon": {
+      "donde": "izq",
+      "n": 3,
+      "unido": true,
+      "vuelo": 0.8,
+      "losa": "g7b",
+      "baranda": "g7b"
+     }
+    }
+   ]
+  },
+  {
+   "fila": "va18",
+   "numero": 581010,
+   "osm": 448372016,
+   "contorno": [
+    [
+     17577.15,
+     44326.19
+    ],
+    [
+     17548.12,
+     44332.85
+    ],
+    [
+     17550.52,
+     44343.32
+    ],
+    [
+     17567.1,
+     44339.53
+    ],
+    [
+     17568.74,
+     44346.63
+    ],
+    [
+     17581.19,
+     44343.78
+    ]
+   ],
+   "pisos": 10,
+   "alto_piso": 2.75,
+   "muro": "s8",
+   "ventana": "v8",
+   "zocalo": {
+    "alto": 2.75,
+    "tipo": "muro",
+    "color": "z8",
+    "vidrio": "v8",
+    "vidrio_hasta": 2.15,
+    "modulo": 4.5,
+    "margen": 0.35
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.2,
+    "ancho": 0.48,
+    "antepecho": 0.95,
+    "dintel": 0.45
+   },
+   "remate": {
+    "parapeto": 0.9,
+    "color": "s8"
+   },
+   "estimado": "Torre color durazno de 10 pisos con columnas de balcones de losa crema, ventanas rectangulares y coronación lisa. Caras sur y poniente estimadas.",
+   "pisos_nota": "10 pisos SII y foto. El portón muestra el número 2465, no el 2011 del catastro.",
+   "lados": [
+    {
+     "lados": [
+      5
+     ],
+     "balcon": {
+      "donde": "centro",
+      "n": 2,
+      "unido": true,
+      "vuelo": 0.9,
+      "losa": "k8",
+      "baranda": "k8"
+     },
+     "ancho": 0.6
+    },
+    {
+     "lados": [
+      0
+     ],
+     "balcon": {
+      "donde": "der",
+      "n": 2,
+      "unido": true,
+      "vuelo": 0.8,
+      "losa": "k8",
+      "baranda": "k8"
+     }
+    }
+   ]
+  },
+  {
+   "fila": "va19",
+   "numero": 573741,
+   "osm": 584062368,
+   "contorno": [
+    [
+     17471.01,
+     44139.32
+    ],
+    [
+     17519.59,
+     44129.69
+    ],
+    [
+     17531.4,
+     44189.03
+    ],
+    [
+     17483.22,
+     44198.58
+    ],
+    [
+     17479.74,
+     44181.14
+    ],
+    [
+     17510.6,
+     44175.02
+    ],
+    [
+     17506.12,
+     44152.5
+    ],
+    [
+     17474.87,
+     44158.7
+    ]
+   ],
+   "pisos": 7,
+   "alto_piso": 2.85,
+   "muro": "w9",
+   "ventana": "v9",
+   "zocalo": {
+    "alto": 2.85,
+    "tipo": "muro",
+    "color": "z9",
+    "vidrio": "v9",
+    "vidrio_hasta": 2.25,
+    "modulo": 4.5,
+    "margen": 0.35,
+    "retiro": 1.0,
+    "pilar": "w9",
+    "paso_pilar": 4.0,
+    "cielo": "n9"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.3,
+    "ancho": 0.72,
+    "antepecho": 0.9,
+    "dintel": 0.35
+   },
+   "remate": {
+    "parapeto": 0.8,
+    "color": "w9"
+   },
+   "estimado": "Edificio largo de 7 pisos blanco y gris por paños, con balcones blancos salientes, ventanas anchas oscuras y pilares blancos abajo. Caras del patio estimadas.",
+   "pisos_nota": "7 pisos SII y foto.",
+   "losa": "w9",
+   "lados": [
+    {
+     "lados": [
+      1
+     ],
+     "modulo": 3.362,
+     "panos": [
+      [
+       0.1111,
+       0.2222,
+       "n9"
+      ],
+      [
+       0.3889,
+       0.5,
+       "n9"
+      ],
+      [
+       0.6667,
+       0.7778,
+       "n9"
+      ],
+      [
+       0.9444,
+       1.0,
+       "n9"
+      ]
+     ],
+     "balcon": {
+      "cada": 5,
+      "desfase": 0,
+      "vuelo": 0.9,
+      "losa": "w9",
+      "baranda": "w9"
+     }
+    },
+    {
+     "lados": [
+      2
+     ],
+     "modulo": 3.274,
+     "panos": [
+      [
+       0.1333,
+       0.2667,
+       "n9"
+      ],
+      [
+       0.4667,
+       0.6,
+       "n9"
+      ],
+      [
+       0.8,
+       0.9333,
+       "n9"
+      ]
+     ],
+     "balcon": {
+      "cada": 5,
+      "desfase": 0,
+      "vuelo": 0.9,
+      "losa": "w9",
+      "baranda": "w9"
+     }
+    }
+   ]
+  }
+ ]
+}

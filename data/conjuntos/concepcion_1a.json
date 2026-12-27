@@ -1,0 +1,789 @@
+{
+ "id": "concepcion_1a",
+ "nombre": "La Concepcion y Torre Santa Maria segun fotos",
+ "fuente": "Contornos OpenStreetMap (ODbL); fotos Mapillary CC BY-SA 4.0, ver créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.1812,
+   0.1746,
+   0.162
+  ],
+  "m1": [
+   0.4793,
+   0.4233,
+   0.3419
+  ],
+  "v1": [
+   0.0887,
+   0.1329,
+   0.1683
+  ],
+  "mu1": [
+   0.305,
+   0.3712,
+   0.4125
+  ],
+  "v1b": [
+   0.1384,
+   0.2232,
+   0.2961
+  ],
+  "z1": [
+   0.0482,
+   0.0545,
+   0.0578
+  ],
+  "v1z": [
+   0.0612,
+   0.0887,
+   0.0976
+  ],
+  "pil1": [
+   0.4342,
+   0.402,
+   0.3515
+  ],
+  "ci1": [
+   0.3515,
+   0.3325,
+   0.2961
+  ],
+  "mq1": [
+   0.305,
+   0.2961,
+   0.2705
+  ],
+  "l3": [
+   0.5149,
+   0.4342,
+   0.314
+  ],
+  "br3": [
+   0.117,
+   0.1022,
+   0.0844
+  ],
+  "m3": [
+   0.4678,
+   0.3813,
+   0.2623
+  ],
+  "v3": [
+   0.0545,
+   0.0685,
+   0.0802
+  ],
+  "mu3": [
+   0.15,
+   0.2384,
+   0.314
+  ],
+  "v3a": [
+   0.107,
+   0.1746,
+   0.2307
+  ],
+  "v3b": [
+   0.1683,
+   0.2542,
+   0.3231
+  ],
+  "g2": [
+   0.0685,
+   0.0423,
+   0.0369
+  ],
+  "es2": [
+   0.107,
+   0.15,
+   0.15
+  ],
+  "l4": [
+   0.5776,
+   0.5333,
+   0.4452
+  ],
+  "z4": [
+   0.2159,
+   0.0545,
+   0.0343
+  ],
+  "v4z": [
+   0.0452,
+   0.0612,
+   0.0648
+  ],
+  "cr4": [
+   0.117,
+   0.1274,
+   0.1329
+  ],
+  "m4": [
+   0.5149,
+   0.4678,
+   0.3916
+  ],
+  "v4": [
+   0.0802,
+   0.107,
+   0.117
+  ],
+  "h4": [
+   0.1812,
+   0.1384,
+   0.107
+  ],
+  "v4h": [
+   0.0423,
+   0.0482,
+   0.0513
+  ],
+  "p4": [
+   0.0648,
+   0.0545,
+   0.0452
+  ],
+  "m5": [
+   0.2016,
+   0.1441,
+   0.0931
+  ],
+  "v5": [
+   0.0482,
+   0.0369,
+   0.0319
+  ],
+  "z5": [
+   0.1812,
+   0.15,
+   0.1221
+  ],
+  "v5z": [
+   0.0452,
+   0.0343,
+   0.0273
+  ],
+  "k5": [
+   0.552,
+   0.4793,
+   0.3419
+  ],
+  "v5b": [
+   0.162,
+   0.1221,
+   0.0802
+  ],
+  "v5c": [
+   0.3613,
+   0.2874,
+   0.1746
+  ],
+  "l6": [
+   0.4342,
+   0.3916,
+   0.3231
+  ],
+  "br6": [
+   0.107,
+   0.1022,
+   0.0931
+  ],
+  "mb6": [
+   0.2159,
+   0.1878,
+   0.15
+  ],
+  "m6": [
+   0.162,
+   0.0545,
+   0.0423
+  ],
+  "v6": [
+   0.0482,
+   0.0648,
+   0.0723
+  ],
+  "z6": [
+   0.0395,
+   0.0343,
+   0.0343
+  ],
+  "v6z": [
+   0.0319,
+   0.0423,
+   0.0482
+  ],
+  "r6": [
+   0.1384,
+   0.0273,
+   0.0252
+  ],
+  "g6": [
+   0.2159,
+   0.2016,
+   0.1812
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "co462163",
+   "numero": 462163,
+   "osm": 46884653,
+   "contorno": [
+    [
+     17019.9,
+     41474.0
+    ],
+    [
+     17022.2,
+     41476.3
+    ],
+    [
+     17030.3,
+     41484.5
+    ],
+    [
+     17052.7,
+     41462.1
+    ],
+    [
+     17042.3,
+     41451.7
+    ]
+   ],
+   "pisos": 12,
+   "alto_piso": 3.15,
+   "muro": "m1",
+   "ventana": "v1",
+   "zocalo": {
+    "alto": 6.3,
+    "tipo": "muro",
+    "color": "m1"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 4.5,
+    "ancho": 0.3,
+    "antepecho": 1.0,
+    "dintel": 0.5
+   },
+   "lados": [
+    {
+     "lados": [
+      0
+     ],
+     "tipo": "ciega",
+     "zocalo": {
+      "alto": 6.3,
+      "tipo": "muro",
+      "color": "m1"
+     }
+    },
+    {
+     "lados": [
+      1
+     ],
+     "tipo": "corrida",
+     "modulo": 1.45,
+     "antepecho": 0.12,
+     "dintel": 0.06,
+     "muro": "mu1",
+     "mezcla": [
+      "v1",
+      "v1",
+      "v1",
+      "v1b"
+     ],
+     "zocalo": {
+      "alto": 6.3,
+      "tipo": "vitrina",
+      "color": "z1",
+      "vidrio": "v1z",
+      "vidrio_hasta": 5.4,
+      "modulo": 3.0,
+      "margen": 0.1,
+      "filas": 2,
+      "perfil": "m1",
+      "retiro": 1.4,
+      "pilar": "pil1",
+      "paso_pilar": 5.5,
+      "cielo": "ci1",
+      "marquesina": 2.2,
+      "marquesina_y": 3.2,
+      "marquesina_color": "mq1"
+     },
+     "fajas": [
+      [
+       6.0,
+       6.7,
+       "m1"
+      ]
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 0.8,
+    "color": "m1"
+   },
+   "estimado": "Muro cortina azul de 10 niveles sobre acceso de doble altura retirado con marquesina; aleta de piedra clara a la izquierda. Costados con ventanas, cara posterior y techo estimados.",
+   "pisos_nota": "12 pisos SII y foto."
+  },
+  {
+   "fila": "co465435",
+   "numero": 465435,
+   "osm": 606505066,
+   "contorno": [
+    [
+     17109.1,
+     41562.3
+    ],
+    [
+     17113.7,
+     41567.3
+    ],
+    [
+     17118.1,
+     41572.0
+    ],
+    [
+     17122.7,
+     41577.0
+    ],
+    [
+     17135.9,
+     41564.8
+    ],
+    [
+     17122.3,
+     41550.1
+    ]
+   ],
+   "pisos": 20,
+   "alto_piso": 3.0,
+   "muro": "m3",
+   "ventana": "v3",
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.4,
+    "ancho": 0.55,
+    "antepecho": 1.0,
+    "dintel": 0.6
+   },
+   "lados": [
+    {
+     "lados": [
+      0
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "n": 1,
+      "vuelo": 0.8,
+      "losa": "l3",
+      "baranda": "br3",
+      "donde": "izq"
+     }
+    },
+    {
+     "lados": [
+      2
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "n": 1,
+      "vuelo": 0.8,
+      "losa": "l3",
+      "baranda": "br3",
+      "donde": "der"
+     }
+    },
+    {
+     "lados": [
+      1
+     ],
+     "tipo": "corrida",
+     "modulo": 1.5,
+     "antepecho": 0.1,
+     "dintel": 0.08,
+     "muro": "mu3",
+     "mezcla": [
+      "v3a",
+      "v3a",
+      "v3b"
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 1.2,
+    "color": "m3"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      17126.8,
+      41559.7
+     ],
+     "rumbo": 137,
+     "largo": 31.2,
+     "ancho": 41.0,
+     "y0": 0,
+     "alto": -48.9,
+     "color": "g2",
+     "solido": true
+    },
+    {
+     "c": [
+      17105.3,
+      41567.2
+     ],
+     "rumbo": 137,
+     "largo": 6.6,
+     "ancho": 0.3,
+     "y0": 0.4,
+     "alto": -50.2,
+     "color": "es2"
+    },
+    {
+     "c": [
+      17111.4,
+      41573.8
+     ],
+     "rumbo": 137,
+     "largo": 6.6,
+     "ancho": 0.3,
+     "y0": 0.4,
+     "alto": -50.2,
+     "color": "es2"
+    },
+    {
+     "c": [
+      17117.5,
+      41580.4
+     ],
+     "rumbo": 137,
+     "largo": 6.6,
+     "ancho": 0.3,
+     "y0": 0.4,
+     "alto": -50.2,
+     "color": "es2"
+    }
+   ],
+   "estimado": "Zocalo de 3 pisos de granito oscuro con vidrios y torre de piedra beige retirada del frente, con paño central de vidrio azul y balcones cortos en los extremos. Posicion y planta de la torre estimadas dentro de la huella; costados, posterior y techo estimados.",
+   "pisos_nota": "20 pisos SII; la foto no permite contar la cima."
+  },
+  {
+   "fila": "co467514",
+   "numero": 467514,
+   "osm": 579049202,
+   "contorno": [
+    [
+     17084.6,
+     41639.7
+    ],
+    [
+     17109.8,
+     41613.2
+    ],
+    [
+     17103.1,
+     41606.8
+    ],
+    [
+     17100.6,
+     41609.3
+    ],
+    [
+     17097.7,
+     41606.6
+    ],
+    [
+     17100.1,
+     41604.1
+    ],
+    [
+     17093.4,
+     41597.7
+    ],
+    [
+     17068.2,
+     41624.2
+    ]
+   ],
+   "pisos": 9,
+   "alto_piso": 3.2,
+   "muro": "m4",
+   "ventana": "v4",
+   "zocalo": {
+    "alto": 3.2,
+    "tipo": "muro",
+    "color": "m4"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 4.0,
+    "ancho": 0.4,
+    "antepecho": 1.0,
+    "dintel": 0.5
+   },
+   "lados": [
+    {
+     "tipo": "corrida",
+     "modulo": 1.55,
+     "antepecho": 0.95,
+     "dintel": 0.3,
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.85,
+      "vuelo_desde": 2,
+      "losa": "l4",
+      "baranda": "l4"
+     },
+     "dist_vidrio": 0.05,
+     "zocalo": {
+      "alto": 3.2,
+      "tipo": "mixto",
+      "color": "z4",
+      "vidrio": "v4z",
+      "cortina": "cr4",
+      "vidrio_hasta": 2.6,
+      "modulo": 3.1,
+      "margen": 0.3,
+      "marquesina": 0.6,
+      "marquesina_color": "z4"
+     },
+     "lados": [
+      1,
+      5
+     ]
+    },
+    {
+     "lados": [
+      2,
+      3,
+      4
+     ],
+     "muro": "h4",
+     "tipo": "corrida",
+     "modulo": 1.8,
+     "antepecho": 0.9,
+     "dintel": 0.4,
+     "mezcla": [
+      "v4h"
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 1.0,
+    "color": "p4"
+   },
+   "estimado": "Bloque de 9 niveles con losas-balcon blancas y ventanas corridas, hendidura central hasta el techo y zocalo rojo ladrillo. Costados, posterior y techo estimados.",
+   "pisos_nota": "9 niveles contados en foto (SII 10)."
+  },
+  {
+   "fila": "co458942",
+   "numero": 458942,
+   "osm": 38618797,
+   "contorno": [
+    [
+     16457.8,
+     41379.8
+    ],
+    [
+     16473.4,
+     41401.2
+    ],
+    [
+     16494.2,
+     41386.0
+    ],
+    [
+     16478.5,
+     41364.6
+    ]
+   ],
+   "pisos": 29,
+   "alto_piso": 3.6,
+   "muro": "m5",
+   "ventana": "v5",
+   "zocalo": {
+    "alto": 4.8,
+    "tipo": "vitrina",
+    "color": "z5",
+    "vidrio": "v5z",
+    "vidrio_hasta": 4.2,
+    "filas": 1,
+    "modulo": 3.3,
+    "margen": 0.15,
+    "retiro": 1.2,
+    "pilar": "k5",
+    "paso_pilar": 3.3,
+    "cielo": "z5"
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 1.65,
+    "antepecho": 1.2,
+    "dintel": 0.15,
+    "mezcla": [
+     "v5",
+     "v5",
+     "v5",
+     "v5b",
+     "v5c"
+    ],
+    "pilares": {
+     "paso": 1.65,
+     "ancho": 0.36,
+     "vuelo": 0.45,
+     "color": "k5",
+     "desde": 4.6,
+     "sobre": 1.6
+    }
+   },
+   "remate": {
+    "parapeto": 1.6,
+    "color": "v5"
+   },
+   "estimado": "Torre cuadrada de vidrio bronce con costillas claras verticales a todo lo alto que sobresalen en la cima; base retirada. Plinto inclinado y techo simplificados.",
+   "pisos_nota": "29 pisos SII; conteo rectificado en foto 28-29 (OSM 33)."
+  },
+  {
+   "fila": "co466375",
+   "numero": 466375,
+   "osm": 447596262,
+   "contorno": [
+    [
+     17060.7,
+     41567.5
+    ],
+    [
+     17039.0,
+     41590.0
+    ],
+    [
+     17053.1,
+     41603.5
+    ],
+    [
+     17074.8,
+     41581.0
+    ],
+    [
+     17073.5,
+     41579.8
+    ],
+    [
+     17066.1,
+     41572.6
+    ]
+   ],
+   "pisos": 21,
+   "alto_piso": 2.65,
+   "muro": "m6",
+   "ventana": "v6",
+   "zocalo": {
+    "alto": 5.3,
+    "tipo": "vitrina",
+    "color": "z6",
+    "vidrio": "v6z",
+    "vidrio_hasta": 2.6,
+    "filas": 1,
+    "modulo": 3.5,
+    "margen": 0.25
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.6,
+    "ancho": 0.45,
+    "antepecho": 0.95,
+    "dintel": 0.45
+   },
+   "lados": [
+    {
+     "tipo": "corrida",
+     "modulo": 2.6,
+     "antepecho": 0.2,
+     "dintel": 0.3,
+     "muro": "mb6",
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.9,
+      "losa": "l6",
+      "baranda": "br6"
+     },
+     "losa": "l6",
+     "lados": [
+      0
+     ]
+    },
+    {
+     "tipo": "corrida",
+     "modulo": 2.6,
+     "antepecho": 0.2,
+     "dintel": 0.3,
+     "muro": "mb6",
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.9,
+      "losa": "l6",
+      "baranda": "br6"
+     },
+     "losa": "l6",
+     "lados": [
+      4
+     ],
+     "fajas": [
+      [
+       2.6,
+       3.3,
+       "r6"
+      ],
+      [
+       4.7,
+       5.6,
+       "g6"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      3,
+      5
+     ],
+     "tipo": "ciega",
+     "zocalo": {
+      "alto": 5.3,
+      "tipo": "muro",
+      "color": "m6"
+     }
+    },
+    {
+     "lados": [
+      1,
+      2
+     ],
+     "losa": "l6"
+    }
+   ],
+   "remate": {
+    "parapeto": 0.9,
+    "color": "m6"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      17064.6,
+      41572.9
+     ],
+     "rumbo": 136,
+     "largo": 7.4,
+     "ancho": 2.4,
+     "alto": 3.2,
+     "color": "m6"
+    }
+   ],
+   "estimado": "Torre de ladrillo teja con balcones corridos claros, paños ciegos de ladrillo (el del extremo sobresale en la cima) y base oscura con franja roja sin texto. Caras sur y techo estimados.",
+   "pisos_nota": "21 pisos SII y foto."
+  }
+ ]
+}

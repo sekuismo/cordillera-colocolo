@@ -1,0 +1,166 @@
+{
+ "id": "concepcion_1c",
+ "nombre": "La Concepcion 322 segun fotos",
+ "fuente": "Contornos OpenStreetMap (ODbL); fotos Mapillary CC BY-SA 4.0, ver créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.1812,
+   0.1746,
+   0.162
+  ],
+  "lad": [
+   0.1746,
+   0.0612,
+   0.0452
+  ],
+  "vl": [
+   0.0423,
+   0.0482,
+   0.0545
+  ],
+  "spa": [
+   0.3916,
+   0.4233,
+   0.402
+  ],
+  "vg": [
+   0.0612,
+   0.1441,
+   0.1812
+  ],
+  "vg2": [
+   0.1274,
+   0.2384,
+   0.2705
+  ],
+  "zg": [
+   0.117,
+   0.162,
+   0.15
+  ],
+  "vz": [
+   0.0612,
+   0.117,
+   0.107
+  ],
+  "per": [
+   0.305,
+   0.2961,
+   0.2623
+  ],
+  "col": [
+   0.3712,
+   0.2961,
+   0.2159
+  ],
+  "cie": [
+   0.305,
+   0.2789,
+   0.2384
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "co461320",
+   "numero": 461320,
+   "osm": 55968055,
+   "contorno": [
+    [
+     16912.0,
+     41447.8
+    ],
+    [
+     16924.1,
+     41459.9
+    ],
+    [
+     16945.1,
+     41438.9
+    ],
+    [
+     16933.0,
+     41426.8
+    ]
+   ],
+   "pisos": 13,
+   "alto_piso": 3.75,
+   "muro": "lad",
+   "ventana": "vl",
+   "zocalo": {
+    "alto": 7.5,
+    "tipo": "muro",
+    "color": "lad"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.3,
+    "ancho": 0.28,
+    "antepecho": 0.15,
+    "dintel": 0.1,
+    "pilares": {
+     "paso": 2.3,
+     "ancho": 0.95,
+     "vuelo": 0.55,
+     "color": "lad",
+     "desde": 0,
+     "sobre": 1.6
+    }
+   },
+   "lados": [
+    {
+     "lados": [
+      2
+     ],
+     "tipo": "corrida",
+     "modulo": 1.7,
+     "antepecho": 1.05,
+     "dintel": 0.05,
+     "muro": "spa",
+     "mezcla": [
+      "vg",
+      "vg",
+      "vg",
+      "vg2"
+     ],
+     "franjas": [
+      [
+       0,
+       0.1,
+       "lad"
+      ]
+     ],
+     "pilares": {
+      "paso": 3.4,
+      "ancho": 0.9,
+      "vuelo": 0.25,
+      "color": "lad",
+      "desde": 41.25,
+      "sobre": 1.6
+     },
+     "zocalo": {
+      "alto": 7.5,
+      "tipo": "vitrina",
+      "color": "zg",
+      "vidrio": "vz",
+      "vidrio_hasta": 6.6,
+      "modulo": 2.8,
+      "margen": 0.12,
+      "filas": 2,
+      "perfil": "per",
+      "retiro": 2.0,
+      "pilar": "col",
+      "paso_pilar": 4.2,
+      "cielo": "cie"
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 1.6,
+    "color": "lad"
+   },
+   "estimado": "Torre de 13 pisos: al noreste muro de vidrio verde azulado en franjas claras sobre columnas de doble altura, al sureste pilastras de ladrillo de piso a cima con vanos angostos, corona de ladrillo. Caras norponiente y surponiente y techo estimados; sin letreros.",
+   "pisos_nota": "13 pisos SII y foto."
+  }
+ ]
+}

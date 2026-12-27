@@ -1,0 +1,816 @@
+{
+ "id": "edificios_varas_1b",
+ "nombre": "Antonio Varas 999 al 1540 según fotos",
+ "fuente": "Contornos OpenStreetMap (ODbL); fotos Mapillary CC BY-SA 4.0, ver créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.1812,
+   0.1746,
+   0.162
+  ],
+  "o1": [
+   0.4125,
+   0.2961,
+   0.15
+  ],
+  "o1b": [
+   0.491,
+   0.3813,
+   0.2159
+  ],
+  "v1": [
+   0.0887,
+   0.117,
+   0.1274
+  ],
+  "d1": [
+   0.117,
+   0.0887,
+   0.0545
+  ],
+  "b2": [
+   0.5647,
+   0.5029,
+   0.3813
+  ],
+  "l2": [
+   0.3916,
+   0.3419,
+   0.2623
+  ],
+  "v2": [
+   0.0648,
+   0.0723,
+   0.0802
+  ],
+  "n2": [
+   0.3712,
+   0.1946,
+   0.107
+  ],
+  "z2": [
+   0.0452,
+   0.0395,
+   0.0343
+  ],
+  "h3": [
+   0.3515,
+   0.3231,
+   0.2705
+  ],
+  "h3b": [
+   0.4452,
+   0.4125,
+   0.3515
+  ],
+  "v3": [
+   0.0802,
+   0.1119,
+   0.1221
+  ],
+  "r3": [
+   0.15,
+   0.0482,
+   0.0296
+  ],
+  "k3": [
+   0.0482,
+   0.0513,
+   0.0545
+  ],
+  "c4": [
+   0.5029,
+   0.4452,
+   0.3231
+  ],
+  "c4b": [
+   0.6038,
+   0.552,
+   0.4233
+  ],
+  "v4": [
+   0.0685,
+   0.0844,
+   0.0931
+  ],
+  "z4": [
+   0.0762,
+   0.0612,
+   0.0452
+  ],
+  "w5": [
+   0.6584,
+   0.6308,
+   0.552
+  ],
+  "y5": [
+   0.5906,
+   0.3916,
+   0.0931
+  ],
+  "v5": [
+   0.0976,
+   0.0802,
+   0.0648
+  ],
+  "x5": [
+   0.0252,
+   0.0212,
+   0.0194
+  ],
+  "z5": [
+   0.1878,
+   0.1221,
+   0.0723
+  ],
+  "m6": [
+   0.4564,
+   0.3712,
+   0.2384
+  ],
+  "b6": [
+   0.2705,
+   0.2307,
+   0.162
+  ],
+  "v6": [
+   0.0545,
+   0.0685,
+   0.0685
+  ],
+  "t6": [
+   0.2623,
+   0.107,
+   0.0612
+  ],
+  "l6": [
+   0.15,
+   0.0887,
+   0.0545
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "va08",
+   "numero": 516855,
+   "osm": 185101161,
+   "contorno": [
+    [
+     17135.78,
+     42869.41
+    ],
+    [
+     17139.48,
+     42882.27
+    ],
+    [
+     17169.84,
+     42873.56
+    ],
+    [
+     17166.14,
+     42860.7
+    ]
+   ],
+   "pisos": 12,
+   "alto_piso": 2.75,
+   "muro": "o1",
+   "ventana": "v1",
+   "zocalo": {
+    "alto": 2.75,
+    "tipo": "muro",
+    "color": "o1",
+    "vidrio": "d1",
+    "vidrio_hasta": 2.15,
+    "modulo": 4.5,
+    "margen": 0.35
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 2.2,
+    "antepecho": 0.95,
+    "dintel": 0.25
+   },
+   "remate": {
+    "parapeto": 1.0,
+    "color": "o1"
+   },
+   "estimado": "Torre ocre de 12 pisos con balcones corridos en el frente oriente y ventanas en cinta en los costados. Cara poniente sin foto, repite la oriente.",
+   "pisos_nota": "12 pisos SII y foto.",
+   "losa": "o1b",
+   "lados": [
+    {
+     "lados": [
+      0,
+      2
+     ],
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.5,
+      "losa": "o1b",
+      "baranda": "o1"
+     }
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      17152.8,
+      42871.5
+     ],
+     "rumbo": 74,
+     "largo": 8,
+     "ancho": 6,
+     "alto": 2.4,
+     "color": "o1"
+    }
+   ]
+  },
+  {
+   "fila": "va09",
+   "numero": 533749,
+   "osm": 38619013,
+   "contorno": [
+    [
+     17314.85,
+     43256.8
+    ],
+    [
+     17339.15,
+     43282.96
+    ],
+    [
+     17349.34,
+     43273.52
+    ],
+    [
+     17325.05,
+     43247.36
+    ]
+   ],
+   "pisos": 9,
+   "alto_piso": 2.75,
+   "muro": "b2",
+   "ventana": "v2",
+   "zocalo": {
+    "alto": 2.75,
+    "tipo": "muro",
+    "color": "b2",
+    "vidrio": "z2",
+    "vidrio_hasta": 2.15,
+    "modulo": 4.5,
+    "margen": 0.35,
+    "retiro": 1.2,
+    "pilar": "b2",
+    "paso_pilar": 4.4,
+    "cielo": "l2"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.55,
+    "ancho": 0.7,
+    "antepecho": 1.0,
+    "dintel": 0.4
+   },
+   "remate": {
+    "parapeto": 0.7,
+    "color": "b2"
+   },
+   "estimado": "Block beige de 9 pisos sobre pilares, con líneas finas por piso, ventanas apaisadas y una franja de paños anaranjados en el extremo sur del frente. Caras oriente y sur estimadas.",
+   "pisos_nota": "9 pisos SII y foto.",
+   "losa": "l2",
+   "lados": [
+    {
+     "lados": [
+      0
+     ],
+     "panos": [
+      [
+       0.8571,
+       1.0,
+       "n2"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      3
+     ],
+     "modulo": 3.47,
+     "ancho": 0.6
+    }
+   ]
+  },
+  {
+   "fila": "va10",
+   "numero": 535781,
+   "osm": 400842315,
+   "contorno": [
+    [
+     17272.07,
+     43304.76
+    ],
+    [
+     17277.84,
+     43326.87
+    ],
+    [
+     17297.01,
+     43321.87
+    ],
+    [
+     17291.25,
+     43299.77
+    ]
+   ],
+   "pisos": 6,
+   "alto_piso": 3.0,
+   "muro": "h3",
+   "ventana": "v3",
+   "zocalo": {
+    "alto": 3.0,
+    "tipo": "muro",
+    "color": "r3",
+    "vidrio": "k3",
+    "vidrio_hasta": 2.4,
+    "modulo": 4.5,
+    "margen": 0.35
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.3,
+    "ancho": 0.4,
+    "antepecho": 1.1,
+    "dintel": 0.9
+   },
+   "remate": {
+    "parapeto": 0.45,
+    "color": "h3b"
+   },
+   "estimado": "Edificio de hormigón de 6 pisos: frente norte en grilla de vanos hondos con baranda, costado oriente liso con ventanas chicas y vanos con balcón hacia el sur, entrada color ladrillo. Caras sur y poniente estimadas.",
+   "pisos_nota": "Se cuentan 6 pisos en la foto; SII dice 7 (difiere en 1, se ve entero).",
+   "losa": "h3b",
+   "lados": [
+    {
+     "lados": [
+      3
+     ],
+     "tipo": "corrida",
+     "modulo": 3.96,
+     "antepecho": 0.35,
+     "dintel": 0.25,
+     "balcon": {
+      "tipo": "logia",
+      "fondo": [
+       52,
+       56,
+       58
+      ],
+      "baranda": "k3"
+     },
+     "pilares": {
+      "paso": 3.96,
+      "ancho": 0.3,
+      "vuelo": 0.7,
+      "color": "h3b"
+     }
+    },
+    {
+     "lados": [
+      2
+     ],
+     "balcon": {
+      "tipo": "logia",
+      "donde": "izq",
+      "n": 3,
+      "fondo": [
+       52,
+       56,
+       58
+      ],
+      "baranda": "k3"
+     },
+     "pilares": {
+      "paso": 3.26,
+      "ancho": 0.3,
+      "vuelo": 0.5,
+      "color": "h3b",
+      "fuera": [
+       [
+        0.5,
+        1.0
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "fila": "va11",
+   "numero": 538243,
+   "osm": 400842306,
+   "contorno": [
+    [
+     17285.38,
+     43344.61
+    ],
+    [
+     17290.42,
+     43361.76
+    ],
+    [
+     17297.63,
+     43359.65
+    ],
+    [
+     17298.03,
+     43361.03
+    ],
+    [
+     17290.54,
+     43363.23
+    ],
+    [
+     17293.66,
+     43373.79
+    ],
+    [
+     17294.47,
+     43373.55
+    ],
+    [
+     17296.58,
+     43380.7
+    ],
+    [
+     17294.34,
+     43381.35
+    ],
+    [
+     17293.82,
+     43379.58
+    ],
+    [
+     17284.06,
+     43382.44
+    ],
+    [
+     17288.2,
+     43396.51
+    ],
+    [
+     17293.8,
+     43394.87
+    ],
+    [
+     17293.98,
+     43395.48
+    ],
+    [
+     17307.35,
+     43391.55
+    ],
+    [
+     17307.22,
+     43391.12
+    ],
+    [
+     17314.44,
+     43389.0
+    ],
+    [
+     17312.7,
+     43383.08
+    ],
+    [
+     17314.31,
+     43382.6
+    ],
+    [
+     17310.56,
+     43369.88
+    ],
+    [
+     17311.31,
+     43369.66
+    ],
+    [
+     17308.1,
+     43358.79
+    ],
+    [
+     17307.56,
+     43358.94
+    ],
+    [
+     17304.05,
+     43347.01
+    ],
+    [
+     17304.65,
+     43346.83
+    ],
+    [
+     17302.76,
+     43340.43
+    ],
+    [
+     17295.54,
+     43342.56
+    ],
+    [
+     17295.29,
+     43341.71
+    ]
+   ],
+   "pisos": 7,
+   "alto_piso": 2.8,
+   "muro": "c4",
+   "ventana": "v4",
+   "zocalo": {
+    "alto": 2.8,
+    "tipo": "muro",
+    "color": "z4",
+    "vidrio": "v4",
+    "vidrio_hasta": 2.1999999999999997,
+    "modulo": 4.5,
+    "margen": 0.35
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 2.0,
+    "antepecho": 1.05,
+    "dintel": 0.3
+   },
+   "remate": {
+    "parapeto": 1.0,
+    "color": "c4b"
+   },
+   "estimado": "Block de 7 pisos color arena con antepechos corridos claros que sobresalen, ventanas en cinta y planta baja oscura detrás de la reja. Caras poniente estimadas.",
+   "pisos_nota": "7 pisos SII y foto.",
+   "losa": "c4b",
+   "lados": [
+    {
+     "hacia": [
+      74,
+      344,
+      164
+     ],
+     "tol": 20,
+     "min": 5,
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.6,
+      "losa": "c4b",
+      "baranda": "c4"
+     }
+    }
+   ]
+  },
+  {
+   "fila": "va12",
+   "numero": 535483,
+   "osm": 38619007,
+   "contorno": [
+    [
+     17353.5,
+     43307.38
+    ],
+    [
+     17365.97,
+     43321.16
+    ],
+    [
+     17383.13,
+     43305.7
+    ],
+    [
+     17370.65,
+     43291.91
+    ]
+   ],
+   "pisos": 22,
+   "alto_piso": 2.8,
+   "muro": "w5",
+   "ventana": "v5",
+   "zocalo": {
+    "alto": 2.8,
+    "tipo": "vitrina",
+    "color": "z5",
+    "vidrio": "x5",
+    "vidrio_hasta": 2.1999999999999997,
+    "modulo": 4.5,
+    "margen": 0.35
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 1.549,
+    "ancho": 0.82,
+    "antepecho": 0.9,
+    "dintel": 0.35
+   },
+   "remate": {
+    "parapeto": 1.2,
+    "color": "w5"
+   },
+   "estimado": "Torre de 22 pisos de hormigón claro con columnas de paños amarillos entre losas blancas, pilar central y, en las caras largas, calado oscuro arriba. Locales abajo sin letreros.",
+   "pisos_nota": "22 pisos SII; la foto cuenta unos 22.",
+   "losa": "w5",
+   "lados": [
+    {
+     "lados": [
+      0,
+      2
+     ],
+     "franjas": [
+      [
+       0.0,
+       0.0833,
+       "w5"
+      ],
+      [
+       0.1667,
+       0.25,
+       "y5"
+      ],
+      [
+       0.4167,
+       0.5,
+       "y5"
+      ],
+      [
+       0.5,
+       0.5833,
+       "y5"
+      ],
+      [
+       0.75,
+       0.8333,
+       "y5"
+      ],
+      [
+       0.9167,
+       1.0,
+       "w5"
+      ]
+     ],
+     "pilares": {
+      "paso": 9.3,
+      "ancho": 0.35,
+      "vuelo": 0.3,
+      "color": "w5"
+     }
+    },
+    {
+     "lados": [
+      1,
+      3
+     ],
+     "modulo": 1.54,
+     "franjas": [
+      [
+       0.0,
+       0.0667,
+       "w5"
+      ],
+      [
+       0.1333,
+       0.2,
+       "y5"
+      ],
+      [
+       0.2667,
+       0.3333,
+       "y5"
+      ],
+      [
+       0.6667,
+       0.7333,
+       "y5"
+      ],
+      [
+       0.8,
+       0.8667,
+       "y5"
+      ],
+      [
+       0.9333,
+       1.0,
+       "w5"
+      ]
+     ]
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      17374.72,
+      43313.62
+     ],
+     "rumbo": 48,
+     "largo": 7.0,
+     "ancho": 0.2,
+     "y0": 56.0,
+     "alto": -0.1,
+     "color": "x5"
+    },
+    {
+     "c": [
+      17361.91,
+      43299.46
+     ],
+     "rumbo": 228,
+     "largo": 7.0,
+     "ancho": 0.2,
+     "y0": 56.0,
+     "alto": -0.1,
+     "color": "x5"
+    }
+   ]
+  },
+  {
+   "fila": "va13",
+   "numero": 538356,
+   "osm": 38619001,
+   "contorno": [
+    [
+     17339.22,
+     43359.28
+    ],
+    [
+     17346.4,
+     43385.31
+    ],
+    [
+     17357.05,
+     43382.38
+    ],
+    [
+     17349.86,
+     43356.35
+    ]
+   ],
+   "pisos": 7,
+   "alto_piso": 2.8,
+   "muro": "m6",
+   "ventana": "v6",
+   "zocalo": {
+    "alto": 2.8,
+    "tipo": "muro",
+    "color": "z4",
+    "vidrio": "v6",
+    "vidrio_hasta": 2.1999999999999997,
+    "modulo": 4.5,
+    "margen": 0.35,
+    "retiro": 0.9,
+    "pilar": "t6",
+    "paso_pilar": 4.5,
+    "cielo": "b6"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.0,
+    "ancho": 0.55,
+    "antepecho": 0.9,
+    "dintel": 0.4,
+    "marco": "l6"
+   },
+   "remate": {
+    "parapeto": 0.8,
+    "color": "m6"
+   },
+   "estimado": "Block de 7 pisos beige oliva con balcones corridos en el ala norte del frente, ventanas con marco café y planta baja oscura con pilares color teja. Balcones curvos dibujados rectos; cara oriente estimada.",
+   "pisos_nota": "7 pisos SII y foto.",
+   "losa": "b6",
+   "lados": [
+    {
+     "lados": [
+      0
+     ],
+     "balcon": {
+      "donde": "izq",
+      "n": 5,
+      "unido": true,
+      "vuelo": 0.8,
+      "losa": "b6",
+      "baranda": "b6"
+     }
+    },
+    {
+     "lados": [
+      1
+     ],
+     "balcon": {
+      "donde": "izq",
+      "n": 2,
+      "unido": true,
+      "vuelo": 0.8,
+      "losa": "m6",
+      "baranda": "m6"
+     }
+    }
+   ]
+  }
+ ]
+}
