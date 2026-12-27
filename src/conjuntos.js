@@ -543,6 +543,19 @@ function ficha(F, C, ax, az, y0) {
       if (zc.marquesina && L > 2.5) caja(0, L, hzi - 0.45, hzi - 0.1, 0, zc.marquesina, col(zc.marquesina_color, [0.2, 0.2, 0.2]));
       if (zc.rejilla && zc.marquesina && L > 2.5) for (let t = 0; t <= L; t += zc.rejilla) caja(t, Math.min(L, t + 0.035), hzi - 0.08, hzi - 0.04, 0, zc.marquesina, col(zc.rejilla_color, mur));
     }
+    // Soportes inclinados: solo en las caras de las fichas que lo pidan.
+    if (R.pilares_inclinados && hzi > 0) {
+      const pp = R.pilares_inclinados, count = pp.cantidad || 1, w = pp.ancho || 0.5, o = pp.vuelo || 0.2, c = col(pp.color, mur);
+      for (let k = 0; k < count; k++) {
+        const t0 = (k + 0.5) * L / count, t1 = Math.max(w / 2, Math.min(L - w / 2, t0 + (pp.desplazamiento || 0)));
+        const A = pt(t0 - w / 2, 0, o), B = pt(t0 + w / 2, 0, o), C = pt(t1 + w / 2, hzi, o), D = pt(t1 - w / 2, hzi, o);
+        g.quad(A, B, C, D, N3, c); g.quad(pt(t0 - w / 2, 0, 0), A, D, pt(t1 - w / 2, hzi, 0), [-d[0], 0, -d[1]], c);
+        g.quad(B, pt(t0 + w / 2, 0, 0), pt(t1 + w / 2, hzi, 0), C, [d[0], 0, d[1]], c);
+        g.quad(pt(t0 + w / 2, 0, 0), pt(t0 - w / 2, 0, 0), pt(t1 - w / 2, hzi, 0), pt(t1 + w / 2, hzi, 0), [-nn[0], 0, -nn[1]], c);
+        g.quad(pt(t1 - w / 2, hzi, 0), D, C, pt(t1 + w / 2, hzi, 0), [0, 1, 0], c);
+        g.quad(pt(t0 + w / 2, 0, 0), B, A, pt(t0 - w / 2, 0, 0), [0, -1, 0], c);
+      }
+    }
     if (R.pilares) { const pp = R.pilares, k2 = Math.max(1, Math.round(L / pp.paso)), st = L / k2; for (let k = 0; k <= k2; k++) { const t = k * st; caja(Math.max(0, t - pp.ancho / 2), Math.min(L, t + pp.ancho / 2), pp.desde ?? hzi, H + hpar + (pp.sobre || 0), 0, pp.vuelo, col(pp.color, mur)); } } // costillas o pilastras
     for (const [fa, fb, c] of R.fajas || []) q(0, L, fa, fb, 0.12, col(c)); // fajas horizontales (letrero sin texto)
     // losas

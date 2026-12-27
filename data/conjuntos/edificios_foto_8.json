@@ -1,0 +1,170 @@
+{
+ "id": "edificios_foto_8",
+ "nombre": "Nueva Providencia: edificio con ficha",
+ "fuente": "Huella OSM ODbL; fotografías Mapillary CC BY-SA 4.0 según créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "vidrio": [
+   0.0423,
+   0.1119,
+   0.162
+  ],
+  "vidrio_fondo": [
+   0.0194,
+   0.0482,
+   0.0723
+  ],
+  "vidrio_base": [
+   0.0194,
+   0.0513,
+   0.0482
+  ],
+  "gris": [
+   0.305,
+   0.3185,
+   0.3231
+  ],
+  "viga": [
+   0.1384,
+   0.1248,
+   0.107
+  ],
+  "techo": [
+   0.2086,
+   0.2159,
+   0.2086
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "e09",
+   "numero": 470033,
+   "osm": 302323264,
+   "contorno": [
+    [
+     17239.03,
+     41685.25
+    ],
+    [
+     17253.02,
+     41714.28
+    ],
+    [
+     17276.9,
+     41702.8
+    ],
+    [
+     17262.91,
+     41673.77
+    ]
+   ],
+   "pisos": 25,
+   "alto_piso": 3.12,
+   "muro": "vidrio_fondo",
+   "ventana": "vidrio",
+   "zocalo": {
+    "alto": 15.6,
+    "tipo": "vitrina",
+    "color": "gris",
+    "vidrio": "vidrio_base",
+    "vidrio_hasta": 14.6,
+    "modulo": 3.2,
+    "margen": 0.05,
+    "filas": 1,
+    "borde": 1.8
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 1.7,
+    "antepecho": 0.05,
+    "dintel": 0.05,
+    "dist_vidrio": 0.16
+   },
+   "lados": [
+    {
+     "lados": [
+      2
+     ],
+     "pilares_inclinados": {
+      "cantidad": 4,
+      "ancho": 0.9,
+      "desplazamiento": -1.2,
+      "vuelo": 0.3,
+      "color": "viga"
+     },
+     "fajas": [
+      [
+       3.2,
+       4.0,
+       "viga"
+      ],
+      [
+       6.2,
+       7.0,
+       "viga"
+      ],
+      [
+       9.2,
+       10.0,
+       "viga"
+      ],
+      [
+       12.2,
+       13.0,
+       "viga"
+      ],
+      [
+       14.6,
+       15.55,
+       "gris"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      3
+     ],
+     "pilares_inclinados": {
+      "cantidad": 3,
+      "ancho": 0.9,
+      "desplazamiento": 0.4,
+      "vuelo": 0.3,
+      "color": "viga"
+     },
+     "fajas": [
+      [
+       3.2,
+       4.0,
+       "viga"
+      ],
+      [
+       6.2,
+       7.0,
+       "viga"
+      ],
+      [
+       9.2,
+       10.0,
+       "viga"
+      ],
+      [
+       12.2,
+       13.0,
+       "viga"
+      ],
+      [
+       14.6,
+       15.55,
+       "gris"
+      ]
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 0.8,
+    "color": "vidrio_fondo"
+   },
+   "estimado": "25 pisos OSM y SII; caras 2 y 3 segun fotos 2, 5 y 6; caras 0 y 1, remate y techo estimados"
+  }
+ ]
+}
