@@ -37,9 +37,6 @@ const PISOS = [
   { P: rect(0, 71, 6, -58), m: ESTACION, zona: 0, tipo: 0 },
   { P: rect(7, 45, -10, -103), m: NUNOA, zona: 1, tipo: 1 },
   { P: rect(-10, 7, -34, -103), m: NUNOA, zona: 1, tipo: 2 },
-  { P: rect(15, 21, -143, -174), m: NUNOA, zona: 1, tipo: 3 },
-  { P: rect(12, 23, -179, -193), m: NUNOA, zona: 1, tipo: 3 },
-  { P: rect(15, 21, -193, -225), m: NUNOA, zona: 1, tipo: 3 },
   { P: PLAZA_BAQ, m: BAQUEDANO, zona: 2, tipo: 4 },
   { P: VEREDA_TURRI, m: TURRI_PISO, zona: 2, tipo: 5 },
 ];
@@ -196,10 +193,6 @@ export class PlazaPuentePiso {
   orilla(x, z) { return !!this._piso(x, z) || this.sigue.orilla(x, z); }
   pisado(x, z) {
     if (this._piso(x, z)) return true;
-    if (Math.abs(x - 19118) < 30 && Math.abs(z - 45018) < 30) {
-      const [s, d] = local(NUNOA, x, z);
-      if (s > 9 && s < 26 && d < -169 && d > -191) return true;
-    }
     // Plaza Baquedano y franjas de parque vecinas (Forestal, Balmaceda, Bustamante y bandejón Alameda): sin arbustos ni piedras de potrero.
     if (x > 15100 && x < 15690 && z > 42730 && z < 43050) {
       const [sb, db] = local(BAQUEDANO, x, z);

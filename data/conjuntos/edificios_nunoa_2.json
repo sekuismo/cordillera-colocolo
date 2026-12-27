@@ -277,9 +277,7 @@
     "vidrio": "porton",
     "vidrio_hasta": 2.6,
     "modulo": 3.1,
-    "margen": 0.25,
-    "marquesina": 1.1,
-    "marquesina_color": "rojo_l"
+    "margen": 0.25
    },
    "fachada": {
     "tipo": "sueltas",
@@ -316,58 +314,6 @@
        "mostaza_luz"
       ]
      ]
-    }
-   ],
-   "cuerpos": [
-    {
-     "c": [
-      19077.6,
-      44995.0
-     ],
-     "largo": 2.8,
-     "ancho": 2.8,
-     "y0": 2.3,
-     "alto": -10.1,
-     "punta": 0.5,
-     "rumbo": 0,
-     "color": "toldo"
-    },
-    {
-     "c": [
-      19077.4,
-      45006.0
-     ],
-     "largo": 2.8,
-     "ancho": 2.8,
-     "y0": 2.3,
-     "alto": -10.1,
-     "punta": 0.5,
-     "rumbo": 0,
-     "color": "toldo"
-    },
-    {
-     "c": [
-      19077.6,
-      44995.0
-     ],
-     "largo": 0.08,
-     "ancho": 0.08,
-     "y0": 0,
-     "alto": -10.1,
-     "rumbo": 0,
-     "color": "poste"
-    },
-    {
-     "c": [
-      19077.4,
-      45006.0
-     ],
-     "largo": 0.08,
-     "ancho": 0.08,
-     "y0": 0,
-     "alto": -10.1,
-     "rumbo": 0,
-     "color": "poste"
     }
    ],
    "remate": {

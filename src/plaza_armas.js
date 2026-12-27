@@ -37,7 +37,7 @@ const dist = (P, x, z) => { // metros al borde del polígono; negativo adentro
   d = Math.sqrt(d); return en ? -d : d;
 };
 
-const VERT = /* glsl */ `
+export const VERT = /* glsl */ `
 ${COMMON_VERT}
 attribute vec3 aT; // tipo de superficie y dos coordenadas propias
 varying vec3 vRel, vN, vCol, vT; varying vec2 vL, vXZ; varying float vW;
@@ -89,7 +89,7 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-class Malla {
+export class Malla {
   constructor() { this.pos = []; this.nrm = []; this.col = []; this.t = []; }
   v(p, n, c, t) { this.pos.push(p[0], p[1], p[2]); this.nrm.push(n[0], n[1], n[2]); this.col.push(c[0], c[1], c[2]); this.t.push(t[0], t[1], t[2]); }
   quad(P, n, c, T) { for (const i of [0, 1, 2, 0, 2, 3]) this.v(P[i], n[0].length ? n[i] : n, c, T[i]); }

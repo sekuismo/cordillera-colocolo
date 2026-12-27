@@ -49,6 +49,7 @@ import { PlazaCultura } from './plaza_cultura.js';
 import { PlazaPuentePiso } from './plaza_puente_piso.js';
 import { PuebloHitos } from './hitos_pueblo.js';
 import { PlazaArmas } from './plaza_armas.js';
+import { PlazaNunoa } from './plaza_nunoa.js';
 import { Cuadras } from './cuadra.js';
 import { CUADRAS } from './cuadras_datos.js';
 import { Refugios, REFUGIOS } from './refugios.js';
@@ -66,7 +67,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26eg';
+const VERSION = '2026-12-26eh';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -156,12 +157,14 @@ vec3 CustomToneMapping(vec3 color) {
     const cls = props._cls; props._cls = (x, z) => cuadra.explanada(x, z) ? 8 : cls.call(props, x, z); }
   const armas = new PlazaArmas({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, liviana: quality.tier !== 'hi' });
   { const cls = props._cls; props._cls = (x, z) => (armas.dentro(x, z) ? 8 : cls.call(props, x, z)); } // clase 8: ahí no se siembra pasto alto, matas ni piedras
+  const plazaNunoa = new PlazaNunoa({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, liviana: quality.tier !== 'hi' });
+  { const cls = props._cls; props._cls = (x, z) => (plazaNunoa.dentro(x, z) ? 8 : cls.call(props, x, z)); }
   if (zones && zones.hasBin.size) {
     props.useZones(); props.zoneSize = zones.size;
     // Los mismos árboles, de lejos: siguen donde props.js los apaga (cerros_verde.js).
     const lejos = (props.lejos = new ArbolesLejos({ hf, env: env.uniforms, manifest, shadowTex: shadows.tex, props }));
     props.group.add(lejos.group);
-    zones.onBin = (key, d) => { d = especies.marcar(urban ? urban.filtraZona(d) : d); if (verde) d = verde.sumar(key, d); if (obras) d = obras.filtraZona(d); if (cuadra) d = cuadra.filtra(d, especies.formas); d = armas.filtra(d, especies.formas); props.addZone(key, d); lejos.sumar(key, d); };
+    zones.onBin = (key, d) => { d = especies.marcar(urban ? urban.filtraZona(d) : d); if (verde) d = verde.sumar(key, d); if (obras) d = obras.filtraZona(d); if (cuadra) d = cuadra.filtra(d, especies.formas); d = plazaNunoa.filtra(armas.filtra(d, especies.formas), especies.formas); props.addZone(key, d); lejos.sumar(key, d); };
     zones.onDrop = (key, d) => { props.dropZone(key, d); lejos.soltar(key); };
   }
   if (data.lines.river) props.river = new RiverIndex(data.lines.river);
@@ -215,7 +218,7 @@ vec3 CustomToneMapping(vec3 color) {
   scene.add(vida.group);
   const letreros = new Letreros({ env: env.uniforms, hf, props, renderer, liviano: quality.tier !== 'hi' }); // placas de calle y señales de tránsito
   scene.add(letreros.group);
-  scene.add(armas.group);
+  scene.add(armas.group, plazaNunoa.group); vida.extras.push((x, z, y) => plazaNunoa.choca(x, z, y));
   const refugios = new Refugios({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest });
   scene.add(refugios.group); signs.refugios = refugios.list;
   const camera = new THREE.PerspectiveCamera(60, 1, 0.12, FAR);
@@ -344,7 +347,7 @@ vec3 CustomToneMapping(vec3 color) {
     player.deck = (x, z) => Math.max(deck(x, z), techo(x, z));
     player.roofAt = (x, z) => Math.max(roofAt ? roofAt(x, z) : -Infinity, techo(x, z));
   }
-  { const { collide, deck } = player; player.collide = (x, z, y) => { const c = collide(x, z, y); return armas.choca(c[0], c[1], y); }; player.deck = (x, z) => Math.max(deck(x, z), armas.piso(x, z)); }
+  { const { collide, deck } = player; player.collide = (x, z, y) => { const c = collide(x, z, y); const p = armas.choca(c[0], c[1], y); return plazaNunoa.choca(p[0], p[1], y); }; player.deck = (x, z) => Math.max(deck(x, z), armas.piso(x, z), plazaNunoa.piso(x, z)); }
   { // cierros de antejardín: atajan a quien va por debajo de su altura, también en un cuadro largo
     const { collide, airWalls } = player;
     player.collide = (x, z, y) => { const c = collide(x, z, y); return props.chocaCierro(c[0], c[1], y); };
@@ -536,7 +539,7 @@ vec3 CustomToneMapping(vec3 color) {
     overlay.update(renderer, camera.position);
     terrain.update(camera);
     if (cuadra) cuadra.update(camera, env.elevation);
-    armas.update(camera, env.elevation);
+    armas.update(camera, env.elevation); plazaNunoa.update(camera, env.elevation);
     if (started) { roadside.update(camera); hitos.update(player.x, player.z); refugios.update(player.x, player.z); plaza.update(player.x, player.z); cultura.update(player.x, player.z); puentePiso.update(player.x, player.z); cerros?.update(camera); }
     props.nearU.value = fp ? 2.3 : Math.hypot(camera.position.x - player.x, camera.position.y - player.y, camera.position.z - player.z) * 0.92;
     props.update(camera, player.speed); props.lejos?.update(camera);
@@ -618,7 +621,7 @@ vec3 CustomToneMapping(vec3 color) {
       padre.add(g);
     }
   })();
-  window.__juego = { armas, cuadra, vida, npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, comercios, roadside, hitos, refugios, speedfx, zones, carve, carveState, infra, paisaje, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
+  window.__juego = { plazaNunoa, armas, cuadra, vida, npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, comercios, roadside, hitos, refugios, speedfx, zones, carve, carveState, infra, paisaje, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
   window.__juego.conjuntos = conjuntos;
 
   $('#intro').classList.add('ready'); $('#bar').hidden = true; $('#status').textContent = '';
