@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { catedralFrente } from './catedral_frente.js';
 import { correoFrente } from './correo_frente.js';
+import { bibliotecaFrente } from './biblioteca_frente.js';
 import { ATMOS_GLSL } from './shaders.js';
 
 const R = 0.5;          // m por celda de las rejillas de consulta (qué hay en cada punto)
@@ -412,6 +413,10 @@ export class Urban {
     const correo = this.b.find((b) => b.nombre === 'Correo Central');
     if (detalle && correo) correoFrente(detalle, correo.techo - correo.alto, tono);
 
+    // Biblioteca Nacional: fachada propia, en su malla porque queda lejos de la Catedral
+    const bib = this.b.find((b) => b.nombre === 'Biblioteca Nacional de Chile'), portada = bib ? new Malla() : null;
+    if (portada) bibliotecaFrente(portada, bib.techo - bib.alto, tono);
+
     // --- sombras: rejilla de 2 m con el tope de la sombra (r) y la altura de lo construido (g)
     this.sx = Math.ceil(this.W / SR); this.sz = Math.ceil(this.H / SR); const ns = this.sx * this.sz;
     let y0 = Infinity; for (const b of this.b) y0 = Math.min(y0, b.piso);
@@ -438,6 +443,12 @@ export class Urban {
       this.catedral = new THREE.Mesh(detalle.geo(), this.mats[0]);
       this.catedral.position.set(x0, this.y0, z0); this.catedral.updateMatrixWorld(); this.catedral.matrixAutoUpdate = false;
       this.group.add(this.catedral); this.tris += detalle.p.length / 9;
+    }
+    if (portada) {
+      for (let k = 1; k < portada.p.length; k += 3) portada.p[k] -= this.y0;
+      this.biblioteca = new THREE.Mesh(portada.geo(), this.mats[0]);
+      this.biblioteca.position.set(x0, this.y0, z0); this.biblioteca.updateMatrixWorld(); this.biblioteca.matrixAutoUpdate = false;
+      this.group.add(this.biblioteca); this.tris += portada.p.length / 9;
     }
   }
 
@@ -860,6 +871,7 @@ export class Urban {
     const c = camera.position, lejos = Math.hypot(Math.max(this.x0 - c.x, 0, c.x - this.x1), Math.max(this.z0 - c.z, 0, c.z - this.z1));
     if (!(this.group.visible = lejos < 60000)) return;
     if (this.catedral) this.catedral.visible = Math.hypot(c.x - this.x0 - 664.3, c.z - this.z0 - 397.85) < 600;
+    if (this.biblioteca) this.biblioteca.visible = Math.hypot(c.x - this.x0 - 1192, c.z - this.z0 - 935) < 900;
     this.uniforms.uNight.value = Math.min(1, Math.max(0, (9 - elevation) / 11));
     const s = this.env.uSunDir.value, now = performance.now();
     if (lejos < 9000 && this.sol.angleTo(s) > 0.012 && now - (this.tSol || -1e9) > 700) { this.sol.copy(s); this.tSol = now; this._sombras(s); }

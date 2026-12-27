@@ -1,0 +1,263 @@
+{
+ "id": "edificios_centro_3a",
+ "nombre": "Centro: Purísima 25 según fotos",
+ "fuente": "Contornos OpenStreetMap (ODbL); fotos Mapillary CC BY-SA 4.0, ver créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.1812,
+   0.1746,
+   0.162
+  ],
+  "m25": [
+   0.0976,
+   0.15,
+   0.2159
+  ],
+  "v25": [
+   0.0578,
+   0.1221,
+   0.2307
+  ],
+  "perfil25": [
+   0.1384,
+   0.2159,
+   0.305
+  ],
+  "z25": [
+   0.0844,
+   0.0296,
+   0.0232
+  ],
+  "d25": [
+   0.0319,
+   0.0212,
+   0.0232
+  ],
+  "pil25": [
+   0.3515,
+   0.305,
+   0.2384
+  ],
+  "losa25": [
+   0.0685,
+   0.0612,
+   0.0545
+  ],
+  "v25b": [
+   0.0931,
+   0.1746,
+   0.2961
+  ],
+  "hueco25": [
+   0.016,
+   0.0176,
+   0.0212
+  ],
+  "osc25": [
+   0.0343,
+   0.0452,
+   0.0612
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "ce12",
+   "numero": 507076,
+   "osm": 1114741901,
+   "contorno": [
+    [
+     15019.08,
+     42658.73
+    ],
+    [
+     15018.7,
+     42612.39
+    ],
+    [
+     15007.63,
+     42612.17
+    ],
+    [
+     14957.49,
+     42611.19
+    ],
+    [
+     14957.97,
+     42648.39
+    ]
+   ],
+   "pisos": 5,
+   "alto_piso": 3.3,
+   "muro": "perfil25",
+   "ventana": "v25",
+   "zocalo": {
+    "alto": 7.6,
+    "tipo": "vitrina",
+    "color": "z25",
+    "vidrio": "d25",
+    "vidrio_hasta": 6.4,
+    "modulo": 5.0,
+    "margen": 0.25,
+    "filas": 2,
+    "perfil": "z25",
+    "vuelo_fila": 0.05,
+    "retiro": 1.2,
+    "pilar": "pil25",
+    "paso_pilar": 6.5,
+    "cielo": "losa25",
+    "pilar_frente": -0.3
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 1.45,
+    "antepecho": 0.06,
+    "dintel": 0.06,
+    "mezcla": [
+     "v25",
+     "v25",
+     "v25",
+     "v25b"
+    ],
+    "fajas": [
+     [
+      7.6,
+      8.0,
+      "losa25"
+     ],
+     [
+      16.1,
+      16.5,
+      "losa25"
+     ]
+    ],
+    "vuelo_faja": 0.06
+   },
+   "lados": [
+    {
+     "lados": [
+      4
+     ],
+     "franjas": [
+      [
+       0.55,
+       0.66,
+       "hueco25"
+      ]
+     ]
+    }
+   ],
+   "estimado": "Dos niveles de locales retirados con pilares, caja de vidrio azul y arriba volumen oscuro retirado con cajas de vidrio y losa en voladizo (fotos). Alturas estimadas; no se dibujan las cruces de las cajas ni la reja. Cara norte sin foto.",
+   "pisos_nota": "5 en la ficha (2 de locales y la caja azul) mas el volumen superior como cuerpos; en ce12_4 se ven unos 7 niveles. SII no da pisos.",
+   "remate": {
+    "parapeto": 0.5,
+    "color": "losa25"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      14987,
+      42634
+     ],
+     "rumbo": 90,
+     "largo": 46,
+     "ancho": 26,
+     "y0": 16.5,
+     "alto": 9.5,
+     "color": "osc25",
+     "ventanas_corridas": true
+    },
+    {
+     "c": [
+      14986,
+      42635
+     ],
+     "rumbo": 90,
+     "largo": 56,
+     "ancho": 38,
+     "y0": 26.0,
+     "alto": 11.1,
+     "color": "losa25"
+    },
+    {
+     "c": [
+      14971,
+      42648.5
+     ],
+     "rumbo": 90,
+     "largo": 9,
+     "ancho": 5,
+     "y0": 17.6,
+     "alto": 4.1,
+     "color": "v25",
+     "ventanas_corridas": true
+    },
+    {
+     "c": [
+      14981,
+      42648
+     ],
+     "rumbo": 90,
+     "largo": 8,
+     "ancho": 4,
+     "y0": 21.8,
+     "alto": 8.3,
+     "color": "v25",
+     "ventanas_corridas": true
+    },
+    {
+     "c": [
+      14993,
+      42651
+     ],
+     "rumbo": 90,
+     "largo": 10,
+     "ancho": 6,
+     "y0": 19.6,
+     "alto": 6.1,
+     "color": "v25",
+     "ventanas_corridas": true
+    },
+    {
+     "c": [
+      15006,
+      42652.5
+     ],
+     "rumbo": 90,
+     "largo": 9,
+     "ancho": 7,
+     "y0": 22.6,
+     "alto": 9.1,
+     "color": "v25",
+     "ventanas_corridas": true
+    },
+    {
+     "c": [
+      15010,
+      42652
+     ],
+     "rumbo": 90,
+     "largo": 8,
+     "ancho": 6,
+     "y0": 17.2,
+     "alto": 3.7,
+     "color": "v25",
+     "ventanas_corridas": true
+    },
+    {
+     "c": [
+      14963,
+      42628
+     ],
+     "rumbo": 0,
+     "largo": 10,
+     "ancho": 5,
+     "y0": 20.4,
+     "alto": 6.9,
+     "color": "v25",
+     "ventanas_corridas": true
+    }
+   ]
+  }
+ ]
+}

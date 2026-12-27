@@ -527,20 +527,21 @@ function ficha(F, C, ax, az, y0) {
     if (F.bandas) for (let y = F.bandas.desde ?? 0.5; y < H; y += 2 * F.bandas.alto) q(0, L, y, Math.min(H, y + F.bandas.alto), 0.04, col(F.bandas.color)); // hiladas de otro color
     const enFranja = (t) => (R.franjas || []).some(([f0, f1]) => t > f0 * L - 0.2 && t < f1 * L + 0.2);
     // zócalo: muro, vitrinas o cortinas por módulo, pilastras y marquesina
-    const ro = -(zc.retiro || 0); // planta baja retirada bajo el volumen, con pilares a plomo
+    const ro = -(zc.retiro || 0) - (zc.hundido || 0); // hundido: deja delante los letreros que ya existían // planta baja retirada bajo el volumen, con pilares a plomo
     if (hzi > 0) {
       q(0, L, 0, hzi, 0.01 + ro, col(zc.color, mur));
-      if (ro) { g.quad(pt(0, hzi, ro), pt(L, hzi, ro), pt(L, hzi, 0), pt(0, hzi, 0), [0, -1, 0], col(zc.cielo, mur)); for (let t = 0; t <= L + 0.01; t += L / Math.max(1, Math.round(L / (zc.paso_pilar || 6)))) caja(Math.max(0, t - 0.3), Math.min(L, t + 0.3), 0, hzi, -0.6, 0, col(zc.pilar, mur)); }
+      if (!zc.retiro && zc.hundido) g.quad(pt(0, hzi, ro), pt(L, hzi, ro), pt(L, hzi, 0), pt(0, hzi, 0), [0, -1, 0], col(zc.color, mur));
+      if (zc.retiro) { g.quad(pt(0, hzi, ro), pt(L, hzi, ro), pt(L, hzi, 0), pt(0, hzi, 0), [0, -1, 0], col(zc.cielo, mur)); for (let t = 0; t <= L + 0.01; t += L / Math.max(1, Math.round(L / (zc.paso_pilar || 6)))) caja(Math.max(0, t - 0.3), Math.min(L, t + 0.3), 0, hzi, -0.6, zc.pilar_frente ?? 0, col(zc.pilar, mur)); }
       const Mz = zc.modulo || 4.5, kz = Math.max(1, Math.round(L / Mz)), mz = L / kz;
       if (L > 2.5 && zc.tipo !== 'muro') for (let k = 0; k < kz; k++) {
         const a = k * mz + (zc.margen ?? 0.35), b = (k + 1) * mz - (zc.margen ?? 0.35), tipo = zc.tipo === 'mixto' ? (hash(F.numero, k) < 0.5 ? 'vitrina' : 'cortina') : zc.tipo;
         q(a, b, zc.vidrio_desde ?? 0.15, (zc.vidrio_hasta == null ? Math.min(hzi - 0.5, 3.2) : Math.min(hzi - 0.3, zc.vidrio_hasta)), 0.04 + ro, tipo === 'cortina' ? col(zc.cortina, [0.25, 0.25, 0.24]) : col(zc.vidrio, vid), tipo === 'cortina' ? 0 : 1);
-        if (zc.pilastras) caja(Math.max(0, k * mz - 0.25), k * mz + 0.25, 0, hzi, ro, ro + 0.3, col(zc.pilastras));
+        if (zc.pilastras) caja(Math.max(0, k * mz - 0.25), k * mz + 0.25, 0, hzi, ro, ro + (zc.vuelo_pilastra ?? 0.3), col(zc.pilastras));
         if (hzi > 4.5 && !zc.filas) q(a, b, hp + 0.9, hzi - 0.4, 0.04 + ro, vid, 1); // segundo piso del zócalo
       }
       if (zc.borde && L > 2 * zc.borde) { const b = zc.borde; caja(0, b, 0, hzi, 0, 0.2, col(zc.color, mur)); caja(L - b, L, 0, hzi, 0, 0.2, col(zc.color, mur)); }
-      if (zc.filas && L > 2.5) for (let f = 1; f < zc.filas; f++) { const y = 0.15 + (Math.min(hzi - 0.3, zc.vidrio_hasta ?? 3.2) - 0.15) * f / zc.filas; q(0, L, y - 0.04, y + 0.04, 0.10 + ro, col(zc.perfil, mur)); }
-      if (zc.marquesina && L > 2.5) caja(0, L, hzi - 0.45, hzi - 0.1, 0, zc.marquesina, col(zc.marquesina_color, [0.2, 0.2, 0.2]));
+      if (zc.filas && L > 2.5) for (let f = 1; f < zc.filas; f++) { const y = 0.15 + (Math.min(hzi - 0.3, zc.vidrio_hasta ?? 3.2) - 0.15) * f / zc.filas; q(0, L, y - 0.04, y + 0.04, (zc.vuelo_fila ?? 0.10) + ro, col(zc.perfil, mur)); }
+      if (zc.marquesina && L > 2.5) caja(0, L, zc.marquesina_y ?? hzi - 0.45, (zc.marquesina_y ?? hzi - 0.45) + 0.35, 0, zc.marquesina, col(zc.marquesina_color, [0.2, 0.2, 0.2]));
       if (zc.rejilla && zc.marquesina && L > 2.5) for (let t = 0; t <= L; t += zc.rejilla) caja(t, Math.min(L, t + 0.035), hzi - 0.08, hzi - 0.04, 0, zc.marquesina, col(zc.rejilla_color, mur));
     }
     // Soportes inclinados: solo en las caras de las fichas que lo pidan.
@@ -557,7 +558,23 @@ function ficha(F, C, ax, az, y0) {
       }
     }
     if (R.pilares) { const pp = R.pilares, k2 = Math.max(1, Math.round(L / pp.paso)), st = L / k2; for (let k = 0; k <= k2; k++) { const t = k * st; if ((pp.fuera || []).some(([a, b]) => t > a * L && t < b * L)) continue; caja(Math.max(0, t - pp.ancho / 2), Math.min(L, t + pp.ancho / 2), pp.desde ?? hzi, H + hpar + (pp.sobre || 0), 0, pp.vuelo, col(pp.color, mur)); } } // costillas o pilastras
-    for (const [fa, fb, c] of R.fajas || []) q(0, L, fa, fb, 0.12, col(c)); // fajas horizontales (letrero sin texto)
+    for (const [fa, fb, c] of R.fajas || []) q(0, L, fa, fb, R.vuelo_faja ?? 0.12, col(c)); // fajas horizontales (letrero sin texto)
+    // cornisas que sobresalen (con canes debajo si se piden) y vanos puestos a mano, en metros desde el inicio del lado
+    for (const k of R.cornisas || []) {
+      const v = k.vuelo ?? 0.5, e = k.extremo ?? v * 0.41, cc = col(k.color, mur);
+      for (const [a, b] of k.tramos || [[-e, L + e]]) {
+        caja(a, b, k.y, k.y + k.alto, 0, v, cc);
+        if (k.canes) { const nc = Math.max(1, Math.round((b - a) / k.canes)); for (let j = 0; j < nc; j++) { const t = a + ((j + 0.5) * (b - a)) / nc; caja(t - 0.18, t + 0.18, k.y - 0.4, k.y, 0, v * 0.8, cc); } }
+      }
+    }
+    for (const k of R.vanos || []) {
+      const nv = Math.max(1, Math.round(L / (k.paso || L))), en = k.en || Array.from({ length: nv }, (_, j) => ((j + 0.5) * L) / nv), w = k.ancho / 2, o = k.sale ?? 0.05, cv = col(k.color, vid), ce = col(k.detalle, mur);
+      for (const t of en) for (const [ya, yb] of k.y) {
+        q(t - w, t + w, ya, yb, o, cv, k.luz || 0);
+        if (k.fronton) { const h = k.fronton; caja(t - w - 0.25, t + w + 0.25, yb + 0.05, yb + 0.17, 0, 0.3, ce); g.quad(pt(t - w - 0.25, yb + 0.17, 0.3), pt(t + w + 0.25, yb + 0.17, 0.3), pt(t, yb + 0.17 + h, 0.3), pt(t, yb + 0.17 + h, 0.3), N3, ce); }
+        if (k.baranda) { const h = k.baranda, cb = col(k.baranda_color, ce), x = 0.05; for (const y of [ya, ya + h]) q(t - w - 0.1, t + w + 0.1, y, y + 0.07, 0.3, cb); g.quad(pt(t - w, ya, 0.3), pt(t - w + 2 * x, ya, 0.3), pt(t + w, ya + h, 0.3), pt(t + w - 2 * x, ya + h, 0.3), N3, cb); g.quad(pt(t + w - 2 * x, ya, 0.3), pt(t + w, ya, 0.3), pt(t - w + 2 * x, ya + h, 0.3), pt(t - w, ya + h, 0.3), N3, cb); }
+      }
+    }
     // losas
     const f1 = Math.max(1, Math.round(hzi / hp));
     const lo = R.losa === undefined ? losa : R.losa ? col(R.losa) : null;
@@ -573,7 +590,7 @@ function ficha(F, C, ax, az, y0) {
       const y = f * hp, ya = y + (R.antepecho ?? 0.9), yb = y + hp - (R.dintel ?? 0.35);
       if (R.tipo === 'ciega') { if (R.columna) q(L / 2 - R.columna / 2, L / 2 + R.columna / 2, ya, yb, 0.03, vid, 1); continue; }
       if (bal && bal.tipo === 'corrido') { // losa-balcón por todo el lado, antepecho y ventanal corrido detrás
-        const v = bal.vuelo ?? 1.2; caja(0, L, y - 0.05, y + 0.15, 0, v, col(bal.losa, losa || mur));
+        const v = f < (bal.vuelo_desde ?? 0) ? 0.05 : bal.vuelo ?? 1.2; caja(0, L, y - 0.05, y + 0.15, 0, v, col(bal.losa, losa || mur));
         const pp = bal.por_piso?.[f], cb = col(bal.baranda, losa || mur); // por_piso: antepecho de un piso (color) o 'reja' de barrotes
         if (pp === 'reja') { q(0, L, y + 0.95, y + 1.03, v, cb); for (let t = 0; t < L; t += 0.3) q(t, Math.min(L, t + 0.05), y + 0.15, y + 0.95, v, cb); }
         else q(0, L, y + 0.15, y + 1.0, v, pp ? col(pp) : cb);

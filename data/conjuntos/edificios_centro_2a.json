@@ -325,7 +325,9 @@
     "filas": 1,
     "pilastras": "z951",
     "marquesina": 1.8,
-    "marquesina_color": "mq951"
+    "marquesina_color": "mq951",
+    "vuelo_pilastra": 0.05,
+    "vuelo_fila": 0.05
    },
    "fachada": {
     "modulo": 2.5,
@@ -466,7 +468,9 @@
     "margen": 1.1,
     "filas": 2,
     "perfil": "z1065",
-    "pilastras": "z1065"
+    "pilastras": "z1065",
+    "vuelo_pilastra": 0.05,
+    "vuelo_fila": 0.05
    },
    "fachada": {
     "modulo": 4.3,
@@ -581,7 +585,9 @@
     "margen": 0.55,
     "filas": 2,
     "perfil": "z1039",
-    "pilastras": "z1039"
+    "pilastras": "z1039",
+    "vuelo_pilastra": 0.05,
+    "vuelo_fila": 0.05
    },
    "fachada": {
     "modulo": 2.6,
@@ -810,7 +816,10 @@
     "filas": 1,
     "pilastras": "z978",
     "marquesina": 1.3,
-    "marquesina_color": "mq978"
+    "marquesina_color": "mq978",
+    "vuelo_pilastra": 0.05,
+    "vuelo_fila": 0.05,
+    "hundido": 0.1
    },
    "fachada": {
     "modulo": 2.7,
@@ -961,7 +970,9 @@
     "perfil": "z853",
     "pilastras": "col853",
     "marquesina": 2.2,
-    "marquesina_color": "mq853"
+    "marquesina_color": "mq853",
+    "vuelo_pilastra": 0.05,
+    "vuelo_fila": 0.05
    },
    "fachada": {
     "tipo": "corrida",
@@ -1031,7 +1042,17 @@
    "remate": {
     "parapeto": 0.6,
     "color": "z853"
-   }
+   },
+   "lados": [
+    {
+     "lados": [
+      5
+     ],
+     "zocalo": {
+      "hundido": 1.15
+     }
+    }
+   ]
   },
   {
    "fila": "ce19",
@@ -1101,7 +1122,8 @@
     "margen": 1.3,
     "filas": 1,
     "marquesina": 1.2,
-    "marquesina_color": "p191"
+    "marquesina_color": "p191",
+    "vuelo_fila": 0.05
    },
    "fachada": {
     "modulo": 2.9,
