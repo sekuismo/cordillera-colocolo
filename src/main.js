@@ -66,7 +66,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26dz';
+const VERSION = '2026-12-26ea';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -283,6 +283,17 @@ vec3 CustomToneMapping(vec3 color) {
   if (infra) { labels.add(infra.labels); }
   player.deck = (x, z) => Math.max(infra ? infra.deckAt(x, z) : -Infinity, urban ? urban.techo(x, z) : -Infinity);
   if (veredas) { const debajo = player.deck; player.deck = (x, z) => Math.max(debajo(x, z), veredas.cota(x, z)); }
+  // Los cuatro pelda?os dibujados de la Biblioteca tambi?n son apoyo para el gato.
+  const bibSuelo = urban?.zonas.find((u) => u.b.some((b) => b.nombre === 'Biblioteca Nacional de Chile'));
+  if (bibSuelo) {
+    const debajo = player.deck, L = Math.hypot(66, -16.5), tx = 66 / L, tz = -16.5 / L, nx = -tz, nz = tx;
+    const base = bibSuelo.cota(1192.6, 939) + bibSuelo.alza;
+    player.deck = (x, z) => {
+      const dx = x - bibSuelo.x0 - 1159.2, dz = z - bibSuelo.z0 - 945.1, s = dx * tx + dz * tz, d = dx * nx + dz * nz;
+      for (let i = 0; i < 4; i++) if (s >= 33.9 - 7.6 + i * 0.12 && s <= 33.9 + 7.6 - i * 0.12 && d >= 0.68 && d <= 1.98 + i * 0.34) return Math.max(debajo(x, z), base + 0.16 - i * 0.04);
+      return debajo(x, z);
+    };
+  }
   // Piso de la plaza, la explanada y las veredas del centro de San José de Maipo.
   if (cuadra) hitos.frente = (x, z) => cuadra.tapa(x, z, true); // frentes continuos de calle Comercio, para sus veredas
   const plaza = new PlazaSanJose({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, props, hitos });

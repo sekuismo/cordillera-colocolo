@@ -1,0 +1,340 @@
+{
+ "id": "edificios_macul_3c",
+ "nombre": "La Florida: edificios con ficha (3c)",
+ "fuente": "Contornos OSM ODbL; fotos Mapillary CC BY-SA 4.0, ver creditos",
+ "variacion_ventanas": 0.25,
+ "colores": {
+  "techo": [
+   0.2462,
+   0.2384,
+   0.2159
+  ],
+  "vidrio_o": [
+   0.0369,
+   0.0452,
+   0.0545
+  ],
+  "reja": [
+   0.0482,
+   0.0482,
+   0.0482
+  ],
+  "oliva": [
+   0.1022,
+   0.117,
+   0.0762
+  ],
+  "oliva_o": [
+   0.0612,
+   0.0723,
+   0.0482
+  ],
+  "ocre": [
+   0.3419,
+   0.2623,
+   0.15
+  ],
+  "losa_o": [
+   0.402,
+   0.314,
+   0.1812
+  ],
+  "piedra": [
+   0.2874,
+   0.2542,
+   0.2086
+  ],
+  "piedra_o": [
+   0.1812,
+   0.1559,
+   0.1274
+  ],
+  "losa_p": [
+   0.4342,
+   0.402,
+   0.3419
+  ],
+  "teja_o": [
+   0.117,
+   0.0723,
+   0.0578
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "mc13",
+   "numero": 908527,
+   "osm": 445535954,
+   "contorno": [
+    [
+     18620.29,
+     51639.58
+    ],
+    [
+     18623.91,
+     51646.08
+    ],
+    [
+     18626.37,
+     51644.72
+    ],
+    [
+     18629.43,
+     51650.19
+    ],
+    [
+     18628.45,
+     51650.73
+    ],
+    [
+     18632.21,
+     51657.46
+    ],
+    [
+     18630.82,
+     51658.24
+    ],
+    [
+     18634.72,
+     51665.23
+    ],
+    [
+     18650.82,
+     51656.28
+    ],
+    [
+     18646.45,
+     51648.44
+    ],
+    [
+     18642.16,
+     51650.83
+    ],
+    [
+     18641.23,
+     51649.14
+    ],
+    [
+     18643.88,
+     51647.67
+    ],
+    [
+     18641.37,
+     51643.18
+    ],
+    [
+     18640.17,
+     51643.84
+    ],
+    [
+     18637.14,
+     51638.41
+    ],
+    [
+     18639.87,
+     51636.89
+    ],
+    [
+     18636.39,
+     51630.64
+    ]
+   ],
+   "pisos": 13,
+   "alto_piso": 2.75,
+   "muro": "oliva",
+   "ventana": "vidrio_o",
+   "losa": "oliva_o",
+   "zocalo": {
+    "alto": 2.75,
+    "tipo": "muro",
+    "color": "oliva_o",
+    "vidrio": "vidrio_o"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 4.5,
+    "ancho": 0.6,
+    "antepecho": 0.95,
+    "dintel": 0.45
+   },
+   "lados": [
+    {
+     "lados": [
+      2,
+      4,
+      12,
+      14
+     ],
+     "modulo": 4.0,
+     "ancho": 0.7,
+     "panos": [
+      [
+       0.0,
+       1.0,
+       "ocre"
+      ]
+     ],
+     "balcon": {
+      "donde": "centro",
+      "n": 1,
+      "vuelo": 0.8,
+      "losa": "losa_o",
+      "baranda": "ocre",
+      "desde": 1
+     }
+    },
+    {
+     "lados": [
+      7,
+      17
+     ],
+     "modulo": 4.5,
+     "ancho": 0.4
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      18632.06,
+      51649.87
+     ],
+     "largo": 1.2,
+     "ancho": 1.6,
+     "y0": 35.75,
+     "alto": 2.6,
+     "rumbo": 61,
+     "color": "oliva_o"
+    },
+    {
+     "c": [
+      18634.59,
+      51646.18
+     ],
+     "largo": 3,
+     "ancho": 5,
+     "y0": 35.75,
+     "alto": 1.6,
+     "rumbo": 61,
+     "color": "ocre"
+    }
+   ],
+   "remate": {
+    "parapeto": 0.9,
+    "color": "oliva_o"
+   },
+   "estimado": "13 pisos (SII y OSM, coincide); testeros en parte estimados"
+  },
+  {
+   "fila": "mc14",
+   "numero": 881844,
+   "osm": 637672892,
+   "contorno": [
+    [
+     18301.59,
+     51100.84
+    ],
+    [
+     18340.34,
+     51104.01
+    ],
+    [
+     18341.49,
+     51089.99
+    ],
+    [
+     18302.74,
+     51086.82
+    ]
+   ],
+   "pisos": 18,
+   "alto_piso": 2.75,
+   "muro": "piedra",
+   "ventana": "vidrio_o",
+   "losa": "losa_p",
+   "zocalo": {
+    "alto": 2.75,
+    "tipo": "muro",
+    "color": "piedra_o",
+    "vidrio": "vidrio_o"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.6,
+    "ancho": 0.6,
+    "antepecho": 0.85,
+    "dintel": 0.4
+   },
+   "lados": [
+    {
+     "lados": [
+      0,
+      2
+     ],
+     "modulo": 3.0,
+     "panos": [
+      [
+       0.0,
+       0.12,
+       "piedra_o"
+      ]
+     ],
+     "balcon": {
+      "donde": "centro",
+      "n": 5,
+      "vuelo": 0.9,
+      "losa": "losa_p",
+      "baranda": "piedra",
+      "desde": 1
+     }
+    },
+    {
+     "lados": [
+      1,
+      3
+     ],
+     "modulo": 4.5,
+     "ancho": 0.25,
+     "balcon": {
+      "donde": "centro",
+      "n": 1,
+      "vuelo": 0.7,
+      "losa": "losa_p",
+      "baranda": "piedra_o",
+      "desde": 1
+     }
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      18322.15,
+      51088.5
+     ],
+     "largo": 1.4,
+     "ancho": 32.96,
+     "y0": 50.7,
+     "alto": 1.7,
+     "rumbo": 5,
+     "color": "teja_o"
+    },
+    {
+     "c": [
+      18325.52,
+      51095.76
+     ],
+     "largo": 6,
+     "ancho": 9,
+     "y0": 49.5,
+     "alto": 2.8,
+     "rumbo": 5,
+     "color": "piedra_o"
+    }
+   ],
+   "remate": {
+    "parapeto": 1.2,
+    "color": "piedra"
+   },
+   "estimado": "18 pisos (SII, coincide)"
+  }
+ ]
+}
