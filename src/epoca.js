@@ -3,6 +3,8 @@
 // adelante (ambas de calidad económica), 3 albañilería de 1960 a 1979 y 5 adobe anterior a 1960. La clase elige el tipo de casa y su paleta, siempre el mismo: no hay sorteo.
 // El byte puede traer además los pisos del SII (clase + 32 * pisos; la clase puede ser 0): en toda casa vinculada menos en la
 // albañilería de 2000+ calidad 3 (investigacion/sectores/epoca_3).
+// Clases 6 y 7: albañilería de 1960 a 1979 (calidad 4 y 3); 9: de 1940 a 1959 (calidad 4). Van sobre el tipo 5 (un piso) o 3 (dos),
+// con los colores vistos en fotos y ventanas propias.
 // Lo que no está en el archivo queda como antes.
 const TIPO = [0, 2, 2, 5, 0, 1]; // clase → tipo de casa (casas_tipos.js): 1 y 2 pareada con paleta de ladrillo, 3 casa de 1 piso de los 60-70, 5 adobe de fachada continua
 const MARCA = [0, 12, 12, 14, 0, 13]; // cómo lo distingue el sombreador (props.js)
@@ -40,7 +42,9 @@ export class Epoca {
   pisos(x, z) { return this.clase(x, z) >> 5; }
   // [tipo, marca] de la casa, o null si no tiene clase o su huella no admite el tipo: 3 y 5 solo de 1 piso, 5 solo junto a la calle.
   tipoDe(x, z, pisos, calles, L, W, rumbo, origen) {
-    const c = this.clase(...(origen || [x, z])) & 31; if (!TIPO[c] || pisos > (c >= 3 ? 1 : 2)) return null;
+    const c = this.clase(...(origen || [x, z])) & 31;
+    if (c >= 6) return pisos > 2 ? null : [pisos > 1 ? 3 : 5, 9 + c];
+    if (!TIPO[c] || pisos > (c >= 3 ? 1 : 2)) return null;
     if (c === 5 && !junto(calles, x, z, L, W, rumbo)) return null;
     return [TIPO[c], MARCA[c]];
   }
