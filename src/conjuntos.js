@@ -584,7 +584,9 @@ function ficha(F, C, ax, az, y0) {
       for (let k = 0; k < K; k++) {
         const t0 = k * m, t1 = t0 + m, c = (t0 + t1) / 2; if (enFranja(c)) continue;
         if (conBalcon(k) && f >= (bal.desde ?? 1)) {
-          const junto = bal.tipo === 'vidriado' ? 0 : 0.15, a = t0 + junto, b = t1 - junto;
+          const junto = bal.tipo === 'vidriado' ? 0 : 0.15; // unido: módulos vecinos forman un solo balcón, salvo en los `cortes`
+          const sigue = (j) => bal.unido && j > 0 && j < K && conBalcon(j - 1) && conBalcon(j) && !(bal.cortes || []).includes(j);
+          const a = t0 + (sigue(k) ? 0 : junto), b = t1 - (sigue(k + 1) ? 0 : junto);
           if (bal.tipo === 'logia') { q(a, b, y + 0.1, y + hp - 0.15, 0.025, col(bal.fondo, [0.08, 0.08, 0.08])); q(a + 0.3, b - 0.3, y + 1.0, y + hp - 0.3, 0.03, vid, 1); q(a, b, y + 0.1, y + 1.0, 0.045, col(bal.baranda, losa || mur)); }
           else if (bal.tipo === 'vidriado') {
             const v = bal.vuelo ?? 1.0, marco = col(bal.baranda, losa || mur);

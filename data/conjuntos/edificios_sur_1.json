@@ -6255,7 +6255,11 @@
       "n": 6,
       "vuelo": 1.0,
       "losa": "beige38",
-      "baranda": "beige38"
+      "baranda": "beige38",
+      "unido": true,
+      "cortes": [
+       5
+      ]
      }
     },
     {
