@@ -1,0 +1,372 @@
+{
+ "id": "villas_s07",
+ "nombre": "s07 · g_fila (solo datos)",
+ "fuente": "fichas_rm.json y grupos_rm_elementos.csv; huellas del catálogo; calles OSM. Sin roles ni direcciones.",
+ "_casas": "x, z, frente, fondo, rumbo mrad, casas, antejardín dm, tipo, numero de elemento, ei, ed, al dm, modulo cm, ci, cd, seguro (1 ligado al grupo / 0 supuesto)",
+ "cerca_m": 150,
+ "variacion_ventanas": 0.25,
+ "techos": [
+  [
+   "techo",
+   0.55
+  ],
+  [
+   "techo_claro",
+   0.3
+  ],
+  [
+   "techo_oxido",
+   0.15
+  ]
+ ],
+ "colores": {
+  "guindo": [
+   0.392,
+   0.042,
+   0.03
+  ],
+  "terracota": [
+   0.332,
+   0.144,
+   0.067
+  ],
+  "amarillo": [
+   0.32,
+   0.22,
+   0.07
+  ],
+  "blanco": [
+   0.72,
+   0.69,
+   0.62
+  ],
+  "crema": [
+   0.55,
+   0.48,
+   0.36
+  ],
+  "celeste": [
+   0.12,
+   0.24,
+   0.38
+  ],
+  "verde": [
+   0.102,
+   0.262,
+   0.102
+  ],
+  "gris": [
+   0.22,
+   0.21,
+   0.2
+  ],
+  "ladrillo": [
+   0.2,
+   0.05,
+   0.034
+  ],
+  "techo": [
+   0.181,
+   0.181,
+   0.175
+  ],
+  "techo_oscuro": [
+   0.084,
+   0.089,
+   0.084
+  ],
+  "techo_oxido": [
+   0.181,
+   0.076,
+   0.034
+  ],
+  "techo_claro": [
+   0.296,
+   0.296,
+   0.279
+  ],
+  "pandereta": [
+   0.231,
+   0.216,
+   0.195
+  ],
+  "reja": [
+   0.021,
+   0.021,
+   0.023
+  ],
+  "madera": [
+   0.075,
+   0.04,
+   0.024
+  ],
+  "plancha": [
+   0.305,
+   0.305,
+   0.287
+  ],
+  "marco": [
+   0.578,
+   0.565,
+   0.515
+  ],
+  "ventana": [
+   0.006,
+   0.008,
+   0.012
+  ],
+  "puerta": [
+   0.08,
+   0.03,
+   0.013
+  ],
+  "cobertizo": [
+   0.188,
+   0.195,
+   0.181
+  ],
+  "cierre_lejos": [
+   0.032,
+   0.03,
+   0.027
+  ],
+  "cafe": [
+   0.279,
+   0.109,
+   0.048
+  ],
+  "rojo": [
+   0.2,
+   0.04,
+   0.03
+  ],
+  "salmon": [
+   0.552,
+   0.188,
+   0.114
+  ],
+  "oliva": [
+   0.296,
+   0.262,
+   0.098
+  ],
+  "azul": [
+   0.061,
+   0.223,
+   0.429
+  ],
+  "anaranjado": [
+   0.491,
+   0.107,
+   0.03
+  ],
+  "verde_azulado": [
+   0.04,
+   0.11,
+   0.1
+  ],
+  "mostaza": [
+   0.216,
+   0.117,
+   0.03
+  ],
+  "beige": [
+   0.42,
+   0.37,
+   0.29
+  ],
+  "ocre": [
+   0.26,
+   0.18,
+   0.06
+  ],
+  "cafe_oscuro": [
+   0.13,
+   0.08,
+   0.05
+  ],
+  "gris_azul": [
+   0.16,
+   0.2,
+   0.25
+  ],
+  "rojo_oscuro": [
+   0.2,
+   0.05,
+   0.034
+  ],
+  "verde_apagado": [
+   0.035,
+   0.12,
+   0.06
+  ],
+  "granate": [
+   0.18,
+   0.04,
+   0.04
+  ],
+  "naranjo_apagado": [
+   0.24,
+   0.085,
+   0.045
+  ],
+  "durazno": [
+   0.4,
+   0.24,
+   0.14
+  ],
+  "rosado": [
+   0.38,
+   0.22,
+   0.19
+  ],
+  "techo_verde": [
+   0.07,
+   0.13,
+   0.07
+  ],
+  "amarillo_palido": [
+   0.48,
+   0.4,
+   0.22
+  ],
+  "madera_oscura": [
+   0.05,
+   0.021,
+   0.011
+  ],
+  "cafe_rojo": [
+   0.392,
+   0.034,
+   0.03
+  ],
+  "porton_madera": [
+   0.13,
+   0.06,
+   0.028
+  ],
+  "porton_claro": [
+   0.5,
+   0.5,
+   0.47
+  ]
+ },
+ "tipos": {
+  "g_fila": {
+   "familia": "casa_pareada",
+   "fondo": 5.6,
+   "alto_piso": 2.4,
+   "tapacan": "techo",
+   "modulo": 4.4,
+   "pendiente": 12,
+   "ventana": {
+    "forma": "apaisada",
+    "n": 1,
+    "division": 2,
+    "ancho": 1.0
+   },
+   "hastial": "pintado",
+   "colores_casa": [
+    "naranjo_apagado",
+    "amarillo",
+    "blanco",
+    "crema",
+    "rojo",
+    "naranjo_apagado",
+    "blanco"
+   ],
+   "cierre": {
+    "tablas": 0.5,
+    "barrotes": 0.5
+   },
+   "cobertizo": 0.12,
+   "ladrillo_vista": 0,
+   "alero": 0.18,
+   "pisos": 2
+  },
+  "g_fila_b": {
+   "familia": "casa_pareada",
+   "fondo": 5.6,
+   "alto_piso": 2.4,
+   "tapacan": "techo",
+   "modulo": 4.4,
+   "pendiente": 12,
+   "ventana": {
+    "forma": "apaisada",
+    "n": 1,
+    "division": 2,
+    "ancho": 1.0
+   },
+   "hastial": "pintado",
+   "colores_casa": [
+    "blanco",
+    "crema",
+    "rojo",
+    "naranjo_apagado",
+    "blanco",
+    "naranjo_apagado",
+    "amarillo"
+   ],
+   "cierre": {
+    "tablas": 0.5,
+    "barrotes": 0.5
+   },
+   "cobertizo": 0.12,
+   "ladrillo_vista": 0,
+   "alero": 0.18,
+   "pisos": 2
+  },
+  "g_fila_c": {
+   "familia": "casa_pareada",
+   "fondo": 5.6,
+   "alto_piso": 2.4,
+   "tapacan": "techo",
+   "modulo": 4.4,
+   "pendiente": 12,
+   "ventana": {
+    "forma": "apaisada",
+    "n": 1,
+    "division": 2,
+    "ancho": 1.0
+   },
+   "hastial": "pintado",
+   "colores_casa": [
+    "rojo",
+    "naranjo_apagado",
+    "blanco",
+    "naranjo_apagado",
+    "amarillo",
+    "blanco",
+    "crema"
+   ],
+   "cierre": {
+    "tablas": 0.5,
+    "barrotes": 0.5
+   },
+   "cobertizo": 0.12,
+   "ladrillo_vista": 0,
+   "alero": 0.18,
+   "pisos": 2
+  }
+ },
+ "casas": [
+  [18067.8,46465.2,17.5,6.0,74,3,40,2,665991,0,0,0,600,35,20,0],
+  [18017.2,46494.1,50.0,5.5,1522,11,14,1,667405,0,0,0,455,0,35,1],
+  [18004.4,46494.4,50.0,5.5,-1620,11,24,0,667421,0,0,0,455,0,35,1],
+  [18088.4,46494.7,36.0,5.5,-1620,9,40,2,667433,0,0,0,600,0,0,1],
+  [18074.1,46495.6,36.0,5.5,1522,9,10,1,667472,0,0,0,600,0,0,1],
+  [18011.6,46498.2,6.5,4.0,1534,1,40,0,667624,0,0,20,455,0,0,0],
+  [18082.9,46518.1,5.5,3.5,-1608,1,8,1,668734,0,0,0,600,0,0,0],
+  [18029.8,46537.2,9.5,5.0,-1620,2,8,2,669784,19,0,0,455,0,15,0],
+  [17969.1,46564.9,6.5,3.0,1534,1,8,0,671210,0,0,0,355,0,0,0],
+  [18090.6,46567.9,50.0,5.5,-1620,11,27,1,671355,0,0,0,555,0,35,1],
+  [18076.9,46568.6,50.0,5.5,1522,11,17,1,671396,0,0,0,650,0,35,1],
+  [18065.2,46569.4,50.0,5.5,-1620,8,40,1,671425,0,0,45,650,0,0,1],
+  [18048.7,46569.6,50.0,5.5,1522,11,22,0,671432,0,0,0,455,0,35,1],
+  [18035.4,46570.4,50.0,5.5,-1620,11,37,1,671468,0,19,0,455,0,0,1],
+  [17979.4,46573.1,50.0,5.5,-1620,9,32,2,671591,0,0,0,555,0,0,1],
+  [17964.9,46573.2,50.0,5.5,1546,14,20,0,671600,0,0,0,355,35,0,1],
+  [18057.5,46576.5,11.0,3.0,-1608,2,8,1,671774,0,0,0,650,0,0,0],
+  [18058.4,46598.3,10.5,3.0,-1608,2,8,1,672862,0,0,0,650,0,0,0]
+ ]
+}
