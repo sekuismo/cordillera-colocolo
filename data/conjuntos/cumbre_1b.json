@@ -98,6 +98,36 @@
    0.0612,
    0.0595,
    0.0578
+  ],
+  "k_gris": [
+   0.314,
+   0.3231,
+   0.3419
+  ],
+  "k_medio": [
+   0.162,
+   0.1651,
+   0.1779
+  ],
+  "k_pano": [
+   0.1274,
+   0.1301,
+   0.1413
+  ],
+  "k_zoc": [
+   0.0931,
+   0.0953,
+   0.1022
+  ],
+  "k_fierro": [
+   0.0091,
+   0.0097,
+   0.0103
+  ],
+  "k_puerta": [
+   0.0212,
+   0.0222,
+   0.0242
   ]
  },
  "fichas": [
@@ -678,7 +708,7 @@
     ]
    ],
    "pisos": 2,
-   "alto_piso": 3.1,
+   "alto_piso": 4.3,
    "muro": "k_neg",
    "ventana": "k_bajo",
    "zocalo": {
@@ -694,32 +724,133 @@
      "lados": [
       1
      ],
+     "muro": "k_gris",
+     "zocalo": {
+      "alto": 3.1,
+      "tipo": "muro",
+      "color": "k_gris"
+     },
      "vanos": [
       {
        "en": [
-        6.3
+        2.15
        ],
-       "ancho": 3.4,
+       "ancho": 2.1,
        "y": [
         [
-         3.6,
-         5.4
+         4.9,
+         7.4
         ]
        ],
-       "color": "k_bajo",
-       "sale": 0.08
+       "color": "k_pano",
+       "sale": 0.03
+      },
+      {
+       "en": [
+        11.25
+       ],
+       "ancho": 2.1,
+       "y": [
+        [
+         5.0,
+         7.1
+        ]
+       ],
+       "color": "k_pano",
+       "sale": 0.03
+      },
+      {
+       "en": [
+        5.9
+       ],
+       "ancho": 5.2,
+       "y": [
+        [
+         0,
+         1.7
+        ]
+       ],
+       "color": "k_zoc",
+       "sale": 0.84
+      },
+      {
+       "en": [
+        3.7
+       ],
+       "ancho": 0.5,
+       "y": [
+        [
+         1.7,
+         4.2
+        ]
+       ],
+       "color": "k_gris",
+       "sale": 0.9
+      },
+      {
+       "en": [
+        5.95
+       ],
+       "ancho": 3.7,
+       "y": [
+        [
+         1.7,
+         4.3
+        ]
+       ],
+       "color": "k_puerta",
+       "sale": 0.86
+      },
+      {
+       "en": [
+        4.15,
+        4.67,
+        5.19,
+        5.71,
+        6.23,
+        6.75,
+        7.27,
+        7.79
+       ],
+       "ancho": 0.07,
+       "y": [
+        [
+         1.7,
+         4.3
+        ]
+       ],
+       "color": "k_fierro",
+       "sale": 0.92
+      },
+      {
+       "en": [
+        5.95
+       ],
+       "ancho": 3.7,
+       "y": [
+        [
+         2.9,
+         3.0
+        ],
+        [
+         4.25,
+         4.4
+        ]
+       ],
+       "color": "k_fierro",
+       "sale": 0.92
       }
      ],
      "cornisas": [
       {
-       "y": 5.4,
-       "alto": 0.35,
-       "vuelo": 1.2,
+       "y": 7.55,
+       "alto": 0.3,
+       "vuelo": 1.5,
        "color": "k_bajo",
        "tramos": [
         [
-         4.2,
-         8.4
+         3.0,
+         8.9
         ]
        ]
       }
@@ -734,30 +865,575 @@
     "rumbo": 109.6,
     "largo": 9.7,
     "ancho": 13.2,
-    "alto": 2.5,
-    "color": "k_neg",
+    "alto": 2.8,
+    "color": "k_gris",
     "techo": "k_techo"
    },
    "cuerpos": [
     {
      "c": [
-      15164.6,
-      42219.2
+      15165.44,
+      42216.15
      ],
-     "rumbo": 109.6,
-     "largo": 3.6,
-     "ancho": 4.9,
+     "rumbo": 108.6,
+     "largo": 3.05,
+     "ancho": 3.8,
+     "y0": 4.25,
+     "alto": -4.05,
+     "color": "k_gris",
+     "solido": true
+    },
+    {
+     "c": [
+      15162.86,
+      42220.13
+     ],
+     "rumbo": 108.6,
+     "largo": 0.8,
+     "ancho": 5.2,
      "y0": 0,
-     "alto": -2.9,
-     "color": "k_bajo"
+     "alto": -1.0,
+     "color": "k_medio",
+     "solido": true
+    },
+    {
+     "c": [
+      15164.7,
+      42215.9
+     ],
+     "rumbo": 108.6,
+     "largo": 1.4,
+     "ancho": 3.2,
+     "y0": 0,
+     "alto": -6.6,
+     "color": "k_zoc"
+    },
+    {
+     "c": [
+      15165.75,
+      42216.25
+     ],
+     "rumbo": 108.6,
+     "largo": 0.8,
+     "ancho": 3.2,
+     "y0": 0,
+     "alto": -7.6,
+     "color": "k_zoc"
+    },
+    {
+     "c": [
+      15166.24,
+      42218.37
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.06,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15166.33,
+      42218.1
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.05,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15166.42,
+      42217.83
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.05,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15166.52,
+      42217.56
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.05,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15166.61,
+      42217.29
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.05,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15166.7,
+      42217.02
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.05,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15166.79,
+      42216.75
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.05,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15166.88,
+      42216.48
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.05,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15166.97,
+      42216.21
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.05,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15167.06,
+      42215.94
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.05,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15167.15,
+      42215.67
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.05,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15167.24,
+      42215.4
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.05,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15167.33,
+      42215.13
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.05,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15167.42,
+      42214.86
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.06,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15163.66,
+      42217.5
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.06,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15163.97,
+      42217.61
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.06,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15164.27,
+      42217.71
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.06,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15164.57,
+      42217.81
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.06,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15164.88,
+      42217.91
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.06,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15165.18,
+      42218.01
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.06,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15165.49,
+      42218.12
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.06,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15165.79,
+      42218.22
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.06,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15166.09,
+      42218.32
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.06,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15164.86,
+      42217.9
+     ],
+     "rumbo": 108.6,
+     "largo": 2.97,
+     "ancho": 0.06,
+     "y0": 0.1,
+     "alto": -8.4,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15164.86,
+      42217.9
+     ],
+     "rumbo": 108.6,
+     "largo": 2.97,
+     "ancho": 0.06,
+     "y0": 1.5,
+     "alto": -7.0,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15164.86,
+      42217.9
+     ],
+     "rumbo": 108.6,
+     "largo": 2.97,
+     "ancho": 0.06,
+     "y0": 2.9,
+     "alto": -5.6,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15164.84,
+      42214.0
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.06,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15165.15,
+      42214.1
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.06,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15165.45,
+      42214.2
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.06,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15165.75,
+      42214.3
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.06,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15166.06,
+      42214.4
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.06,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15166.36,
+      42214.51
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.06,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15166.66,
+      42214.61
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.06,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15166.97,
+      42214.71
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.06,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15167.27,
+      42214.81
+     ],
+     "rumbo": 108.6,
+     "largo": 0.05,
+     "ancho": 0.06,
+     "y0": 0,
+     "alto": -4.35,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15166.04,
+      42214.4
+     ],
+     "rumbo": 108.6,
+     "largo": 2.97,
+     "ancho": 0.06,
+     "y0": 0.1,
+     "alto": -8.4,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15166.04,
+      42214.4
+     ],
+     "rumbo": 108.6,
+     "largo": 2.97,
+     "ancho": 0.06,
+     "y0": 1.5,
+     "alto": -7.0,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15166.04,
+      42214.4
+     ],
+     "rumbo": 108.6,
+     "largo": 2.97,
+     "ancho": 0.06,
+     "y0": 2.9,
+     "alto": -5.6,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15166.83,
+      42216.61
+     ],
+     "rumbo": 108.6,
+     "largo": 0.08,
+     "ancho": 3.7,
+     "y0": 0.1,
+     "alto": -8.4,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15166.83,
+      42216.61
+     ],
+     "rumbo": 108.6,
+     "largo": 0.08,
+     "ancho": 3.7,
+     "y0": 1.5,
+     "alto": -7.0,
+     "color": "k_fierro"
+    },
+    {
+     "c": [
+      15166.83,
+      42216.61
+     ],
+     "rumbo": 108.6,
+     "largo": 0.08,
+     "ancho": 3.7,
+     "y0": 2.9,
+     "alto": -5.6,
+     "color": "k_fierro"
     }
    ],
-   "pisos_nota": "Dos pisos y techo a dos aguas; altura por la foto oriente.",
-   "estimado": "Cara poniente sin foto. Emblema de la fachada sin dibujar.",
+   "pisos_nota": "Dos pisos altos y techo a dos aguas; altura del alero, unos 8,6 m, por dos fotos.",
+   "estimado": "Caras sur y poniente sin foto. Emblema de la fachada sin dibujar.",
    "remate": {
     "parapeto": 0.02,
     "techo": "k_techo"
-   }
+   },
+   "adornos": [
+    {
+     "tipo": "disco",
+     "p": [
+      15161.4,
+      42223.34
+     ],
+     "rumbo": 108.6,
+     "y": 4.0,
+     "r": 0.42,
+     "color": "k_puerta",
+     "aro": 0.09,
+     "aro_color": "k_medio"
+    }
+   ]
   }
  ]
 }

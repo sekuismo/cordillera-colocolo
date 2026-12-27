@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { SOLID_VERT, SOLID_FRAG } from './roadside.js';
 import { Solidos } from './centros_ski.js';
-import { armaCumbre, cargaCumbre, nivelaCumbre, ocupadoCumbre, plantaCumbre } from './cumbre.js';
+import { armaCumbre, cargaCumbre, matasCumbre, nivelaCumbre, ocupadoCumbre, plantaCumbre } from './cumbre.js';
 
 const CREMA = [0.42, 0.345, 0.215], CREMA2 = [0.33, 0.265, 0.165], OCRE = [0.347, 0.205, 0.037], PIEDRA = [0.167, 0.149, 0.13], ROSA = [0.236, 0.167, 0.143], SOMBRA = [0.03, 0.03, 0.03];
 const LADRILLO = [0.198, 0.074, 0.043], LADRILLO2 = [0.149, 0.053, 0.031], ROJO = [0.236, 0.037, 0.025], AMARILLO = [0.372, 0.285, 0.124], MAICILLO = [0.223, 0.18, 0.124], ADOQUIN = [0.149, 0.13, 0.118], ASFALTO = [0.075, 0.075, 0.078];
@@ -126,6 +126,7 @@ export class Cerros {
     this.stats[p.id] = { tri: (M.pos.length + F.pos.length) / 9, ms: +(performance.now() - t0).toFixed(1) };
   }
   y(x, z) { return this.hf.height(x, z, true); }
+  matas(ti, ix, iz, lado) { return matasCumbre(this, ti, ix, iz, lado); } // arbustos plantados de la cumbre, para props.js
 
   // Caminos, peldaños, terrazas y muros, tal como vienen en el plano.
   _trazados(M, F, c) {

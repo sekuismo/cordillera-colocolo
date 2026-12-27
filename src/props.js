@@ -1448,7 +1448,7 @@ export class Props {
       if (dx * dx + dz * dz > (R + 0.5) * (R + 0.5)) continue;
       const key = (cx + dx) * 65536 + (cz + dz);
       let c = t.cache.get(key);
-      if (!c) { c = this._cell(t, ti, cx + dx, cz + dz); if (ti === 5 && c.length) c.pie = this._pies(c); }
+      if (!c) { c = this._cell(t, ti, cx + dx, cz + dz); const m = this.matas && (ti === 3 || ti === 9) ? this.matas(ti, cx + dx, cz + dz, t.cell) : null; if (m && m.length) c = Float32Array.from([...c, ...m]); /* arbustos de la cumbre (cumbre.js) */ if (ti === 5 && c.length) c.pie = this._pies(c); }
       keep.set(key, c);
       if (ti === 6 && !this._alamoOn) {
         for (let i = 5; i < c.length; i += 6) { const k = Math.floor(c[i]); if (k === 0 || k === 4) { this._activaAlamoCerca(); break; } }

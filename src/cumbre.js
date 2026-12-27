@@ -7,8 +7,6 @@
 const HORMIGON = [0.29, 0.255, 0.21], LOSA = [0.36, 0.33, 0.28], PIEDRA = [0.2, 0.188, 0.17], PIEDRA2 = [0.15, 0.14, 0.127], CLARA = [0.42, 0.37, 0.31], BLANCO = [0.62, 0.62, 0.6], HUESO = [0.5, 0.47, 0.4];
 const TEJA = [0.09, 0.06, 0.047], ZINC = [0.15, 0.147, 0.138], SOMBRA = [0.022, 0.022, 0.024], VIDRIO = [0.035, 0.045, 0.06], NEGRO = [0.02, 0.02, 0.021], MADERA = [0.13, 0.06, 0.028], BRONCE = [0.07, 0.055, 0.035], CAMPANA = [0.16, 0.115, 0.06];
 const BANCA = [0.015, 0.2, 0.09], SETO = [0.045, 0.095, 0.022], TOLDO = [0.42, 0.39, 0.31], AZUL = [0.1, 0.13, 0.34], ROJO = [0.36, 0.03, 0.025];
-const MATORRAL = [[0.045, 0.062, 0.024], [0.055, 0.072, 0.03], [0.07, 0.082, 0.034], [0.04, 0.058, 0.03], [0.085, 0.088, 0.042]];
-const FLORES = [[0.06, 0.08, 0.03], [0.085, 0.095, 0.035], [0.12, 0.105, 0.05], [0.13, 0.09, 0.07], [0.05, 0.07, 0.03]];
 
 // Gradas: cada seto del plano marca una jardinera, de poniente a oriente [x, z, x, z].
 const GRADAS = [[15430.3, 41694, 15443.7, 41698.7], [15431.6, 41691.4, 15444.5, 41695.7], [15433, 41688.8, 15445.3, 41692.8], [15434.6, 41685.8, 15445.9, 41689.9], [15435.8, 41683, 15447, 41686.9], [15436.7, 41680.1, 15447.9, 41683.7], [15450.6, 41684.7, 15459, 41686.5], [15449.7, 41687.7, 15458.4, 41689.6], [15448.8, 41690.9, 15457.9, 41692.8], [15448, 41693.7, 15457.3, 41695.8], [15447.3, 41696.5, 15456.7, 41698.6], [15446.5, 41699.5, 15455.9, 41701.5], [15459, 41702.2, 15471.5, 41702.6], [15459.5, 41699.2, 15471.8, 41699.6], [15460.1, 41695.9, 15471.6, 41696.4], [15460.7, 41692.9, 15471.5, 41693.5], [15461.2, 41690, 15471.7, 41690.6], [15461.8, 41687.1, 15471.8, 41687.8], [15439.4, 41675.1, 15448.3, 41678], [15441.1, 41672.3, 15449.4, 41674.4], [15453.1, 41675.2, 15460.8, 41676.8], [15453.9, 41671.8, 15461.4, 41673.4], [15454.6, 41668.4, 15462, 41669.9], [15455.1, 41665.7, 15462.6, 41667.2], [15455.8, 41662.7, 15463.1, 41664.2], [15465.9, 41664.5, 15473.9, 41664.6], [15465.5, 41667.4, 15473.6, 41667.4], [15464.8, 41670.3, 15473.2, 41670.4], [15464.3, 41673.6, 15473, 41673.5], [15463.7, 41677, 15472.7, 41677]];
@@ -31,8 +29,8 @@ const ARBOLES = [[15470, 41709.6, 9, 'palma_datilera'], [15470.5, 41674.7, 12, '
   [15492.1, 41692.3, 4, 'caduco_medio'], [15503.8, 41668.6, 7, 'siempreverde_urbano'], [15507.8, 41663.3, 7, 'siempreverde_urbano'], [15510.9, 41659.2, 7, 'conifera_cono'], [15514, 41669.7, 6, 'pimiento'], [15515.6, 41666.1, 6, 'pimiento'], [15520.3, 41673.4, 6, 'pimiento'], [15528.2, 41662.4, 6, 'pimiento'], [15532.3, 41667.2, 6, 'siempreverde_urbano'],
   [15419, 41749.5, 8, 'palma_datilera'], [15399, 41715.5, 9, 'palma_datilera'], [15424, 41744, 7, 'palma_datilera'], [15379, 41712, 12, 'conifera_cono'], [15418.5, 41727.5, 13, 'conifera_cono'], [15422, 41731, 12, 'conifera_cono']];
 // Matorral de las laderas [polígono, cuántos]: se ve tupido en las fotos; dónde cae cada mata es supuesto. Queda bajo la vista de la cumbre.
-const MATAS = [[[[15454, 41646], [15474, 41646], [15474, 41659], [15455, 41658]], 60], [[[15438, 41644], [15448, 41645], [15450, 41659], [15440, 41661], [15434, 41659]], 45], [[[15476, 41646], [15484, 41642], [15487, 41650], [15479, 41657]], 26],
-  [[[15404, 41707], [15434, 41719], [15430, 41729], [15412, 41729], [15402, 41718]], 90], [[[15456, 41735], [15500, 41730], [15508, 41733], [15480, 41747], [15450, 41746]], 90], [[[15414, 41731], [15434, 41738], [15431, 41748], [15417, 41742]], 50], [[[15480, 41687], [15497, 41673], [15505, 41673], [15500, 41680]], 16]];
+const MATAS = [[[[15454, 41646], [15474, 41646], [15474, 41659], [15455, 41658]], 76, 0.85], [[[15438, 41644], [15448, 41645], [15450, 41659], [15440, 41661], [15434, 41659]], 38], [[[15476, 41646], [15484, 41642], [15487, 41650], [15479, 41657]], 11, 1.3],
+  [[[15404, 41707], [15434, 41719], [15430, 41729], [15412, 41729], [15402, 41718]], 17, 1.5], [[[15456, 41735], [15500, 41730], [15508, 41733], [15480, 41747], [15450, 41746]], 17, 1.5], [[[15414, 41731], [15434, 41738], [15431, 41748], [15417, 41742]], 9, 1.4], [[[15480, 41687], [15497, 41673], [15505, 41673], [15500, 41680]], 5, 1.3]];
 // Edificios sin foto suficiente: [planta, alto, muro, techo, alero, puerta (lado, posición de 0 a 1), piso].
 const EDIFICIOS = [
   [[[15474.9, 41709], [15480.4, 41707.8], [15481.9, 41718.2], [15475.6, 41718.6]], 3, HUESO, ZINC, 0.5, [0, 0.4]], // Librería Arzobispado
@@ -84,17 +82,29 @@ export function plantaCumbre(d, c) {
   const t = new Float32Array(d.trees.length + T.length); t.set(d.trees); t.set(T, d.trees.length); return { ...d, trees: t };
 }
 
+// Arbustos de la cumbre: las copas con hojas y las palmeras del juego, chicas y con el tronco bajo tierra, para que quede solo el follaje.
+// Son pocas a propósito: con ellas (unos 150 triángulos cada una) el cerro sigue bajo 96.000. props.js los pide por celda; tipo 3, copa, y 9, palmera. [x, y, z, giro, escala, variante]
+let porCelda = null;
+export function matasCumbre(C, ti, ix, iz, lado) {
+  const x0 = ix * lado, z0 = iz * lado; if (x0 > 15560 || z0 > 41790 || x0 + lado < 15370 || z0 + lado < 41510) return [];
+  if (!porCelda) {
+    const c = C.D.san_cristobal; porCelda = new Map(); if (!c) return []; let n = 0;
+    const pon = (x, z, e, t = 3, y = C.y(x, z)) => { const k = t + '_' + Math.floor(x / lado) + '_' + Math.floor(z / lado), v = azar(++n); if (!porCelda.has(k)) porCelda.set(k, []); porCelda.get(k).push(x, y - e * (t === 9 ? 1.35 : 1.62), z, azar(n + 3) * 6.283, e, azar(n + 700) * 0.999 + (t === 9 ? 2 : v < 0.45 ? 1 : v < 0.8 ? 2 : 8)); };
+    const paso = (x, z, m) => c.vias.some((v) => v.p.some((p, i) => i && alTramo(x, z, v.p[i - 1], p) < v.w / 2 + m)) || PRETILES.some(([P]) => P.some((p, i) => i && alTramo(x, z, P[i - 1], p) < 0.8));
+    for (const [ax, az, bx, bz] of GRADAS) { // en la jardinera, detrás del seto
+      const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, alto = 0.12 + Math.max(...[1 / 6, 0.5, 5 / 6].map((q) => C.y(ax + ux * L * q + uz * 1.4, az + uz * L * q - ux * 1.4))); for (let t = 0.8 + 2 * azar(n + 20); t < L - 0.4; t += 3.8 + 1.6 * azar(n + 40)) { const e = -0.75 - 0.35 * azar(n + 60), x = ax + ux * t - uz * e, z = az + uz * t + ux * e; pon(x, z, 0.4 + 0.22 * azar(n + 80), 3, alto); }
+    }
+    for (const [g, cuantas, tope = 1] of MATAS) {
+      const X = g.map((p) => p[0]), Z = g.map((p) => p[1]), a = Math.min(...X), b = Math.min(...Z), w = Math.max(...X) - a, l = Math.max(...Z) - b;
+      for (let k = 0, puestas = 0; k < cuantas * 9 && puestas < cuantas; k++) { const x = a + azar(k + cuantas * 131) * w, z = b + azar(k + cuantas * 131 + 5000) * l, e = (0.55 + 0.45 * azar(k + 9000)) * tope; if (!dentro(g, x, z) || paso(x, z, e)) continue; const palma = puestas++ % 12 === 5; pon(x, z, palma ? e * 1.25 : e, palma ? 9 : 3); }
+    }
+  }
+  return porCelda.get(ti + '_' + ix + '_' + iz) || [];
+}
+
 // Se arma por partes, una por cuadro, para que no se note al llegar.
 export function* armaCumbre(C, M, F, c) {
   const Y = (x, z) => C.y(x, z), giro = (a, b) => Math.atan2(-(b[1] - a[1]), b[0] - a[0]), tono = (k, q) => k.map((v) => v * q);
-  // Mata baja: dos anillos y una punta, de forma y tono irregulares.
-  let sem = 0;
-  const ANILLOS = [[0.8, 0, -0.5], [1, 0.36, 0.15], [0.74, 0.8, 0.75]], pon = (p, n, k) => { F.pos.push(p[0] - F.ax, p[1], p[2] - F.az); F.nrm.push(...n); F.col.push(...k); };
-  const mata = (x, y, z, r, h, k, n = 7) => { // normales redondeadas y tono por punto, para que no se vean las caras
-    const s = ++sem, V = ANILLOS.map(([q, e, ny], j) => Array.from({ length: n }, (_, i) => { const a = ((i + 0.5 * j) / n) * 6.283 + s, l = r * q * (0.84 + 0.32 * azar(s * 7 + i + j * 31)), sx = Math.sin(a), cz = Math.cos(a), m = Math.hypot(1, ny); return [[x + sx * l, y + h * (e + (j ? 0.18 * azar(s + i * 13 + j) - 0.09 : 0)), z + cz * l], [sx / m, ny / m, cz / m], tono(k, (0.55 + 0.25 * j) * (0.75 + 0.5 * azar(s * 3 + i + j * 17)))]; })), P = [[x, y + h, z], [0, 1, 0], tono(k, 1.15)];
-    const T = (...v) => { for (const q of v) pon(...q); };
-    for (let i = 0; i < n; i++) { const g = (i + 1) % n; for (const j of [0, 1]) { T(V[j][i], V[j][g], V[j + 1][i]); T(V[j][g], V[j + 1][g], V[j + 1][i]); } T(V[2][i], V[2][g], P); }
-  };
   const tramo = (a, b, fn) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); fn((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, L, giro(a, b), (b[0] - a[0]) / L, (b[1] - a[1]) / L); };
 
   // ---------- anfiteatro ----------
@@ -103,7 +113,7 @@ export function* armaCumbre(C, M, F, c) {
     const en = (t, e) => [x + ux * t - uz * e, z + uz * t + ux * e], cota = (e) => [-L / 3, 0, L / 3].map((t) => Y(...en(t, e))), alto = Math.max(...cota(-1.4)) + 0.22, bajo = Math.min(...cota(1.5)), [cx, cz] = en(0, 0.05);
     M.box(cx, bajo - 0.6, cz, L, alto - bajo + 0.45, 1, yaw, HORMIGON); { const [lx, lz] = en(0, 0.42); F.box(lx, alto - 0.17, lz, L + 0.12, 0.19, 0.34, yaw, LOSA); }
     C._solido(ax + ux * 0.5, az + uz * 0.5, bx - ux * 0.5, bz - uz * 0.5, 0.5, bajo - 1, alto); // sus puntas son redondas: así no angostan la escalera
-    for (let t = -L / 2 + 0.4; t < L / 2 - 0.2; t += 0.5) { const [px, pz] = en(t, -0.15 + 0.12 * azar(sem)); mata(px, alto - 0.12, pz, 0.3 + 0.16 * azar(sem + 0.5), 0.26 + 0.28 * azar(sem + 0.7), FLORES[Math.floor(azar(sem + 0.3) * 5)], 5); }
+    { const n = Math.max(2, Math.round(L / 1.6)); for (let i = 0; i < n; i++) { const [px, pz] = en(((i + 0.5) / n - 0.5) * L, -0.22); F.box(px, alto - 0.1, pz, L / n - 0.02, 0.34 + 0.07 * azar(fila * 9 + i), 0.44, yaw, tono(SETO, 0.85 + 0.3 * azar(fila * 5 + i))); } }
     const [qx, qz] = en(0, 0.86), q = Math.max(...cota(0.95)); F.box(qx, q + 0.38, qz, L * 0.86, 0.06, 0.32, yaw, BANCA); for (const t of [-0.36, 0, 0.36]) { const [px, pz] = en(t * L, 0.86); F.box(px, q - 0.2, pz, 0.12, 0.58, 0.26, yaw, HORMIGON); }
   }); }
   yield;
@@ -111,14 +121,6 @@ export function* armaCumbre(C, M, F, c) {
     const n = Math.ceil(L / 1.1); for (let k = 0; k < n; k++) { const t = ((k + 0.5) / n - 0.5) * L, px = x + ux * t, pz = z + uz * t; M.box(px, Y(px, pz) - 0.5, pz, L / n + 0.05, h + 0.5 + 0.08 * azar(k + x), w * (0.95 + 0.1 * azar(k + z)), yaw, tono(SETO, 0.85 + 0.35 * azar(k * 3 + x))); }
     const a = P[i - 1], b = P[i], y = Y(x, z); C._solido(a[0], a[1], b[0], b[1], w / 2, y - 2, y + h);
   });
-  { // matorral de las laderas
-    const paso = (x, z, m) => c.vias.some((v) => v.p.some((p, i) => i && alTramo(x, z, v.p[i - 1], p) < v.w / 2 + m)) || PRETILES.some(([P]) => P.some((p, i) => i && alTramo(x, z, P[i - 1], p) < 0.9)); let n = 0;
-    for (const [g, cuantas] of MATAS) {
-      yield;
-      const X = g.map((p) => p[0]), Z = g.map((p) => p[1]), x0 = Math.min(...X), z0 = Math.min(...Z), w = Math.max(...X) - x0, l = Math.max(...Z) - z0;
-      for (let k = 0, puestas = 0; k < cuantas * 5 && puestas < cuantas; k++) { const x = x0 + azar(++n) * w, z = z0 + azar(n + 5000) * l; if (!dentro(g, x, z) || paso(x, z, 0.8)) continue; puestas++; const t = 0.7 + 0.6 * azar(n + 9000), col = MATORRAL[Math.floor(azar(n + 7000) * 5)]; for (let q = 0; q < 2; q++) { const a = azar(n * 3 + q) * 6.283, px = x + Math.sin(a) * t * 0.7, pz = z + Math.cos(a) * t * 0.7; mata(px, Y(px, pz) - 0.15, pz, t * (0.75 + 0.3 * azar(n + q)), t * (0.75 + 0.5 * azar(n - q)), col, 6); } }
-    }
-  }
   for (const [P, k, h, ancho = 0.3] of PRETILES) for (let i = 1; i < P.length; i++) { // por tramos cortos, para que sigan la pendiente
     const a = P[i - 1], b = P[i], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2)), en = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
     for (let q = 0; q < n; q++) tramo(en(q / n), en((q + 1) / n), (x, z, L, yaw, ux, uz) => { const e = ancho > 0.5 ? 1.8 : 1, A = Y(x - uz * e, z + ux * e), B = Y(x + uz * e, z - ux * e), hi = Math.min(Math.max(A, B), Math.min(A, B) + (ancho > 0.5 ? 5 : 2.5)) + h; M.box(x, Math.min(A, B) - 0.8, z, L + 0.08, hi - Math.min(A, B) + 0.8, ancho, yaw, k); const p = en(q / n), r = en((q + 1) / n); C._solido(p[0], p[1], r[0], r[1], ancho / 2, Math.min(A, B) - 1, hi); });
@@ -183,18 +185,27 @@ export function* armaCumbre(C, M, F, c) {
   yield;
   // ---------- café Tudor (1925): piedra, ojivas blancas, techo de zinc y chimenea ----------
   { const t = c.terrazas.find((q) => q.id === 480865299); if (t) { const y = t.y, H = 4.4, B = [0.46, 0.45, 0.42]; M.muro(t.g, y - 5, y + H, PIEDRA);
-    M.marco(15436.7, 41757, 0.36, () => { F.f = M.f; const L = 10.2, A = 10.3;
+    M.marco(15436.7, 41757, -0.36, () => { F.f = M.f; const L = 10.2, A = 10.3;
       M.techo(0, y + H, 0, A + 0.5, L + 0.5, 3.3, Math.PI / 2, ZINC, PIEDRA); C._aguas(M, 0, 0, A, L, y + H, 3.3, true);
       for (const s of [-1, 1]) for (const e of [-1, 1]) { M.box(s * 5, y - 5, e * 5, 0.7, H + 5.4, 0.7, 0, B); F.box(s * 5, y + H + 0.4, e * 5, 0.95, 0.25, 0.95, 0, B); F.cono(s * 5, y + H + 0.65, e * 5, 0.36, 0.2, 0.6, 6, PIEDRA2); F.cupula(s * 5 + 0.1, y + H + 1.2, e * 5, 0.24, 0.3, 6, PIEDRA2); }
-      for (const e of [-1, 1]) for (const s of [-1, 1]) for (let i = 0; i < 9; i++) M.box(s * (5 - i * 0.55), y + H - 0.1 + i * 0.355, e * 5.2, 0.62, 0.5, 0.4, 0, B); // frontones con borde escalonado
+      { // frontones de borde recto: cornisa clara inclinada, de la esquina a la cumbrera
+        const p = (a, h, e) => { const [u, v] = M.f.w(a, e); return [u, y + H + h, v]; }, h = 3.3;
+        for (const e of [-1, 1]) for (const s of [-1, 1]) { const z0 = e * 4.95, z1 = e * 5.4, a = [s * 5.35, -0.15], b = [0, h - 0.02], T = 0.42, cara = (z) => { const q = [p(a[0], a[1], z), p(b[0], b[1], z), p(b[0], b[1] + T, z), p(a[0], a[1] + T, z)]; return q; }, A1 = cara(z1), A0 = cara(z0); for (const [A, m] of [[A1, e * s > 0], [A0, e * s < 0]]) { if (m) M.quad(A[0], A[1], A[2], A[3], B); else M.quad(A[3], A[2], A[1], A[0], B); } M.quad(A0[3], A0[2], A1[2], A1[3], B, true); }
+      }
       M.box(0, y + H + 2.7, -5.1, 1.5, 2.2, 0.9, 0, B); F.box(0, y + H + 3.1, -5.58, 0.8, 1.4, 0.05, 0, tono(B, 0.6));
-      const ojiva = (x, z, w, h, giro) => { const g = giro ? 1 : 0, b = (a, y0, hh, aa, e, k) => F.box(x + (g ? 0 : a), y0, z + (g ? a : 0), g ? e : aa, hh, g ? aa : e, 0, k); b(0, y + 1.1, h, w, 0.34, B); b(0, y + 1.25, h - 0.9, w - 0.26, 0.42, VIDRIO); for (let i = 0; i < 3; i++) b(0, y + 1.25 + h - 0.9 + i * 0.17, 0.17, (w - 0.26) * (0.86 - i * 0.29), 0.42, VIDRIO); };
-      for (const s of [-1, 1]) for (let i = -2; i <= 2; i++) { ojiva(s * 5.08, i * 1.02, 0.98, 2.4, true); if (s > 0) ojiva(i * 1.02, 5.12, 0.98, 2.4 + (2 - Math.abs(i)) * 0.35, false); }
+      // Ventana en ojiva: marco claro y vidrio, con la punta lisa. En la cara que mira a (nx, nz) del marco local; t a lo largo.
+      const ojiva = (nx, nz, d, t, w, y0, alto) => { const q = (a, h, o) => { const [u, v] = M.f.w(nx * (d + o) - nz * (t + a), nz * (d + o) + nx * (t + a)); return [u, y0 + h, v]; };
+        const hoja = (w2, h0, h1, o, k) => { const hw = w2 / 2, r = h1 - w2 * 0.95, L = [[hw, h0]]; for (let i = 0; i <= 5; i++) { const g = (i / 5) * 1.047; L.push([-hw + w2 * Math.cos(g), r + w2 * 1.097 * Math.sin(g)]); } for (let i = 5; i >= 0; i--) L.push([-L[i + 1][0], L[i + 1][1]]); L.push([-hw, h0]); for (let i = 1; i < L.length - 1; i++) F.tri(q(L[0][0], L[0][1], o), q(L[i + 1][0], L[i + 1][1], o), q(L[i][0], L[i][1], o), k); };
+        hoja(w, 0, alto, 0.1, B); hoja(w - 0.34, 0.2, alto - 0.3, 0.16, VIDRIO); };
+      for (const s of [-1, 1]) for (let i = -2; i <= 2; i++) ojiva(s, 0, 5.05, i * 1.06 - 1, 1.1, y + 1.0, 2.75);
+      for (let i = -2; i <= 2; i++) ojiva(0, 1, 5.12, i * 1.06, 1.1, y + 1.0, 2.75 + (2 - Math.abs(i)) * 0.45);
+      ojiva(0, -1, 5.12, 0, 1.3, y + H - 0.6, 2.1);
+      for (const s of [-1, 1]) F.box(s * 5.12, y + 0.86, -s, 0.3, 0.16, 5.6, 0, B);
       F.box(0, y, -5.2, 1.5, 2.4, 0.3, 0, SOMBRA); F.box(-5.15, y - 3.4, 2.2, 0.2, 2.2, 1.2, 0, MADERA); F.box(0, y + 0.95, 5.24, 5.4, 0.16, 0.3, 0, B);
       F.f = null; });
     C._poli(t.g, y - 5, y + H);
     // terraza del café, al norte: caseta negra y quitasoles
-    M.marco(15431.5, 41747.2, 0.36, () => { const g = Y(...M.f.w(0, 0)); M.box(-2, g - 1.5, 0, 3.6, 4, 2.4, 0, NEGRO); C._cajaSolida(M, -2, 0, 3.6, 2.4, g - 1.5, g + 2.5); }); quitasol(15437.5, 41747.6, 1.9, TOLDO); quitasol(15441, 41749.2, 1.7, TOLDO);
+    M.marco(15431.5, 41747.2, -0.36, () => { const g = Y(...M.f.w(0, 0)); M.box(-2, g - 1.5, 0, 3.6, 4, 2.4, 0, NEGRO); C._cajaSolida(M, -2, 0, 3.6, 2.4, g - 1.5, g + 2.5); }); quitasol(15437.5, 41747.6, 1.9, TOLDO); quitasol(15441, 41749.2, 1.7, TOLDO);
   } }
   function quitasol(x, z, r, k) { const y = Y(x, z); F.cono(x, y, z, 0.05, 0.05, 2.7, 5, ZINC); F.cono(x, y + 2.25, z, r, 0.05, 0.6, 4, k); F.cono(x, y + 2.1, z, r, r, 0.16, 4, tono(k, 0.85), false); C._solido(x, z, x + 0.01, z, 0.05, y - 1, y + 2.4); }
   yield;
