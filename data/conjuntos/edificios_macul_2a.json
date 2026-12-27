@@ -1,0 +1,1449 @@
+{
+ "id": "edificios_macul_2a",
+ "nombre": "Macul: torres con ficha (2a)",
+ "fuente": "Contornos OSM ODbL; fotos Mapillary CC BY-SA 4.0, ver creditos",
+ "variacion_ventanas": 0.25,
+ "colores": {
+  "techo": [
+   0.2542,
+   0.2462,
+   0.2232
+  ],
+  "vidrio": [
+   0.0578,
+   0.0723,
+   0.0931
+  ],
+  "vidrio_o": [
+   0.0423,
+   0.0497,
+   0.0578
+  ],
+  "marco": [
+   0.6308,
+   0.6038,
+   0.552
+  ],
+  "reja": [
+   0.0343,
+   0.0343,
+   0.0343
+  ],
+  "claro": [
+   0.5776,
+   0.552,
+   0.5029
+  ],
+  "greige": [
+   0.3712,
+   0.3278,
+   0.2874
+  ],
+  "cafe": [
+   0.1274,
+   0.0976,
+   0.0802
+  ],
+  "losa_g": [
+   0.552,
+   0.5149,
+   0.4678
+  ],
+  "ladrillo": [
+   0.3325,
+   0.162,
+   0.1195
+  ],
+  "olmo": [
+   0.4233,
+   0.3813,
+   0.3231
+  ],
+  "olmo_c": [
+   0.15,
+   0.107,
+   0.0887
+  ],
+  "blanco": [
+   0.4125,
+   0.3916,
+   0.3564
+  ],
+  "blanco_b": [
+   0.491,
+   0.4735,
+   0.4342
+  ],
+  "sombra": [
+   0.1384,
+   0.1329,
+   0.1221
+  ],
+  "grisj": [
+   0.2542,
+   0.2462,
+   0.2346
+  ],
+  "naranjaj": [
+   0.3712,
+   0.2086,
+   0.15
+  ],
+  "losaj": [
+   0.4564,
+   0.4342,
+   0.3916
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "mb01",
+   "numero": 723967,
+   "osm": 574900943,
+   "contorno": [
+    [
+     18536.3,
+     47651.58
+    ],
+    [
+     18556.04,
+     47652.6
+    ],
+    [
+     18554.75,
+     47677.34
+    ],
+    [
+     18535.01,
+     47676.32
+    ]
+   ],
+   "pisos": 23,
+   "alto_piso": 2.75,
+   "muro": "ladrillo",
+   "ventana": "vidrio",
+   "zocalo": {
+    "alto": 5.5,
+    "tipo": "vitrina",
+    "color": "claro",
+    "vidrio": "vidrio_o",
+    "vidrio_hasta": 3.0,
+    "modulo": 3.1,
+    "margen": 0.35,
+    "pilastras": "claro",
+    "marquesina": 1.0,
+    "marquesina_color": "claro",
+    "filas": 1
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.1,
+    "ancho": 0.45,
+    "antepecho": 0.95,
+    "dintel": 0.35,
+    "marco": "marco"
+   },
+   "lados": [
+    {
+     "lados": [
+      1,
+      3
+     ],
+     "modulo": 3.1,
+     "panos": [
+      [
+       0.0,
+       0.25,
+       "claro"
+      ],
+      [
+       0.375,
+       0.625,
+       "claro"
+      ],
+      [
+       0.75,
+       1.0,
+       "claro"
+      ]
+     ],
+     "balcon": {
+      "donde": "extremos",
+      "n": 2,
+      "vuelo": 0.9,
+      "losa": "claro",
+      "baranda": "claro"
+     }
+    },
+    {
+     "lados": [
+      0,
+      2
+     ],
+     "modulo": 3.3,
+     "panos": [
+      [
+       0.3333,
+       0.6667,
+       "claro"
+      ]
+     ],
+     "balcon": {
+      "donde": "extremos",
+      "n": 2,
+      "vuelo": 0.8,
+      "losa": "claro",
+      "baranda": "claro"
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 1.4,
+    "color": "claro"
+   },
+   "estimado": "23 pisos (SII; la torre vecina 724324 vista entera cuenta 23); copia de la ficha de 724324, comprobada desde Los Olmos"
+  },
+  {
+   "fila": "mb04",
+   "numero": 726516,
+   "osm": 574900947,
+   "contorno": [
+    [
+     18531.97,
+     47730.25
+    ],
+    [
+     18553.22,
+     47731.47
+    ],
+    [
+     18554.3,
+     47712.57
+    ],
+    [
+     18533.06,
+     47711.35
+    ]
+   ],
+   "pisos": 25,
+   "alto_piso": 2.75,
+   "muro": "greige",
+   "ventana": "vidrio",
+   "zocalo": {
+    "alto": 5.5,
+    "tipo": "vitrina",
+    "color": "losa_g",
+    "vidrio": "vidrio_o",
+    "vidrio_hasta": 3.0,
+    "modulo": 3.5,
+    "margen": 0.4,
+    "pilastras": "losa_g",
+    "marquesina": 1.4,
+    "marquesina_color": "losa_g",
+    "filas": 1
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.7,
+    "ancho": 0.6,
+    "antepecho": 0.9,
+    "dintel": 0.35,
+    "marco": "marco"
+   },
+   "lados": [
+    {
+     "lados": [
+      1,
+      3
+     ],
+     "modulo": 2.7,
+     "panos": [
+      [
+       0.4286,
+       0.5714,
+       "cafe"
+      ]
+     ],
+     "balcon": {
+      "donde": "extremos",
+      "n": 2,
+      "vuelo": 0.85,
+      "losa": "losa_g",
+      "baranda": "losa_g"
+     }
+    },
+    {
+     "lados": [
+      0,
+      2
+     ],
+     "modulo": 3.0,
+     "panos": [
+      [
+       0.2857,
+       0.4286,
+       "cafe"
+      ],
+      [
+       0.5714,
+       0.7143,
+       "cafe"
+      ]
+     ],
+     "balcon": {
+      "donde": "centro",
+      "n": 1,
+      "vuelo": 0.8,
+      "losa": "losa_g",
+      "baranda": "losa_g"
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 1.6,
+    "color": "greige"
+   },
+   "estimado": "copia de la ficha de 726649 (misma huella de 22x19 m); primer piso y techo estimados",
+   "pisos_nota": "SII dice 17; las fotos mb04_7 y mb04_3 desde Macul dan la misma altura que su gemela 726649, unos 70 m (25 pisos)"
+  },
+  {
+   "fila": "mb02",
+   "numero": 724137,
+   "osm": 574900942,
+   "contorno": [
+    [
+     18489.03,
+     47655.2
+    ],
+    [
+     18508.77,
+     47656.22
+    ],
+    [
+     18507.48,
+     47680.96
+    ],
+    [
+     18487.75,
+     47679.93
+    ]
+   ],
+   "pisos": 19,
+   "alto_piso": 2.75,
+   "muro": "olmo",
+   "ventana": "vidrio",
+   "zocalo": {
+    "alto": 2.75,
+    "tipo": "vitrina",
+    "color": "olmo",
+    "vidrio": "vidrio_o",
+    "vidrio_hasta": 2.5,
+    "modulo": 2.8,
+    "margen": 0.25
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.8,
+    "ancho": 0.55,
+    "antepecho": 0.9,
+    "dintel": 0.4,
+    "marco": "marco"
+   },
+   "lados": [
+    {
+     "lados": [
+      1,
+      3
+     ],
+     "modulo": 2.75,
+     "panos": [
+      [
+       0.3333,
+       0.6667,
+       "olmo_c"
+      ]
+     ],
+     "balcon": {
+      "tipo": "logia",
+      "fondo": "olmo_c",
+      "baranda": "reja",
+      "donde": "centro",
+      "n": 1
+     }
+    },
+    {
+     "lados": [
+      0,
+      2
+     ],
+     "modulo": 2.8,
+     "panos": [
+      [
+       0.2857,
+       0.7143,
+       "olmo_c"
+      ]
+     ],
+     "balcon": {
+      "tipo": "logia",
+      "fondo": "olmo_c",
+      "baranda": "reja",
+      "donde": "centro",
+      "n": 1
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 1.8,
+    "color": "olmo"
+   },
+   "estimado": "19 pisos contados en mb02_5 (SII 18); cara sur y poniente estimadas",
+   "cuerpos": [
+    {
+     "c": [
+      18486.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18486.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18487.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18487.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18488.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18488.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18489.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18489.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18490.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18490.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18491.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18491.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18492.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18492.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18493.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18493.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18494.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18494.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18495.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18495.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18496.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18496.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18497.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18497.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18498.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18498.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18499.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18499.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18500.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18500.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18501.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18501.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18502.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18502.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18503.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18503.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18504.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18504.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18505.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18505.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18506.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18506.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18507.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18507.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18508.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18508.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18509.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18509.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18510.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18510.5,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18511.0,
+      47646.5
+     ],
+     "largo": 0.07,
+     "ancho": 0.07,
+     "y0": 0,
+     "alto": -50.15,
+     "rumbo": 0,
+     "color": "reja"
+    },
+    {
+     "c": [
+      18498.5,
+      47646.5
+     ],
+     "largo": 25,
+     "ancho": 0.08,
+     "y0": 1.85,
+     "alto": -50.3,
+     "rumbo": 90,
+     "color": "reja"
+    }
+   ]
+  },
+  {
+   "fila": "mb03",
+   "numero": 726480,
+   "osm": 574900945,
+   "contorno": [
+    [
+     18487.6,
+     47707.87
+    ],
+    [
+     18507.33,
+     47708.89
+    ],
+    [
+     18506.04,
+     47733.63
+    ],
+    [
+     18486.32,
+     47732.61
+    ]
+   ],
+   "pisos": 18,
+   "alto_piso": 2.75,
+   "muro": "olmo",
+   "ventana": "vidrio",
+   "zocalo": {
+    "alto": 2.75,
+    "tipo": "vitrina",
+    "color": "olmo",
+    "vidrio": "vidrio_o",
+    "vidrio_hasta": 2.5,
+    "modulo": 2.8,
+    "margen": 0.25
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.8,
+    "ancho": 0.55,
+    "antepecho": 0.9,
+    "dintel": 0.4,
+    "marco": "marco"
+   },
+   "lados": [
+    {
+     "lados": [
+      1,
+      3
+     ],
+     "modulo": 2.75,
+     "panos": [
+      [
+       0.3333,
+       0.6667,
+       "olmo_c"
+      ]
+     ],
+     "balcon": {
+      "tipo": "logia",
+      "fondo": "olmo_c",
+      "baranda": "reja",
+      "donde": "centro",
+      "n": 1
+     }
+    },
+    {
+     "lados": [
+      0,
+      2
+     ],
+     "modulo": 2.8,
+     "panos": [
+      [
+       0.2857,
+       0.7143,
+       "olmo_c"
+      ]
+     ],
+     "balcon": {
+      "tipo": "logia",
+      "fondo": "olmo_c",
+      "baranda": "reja",
+      "donde": "centro",
+      "n": 1
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 1.8,
+    "color": "olmo"
+   },
+   "estimado": "18 pisos como su gemela 724137 (SII 15; el catalogo mide 54 m); sin foto cercana propia: tipo y altura copiados",
+   "pisos_nota": "18 como su gemela 724137 (misma direccion y huella) y 54 m de alto en el catalogo; SII y OSM dicen 15, sin foto propia"
+  },
+  {
+   "fila": "mb07",
+   "numero": 712645,
+   "osm": 630808221,
+   "contorno": [
+    [
+     18722.12,
+     47408.87
+    ],
+    [
+     18722.28,
+     47404.01
+    ],
+    [
+     18720.14,
+     47403.95
+    ],
+    [
+     18720.27,
+     47400.1
+    ],
+    [
+     18722.44,
+     47400.17
+    ],
+    [
+     18722.6,
+     47395.41
+    ],
+    [
+     18715.79,
+     47395.18
+    ],
+    [
+     18715.82,
+     47393.99
+    ],
+    [
+     18682.79,
+     47392.88
+    ],
+    [
+     18682.54,
+     47399.9
+    ],
+    [
+     18681.54,
+     47399.87
+    ],
+    [
+     18681.58,
+     47398.63
+    ],
+    [
+     18667.31,
+     47398.16
+    ],
+    [
+     18667.28,
+     47399.02
+    ],
+    [
+     18659.43,
+     47398.76
+    ],
+    [
+     18659.28,
+     47403.2
+    ],
+    [
+     18661.62,
+     47403.28
+    ],
+    [
+     18661.49,
+     47407.13
+    ],
+    [
+     18659.17,
+     47407.05
+    ],
+    [
+     18659.01,
+     47411.83
+    ],
+    [
+     18666.91,
+     47412.1
+    ],
+    [
+     18666.87,
+     47413.38
+    ],
+    [
+     18692.67,
+     47414.25
+    ],
+    [
+     18692.85,
+     47408.85
+    ],
+    [
+     18714.03,
+     47409.56
+    ],
+    [
+     18714.05,
+     47408.61
+    ]
+   ],
+   "pisos": 19,
+   "alto_piso": 2.75,
+   "muro": "blanco",
+   "ventana": "vidrio_o",
+   "zocalo": {
+    "alto": 2.75,
+    "tipo": "vitrina",
+    "color": "blanco_b",
+    "vidrio": "vidrio_o",
+    "vidrio_hasta": 2.4,
+    "modulo": 3.0,
+    "margen": 0.4
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.7,
+    "ancho": 0.45,
+    "antepecho": 0.9,
+    "dintel": 0.4
+   },
+   "lados": [
+    {
+     "lados": [
+      7,
+      21,
+      23
+     ],
+     "modulo": 3.0,
+     "balcon": {
+      "donde": "extremos",
+      "n": 2,
+      "vuelo": 0.85,
+      "losa": "blanco_b",
+      "baranda": "blanco_b"
+     }
+    },
+    {
+     "lados": [
+      11,
+      13,
+      19
+     ],
+     "modulo": 2.6,
+     "panos": [
+      [
+       0.25,
+       0.75,
+       "sombra"
+      ]
+     ],
+     "balcon": {
+      "donde": "centro",
+      "n": 2,
+      "vuelo": 1.0,
+      "losa": "blanco_b",
+      "baranda": "blanco_b"
+     }
+    },
+    {
+     "lados": [
+      8,
+      20
+     ],
+     "franjas": [
+      [
+       0.38,
+       0.62,
+       "sombra"
+      ]
+     ]
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      18655.5,
+      47406
+     ],
+     "largo": 9,
+     "ancho": 0.25,
+     "y0": 0,
+     "alto": -49.65,
+     "rumbo": 1.6,
+     "color": "blanco_b"
+    }
+   ],
+   "remate": {
+    "parapeto": 1.3,
+    "color": "blanco"
+   },
+   "estimado": "19 pisos (SII, coincide con la foto); cara sur y techo estimados"
+  },
+  {
+   "fila": "mb08",
+   "numero": 657525,
+   "osm": 1167248710,
+   "contorno": [
+    [
+     18580.54,
+     46284.29
+    ],
+    [
+     18579.69,
+     46306.63
+    ],
+    [
+     18598.91,
+     46307.35
+    ],
+    [
+     18599.11,
+     46301.86
+    ],
+    [
+     18664.55,
+     46304.33
+    ],
+    [
+     18665.18,
+     46287.47
+    ]
+   ],
+   "pisos": 13,
+   "alto_piso": 2.75,
+   "muro": "grisj",
+   "ventana": "vidrio",
+   "zocalo": {
+    "alto": 2.75,
+    "tipo": "muro",
+    "color": "grisj",
+    "vidrio": "vidrio_o"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.8,
+    "ancho": 0.5,
+    "antepecho": 0.95,
+    "dintel": 0.4,
+    "marco": "marco"
+   },
+   "lados": [
+    {
+     "lados": [
+      4
+     ],
+     "modulo": 2.8,
+     "panos": [
+      [
+       0.0,
+       0.34,
+       "naranjaj"
+      ],
+      [
+       0.9,
+       1.0,
+       "naranjaj"
+      ]
+     ],
+     "balcon": {
+      "donde": "izq",
+      "n": 2,
+      "vuelo": 0.6,
+      "losa": "losaj",
+      "baranda": "losaj"
+     }
+    },
+    {
+     "lados": [
+      3,
+      5
+     ],
+     "modulo": 3.0,
+     "panos": [
+      [
+       0.0,
+       0.07,
+       "naranjaj"
+      ],
+      [
+       0.18,
+       0.3,
+       "naranjaj"
+      ],
+      [
+       0.46,
+       0.54,
+       "naranjaj"
+      ],
+      [
+       0.7,
+       0.82,
+       "naranjaj"
+      ],
+      [
+       0.93,
+       1.0,
+       "naranjaj"
+      ]
+     ],
+     "balcon": {
+      "grupo": 3,
+      "cada": 6,
+      "desfase": 1,
+      "vuelo": 0.6,
+      "losa": "losaj",
+      "baranda": "losaj"
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 1.0,
+    "color": "losaj"
+   },
+   "estimado": "13 pisos contados en mb08_7 (SII 15); cara poniente, sur y techo estimados",
+   "pisos_nota": "13 pisos contados en mb08_7, a 76 m, sobre el cierro; SII y OSM dicen 15"
+  }
+ ]
+}
