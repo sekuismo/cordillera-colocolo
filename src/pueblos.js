@@ -8,11 +8,12 @@
 //   cartel: texto del letrero, tal como está escrito; tipo: 0 comercio · 1 comida · 2 servicio público · 3 educación ·
 //           4 culto · 5 turismo · 6 otros (elige los colores del tablero)
 // PAREDES son los colores de muro que sabe pintar el shader de las casas (albedo lineal). Los diez primeros son los
-// comunes; los seis últimos solo aparecen donde se los pide. Una casa sin dato lleva uno de los seis primeros (muro_color.js).
+// comunes; los siguientes solo aparecen donde se los pide. Una casa sin dato lleva uno de los seis primeros (muro_color.js).
 export const PAREDES = [
   [0.58, 0.56, 0.51], [0.50, 0.44, 0.32], [0.47, 0.38, 0.20], [0.38, 0.27, 0.17], [0.40, 0.40, 0.38],
   [0.36, 0.33, 0.25], [0.55, 0.45, 0.16], [0.28, 0.40, 0.46], [0.50, 0.31, 0.28], [0.30, 0.42, 0.33],
   [0.28, 0.09, 0.07], [0.42, 0.19, 0.10], [0.12, 0.20, 0.36], [0.10, 0.22, 0.13], [0.48, 0.36, 0.10], [0.17, 0.11, 0.07],
+  [0.078, 0.044, 0.032], // café oscuro: solo para muros vistos en foto (tools/build_muros.mjs)
 ];
 export const COMUNES = 10;
 
@@ -28,7 +29,7 @@ export function tono(hex) {
   const v = parseInt(hex.slice(1), 16), lin = (c) => Math.pow(c / 255, 2.2) * 0.82;
   const r = lin(v >> 16), g = lin((v >> 8) & 255), b = lin(v & 255);
   let best = 0, bd = Infinity;
-  PAREDES.forEach((p, i) => { const d = (p[0] - r) ** 2 + (p[1] - g) ** 2 + (p[2] - b) ** 2; if (d < bd) { bd = d; best = i; } });
+  PAREDES.slice(0, 16).forEach((p, i) => { const d = (p[0] - r) ** 2 + (p[1] - g) ** 2 + (p[2] - b) ** 2; if (d < bd) { bd = d; best = i; } });
   return best;
 }
 

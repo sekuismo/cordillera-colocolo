@@ -319,7 +319,7 @@ float vnoise(vec3 p) {
 #if TYPE == 5
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 ${TIPOS_GLSL}
-const vec3 PAL[16] = vec3[16](${PAREDES.map((p) => `vec3(${p.map((c) => c.toFixed(3)).join(', ')})`).join(', ')});
+const vec3 PAL[${PAREDES.length}] = vec3[${PAREDES.length}](${PAREDES.map((p) => `vec3(${p.map((c) => c.toFixed(3)).join(', ')})`).join(', ')});
 ${CASAS_GLSL}
 #endif
 void main() {
@@ -466,12 +466,16 @@ void main() {
     }
     col = vUv.x > 0.5 ? roof * (0.85 + 0.3 * speck) * rib : wc;
   #elif TYPE == 8    // cierro del antejardín (cierros.js): 0 reja, 1 muro, 2 tablas; portones: 3 de reja, 4 de plancha, 5 de tablas; 6 muro bajo con reja; 7 alambre bajo
-    float al = vUv.x, hg = vUv.y, tono = fract(v * 7.31), alto = (kind > 6.5 ? 1.12 : kind > 0.5 && kind < 1.5 ? 2.15 : 1.95) + 0.1 * fract(v * 3.7);
+    float al = vUv.x, hg = vUv.y, nuevo = floor((v - 0.998) * 2000.0), tono = nuevo < -0.5 ? fract(v * 7.31) : nuevo < 0.5 ? 0.8 : 0.4, // nuevo: 0 a 3, tonos vistos en foto que el sorteo no alcanza (cierros.js)
+      alto = (kind > 6.5 ? 1.12 : kind > 0.5 && kind < 1.5 ? 2.15 : 1.95) + 0.1 * fract(v * 3.7);
     float pil = step(abs(fract(al / 2.6 + 0.5) - 0.5) * 2.6, 0.13), fino = 1.0 - smoothstep(14.0, 45.0, dcam);
     vec3 muro = (tono < 0.3 ? vec3(0.33, 0.318, 0.29) : tono < 0.55 ? vec3(0.27, 0.262, 0.245) : tono < 0.75 ? vec3(0.36, 0.30, 0.215) : tono < 0.9 ? vec3(0.185, 0.095, 0.065) : vec3(0.21, 0.19, 0.165)) * (0.84 + 0.2 * speck + 0.1 * vnoise(wp * 0.9));
+    vec3 visto = nuevo < 0.5 ? vec3(0.212, 0.062, 0.045) : nuevo < 1.5 ? vec3(0.062, 0.105, 0.082) : nuevo < 2.5 ? vec3(0.013, 0.013, 0.014) : vec3(0.235, 0.095, 0.052); // ladrillo, verde oscuro, negro, café rojizo
+    if (nuevo > -0.5) muro = visto * (0.84 + 0.2 * speck + 0.1 * vnoise(wp * 0.9));
     muro *= 0.72 + 0.28 * smoothstep(0.0, 0.35, hg); // el pie, sucio de tierra
     vec3 fierro = tono < 0.70 ? vec3(0.013, 0.013, 0.014) : tono < 0.84 ? vec3(0.045, 0.047, 0.05) : tono < 0.91 ? vec3(0.022, 0.052, 0.034) : tono < 0.95 ? vec3(0.42, 0.42, 0.40) : vec3(0.085, 0.03, 0.022);
     vec3 madera = (tono < 0.5 ? vec3(0.13, 0.075, 0.042) : vec3(0.17, 0.125, 0.085)) * (0.7 + 0.6 * fract(sin(floor(al * 7.0) * 91.7 + v * 13.0) * 43758.5)) * (0.85 + 0.3 * speck);
+    if (nuevo > -0.5) madera = visto * (0.7 + 0.6 * fract(sin(floor(al * 7.0) * 91.7 + v * 13.0) * 43758.5)) * (0.85 + 0.3 * speck);
     float px = max(length(vec2(dFdx(al), dFdy(al))), 1e-5), py = max(length(vec2(dFdx(hg), dFdy(hg))), 1e-5); // metros de paño por píxel
     float zoc = kind > 5.5 && kind < 6.5 ? 1.05 : 0.0, calado = 0.0; // 1: aquí solo hay barrotes
     if (kind > 7.5) { if (hg > 1.95 + 0.1 * fract(v * 3.7) - 0.16 * vnoise(wp * 5.0)) discard; col = vec3(0.042, 0.058, 0.034) * (0.55 + 0.5 * vnoise(wp * 9.0) + 0.4 * fino * vnoise(wp * 31.0)); } // 8: cerco vivo
@@ -1010,7 +1014,7 @@ export class Props {
   _cierra(job, fin) {
     const c = job.casas, S = this.streets;
     if (!job.abiertas) { this._abreLocales(c, job.locales); job.abiertas = true; }
-    while (job.c < c.length) { for (let k = 0; k < 20 && job.c < c.length; k++, job.c += 7) anotar(job.lotes, S, c[job.c], c[job.c + 1], c[job.c + 2], c[job.c + 3], c[job.c + 4], c[job.c + 5], c[job.c + 6]); if (performance.now() > fin) return false; }
+    while (job.c < c.length) { for (let k = 0; k < 20 && job.c < c.length; k++, job.c += 7) anotar(job.lotes, S, c[job.c], c[job.c + 1], c[job.c + 2], c[job.c + 3], c[job.c + 4], c[job.c + 5], c[job.c + 6], c); if (performance.now() > fin) return false; }
     if (!job.cuadras) {
       const d = (g) => Math.hypot(g.t.x0 + g.t.tx * g.t.len / 2 - this.camX, g.t.z0 + g.t.tz * g.t.len / 2 - this.camZ);
       job.cuadras = [...job.lotes.values()].map((g) => [d(g), g]).sort((a, b) => b[0] - a[0]); job.cerca = job.cuadras.some((q) => q[0] < 260);

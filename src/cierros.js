@@ -4,9 +4,10 @@
 // hueco hasta la casa vecina se cierra, y no hay cierro donde la fachada ya está en la línea, donde un edificio la tapa
 // ni donde pasa otra calle. Lo que choca (choque, barre) son los mismos paños que se dibujan.
 import { tonoCierro } from './cierros_color.js';
+import { cierroVisto } from './cierros_vistos.js';
 
 export const MODULO = 2.6, RETIRO = 2.6; // m: módulo entre pilares; de la calzada a la línea de propiedad, pasada la berma (carve.js). Con veredas, mover() la lleva al fondo
-const UNE = 14, PUNTA = 1.6, LIBRE = 0.7, FONDO = 15; // m: hueco entre casas que se cierra; vuelta en la punta; antejardín mínimo y máximo
+const UNE = 14, PUNTA = 1.6, LIBRE = 0.7, FONDO = 15, LEJOS = 26; // m: hueco entre casas que se cierra; vuelta en la punta; antejardín mínimo y máximo; máximo si el cierro se vio en foto
 // Dibujo de cada paño (props.js, TYPE 8): va en la parte entera de la semilla.
 const REJA = 0, MURO = 1, TABLA = 2, PORTON_REJA = 3, PORTON_PLANCHA = 4, PORTON_TABLA = 5, MURO_REJA = 6, ALAMBRE = 7, SETO = 8;
 const ESTILO = { reja: REJA, pandereta: MURO, muro: MURO, muro_reja: MURO_REJA, madera: TABLA, alambre: ALAMBRE, seto: SETO }; // relevados a mano (pueblos.js), vistos en foto y zonas rurales
@@ -29,8 +30,26 @@ function mezcla(x, z, u) {
   return k < m[3] ? REJA : k < m[3] + m[4] ? MURO_REJA : MURO;
 }
 
-// Anota una casa en cada calle a la que da. tapa: edificio que no lleva cierro, pero que tampoco se cruza con uno.
-export function anotar(lotes, calles, x, z, rot, L, W, cierre, tapa) {
+// Anota una casa en cada calle a la que da. tapa: edificio que no lleva cierro, pero que tampoco se cruza con uno. Si ninguna le
+// queda a FONDO y su cierro se vio en foto, va solo frente a ella en la calle más cercana, hasta LEJOS y saltando lo que tapa otro
+// edificio. todas: las casas de la zona, de a siete números, como las junta props.js.
+export function anotar(lotes, calles, x, z, rot, L, W, cierre, tapa, todas) {
+  if (anota(lotes, calles, x, z, rot, L, W, cierre, tapa, FONDO) || !todas || !cierre || cierre === 'ninguno' || cierroVisto(x, z) !== cierre) return;
+  const solo = new Map(); if (!anota(solo, calles, x, z, rot, L, W, cierre, tapa, LEJOS)) return;
+  let m = null; for (const g of solo.values()) if (!m || g.casas[0].hueco < m.casas[0].hueco) m = g;
+  for (const [k, g] of solo) {
+    const { t, lado } = g, h = g.casas[0]; if (h.hueco > m.casas[0].hueco + 2 || Math.abs(t.tx * m.t.tx + t.tz * m.t.tz) < 0.9) continue; // la misma calle puede venir en varios tramos
+    h.sombra = [];
+    for (let n = 0; n < todas.length; n += 7) {
+      const ox = todas[n] - t.x0, oz = todas[n + 1] - t.z0, u = ox * t.tx + oz * t.tz, v = lado * (-ox * t.tz + oz * t.tx) - t.hw - RETIRO; if (v < -8 || v > h.hueco + 8 || u < h.a - 40 || u > h.b + 40 || (todas[n] === x && todas[n + 1] === z)) continue;
+      const c = Math.cos(todas[n + 2]), s = Math.sin(todas[n + 2]), l = Math.abs(t.tx * c - t.tz * s) * todas[n + 3] / 2 + Math.abs(t.tx * s + t.tz * c) * todas[n + 4] / 2, f = Math.abs(t.tz * c + t.tx * s) * todas[n + 3] / 2 + Math.abs(t.tx * c - t.tz * s) * todas[n + 4] / 2;
+      if (v - f < h.hueco - 0.5) h.sombra.push(u - l - 1, u + l + 1);
+    }
+    const q = lotes.get(k); if (q) q.casas.push(h); else lotes.set(k, g);
+  }
+}
+function anota(lotes, calles, x, z, rot, L, W, cierre, tapa, FONDO) {
+  let van = 0;
   const c = Math.cos(rot), s = Math.sin(rot), radio = Math.hypot(L, W) / 2, alcance = Math.min(60, radio + FONDO + 9);
   for (const t of calles.tramos(x, z, alcance)) {
     const ox = x - t.x0, oz = z - t.z0, u = ox * t.tx + oz * t.tz, v = -ox * t.tz + oz * t.tx, lado = v < 0 ? -1 : 1;
@@ -43,8 +62,9 @@ export function anotar(lotes, calles, x, z, rot, L, W, cierre, tapa) {
     if (otra) continue;
     const k = t.k + (lado < 0 ? 0 : 1); let g = lotes.get(k);
     if (!g) lotes.set(k, (g = { t, lado, casas: [] }));
-    g.casas.push({ a, b, hueco, cierre, tapa: tapa || cierre === 'ninguno', x: Math.round(x * 4), z: Math.round(z * 4) });
+    van++; g.casas.push({ a, b, hueco, cierre, tapa: tapa || cierre === 'ninguno', x: Math.round(x * 4), z: Math.round(z * 4) });
   }
+  return van;
 }
 
 // Arma un lado de un tramo: pon(x, z, giro, largo, semilla) por cada paño. calles: StreetIndex. Devuelve dónde quedaron los
@@ -58,6 +78,7 @@ export function cuadra({ t, lado, casas }, calles, pon) {
   for (let i = 0; i < n; i++) {
     const u = (i + 0.5) * M; let antes = null, luego = null, tapado = false, mejor = null;
     for (const h of casas) {
+      if (h.sombra) { if (h.a <= u && h.b >= u && !mejor && !h.sombra.some((s, k) => k % 2 === 0 && s < u && h.sombra[k + 1] > u)) mejor = h; continue; } // lejos: solo su frente, sin cerrar huecos
       const libre = h.cierre && !h.tapa ? 0.5 : LIBRE;
       if (h.a - M * 0.5 < u && h.b + M * 0.5 > u && (h.tapa || h.hueco < libre)) { if (h.a < u + M * 0.3 && h.b > u - M * 0.3) { tapado = true; break; } }
       if (h.a <= u && h.b >= u) { if (!mejor || h.hueco < mejor.hueco) mejor = h; }
@@ -78,7 +99,7 @@ export function cuadra({ t, lado, casas }, calles, pon) {
     const h = dueno[i]; if (!h) { i++; continue; }
     let j = i; while (j < n && dueno[j] === h) j++;
     const r = (k) => azar(h.x, h.z, k), e = r(42) < 0.55 ? deCuadra : r(43), visto = h.cierre && h.cierre !== 'seto' && tonoCierro(h.x / 4, h.z / 4), m = j - i;
-    const v = visto ? (Math.floor(r(44) * 7) + visto) / 7.31 : r(44) * 0.998; // props.js saca el color de fract(v * 7.31)
+    const v = visto > 1 ? 0.998 + (visto * 100 - 100.5) * 0.0005 : visto ? (Math.floor(r(44) * 7) + visto) / 7.31 : r(44) * 0.998; // props.js saca el color de fract(v * 7.31)
     const estilo = ESTILO[h.cierre] ?? (h.tapa ? MURO : mezcla(t.x0, t.z0, e));
     // El portón va hacia un costado del frente, con la puerta de calle al lado; una casa tapada o un paño suelto no llevan.
     const conPorton = m >= 3 && !h.tapa, porton = conPorton ? i + (r(45) < 0.5 ? 0 : m - 1) : -1, puerta = conPorton ? (porton === i ? i + 1 : j - 2) : -1;

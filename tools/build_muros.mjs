@@ -13,8 +13,9 @@ for (const f of filas.slice(1)) {
   const d = Object.fromEntries(f.split(',').map((v, i) => [c[i], v])), q = lab(lin(d.muro_hex)); if (q[0] > 95 || q[0] < 12) { fuera++; continue; }
   if (e0(d)) throw new Error('color mal escrito: ' + f);
   const L = Math.min(85, Math.max(55, q[0])), k = (L + 16) / (q[0] + 16), gris = Math.hypot(q[1], q[2]) * k < 14 || (q[2] < -2 && d.luz === 'apagada');
-  const e = P.map((p, i) => (gris && ![0, 1, 4, 5].includes(i) ? Infinity : Math.hypot((p[0] - L) / 2, p[1] - q[1] * k, p[2] - q[2] * k)));
-  o.push(`${(+d.x).toFixed(1)}, ${(+d.z).toFixed(1)}, ${e.indexOf(Math.min(...e))}`);
+  const e = P.slice(0, 16).map((p, i) => (gris && ![0, 1, 4, 5].includes(i) ? Infinity : Math.hypot((p[0] - L) / 2, p[1] - q[1] * k, p[2] - q[2] * k)));
+  let n = e.indexOf(Math.min(...e)); if (d.luz === 'oscuro') n = 16; // muro café oscuro de verdad, no a la sombra: lo dijo quien miró la foto
+  o.push(`${(+d.x).toFixed(1)}, ${(+d.z).toFixed(1)}, ${n}`);
 }
 const t = o.reduce((l, x) => { if (l.length && l[l.length - 1].length + x.length < 140) l[l.length - 1] += ', ' + x; else l.push(x); return l; }, []);
 fs.writeFileSync(new URL('src/muros_vistos.js', RAIZ), `// Hecho por tools/build_muros.mjs: edificios cuyo muro se ve en una foto libre. x, z del centro de su huella (m del mundo) e índice de PAREDES.\nexport const VISTOS = [\n  ${t.join(',\n  ')},\n];\n`);
