@@ -369,6 +369,8 @@ const F_ = (b) => b.F || {};
 const RUMBO = { N: [0, -1], S: [0, 1], E: [1, 0], O: [-1, 0] };
 const areaDe = (r) => { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += r[j][0] * r[i][1] - r[i][0] * r[j][1]; return a / 2; };
 
+const enAnillo = (x, z, r) => r.reduce((c, a, i) => { const b = r[(i + 1) % r.length]; return (a[1] > z) !== (b[1] > z) && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0] ? !c : c; }, false);
+
 export class Urban {
   constructor({ data, hf, manifest, env, noise, coreAlb }) {
     const [x0, z0, x1, z1] = data.rect;
@@ -383,6 +385,7 @@ export class Urban {
     CAPAS.forEach((k, id) => { for (const p of capas[k] || []) this._rellena(p, this.capa, id); });
     // F: lo particular de su fachada, si lo tiene; con v = 1 se contrastó con una foto. Sin eso, la tipología es deducida.
     this.b = data.edificios.filter(([alto, tipo, fuente, nombre]) => !(nombre === 'Palacio de la Real Audiencia de Santiago' && alto > 11) && nombre !== 'Casa Central Universidad de Chile' && nombre !== 'Iglesia de Santo Domingo').map(([alto, tipo, fuente, nombre, rings, F], i) => ({ i, alto, tipo: tipologia(tipo, alto, data.formato), fuente, nombre, F, visto: !!(F && F.v), rings: rings.map(pts) }));
+    for (const [x, z, alto] of data.reemplaza || []) for (const b of this.b) if (enAnillo(x - x0, z - z0, b.rings[0])) { b.oculto = true; b.alto = alto; } // lo dibuja un conjunto
     this.b.forEach((b, i) => {
       let lo = Infinity, s = 0, n = 0; for (const [x, z] of b.rings[0]) { const y = this.cota(x, z); lo = Math.min(lo, y); s += y; n++; }
       b.piso = lo; b.techo = s / n + b.alto + this.alza; b.seed = ((i * 0.61803399) % 1) * 0.98 + 0.01;
@@ -639,6 +642,7 @@ export class Urban {
           const fr = frentes.findIndex((k) => k[0] * n[0] + k[1] * n[2] > 0.72), calle = !frentes.length || fr >= 0 ? 1.25 : 1; if (fr >= 0 && h === 0 && !co.canto && (!mejor[fr] || co.c.L > mejor[fr].c.L)) mejor[fr] = { c: co.c, r, n };
           const s = { ax, az, dx, dz, L, nx: n[0], nz: n[2], e, pano, y0: borde + ya, y1: borde + yb };
           for (let t = 0, k0 = -1; t <= L + 4; t += 4) { const q = Math.min(t, L), k = Math.floor((az + dz * q) / 8) * 4096 + Math.floor((ax + dx * q) / 8); if (k !== k0) { const l = this.segs.get(k); if (l) l.push(s); else this.segs.set(k, [s]); k0 = k; } }
+          if (b.oculto) continue;
           // La fachada sur de la Real Audiencia la aporta la cuadra de foto; el resto y las colisiones se conservan.
           if (b.nombre === 'Palacio de la Real Audiencia de Santiago' && b.alto === 11 && (n[2] > 0.7 || L < 2)) continue;
           const piso = F.d ? b.techo - H : ((F.f || F.r && F.r[0][0] === 'V') && co.c.l.length > 1 ? (co.c.y ??= co.c.l.reduce((t, i) => t + this.cota(r[i][0], r[i][1]), 0) / co.c.l.length) : this.cota(mx, mz)) + this.alza, // un frente con portada lleva una sola cota: si no, el dibujo se corta en cada quiebre
@@ -662,6 +666,7 @@ export class Urban {
           }
         }
       });
+      if (b.oculto) return;
       if (!f || f.k === 'm') this._tapa(m, b.rings, () => b.techo, 10, e);
       if (f && f.k === 'm') {
         const A = b.rings.map((r, h) => this._retira(r, h, 0)), B = b.rings.map((r, h) => this._retira(r, h, f.e));

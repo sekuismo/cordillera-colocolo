@@ -66,7 +66,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26dh';
+const VERSION = '2026-12-26di';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -136,7 +136,8 @@ vec3 CustomToneMapping(vec3 color) {
   env.onSunChange = () => { shadowDirty = true; };
   shadows.start(env.uniforms.uSunDir.value);
   // Santiago a nivel de calle (por ahora, el centro): manda sobre el terreno, las casas y las torres dentro de sus rectángulos.
-  const urban = data.urban ? new UrbanSet({ data: data.urban, hf, manifest, env: env.uniforms, noise: tex.noise, coreAlb: tex.coreAlb }) : null;
+  const reemplaza = new URLSearchParams(location.search).get('conjuntos') === '0' ? [] : await fetch(new URL('../data/conjuntos/indice.json', import.meta.url)).then((r) => r.json()).then((l) => l.flatMap((m) => m.urbano || [])).catch(() => []);
+  const urban = data.urban ? new UrbanSet({ data: data.urban.map((d) => ({ ...d, reemplaza })), hf, manifest, env: env.uniforms, noise: tex.noise, coreAlb: tex.coreAlb }) : null;
   hf.urban = urban;
   const overlay = new Overlay(quality);
   overlay.setLines(data.lines, data.land, manifest.core);

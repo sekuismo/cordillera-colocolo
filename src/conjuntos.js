@@ -556,7 +556,7 @@ function ficha(F, C, ax, az, y0) {
         g.quad(pt(t0 + w / 2, 0, 0), B, A, pt(t0 - w / 2, 0, 0), [0, -1, 0], c);
       }
     }
-    if (R.pilares) { const pp = R.pilares, k2 = Math.max(1, Math.round(L / pp.paso)), st = L / k2; for (let k = 0; k <= k2; k++) { const t = k * st; caja(Math.max(0, t - pp.ancho / 2), Math.min(L, t + pp.ancho / 2), pp.desde ?? hzi, H + hpar + (pp.sobre || 0), 0, pp.vuelo, col(pp.color, mur)); } } // costillas o pilastras
+    if (R.pilares) { const pp = R.pilares, k2 = Math.max(1, Math.round(L / pp.paso)), st = L / k2; for (let k = 0; k <= k2; k++) { const t = k * st; if ((pp.fuera || []).some(([a, b]) => t > a * L && t < b * L)) continue; caja(Math.max(0, t - pp.ancho / 2), Math.min(L, t + pp.ancho / 2), pp.desde ?? hzi, H + hpar + (pp.sobre || 0), 0, pp.vuelo, col(pp.color, mur)); } } // costillas o pilastras
     for (const [fa, fb, c] of R.fajas || []) q(0, L, fa, fb, 0.12, col(c)); // fajas horizontales (letrero sin texto)
     // losas
     const f1 = Math.max(1, Math.round(hzi / hp));
@@ -601,7 +601,7 @@ function ficha(F, C, ax, az, y0) {
           continue;
         }
         if (R.tipo === 'corrida') q(t0 + 0.08, t1 - 0.08, ya, yb, R.dist_vidrio ?? 0.03, mez.length ? mez[Math.floor(hash(F.numero * 64 + i, f * 97 + k) * mez.length)] : vid, 1);
-        else { const w = m * (R.ancho ?? 0.5); q(c - w / 2, c + w / 2, ya, yb, 0.03, vid, 1); if (R.marco) caja(c - w / 2 - 0.08, c + w / 2 + 0.08, ya - 0.12, ya, 0, 0.1, col(R.marco)); }
+        else { const w = m * (R.ancho ?? 0.5), vp = (R.vidrio_pisos || []).find(([a, b]) => f >= a && f <= b); q(c - w / 2, c + w / 2, ya, yb, 0.03, vp ? col(vp[2]) : vid, 1); if (R.marco) caja(c - w / 2 - 0.08, c + w / 2 + 0.08, ya - 0.12, ya, 0, 0.1, col(R.marco)); }
       }
     }
     // parapeto (o baranda) con su canto
