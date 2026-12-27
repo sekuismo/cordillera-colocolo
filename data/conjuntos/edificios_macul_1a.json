@@ -1,0 +1,936 @@
+{
+ "id": "edificios_macul_1a",
+ "nombre": "Macul y J. P. Alessandri: torres con ficha (1a)",
+ "fuente": "Contornos OSM ODbL; fotos Mapillary CC BY-SA 4.0, ver creditos",
+ "variacion_ventanas": 0.25,
+ "colores": {
+  "techo": [
+   0.2542,
+   0.2462,
+   0.2232
+  ],
+  "crema": [
+   0.6172,
+   0.5647,
+   0.4678
+  ],
+  "losa_c": [
+   0.6867,
+   0.6445,
+   0.552
+  ],
+  "vidrio": [
+   0.0612,
+   0.0762,
+   0.0931
+  ],
+  "vidrio_o": [
+   0.0343,
+   0.0423,
+   0.0513
+  ],
+  "tira": [
+   0.107,
+   0.162,
+   0.2307
+  ],
+  "sombra": [
+   0.1878,
+   0.162,
+   0.1329
+  ],
+  "baranda_v": [
+   0.305,
+   0.3515,
+   0.3712
+  ],
+  "cerco": [
+   0.1559,
+   0.1119,
+   0.0844
+  ],
+  "porton": [
+   0.0273,
+   0.0252,
+   0.0232
+  ],
+  "vano": [
+   0.0513,
+   0.0545,
+   0.0578
+  ],
+  "greige": [
+   0.4125,
+   0.3813,
+   0.3325
+  ],
+  "ladrillo": [
+   0.2542,
+   0.15,
+   0.1329
+  ],
+  "losa_g": [
+   0.6038,
+   0.5776,
+   0.5271
+  ],
+  "alero": [
+   0.305,
+   0.2623,
+   0.2232
+  ],
+  "pergola": [
+   0.5149,
+   0.5395,
+   0.5647
+  ],
+  "gris_t": [
+   0.4233,
+   0.402,
+   0.3515
+  ],
+  "blanco_b": [
+   0.6867,
+   0.6584,
+   0.5906
+  ],
+  "vidrio_t": [
+   0.0648,
+   0.0578,
+   0.0545
+  ],
+  "comercio": [
+   0.0452,
+   0.0423,
+   0.0423
+  ],
+  "horm": [
+   0.4452,
+   0.4072,
+   0.3419
+  ],
+  "horm_o": [
+   0.2159,
+   0.1878,
+   0.1559
+  ],
+  "losa_h": [
+   0.491,
+   0.4452,
+   0.3712
+  ],
+  "reja_bl": [
+   0.552,
+   0.5395,
+   0.5029
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "ma06",
+   "numero": 761089,
+   "osm": 618120683,
+   "contorno": [
+    [
+     18648.17,
+     48590.44
+    ],
+    [
+     18632.75,
+     48589.9
+    ],
+    [
+     18633.52,
+     48567.69
+    ],
+    [
+     18608.22,
+     48566.82
+    ],
+    [
+     18608.68,
+     48552.01
+    ],
+    [
+     18649.45,
+     48553.4
+    ]
+   ],
+   "pisos": 23,
+   "alto_piso": 2.75,
+   "muro": "crema",
+   "ventana": "vidrio",
+   "zocalo": {
+    "alto": 2.75,
+    "tipo": "vitrina",
+    "color": "crema",
+    "vidrio": "vidrio_o",
+    "vidrio_hasta": 2.4,
+    "modulo": 3.6,
+    "margen": 0.4,
+    "marquesina": 1.0,
+    "marquesina_color": "losa_c"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.0,
+    "ancho": 0.4
+   },
+   "lados": [
+    {
+     "lados": [
+      1,
+      2,
+      4,
+      5
+     ],
+     "tipo": "corrida",
+     "modulo": 3.1,
+     "antepecho": 0.15,
+     "dintel": 0.3,
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.85,
+      "losa": "losa_c",
+      "baranda": "baranda_v"
+     }
+    },
+    {
+     "lados": [
+      0,
+      3
+     ],
+     "tipo": "ciega",
+     "franjas": [
+      [
+       0.2,
+       0.27,
+       "tira"
+      ],
+      [
+       0.47,
+       0.53,
+       "sombra"
+      ],
+      [
+       0.73,
+       0.8,
+       "tira"
+      ]
+     ]
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      18601.0,
+      48569.0
+     ],
+     "largo": 42,
+     "ancho": 0.18,
+     "y0": 0,
+     "alto": -60.85,
+     "rumbo": 0,
+     "color": "cerco"
+    }
+   ],
+   "remate": {
+    "parapeto": 1.2,
+    "color": "crema"
+   },
+   "estimado": "23 pisos (SII); cara oriente, techo y cerco estimados"
+  },
+  {
+   "fila": "ma07",
+   "numero": 762792,
+   "osm": 445807401,
+   "contorno": [
+    [
+     18649.08,
+     48594.09
+    ],
+    [
+     18633.7,
+     48593.65
+    ],
+    [
+     18633.08,
+     48615.88
+    ],
+    [
+     18607.78,
+     48615.17
+    ],
+    [
+     18607.59,
+     48622.31
+    ],
+    [
+     18611.67,
+     48622.43
+    ],
+    [
+     18611.45,
+     48630.09
+    ],
+    [
+     18648.05,
+     48631.11
+    ]
+   ],
+   "pisos": 23,
+   "alto_piso": 2.75,
+   "muro": "crema",
+   "ventana": "vidrio",
+   "zocalo": {
+    "alto": 2.75,
+    "tipo": "vitrina",
+    "color": "crema",
+    "vidrio": "vidrio_o",
+    "vidrio_hasta": 2.4,
+    "modulo": 3.6,
+    "margen": 0.4,
+    "marquesina": 1.0,
+    "marquesina_color": "losa_c"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.0,
+    "ancho": 0.4
+   },
+   "lados": [
+    {
+     "lados": [
+      1,
+      2,
+      6,
+      7
+     ],
+     "tipo": "corrida",
+     "modulo": 3.1,
+     "antepecho": 0.15,
+     "dintel": 0.3,
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.85,
+      "losa": "losa_c",
+      "baranda": "baranda_v"
+     }
+    },
+    {
+     "lados": [
+      0,
+      3,
+      4,
+      5
+     ],
+     "tipo": "ciega",
+     "franjas": [
+      [
+       0.2,
+       0.27,
+       "tira"
+      ],
+      [
+       0.47,
+       0.53,
+       "sombra"
+      ],
+      [
+       0.73,
+       0.8,
+       "tira"
+      ]
+     ]
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      18601.0,
+      48600.5
+     ],
+     "largo": 5,
+     "ancho": 0.18,
+     "y0": 0,
+     "alto": -60.65,
+     "rumbo": 0,
+     "color": "porton"
+    },
+    {
+     "c": [
+      18601.0,
+      48618.5
+     ],
+     "largo": 31,
+     "ancho": 0.18,
+     "y0": 0,
+     "alto": -60.85,
+     "rumbo": 0,
+     "color": "cerco"
+    }
+   ],
+   "remate": {
+    "parapeto": 1.2,
+    "color": "crema"
+   },
+   "estimado": "23 pisos; cara oriente, techo y cerco estimados"
+  },
+  {
+   "fila": "ma02",
+   "numero": 754008,
+   "osm": 445807395,
+   "contorno": [
+    [
+     18633.38,
+     48405.73
+    ],
+    [
+     18607.11,
+     48404.99
+    ],
+    [
+     18606.53,
+     48425.53
+    ],
+    [
+     18632.79,
+     48426.27
+    ]
+   ],
+   "pisos": 26,
+   "alto_piso": 2.7,
+   "muro": "greige",
+   "ventana": "vidrio",
+   "zocalo": {
+    "alto": 5.4,
+    "tipo": "vitrina",
+    "color": "greige",
+    "vidrio": "vidrio_o",
+    "vidrio_hasta": 3.0,
+    "modulo": 3.3,
+    "margen": 0.3,
+    "pilastras": "greige",
+    "marquesina": 1.2,
+    "marquesina_color": "losa_g",
+    "filas": 1
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.6,
+    "ancho": 0.62,
+    "antepecho": 0.9,
+    "dintel": 0.3
+   },
+   "lados": [
+    {
+     "lados": [
+      0,
+      2
+     ],
+     "modulo": 2.63,
+     "panos": [
+      [
+       0.2,
+       0.4,
+       "ladrillo"
+      ]
+     ],
+     "balcon": {
+      "vuelo": 0.8,
+      "losa": "losa_g",
+      "baranda": "losa_g",
+      "grupo": 2,
+      "cada": 5,
+      "desfase": 4
+     }
+    },
+    {
+     "lados": [
+      1,
+      3
+     ],
+     "modulo": 2.56,
+     "panos": [
+      [
+       0.375,
+       0.625,
+       "ladrillo"
+      ]
+     ],
+     "balcon": {
+      "vuelo": 0.8,
+      "losa": "losa_g",
+      "baranda": "losa_g",
+      "donde": "extremos",
+      "n": 3
+     }
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      18619.7,
+      48415.5
+     ],
+     "largo": 28.2,
+     "ancho": 22.4,
+     "alto": 1.6,
+     "y0": 71.15,
+     "rumbo": 91.6,
+     "color": "alero"
+    },
+    {
+     "c": [
+      18612.0,
+      48415.4
+     ],
+     "largo": 9,
+     "ancho": 8,
+     "alto": 4.6,
+     "rumbo": 91.6,
+     "color": "pergola",
+     "y0": 74.4
+    },
+    {
+     "c": [
+      18608,
+      48411.5
+     ],
+     "largo": 0.3,
+     "ancho": 0.3,
+     "alto": 4.4,
+     "rumbo": 0,
+     "color": "pergola"
+    },
+    {
+     "c": [
+      18608,
+      48419.5
+     ],
+     "largo": 0.3,
+     "ancho": 0.3,
+     "alto": 4.4,
+     "rumbo": 0,
+     "color": "pergola"
+    },
+    {
+     "c": [
+      18616,
+      48411.5
+     ],
+     "largo": 0.3,
+     "ancho": 0.3,
+     "alto": 4.4,
+     "rumbo": 0,
+     "color": "pergola"
+    },
+    {
+     "c": [
+      18616,
+      48419.5
+     ],
+     "largo": 0.3,
+     "ancho": 0.3,
+     "alto": 4.4,
+     "rumbo": 0,
+     "color": "pergola"
+    }
+   ],
+   "remate": {
+    "parapeto": 0.9,
+    "color": "greige"
+   },
+   "estimado": "26 pisos (OSM); primer piso oculto por el vecino, cara oriente y techo estimados"
+  },
+  {
+   "fila": "ma01",
+   "numero": 640225,
+   "osm": 638887841,
+   "contorno": [
+    [
+     18650.97,
+     45903.76
+    ],
+    [
+     18663.58,
+     45904.37
+    ],
+    [
+     18664.01,
+     45895.3
+    ],
+    [
+     18665.52,
+     45895.38
+    ],
+    [
+     18665.91,
+     45887.18
+    ],
+    [
+     18664.82,
+     45887.13
+    ],
+    [
+     18664.96,
+     45884.31
+    ],
+    [
+     18666.04,
+     45884.36
+    ],
+    [
+     18666.27,
+     45879.66
+    ],
+    [
+     18665.18,
+     45879.6
+    ],
+    [
+     18665.39,
+     45875.31
+    ],
+    [
+     18666.48,
+     45875.36
+    ],
+    [
+     18667.05,
+     45863.6
+    ],
+    [
+     18667.08,
+     45862.75
+    ],
+    [
+     18670.25,
+     45862.9
+    ],
+    [
+     18670.22,
+     45863.72
+    ],
+    [
+     18674.55,
+     45863.92
+    ],
+    [
+     18674.59,
+     45863.1
+    ],
+    [
+     18681.19,
+     45863.4
+    ],
+    [
+     18681.38,
+     45859.31
+    ],
+    [
+     18680.17,
+     45859.26
+    ],
+    [
+     18680.34,
+     45855.68
+    ],
+    [
+     18681.55,
+     45855.73
+    ],
+    [
+     18681.66,
+     45853.2
+    ],
+    [
+     18681.78,
+     45850.82
+    ],
+    [
+     18674.07,
+     45850.47
+    ],
+    [
+     18674.16,
+     45848.53
+    ],
+    [
+     18667.12,
+     45848.21
+    ],
+    [
+     18667.06,
+     45849.44
+    ],
+    [
+     18664.63,
+     45849.33
+    ],
+    [
+     18664.68,
+     45848.07
+    ],
+    [
+     18660.11,
+     45847.86
+    ],
+    [
+     18660.06,
+     45849.13
+    ],
+    [
+     18657.98,
+     45849.04
+    ],
+    [
+     18658.03,
+     45847.71
+    ],
+    [
+     18651.06,
+     45847.39
+    ],
+    [
+     18651.01,
+     45848.74
+    ],
+    [
+     18648.53,
+     45848.63
+    ],
+    [
+     18648.6,
+     45847.23
+    ],
+    [
+     18639.91,
+     45846.85
+    ],
+    [
+     18639.85,
+     45848.27
+    ],
+    [
+     18631.36,
+     45847.88
+    ],
+    [
+     18630.78,
+     45860.55
+    ],
+    [
+     18638.36,
+     45860.9
+    ],
+    [
+     18638.31,
+     45862.26
+    ],
+    [
+     18648.38,
+     45862.72
+    ],
+    [
+     18648.42,
+     45861.91
+    ],
+    [
+     18651.81,
+     45862.07
+    ],
+    [
+     18651.79,
+     45862.85
+    ],
+    [
+     18650.19,
+     45895.66
+    ],
+    [
+     18651.36,
+     45895.72
+    ]
+   ],
+   "pisos": 26,
+   "alto_piso": 2.8,
+   "muro": "gris_t",
+   "ventana": "vidrio_t",
+   "zocalo": {
+    "alto": 5.6,
+    "tipo": "vitrina",
+    "color": "gris_t",
+    "vidrio": "comercio",
+    "vidrio_hasta": 3.2,
+    "modulo": 3.4,
+    "margen": 0.35,
+    "pilastras": "blanco_b",
+    "marquesina": 1.0,
+    "marquesina_color": "blanco_b",
+    "filas": 1
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.9,
+    "ancho": 0.66,
+    "antepecho": 0.95,
+    "dintel": 0.35
+   },
+   "losa": "blanco_b",
+   "lados": [
+    {
+     "min": 6.5,
+     "max": 14,
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.95,
+      "losa": "blanco_b",
+      "baranda": "blanco_b"
+     }
+    },
+    {
+     "min": 30,
+     "balcon": {
+      "vuelo": 0.95,
+      "losa": "blanco_b",
+      "baranda": "blanco_b",
+      "donde": "extremos",
+      "n": 3
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 1.3,
+    "color": "blanco_b"
+   },
+   "estimado": "26 pisos (OSM y SII); caras sur y poniente y techo estimados"
+  },
+  {
+   "fila": "ma05",
+   "numero": 625588,
+   "osm": 251275083,
+   "contorno": [
+    [
+     18638.41,
+     45491.8
+    ],
+    [
+     18638.16,
+     45518.36
+    ],
+    [
+     18648.85,
+     45518.61
+    ],
+    [
+     18648.89,
+     45512.95
+    ],
+    [
+     18688.64,
+     45514.38
+    ],
+    [
+     18688.56,
+     45519.86
+    ],
+    [
+     18699.82,
+     45520.09
+    ],
+    [
+     18700.57,
+     45493.54
+    ]
+   ],
+   "pisos": 25,
+   "alto_piso": 2.75,
+   "muro": "horm",
+   "ventana": "vidrio",
+   "losa": "losa_h",
+   "zocalo": {
+    "alto": 5.5,
+    "tipo": "vitrina",
+    "color": "horm_o",
+    "vidrio": "vidrio_o",
+    "vidrio_hasta": 4.4,
+    "modulo": 4.4,
+    "margen": 0.25,
+    "filas": 2,
+    "retiro": 1.4,
+    "pilar": "horm",
+    "cielo": "horm_o",
+    "paso_pilar": 6.6
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.3,
+    "ancho": 0.74,
+    "antepecho": 1.0,
+    "dintel": 0.3
+   },
+   "lados": [
+    {
+     "lados": [
+      6
+     ],
+     "modulo": 3.32,
+     "franjas": [
+      [
+       0.5,
+       0.5625,
+       "horm_o"
+      ]
+     ],
+     "balcon": {
+      "vuelo": 0.55,
+      "losa": "losa_h",
+      "baranda": "horm_o",
+      "grupo": 2,
+      "cada": 8,
+      "desfase": 5
+     }
+    },
+    {
+     "lados": [
+      3,
+      7
+     ],
+     "ancho": 0.7
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      18705.2,
+      45497.5
+     ],
+     "largo": 8,
+     "ancho": 0.2,
+     "y0": 0,
+     "alto": -66.55,
+     "rumbo": 1.6,
+     "color": "reja_bl"
+    },
+    {
+     "c": [
+      18704.6,
+      45515.5
+     ],
+     "largo": 9,
+     "ancho": 0.2,
+     "y0": 0,
+     "alto": -66.55,
+     "rumbo": 1.6,
+     "color": "reja_bl"
+    }
+   ],
+   "remate": {
+    "parapeto": 1.1,
+    "color": "horm"
+   },
+   "estimado": "25 pisos (OSM y catastro; SII dice 26); caras poniente y sur y techo estimados"
+  }
+ ]
+}
