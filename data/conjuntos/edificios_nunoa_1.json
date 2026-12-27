@@ -1,0 +1,1202 @@
+{
+ "id": "edificios_nunoa_1",
+ "nombre": "Ñuñoa: edificios con ficha",
+ "fuente": "Huella OSM ODbL; fotografías Mapillary CC BY-SA 4.0 según créditos",
+ "variacion_ventanas": 0.25,
+ "colores": {
+  "ocre": [
+   0.36,
+   0.215,
+   0.105
+  ],
+  "crema": [
+   0.5149,
+   0.4564,
+   0.3712
+  ],
+  "vidrio": [
+   0.0545,
+   0.0723,
+   0.0931
+  ],
+  "cornisa": [
+   0.4793,
+   0.314,
+   0.1221
+  ],
+  "techo": [
+   0.2159,
+   0.2086,
+   0.1878
+  ],
+  "marco": [
+   0.552,
+   0.5149,
+   0.4452
+  ],
+  "losa": [
+   0.4678,
+   0.4233,
+   0.3613
+  ],
+  "hormigon": [
+   0.085,
+   0.081,
+   0.076
+  ],
+  "pilastra": [
+   0.055,
+   0.054,
+   0.052
+  ],
+  "baranda": [
+   0.0612,
+   0.0612,
+   0.0612
+  ],
+  "vid_osc": [
+   0.0296,
+   0.0369,
+   0.0452
+  ],
+  "fondo": [
+   0.17,
+   0.155,
+   0.135
+  ],
+  "gris_torre": [
+   0.085,
+   0.08,
+   0.075
+  ],
+  "losa_torre": [
+   0.552,
+   0.5029,
+   0.4233
+  ],
+  "beige": [
+   0.4564,
+   0.402,
+   0.3231
+  ],
+  "beige_pilar": [
+   0.5271,
+   0.4678,
+   0.3813
+  ],
+  "ladrillo": [
+   0.1441,
+   0.0648,
+   0.0482
+  ],
+  "banda": [
+   0.4233,
+   0.3419,
+   0.2542
+  ],
+  "muro_rojo": [
+   0.15,
+   0.035,
+   0.028
+  ],
+  "blanco": [
+   0.6038,
+   0.5776,
+   0.5271
+  ],
+  "vitrina": [
+   0.0252,
+   0.0343,
+   0.0369
+  ],
+  "ladrillo_ojos": [
+   0.1119,
+   0.0545,
+   0.0423
+  ],
+  "vid_claro": [
+   0.0887,
+   0.1119,
+   0.1274
+  ],
+  "negro": [
+   0.016,
+   0.016,
+   0.0176
+  ],
+  "cortina": [
+   0.162,
+   0.1559,
+   0.1384
+  ],
+  "local": [
+   0.0343,
+   0.0319,
+   0.0296
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "nu30",
+   "numero": 605765,
+   "osm": 1416812719,
+   "alto_piso": 2.55,
+   "ventana": "vidrio",
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.6,
+    "ancho": 0.64,
+    "antepecho": 0.92,
+    "dintel": 0.33
+   },
+   "zocalo": {
+    "alto": 2.55,
+    "tipo": "muro",
+    "color": "fondo"
+   },
+   "contorno": [
+    [
+     18817.9,
+     44973.0
+    ],
+    [
+     18832.0,
+     44974.6
+    ],
+    [
+     18838.7,
+     44977.0
+    ],
+    [
+     18861.3,
+     44976.8
+    ],
+    [
+     18868.1,
+     44980.9
+    ],
+    [
+     18883.0,
+     44982.9
+    ],
+    [
+     18881.5,
+     44994.1
+    ],
+    [
+     18868.0,
+     44993.6
+    ],
+    [
+     18845.0,
+     44990.0
+    ],
+    [
+     18819.5,
+     44985.4
+    ]
+   ],
+   "pisos": 12,
+   "muro": "crema",
+   "lados": [
+    {
+     "lados": [
+      0
+     ],
+     "modulo": 2.84,
+     "balcon": {
+      "vuelo": 0.55,
+      "losa": "ocre",
+      "baranda": "ocre",
+      "grupo": 1,
+      "cada": 3,
+      "desfase": 0
+     }
+    },
+    {
+     "lados": [
+      2
+     ],
+     "modulo": 2.51,
+     "balcon": {
+      "vuelo": 0.4,
+      "losa": "ocre",
+      "baranda": "ocre",
+      "grupo": 2,
+      "cada": 100,
+      "desfase": 4
+     }
+    },
+    {
+     "lados": [
+      4
+     ],
+     "modulo": 2.5,
+     "balcon": {
+      "vuelo": 0.55,
+      "losa": "ocre",
+      "baranda": "ocre",
+      "donde": "der",
+      "n": 1
+     }
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      18842.5,
+      44981.5
+     ],
+     "largo": 6,
+     "ancho": 5,
+     "alto": 3.4,
+     "rumbo": 97,
+     "color": "crema"
+    },
+    {
+     "c": [
+      18870,
+      44987
+     ],
+     "largo": 4,
+     "ancho": 4,
+     "alto": 2.6,
+     "rumbo": 97,
+     "color": "crema"
+    }
+   ],
+   "remate": {
+    "parapeto": 0.65,
+    "color": "cornisa"
+   },
+   "estimado": "12 pisos en el cuerpo central (OSM 12, SII 11); cara sur, costados, techo y casetas estimados"
+  },
+  {
+   "fila": "nu30",
+   "numero": 605765,
+   "osm": 1416812719,
+   "alto_piso": 2.55,
+   "ventana": "vidrio",
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.2,
+    "ancho": 0.66,
+    "antepecho": 0.92,
+    "dintel": 0.33
+   },
+   "zocalo": {
+    "alto": 2.55,
+    "tipo": "muro",
+    "color": "fondo"
+   },
+   "contorno": [
+    [
+     18831.9,
+     44967.0
+    ],
+    [
+     18841.4,
+     44968.2
+    ],
+    [
+     18840.2,
+     44978.0
+    ],
+    [
+     18830.8,
+     44976.6
+    ]
+   ],
+   "pisos": 10,
+   "muro": "ocre",
+   "remate": {
+    "parapeto": 0.55,
+    "color": "cornisa"
+   },
+   "estimado": "10 pisos contados en foto; costados estimados"
+  },
+  {
+   "fila": "nu30",
+   "numero": 605765,
+   "osm": 1416812719,
+   "alto_piso": 2.55,
+   "ventana": "vidrio",
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.2,
+    "ancho": 0.66,
+    "antepecho": 0.92,
+    "dintel": 0.33
+   },
+   "zocalo": {
+    "alto": 2.55,
+    "tipo": "muro",
+    "color": "fondo"
+   },
+   "contorno": [
+    [
+     18861.3,
+     44970.8
+    ],
+    [
+     18870.8,
+     44972.1
+    ],
+    [
+     18869.8,
+     44981.6
+    ],
+    [
+     18860.3,
+     44980.3
+    ]
+   ],
+   "pisos": 10,
+   "muro": "ocre",
+   "remate": {
+    "parapeto": 0.55,
+    "color": "cornisa"
+   },
+   "estimado": "10 pisos contados en foto; costados estimados"
+  },
+  {
+   "fila": "nu40",
+   "numero": 598051,
+   "osm": 1311396698,
+   "contorno": [
+    [
+     17614.49,
+     44779.22
+    ],
+    [
+     17595.68,
+     44776.55
+    ],
+    [
+     17586.77,
+     44775.28
+    ],
+    [
+     17583.3,
+     44774.79
+    ],
+    [
+     17581.03,
+     44774.46
+    ],
+    [
+     17549.22,
+     44769.94
+    ],
+    [
+     17548.73,
+     44774.32
+    ],
+    [
+     17547.65,
+     44784.05
+    ],
+    [
+     17561.82,
+     44786.1
+    ],
+    [
+     17579.63,
+     44788.13
+    ],
+    [
+     17613.18,
+     44792.62
+    ],
+    [
+     17614.15,
+     44782.75
+    ]
+   ],
+   "pisos": 4,
+   "alto_piso": 3.1,
+   "muro": "fondo",
+   "ventana": "vid_osc",
+   "zocalo": {
+    "alto": 3.1,
+    "tipo": "mixto",
+    "color": "local",
+    "cortina": "cortina",
+    "vidrio": "vid_osc",
+    "modulo": 3.6,
+    "margen": 0.2,
+    "vidrio_hasta": 2.6
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.2,
+    "ancho": 0.5
+   },
+   "lados": [
+    {
+     "lados": [
+      0,
+      4
+     ],
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.85,
+      "losa": "losa",
+      "baranda": "baranda",
+      "por_piso": {
+       "1": "reja",
+       "2": "losa",
+       "3": "reja"
+      }
+     },
+     "dist_vidrio": 0.05,
+     "modulo": 3.0,
+     "pilares": {
+      "paso": 3.2,
+      "ancho": 0.2,
+      "vuelo": 0.85,
+      "desde": 3.1,
+      "sobre": -2.3,
+      "color": "losa"
+     }
+    },
+    {
+     "lados": [
+      1
+     ],
+     "muro": "fondo",
+     "modulo": 3.0,
+     "tipo": "corrida",
+     "antepecho": 0.1,
+     "dintel": 0.3,
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 1.1,
+      "losa": "losa",
+      "baranda": "losa"
+     },
+     "zocalo": {
+      "alto": 6.2,
+      "tipo": "vitrina",
+      "color": "pilastra",
+      "vidrio": "vid_osc",
+      "vidrio_hasta": 5.7,
+      "modulo": 3.0,
+      "margen": 0.08,
+      "filas": 2
+     }
+    },
+    {
+     "lados": [
+      2
+     ],
+     "muro": "pilastra",
+     "tipo": "ciega",
+     "zocalo": {
+      "alto": 3.1,
+      "tipo": "muro",
+      "color": "pilastra"
+     }
+    },
+    {
+     "lados": [
+      3
+     ],
+     "muro": "pilastra",
+     "tipo": "corrida",
+     "modulo": 2.3,
+     "antepecho": 0.12,
+     "dintel": 0.12,
+     "zocalo": {
+      "alto": 3.1,
+      "tipo": "muro",
+      "color": "pilastra"
+     }
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      17581.91,
+      44774.23
+     ],
+     "largo": 65.93,
+     "ancho": 1.15,
+     "y0": 12.4,
+     "alto": 2.3,
+     "rumbo": 278.09,
+     "color": "hormigon"
+    }
+   ],
+   "remate": {
+    "parapeto": 2.2,
+    "color": "hormigon"
+   },
+   "estimado": "4 niveles y antepecho alto según fotos (OSM y catálogo dicen 6); cara sur, costados y techo estimados"
+  },
+  {
+   "fila": "nu35",
+   "numero": 598783,
+   "osm": 579412148,
+   "pisos": 24,
+   "alto_piso": 2.7,
+   "muro": "gris_torre",
+   "ventana": "vid_osc",
+   "zocalo": {
+    "alto": 2.7,
+    "tipo": "muro",
+    "color": "gris_torre"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.0,
+    "ancho": 0.45,
+    "antepecho": 0.95
+   },
+   "remate": {
+    "parapeto": 1.0,
+    "color": "gris_torre"
+   },
+   "contorno": [
+    [
+     17561.82,
+     44786.1
+    ],
+    [
+     17573.57,
+     44787.44
+    ],
+    [
+     17579.63,
+     44788.13
+    ],
+    [
+     17578.84,
+     44797.35
+    ],
+    [
+     17575.73,
+     44797.08
+    ],
+    [
+     17574.47,
+     44811.62
+    ],
+    [
+     17559.77,
+     44810.37
+    ]
+   ],
+   "lados": [
+    {
+     "lados": [
+      0
+     ],
+     "modulo": 3.0,
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.9,
+      "losa": "losa_torre",
+      "baranda": "losa_torre"
+     }
+    },
+    {
+     "lados": [
+      5
+     ],
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.9,
+      "losa": "losa_torre",
+      "baranda": "losa_torre"
+     }
+    }
+   ],
+   "estimado": "24 pisos (OSM y catálogo); reparto de balcones del frente norte según fotos; costados, cara sur y techo estimados"
+  },
+  {
+   "fila": "nu26",
+   "numero": 599015,
+   "osm": 579412149,
+   "pisos": 24,
+   "alto_piso": 2.7,
+   "muro": "gris_torre",
+   "ventana": "vid_osc",
+   "zocalo": {
+    "alto": 2.7,
+    "tipo": "muro",
+    "color": "gris_torre"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.0,
+    "ancho": 0.45,
+    "antepecho": 0.95
+   },
+   "remate": {
+    "parapeto": 1.0,
+    "color": "gris_torre"
+   },
+   "contorno": [
+    [
+     17585.46,
+     44817.82
+    ],
+    [
+     17603.87,
+     44819.53
+    ],
+    [
+     17606.27,
+     44793.68
+    ],
+    [
+     17594.12,
+     44792.56
+    ],
+    [
+     17587.86,
+     44791.98
+    ]
+   ],
+   "lados": [
+    {
+     "lados": [
+      2
+     ],
+     "modulo": 3.0,
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.9,
+      "losa": "losa_torre",
+      "baranda": "losa_torre"
+     }
+    },
+    {
+     "lados": [
+      1
+     ],
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.9,
+      "losa": "losa_torre",
+      "baranda": "losa_torre"
+     },
+     "modulo": 3.25
+    }
+   ],
+   "estimado": "24 pisos (OSM y catálogo); reparto de balcones del frente norte según fotos; costados, cara sur y techo estimados"
+  },
+  {
+   "fila": "nu08",
+   "numero": 598882,
+   "osm": 158138345,
+   "contorno": [
+    [
+     20737.64,
+     44801.68
+    ],
+    [
+     20738.33,
+     44810.03
+    ],
+    [
+     20726.43,
+     44813.45
+    ],
+    [
+     20713.86,
+     44814.45
+    ],
+    [
+     20690.98,
+     44816.04
+    ],
+    [
+     20690.01,
+     44805.13
+    ],
+    [
+     20694.69,
+     44804.75
+    ],
+    [
+     20693.52,
+     44790.94
+    ],
+    [
+     20708.95,
+     44789.85
+    ],
+    [
+     20709.88,
+     44802.21
+    ],
+    [
+     20722.18,
+     44801.05
+    ]
+   ],
+   "pisos": 19,
+   "alto_piso": 2.7,
+   "muro": "ladrillo",
+   "ventana": "vidrio",
+   "bandas": {
+    "alto": 1.35,
+    "desde": 0,
+    "color": "banda"
+   },
+   "zocalo": {
+    "alto": 5.4,
+    "tipo": "vitrina",
+    "color": "blanco",
+    "vidrio": "vitrina",
+    "vidrio_hasta": 4.3,
+    "modulo": 2.9,
+    "margen": 0.12,
+    "filas": 1,
+    "marquesina": 0.35,
+    "marquesina_color": "negro"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.2,
+    "ancho": 0.66,
+    "antepecho": 1.36,
+    "dintel": 0.12
+   },
+   "lados": [
+    {
+     "lados": [
+      2
+     ],
+     "modulo": 3.15,
+     "franjas": [
+      [
+       0.25,
+       0.5,
+       "ladrillo_ojos"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      4
+     ],
+     "zocalo": {
+      "alto": 5.4,
+      "tipo": "muro",
+      "color": "muro_rojo"
+     }
+    }
+   ],
+   "adornos": [
+    {
+     "tipo": "disco",
+     "p": [
+      20721.72,
+      44813.82
+     ],
+     "rumbo": 176,
+     "y": 7.3,
+     "r": 0.32,
+     "color": "negro"
+    },
+    {
+     "tipo": "disco",
+     "p": [
+      20721.72,
+      44813.82
+     ],
+     "rumbo": 176,
+     "y": 10.0,
+     "r": 0.32,
+     "color": "negro"
+    },
+    {
+     "tipo": "disco",
+     "p": [
+      20721.72,
+      44813.82
+     ],
+     "rumbo": 176,
+     "y": 12.7,
+     "r": 0.32,
+     "color": "negro"
+    },
+    {
+     "tipo": "disco",
+     "p": [
+      20721.72,
+      44813.82
+     ],
+     "rumbo": 176,
+     "y": 15.4,
+     "r": 0.32,
+     "color": "negro"
+    },
+    {
+     "tipo": "disco",
+     "p": [
+      20721.72,
+      44813.82
+     ],
+     "rumbo": 176,
+     "y": 18.1,
+     "r": 0.32,
+     "color": "negro"
+    },
+    {
+     "tipo": "disco",
+     "p": [
+      20721.72,
+      44813.82
+     ],
+     "rumbo": 176,
+     "y": 20.8,
+     "r": 0.32,
+     "color": "negro"
+    },
+    {
+     "tipo": "disco",
+     "p": [
+      20721.72,
+      44813.82
+     ],
+     "rumbo": 176,
+     "y": 23.5,
+     "r": 0.32,
+     "color": "negro"
+    },
+    {
+     "tipo": "disco",
+     "p": [
+      20721.72,
+      44813.82
+     ],
+     "rumbo": 176,
+     "y": 26.2,
+     "r": 0.32,
+     "color": "negro"
+    },
+    {
+     "tipo": "disco",
+     "p": [
+      20721.72,
+      44813.82
+     ],
+     "rumbo": 176,
+     "y": 28.9,
+     "r": 0.32,
+     "color": "negro"
+    },
+    {
+     "tipo": "disco",
+     "p": [
+      20721.72,
+      44813.82
+     ],
+     "rumbo": 176,
+     "y": 31.6,
+     "r": 0.32,
+     "color": "negro"
+    },
+    {
+     "tipo": "disco",
+     "p": [
+      20721.72,
+      44813.82
+     ],
+     "rumbo": 176,
+     "y": 34.3,
+     "r": 0.32,
+     "color": "negro"
+    },
+    {
+     "tipo": "disco",
+     "p": [
+      20721.72,
+      44813.82
+     ],
+     "rumbo": 176,
+     "y": 37.0,
+     "r": 0.32,
+     "color": "negro"
+    },
+    {
+     "tipo": "disco",
+     "p": [
+      20721.72,
+      44813.82
+     ],
+     "rumbo": 176,
+     "y": 39.7,
+     "r": 0.32,
+     "color": "negro"
+    },
+    {
+     "tipo": "disco",
+     "p": [
+      20721.72,
+      44813.82
+     ],
+     "rumbo": 176,
+     "y": 42.4,
+     "r": 0.32,
+     "color": "negro"
+    },
+    {
+     "tipo": "disco",
+     "p": [
+      20721.72,
+      44813.82
+     ],
+     "rumbo": 176,
+     "y": 45.1,
+     "r": 0.32,
+     "color": "negro"
+    },
+    {
+     "tipo": "disco",
+     "p": [
+      20721.72,
+      44813.82
+     ],
+     "rumbo": 176,
+     "y": 47.8,
+     "r": 0.32,
+     "color": "negro"
+    },
+    {
+     "tipo": "disco",
+     "p": [
+      20721.72,
+      44813.82
+     ],
+     "rumbo": 176,
+     "y": 50.5,
+     "r": 0.32,
+     "color": "negro"
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      20715,
+      44805
+     ],
+     "largo": 12,
+     "ancho": 8,
+     "alto": 3.2,
+     "rumbo": 86,
+     "color": "banda"
+    }
+   ],
+   "remate": {
+    "parapeto": 1.0,
+    "color": "banda"
+   },
+   "estimado": "19 pisos (catálogo, coherente con la foto); zócalo simplificado; cara norte, costados y techo estimados"
+  },
+  {
+   "fila": "nu02",
+   "pisos": 26,
+   "numero": 604962,
+   "osm": 447105001,
+   "alto_piso": 2.55,
+   "muro": "beige",
+   "ventana": "vid_claro",
+   "zocalo": {
+    "alto": 5.1,
+    "tipo": "mixto",
+    "color": "beige",
+    "vidrio": "vitrina",
+    "cortina": "cortina",
+    "vidrio_hasta": 4.2,
+    "modulo": 4.3,
+    "margen": 0.35,
+    "filas": 1
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.2,
+    "ancho": 0.55
+   },
+   "remate": {
+    "parapeto": 0.9,
+    "color": "beige_pilar"
+   },
+   "contorno": [
+    [
+     20043.53,
+     44932.53
+    ],
+    [
+     20070.77,
+     44926.63
+    ],
+    [
+     20065.42,
+     44978.92
+    ],
+    [
+     20037.92,
+     44976.12
+    ]
+   ],
+   "lados": [
+    {
+     "lados": [
+      1
+     ],
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.55,
+      "losa": "beige",
+      "baranda": "baranda",
+      "por_piso": {
+       "1": "reja",
+       "2": "reja",
+       "3": "reja",
+       "4": "reja",
+       "5": "reja",
+       "6": "reja",
+       "7": "reja",
+       "8": "reja",
+       "9": "reja",
+       "10": "reja",
+       "11": "reja",
+       "12": "reja",
+       "13": "reja",
+       "14": "reja",
+       "15": "reja",
+       "16": "reja",
+       "17": "reja",
+       "18": "reja",
+       "19": "reja",
+       "20": "reja",
+       "21": "reja",
+       "22": "reja",
+       "23": "reja",
+       "24": "reja",
+       "25": "reja",
+       "26": "reja"
+      }
+     },
+     "dist_vidrio": 0.05,
+     "pilares": {
+      "paso": 13,
+      "ancho": 1.1,
+      "vuelo": 0.8,
+      "desde": 0,
+      "color": "beige_pilar"
+     },
+     "modulo": 3.2
+    }
+   ],
+   "estimado": "26 pisos (SII y catálogo); cara poniente, costados y techo estimados"
+  },
+  {
+   "fila": "nu02",
+   "pisos": 23,
+   "numero": 604962,
+   "osm": 447105001,
+   "alto_piso": 2.55,
+   "muro": "beige",
+   "ventana": "vid_claro",
+   "zocalo": {
+    "alto": 5.1,
+    "tipo": "mixto",
+    "color": "beige",
+    "vidrio": "vitrina",
+    "cortina": "cortina",
+    "vidrio_hasta": 4.2,
+    "modulo": 4.3,
+    "margen": 0.35,
+    "filas": 1
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.2,
+    "ancho": 0.55
+   },
+   "remate": {
+    "parapeto": 0.9,
+    "color": "beige_pilar"
+   },
+   "contorno": [
+    [
+     20036.42,
+     44975.97
+    ],
+    [
+     20065.42,
+     44978.92
+    ],
+    [
+     20064.08,
+     44991.99
+    ],
+    [
+     20063.67,
+     44995.83
+    ],
+    [
+     20034.04,
+     44991.88
+    ]
+   ],
+   "lados": [
+    {
+     "lados": [
+      1
+     ],
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.55,
+      "losa": "beige",
+      "baranda": "baranda",
+      "por_piso": {
+       "1": "reja",
+       "2": "reja",
+       "3": "reja",
+       "4": "reja",
+       "5": "reja",
+       "6": "reja",
+       "7": "reja",
+       "8": "reja",
+       "9": "reja",
+       "10": "reja",
+       "11": "reja",
+       "12": "reja",
+       "13": "reja",
+       "14": "reja",
+       "15": "reja",
+       "16": "reja",
+       "17": "reja",
+       "18": "reja",
+       "19": "reja",
+       "20": "reja",
+       "21": "reja",
+       "22": "reja",
+       "23": "reja",
+       "24": "reja",
+       "25": "reja",
+       "26": "reja"
+      }
+     },
+     "dist_vidrio": 0.05,
+     "pilares": {
+      "paso": 13,
+      "ancho": 1.1,
+      "vuelo": 0.8,
+      "desde": 0,
+      "color": "beige_pilar"
+     },
+     "modulo": 3.2
+    }
+   ],
+   "estimado": "cuerpo sur tres pisos más bajo según foto"
+  }
+ ]
+}

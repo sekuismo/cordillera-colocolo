@@ -574,7 +574,10 @@ function ficha(F, C, ax, az, y0) {
       if (R.tipo === 'ciega') { if (R.columna) q(L / 2 - R.columna / 2, L / 2 + R.columna / 2, ya, yb, 0.03, vid, 1); continue; }
       if (bal && bal.tipo === 'corrido') { // losa-balcón por todo el lado, antepecho y ventanal corrido detrás
         const v = bal.vuelo ?? 1.2; caja(0, L, y - 0.05, y + 0.15, 0, v, col(bal.losa, losa || mur));
-        q(0, L, y + 0.15, y + 1.0, v, col(bal.baranda, losa || mur)); q(0.2, L - 0.2, y + 0.2, y + hp - 0.3, R.dist_vidrio ?? 0.03, vid, 1);
+        const pp = bal.por_piso?.[f], cb = col(bal.baranda, losa || mur); // por_piso: antepecho de un piso (color) o 'reja' de barrotes
+        if (pp === 'reja') { q(0, L, y + 0.95, y + 1.03, v, cb); for (let t = 0; t < L; t += 0.3) q(t, Math.min(L, t + 0.05), y + 0.15, y + 0.95, v, cb); }
+        else q(0, L, y + 0.15, y + 1.0, v, pp ? col(pp) : cb);
+        q(0.2, L - 0.2, y + 0.2, y + hp - 0.3, R.dist_vidrio ?? 0.03, vid, 1);
         if (bal.toldos) for (let k = 0; k < K; k++) if (hash(F.numero * 64 + i, f * 131 + k) < bal.toldos) q(k * m + 0.1, (k + 1) * m - 0.1, y + hp - 1.1, y + hp - 0.2, v * 0.6, col(bal.toldo, [0.4, 0.3, 0.2])); // toldos o cortinas de terraza
         continue;
       }
