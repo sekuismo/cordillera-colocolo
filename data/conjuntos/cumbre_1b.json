@@ -1,0 +1,763 @@
+{
+ "id": "cumbre_1b",
+ "nombre": "Bellavista: Pío Nono, Dardignac y Santa Filomena según fotos",
+ "fuente": "Contornos OpenStreetMap (ODbL); fotos Mapillary CC BY-SA 4.0, ver créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.1946,
+   0.1912,
+   0.1779
+  ],
+  "t_muro": [
+   0.162,
+   0.1329,
+   0.107
+  ],
+  "t_losa": [
+   0.4342,
+   0.4179,
+   0.3813
+  ],
+  "t_vid": [
+   0.0685,
+   0.0931,
+   0.1221
+  ],
+  "t_fondo": [
+   0.0545,
+   0.0513,
+   0.0482
+  ],
+  "t_sala": [
+   0.6105,
+   0.6105,
+   0.5906
+  ],
+  "l_muro": [
+   0.491,
+   0.4508,
+   0.3864
+  ],
+  "l_losa": [
+   0.552,
+   0.521,
+   0.4621
+  ],
+  "l_v1": [
+   0.1812,
+   0.2159,
+   0.2307
+  ],
+  "l_v2": [
+   0.117,
+   0.1441,
+   0.1559
+  ],
+  "l_v3": [
+   0.2623,
+   0.305,
+   0.305
+  ],
+  "l_azul": [
+   0.162,
+   0.2232,
+   0.3613
+  ],
+  "l_osc": [
+   0.0887,
+   0.0844,
+   0.0802
+  ],
+  "h_neg": [
+   0.0232,
+   0.0242,
+   0.0273
+  ],
+  "h_vid": [
+   0.0612,
+   0.0723,
+   0.0802
+  ],
+  "h_zinc": [
+   0.2542,
+   0.2623,
+   0.2623
+  ],
+  "k_neg": [
+   0.0273,
+   0.0284,
+   0.0307
+  ],
+  "k_bajo": [
+   0.0152,
+   0.016,
+   0.0168
+  ],
+  "k_techo": [
+   0.0612,
+   0.0595,
+   0.0578
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "dard44",
+   "numero": 504339,
+   "osm": 589555207,
+   "contorno": [
+    [
+     15104.71,
+     42580.67
+    ],
+    [
+     15109.12,
+     42580.75
+    ],
+    [
+     15109.15,
+     42578.93
+    ],
+    [
+     15120.6,
+     42579.14
+    ],
+    [
+     15120.57,
+     42581.15
+    ],
+    [
+     15125.33,
+     42581.24
+    ],
+    [
+     15125.35,
+     42580.24
+    ],
+    [
+     15127.31,
+     42580.27
+    ],
+    [
+     15127.32,
+     42579.46
+    ],
+    [
+     15129.91,
+     42579.51
+    ],
+    [
+     15130.36,
+     42556.13
+    ],
+    [
+     15101.05,
+     42555.57
+    ],
+    [
+     15100.61,
+     42578.67
+    ],
+    [
+     15103.37,
+     42578.72
+    ],
+    [
+     15103.36,
+     42579.46
+    ],
+    [
+     15104.74,
+     42579.5
+    ]
+   ],
+   "pisos": 20,
+   "alto_piso": 2.65,
+   "muro": "t_muro",
+   "ventana": "t_vid",
+   "zocalo": {
+    "alto": 2.65,
+    "tipo": "muro",
+    "color": "t_muro"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.3,
+    "ancho": 0.5,
+    "antepecho": 0.95,
+    "dintel": 0.35
+   },
+   "lados": [
+    {
+     "lados": [
+      0,
+      4
+     ],
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.5,
+      "losa": "t_losa",
+      "baranda": "t_losa"
+     },
+     "muro": "t_fondo"
+    },
+    {
+     "lados": [
+      2
+     ],
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 1.3,
+      "losa": "t_losa",
+      "baranda": "t_losa"
+     },
+     "muro": "t_fondo"
+    },
+    {
+     "lados": [
+      8,
+      12
+     ],
+     "modulo": 2.7,
+     "ancho": 0.8,
+     "min_ventanas": 0.9
+    },
+    {
+     "lados": [
+      10
+     ],
+     "modulo": 3.25,
+     "balcon": {
+      "donde": "centro",
+      "n": 5,
+      "vuelo": 1.0,
+      "unido": true,
+      "losa": "t_losa",
+      "baranda": "t_losa"
+     }
+    },
+    {
+     "lados": [
+      1,
+      3,
+      5,
+      6,
+      7,
+      13,
+      14,
+      15
+     ],
+     "tipo": "ciega",
+     "muro": "t_muro",
+     "cornisas": [],
+     "vanos": []
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      15115.5,
+      42573
+     ],
+     "rumbo": 90,
+     "largo": 12,
+     "ancho": 9,
+     "alto": 1.3,
+     "color": "t_fondo"
+    },
+    {
+     "c": [
+      15117,
+      42569
+     ],
+     "rumbo": 90,
+     "largo": 7,
+     "ancho": 5,
+     "alto": 4.2,
+     "color": "t_sala"
+    }
+   ],
+   "pisos_nota": "Sin dato SII ni OSM. En la foto desde Bellavista el piso mide 2,6 m y la torre unos 53 m (el catastro da 53,5 m): 20 pisos. Los 15 del catastro salían de repartir esa altura.",
+   "estimado": "Caras norte, oriente y poniente sin foto. Pisos bajos tapados por la reja.",
+   "remate": {
+    "parapeto": 1.0
+   }
+  },
+  {
+   "fila": "lofts",
+   "numero": 494068,
+   "osm": 532957394,
+   "contorno": [
+    [
+     15106.66,
+     42315.73
+    ],
+    [
+     15136.8,
+     42312.13
+    ],
+    [
+     15136.94,
+     42317.18
+    ],
+    [
+     15135.19,
+     42317.22
+    ],
+    [
+     15135.59,
+     42331.77
+    ],
+    [
+     15106.14,
+     42331.71
+    ]
+   ],
+   "pisos": 12,
+   "alto_piso": 3.1,
+   "muro": "l_muro",
+   "ventana": "l_v1",
+   "zocalo": {
+    "alto": 3.1,
+    "tipo": "muro",
+    "color": "l_muro"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.4,
+    "ancho": 0.55,
+    "antepecho": 0.8,
+    "dintel": 0.4
+   },
+   "lados": [
+    {
+     "lados": [
+      4
+     ],
+     "tipo": "corrida",
+     "modulo": 1.18,
+     "antepecho": 0.4,
+     "dintel": 0.22,
+     "dist_vidrio": 0.1,
+     "mezcla": [
+      "l_v1",
+      "l_v2",
+      "l_v3",
+      "l_v1"
+     ],
+     "losa": "l_losa",
+     "pilares": {
+      "paso": 5.9,
+      "ancho": 0.4,
+      "vuelo": 0.2,
+      "color": "l_muro"
+     }
+    },
+    {
+     "lados": [
+      3
+     ],
+     "tipo": "ciega",
+     "vanos": [
+      {
+       "en": [
+        4.6
+       ],
+       "ancho": 4.8,
+       "y": [
+        [
+         3.2,
+         37.0
+        ]
+       ],
+       "color": "l_osc",
+       "sale": 0.06
+      },
+      {
+       "en": [
+        7.5
+       ],
+       "ancho": 0.8,
+       "y": [
+        [
+         3.2,
+         38.0
+        ]
+       ],
+       "color": "l_azul",
+       "sale": 0.08
+      },
+      {
+       "en": [
+        11.4
+       ],
+       "ancho": 0.8,
+       "y": [
+        [
+         4.2,
+         5.3
+        ],
+        [
+         7.3,
+         8.4
+        ],
+        [
+         10.4,
+         11.5
+        ],
+        [
+         13.5,
+         14.6
+        ],
+        [
+         16.6,
+         17.7
+        ],
+        [
+         19.7,
+         20.8
+        ],
+        [
+         22.8,
+         23.9
+        ],
+        [
+         25.9,
+         27.0
+        ],
+        [
+         29.0,
+         30.1
+        ],
+        [
+         32.1,
+         33.2
+        ],
+        [
+         35.2,
+         36.3
+        ]
+       ],
+       "color": "l_v2",
+       "luz": 1
+      }
+     ],
+     "cornisas": [
+      {
+       "y": 3.1,
+       "alto": 1.05,
+       "vuelo": 0.9,
+       "color": "l_losa",
+       "tramos": [
+        [
+         2.8,
+         6.2
+        ]
+       ]
+      },
+      {
+       "y": 6.2,
+       "alto": 1.05,
+       "vuelo": 0.9,
+       "color": "l_losa",
+       "tramos": [
+        [
+         2.8,
+         6.2
+        ]
+       ]
+      },
+      {
+       "y": 9.3,
+       "alto": 1.05,
+       "vuelo": 0.9,
+       "color": "l_losa",
+       "tramos": [
+        [
+         2.8,
+         6.2
+        ]
+       ]
+      },
+      {
+       "y": 12.4,
+       "alto": 1.05,
+       "vuelo": 0.9,
+       "color": "l_losa",
+       "tramos": [
+        [
+         2.8,
+         6.2
+        ]
+       ]
+      },
+      {
+       "y": 15.5,
+       "alto": 1.05,
+       "vuelo": 0.9,
+       "color": "l_losa",
+       "tramos": [
+        [
+         2.8,
+         6.2
+        ]
+       ]
+      },
+      {
+       "y": 18.6,
+       "alto": 1.05,
+       "vuelo": 0.9,
+       "color": "l_losa",
+       "tramos": [
+        [
+         2.8,
+         6.2
+        ]
+       ]
+      },
+      {
+       "y": 21.7,
+       "alto": 1.05,
+       "vuelo": 0.9,
+       "color": "l_losa",
+       "tramos": [
+        [
+         2.8,
+         6.2
+        ]
+       ]
+      },
+      {
+       "y": 24.8,
+       "alto": 1.05,
+       "vuelo": 0.9,
+       "color": "l_losa",
+       "tramos": [
+        [
+         2.8,
+         6.2
+        ]
+       ]
+      },
+      {
+       "y": 27.9,
+       "alto": 1.05,
+       "vuelo": 0.9,
+       "color": "l_losa",
+       "tramos": [
+        [
+         2.8,
+         6.2
+        ]
+       ]
+      },
+      {
+       "y": 31.0,
+       "alto": 1.05,
+       "vuelo": 0.9,
+       "color": "l_losa",
+       "tramos": [
+        [
+         2.8,
+         6.2
+        ]
+       ]
+      },
+      {
+       "y": 34.1,
+       "alto": 1.05,
+       "vuelo": 0.9,
+       "color": "l_losa",
+       "tramos": [
+        [
+         2.8,
+         6.2
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "lados": [
+      1,
+      2,
+      5
+     ],
+     "tipo": "ciega",
+     "muro": "l_muro",
+     "cornisas": [],
+     "vanos": []
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      15119,
+      42322
+     ],
+     "rumbo": 90,
+     "largo": 17,
+     "ancho": 10,
+     "alto": 3.1,
+     "color": "l_muro",
+     "ventanas_corridas": true
+    }
+   ],
+   "pisos_nota": "12 pisos parejos y uno retirado: 13, igual que OSM. En la foto poniente se cuentan 12 filas de vidrio sobre la copa del árbol.",
+   "pisos_reales": 13,
+   "estimado": "Cara norte sin foto. El escalón del último piso va simple.",
+   "remate": {
+    "parapeto": 0.7
+   }
+  },
+  {
+   "fila": "negro",
+   "numero": 499575,
+   "osm": 1215353899,
+   "contorno": [
+    [
+     15145.55,
+     42466.06
+    ],
+    [
+     15185.24,
+     42459.17
+    ],
+    [
+     15183.6,
+     42446.98
+    ],
+    [
+     15157.04,
+     42451.74
+    ],
+    [
+     15142.52,
+     42454.31
+    ],
+    [
+     15144.54,
+     42466.22
+    ]
+   ],
+   "pisos": 2,
+   "alto_piso": 2.7,
+   "muro": "h_neg",
+   "ventana": "h_vid",
+   "zocalo": {},
+   "fachada": {
+    "tipo": "ciega"
+   },
+   "lados": [],
+   "pisos_nota": "Un local alto de 5,5 m (el catastro estima 6,4); se arma como dos alturas de 2,75.",
+   "estimado": "Solo costados, fondo y techo, sin foto: el frente a Pío Nono ya está en el juego con foto.",
+   "remate": {
+    "parapeto": 0.15,
+    "techo": "h_zinc"
+   }
+  },
+  {
+   "fila": "club",
+   "numero": 489553,
+   "contorno": [
+    [
+     15152.3,
+     42222.6
+    ],
+    [
+     15160.6,
+     42225.6
+    ],
+    [
+     15164.6,
+     42213.7
+    ],
+    [
+     15156.4,
+     42210.8
+    ]
+   ],
+   "pisos": 2,
+   "alto_piso": 3.1,
+   "muro": "k_neg",
+   "ventana": "k_bajo",
+   "zocalo": {
+    "alto": 3.1,
+    "tipo": "muro",
+    "color": "k_bajo"
+   },
+   "fachada": {
+    "tipo": "ciega"
+   },
+   "lados": [
+    {
+     "lados": [
+      1
+     ],
+     "vanos": [
+      {
+       "en": [
+        6.3
+       ],
+       "ancho": 3.4,
+       "y": [
+        [
+         3.6,
+         5.4
+        ]
+       ],
+       "color": "k_bajo",
+       "sale": 0.08
+      }
+     ],
+     "cornisas": [
+      {
+       "y": 5.4,
+       "alto": 0.35,
+       "vuelo": 1.2,
+       "color": "k_bajo",
+       "tramos": [
+        [
+         4.2,
+         8.4
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "dos_aguas": {
+    "c": [
+     15158.5,
+     42218.2
+    ],
+    "rumbo": 109.6,
+    "largo": 9.7,
+    "ancho": 13.2,
+    "alto": 2.5,
+    "color": "k_neg",
+    "techo": "k_techo"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      15164.6,
+      42219.2
+     ],
+     "rumbo": 109.6,
+     "largo": 3.6,
+     "ancho": 4.9,
+     "y0": 0,
+     "alto": -2.9,
+     "color": "k_bajo"
+    }
+   ],
+   "pisos_nota": "Dos pisos y techo a dos aguas; altura por la foto oriente.",
+   "estimado": "Cara poniente sin foto. Emblema de la fachada sin dibujar.",
+   "remate": {
+    "parapeto": 0.02,
+    "techo": "k_techo"
+   }
+  }
+ ]
+}

@@ -67,7 +67,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26eh';
+const VERSION = '2026-12-26ei';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -196,7 +196,7 @@ vec3 CustomToneMapping(vec3 color) {
   const scene = new THREE.Scene();
   const speedfx = new SpeedFX(env.uniforms, $('#rush'), quality.props, env.pu.uPx);
   scene.add(terrain.group, props.group, city.mesh, env.sky, env.precip, speedfx.group);
-  if (conjuntos) scene.add(conjuntos.group);
+  if (conjuntos) { scene.add(conjuntos.group); signs.muro = (x, z) => conjuntos.muro(x, z); }
   if (infra) scene.add(infra.group);
   const rio = infra && infra.cadenas.length ? new Rio({ hf, env: env.uniforms, infra, noise: tex.noise, shadowTex: shadows.tex, manifest }) : null; // agua del Mapocho y del canal
   if (rio) { scene.add(rio.group); infra.rio = rio; }

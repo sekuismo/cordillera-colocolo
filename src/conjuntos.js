@@ -693,7 +693,7 @@ export class Conjuntos {
     try {
       const url = (f) => new URL(`../data/conjuntos/${f}.json`, import.meta.url);
       const crudo = await (await fetch(url('indice'))).json();
-      const indice = crudo.map((x) => (typeof x === 'string' ? { id: x, archivo: x } : { id: x.id, archivo: x.archivo || x.id, x0: x.x0, z0: x.z0, x1: x.x1, z1: x.z1, zonas: x.zonas || [], torres: x.torres || [] }));
+      const indice = crudo.map((x) => (typeof x === 'string' ? { id: x, archivo: x } : { id: x.id, archivo: x.archivo || x.id, x0: x.x0, z0: x.z0, x1: x.x1, z1: x.z1, zonas: x.zonas || [], torres: x.torres || [], letrero: x.letrero || [] }));
       const c = new Conjuntos({ hf, env, indice, url });
       await Promise.all(indice.filter((m) => !m.zonas || !m.zonas.length).map((m) => c.baja(m.id)));
       return c;
@@ -717,6 +717,8 @@ export class Conjuntos {
     }
     this._cajasIndice();
   }
+  // Muro donde cuelga el letrero de un edificio con ficha (`letrero` del índice: x, z, giro, fondo, largo, pisos), como si fuera una casa.
+  muro(x, z, max = 7.5) { for (const m of this.indice) for (const [bx, bz, rot, L, W, floors] of m.letrero || []) if (Math.hypot(bx - x, bz - z) < max) return { x: bx, z: bz, rot, L, W, floors, semilla: 0 }; return null; }
   // Cajas del índice (torres) hasta que baje el JSON: el skyline ya se vació, así no queda un hueco ni salen las dos a la vez.
   _cajasIndice() {
     const hf = this.hf, m = new THREE.Matrix4();
