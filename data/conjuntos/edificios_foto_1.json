@@ -491,6 +491,24 @@
       "n": 2,
       "baranda": "crema_plaza"
      }
+    },
+    {
+     "lados": [
+      3
+     ],
+     "modulo": 2.5117,
+     "franjas": [
+      [
+       0.0,
+       0.1667,
+       "salmon"
+      ],
+      [
+       0.8333,
+       1.0,
+       "salmon"
+      ]
+     ]
     }
    ],
    "remate": {

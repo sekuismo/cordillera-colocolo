@@ -163,30 +163,12 @@
    "fila": "e45",
    "numero": 455475,
    "osm": 450279077,
-   "contorno": [
-    [
-     17503.91,
-     41276.0
-    ],
-    [
-     17489.0,
-     41287.92
-    ],
-    [
-     17502.92,
-     41305.86
-    ],
-    [
-     17517.83,
-     41293.88
-    ]
-   ],
    "pisos": 12,
    "alto_piso": 3.05,
    "muro": "blanco",
    "ventana": "vid_e45",
    "zocalo": {
-    "alto": 4.0,
+    "alto": 6.1,
     "tipo": "cortina",
     "color": "costado",
     "cortina": "cortina",
@@ -197,8 +179,8 @@
    "fachada": {
     "tipo": "corrida",
     "modulo": 3.0,
-    "antepecho": 1.1,
-    "dintel": 0.6,
+    "antepecho": 1.125,
+    "dintel": 0.4,
     "dist_vidrio": 0.16
    },
    "lados": [
@@ -206,16 +188,46 @@
      "lados": [
       2
      ],
+     "tipo": "sueltas",
+     "modulo": 2.8666,
+     "ancho": 0.7,
+     "panos": [
+      [
+       0.425,
+       0.575,
+       "ladrillo"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      4
+     ],
+     "tipo": "sueltas",
+     "modulo": 3.1188,
+     "ancho": 0.7,
+     "panos": [
+      [
+       0.425,
+       0.575,
+       "ladrillo"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      3
+     ],
      "balcon": {
       "tipo": "corrido",
-      "vuelo": 0.85,
+      "vuelo": 1.0,
       "losa": "blanco",
       "baranda": "blanco"
      }
     },
     {
      "lados": [
-      3
+      5
      ],
      "modulo": 2.8325,
      "franjas": [
@@ -236,7 +248,38 @@
     "parapeto": 0.6,
     "color": "blanco"
    },
-   "estimado": "12 pisos OSM; ladrillo en los dos extremos del lado 3 segun fotos 1, 2, 3 y 5; lados 0 y 1 sin foto, simples y estimados"
+   "estimado": "12 pisos OSM: 10 sobre un zocalo de doble altura, segun fotos 1 y 4; frente partido en tres tramos (balcones 37 % del ancho); ladrillo en los extremos del costado; caras 0 y 1 sin foto, simples y estimadas",
+   "contorno": [
+    [
+     17503.91,
+     41276.0
+    ],
+    [
+     17489.0,
+     41287.92
+    ],
+    [
+     17502.92,
+     41305.86
+    ],
+    [
+     17507.39,
+     41302.27
+    ],
+    [
+     17512.97,
+     41297.79
+    ],
+    [
+     17517.83,
+     41293.88
+    ]
+   ],
+   "bandas": {
+    "alto": 1.525,
+    "color": "blanco",
+    "desde": 5.7
+   }
   }
  ]
 }

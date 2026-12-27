@@ -599,17 +599,6 @@
       "losa": "losa_torre",
       "baranda": "losa_torre"
      }
-    },
-    {
-     "lados": [
-      5
-     ],
-     "balcon": {
-      "tipo": "corrido",
-      "vuelo": 0.9,
-      "losa": "losa_torre",
-      "baranda": "losa_torre"
-     }
     }
    ],
    "estimado": "24 pisos (OSM y catálogo); reparto de balcones del frente norte según fotos; costados, cara sur y techo estimados"

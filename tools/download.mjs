@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { RAW, CORE, CTX, SAT_Z, SAT_ZONE_Z, CTX_SAT_Z, CTX_DEM_Z, tileRange } from './config.mjs';
 
-const UA = 'cordillera-game-builder/1.0';
+const UA = 'research-client/1.0';
 
 async function fetchTo(url, file, tries = 4) {
   if (existsSync(file)) return false;

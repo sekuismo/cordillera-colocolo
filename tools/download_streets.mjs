@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { RAW, CORE } from './config.mjs';
 
-const UA = 'cordillera-game-builder/1.0';
+const UA = 'research-client/1.0';
 const HOSTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 const DLON = 0.1, DLAT = 0.125, dir = path.join(RAW, 'streets');
 await fs.mkdir(dir, { recursive: true });

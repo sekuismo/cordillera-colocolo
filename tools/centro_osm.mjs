@@ -18,7 +18,7 @@ await fs.mkdir(dir, { recursive: true });
 for (const [n, q] of Object.entries(Q)) {
   let ok = false;
   for (let k = 0; k < 9 && !ok; k++) try {
-    const r = await fetch(HOSTS[k % 3], { method: 'POST', headers: { 'User-Agent': 'cordillera-game-builder/1.0', 'Content-Type': 'application/x-www-form-urlencoded' },
+    const r = await fetch(HOSTS[k % 3], { method: 'POST', headers: { 'User-Agent': 'research-client/1.0', 'Content-Type': 'application/x-www-form-urlencoded' },
       body: 'data=' + encodeURIComponent(`[out:json][timeout:90];(${q});out geom;`), signal: AbortSignal.timeout(100000) });
     const t = await r.text(); if (!r.ok || !t.trimStart().startsWith('{')) throw new Error(`HTTP ${r.status}`);
     const d = JSON.parse(t); if (d.remark) throw new Error(d.remark); // Overpass avisa así una respuesta incompleta
