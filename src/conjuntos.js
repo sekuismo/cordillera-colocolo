@@ -14,6 +14,9 @@ attribute float aLuz;
 uniform vec3 uAnchorRel;
 varying vec3 vRel, vN, vCol, vW;
 varying float vLuz;
+#ifndef CASA
+varying float vDepth;
+#endif
 #ifdef CASA
 attribute vec3 iCol, iTec; // color de cada casa y de su techo (casa_pareada): reemplazan a los vértices marcados con rojo -1 y -2
 attribute float aPat; // dibujo: 1 barrotes, 2 tablas, 3 ladrillo, 4 plancha, 5 techo ondulado
@@ -27,6 +30,9 @@ void main() {
   vPat = aPat; vU = dot(w.xyz, normalize(abs(normal.x) < 0.5 ? instanceMatrix[0].xyz : instanceMatrix[2].xyz)); // a lo largo de la cara (en los techos, a lo largo de la calle)
   #endif
   gl_Position = logDepth(projectionMatrix * modelViewMatrix * w);
+  #ifndef CASA
+  vDepth = 1.0 + gl_Position.w;
+  #endif
 }`;
 // Lejos: una caja por edificio; el color sale del piso y de la cara (losa blanca, antepecho, ventana; testero de piedra).
 const VERT_LEJOS = /* glsl */ `
@@ -53,9 +59,12 @@ vec3 alumbra(vec3 col, vec3 N, float dist, float lit) {
 }`;
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
-uniform float uCamY, uNight, uVar;
+uniform float uCamY, uNight, uVar, uLogF;
 varying vec3 vRel, vN, vCol, vW;
 varying float vLuz;
+#ifndef CASA
+varying float vDepth;
+#endif
 #ifdef CASA
 varying float vPat, vU;
 #endif
@@ -66,6 +75,9 @@ float junta(float x, float a) { float w = max(fwidth(x), 1e-4), d = min(fract(x)
 float ruido(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
 #endif
 void main() {
+  #ifndef CASA
+  gl_FragDepth = log2(max(1e-6, vDepth)) * uLogF * 0.5; // por píxel: un paño largo de edificio pelea con su vidrio
+  #endif
   float dist = length(vRel);
   vec3 col = vCol;
   #ifdef CASA
@@ -521,12 +533,14 @@ function ficha(F, C, ax, az, y0) {
       if (ro) { g.quad(pt(0, hzi, ro), pt(L, hzi, ro), pt(L, hzi, 0), pt(0, hzi, 0), [0, -1, 0], col(zc.cielo, mur)); for (let t = 0; t <= L + 0.01; t += L / Math.max(1, Math.round(L / (zc.paso_pilar || 6)))) caja(Math.max(0, t - 0.3), Math.min(L, t + 0.3), 0, hzi, -0.6, 0, col(zc.pilar, mur)); }
       const Mz = zc.modulo || 4.5, kz = Math.max(1, Math.round(L / Mz)), mz = L / kz;
       if (L > 2.5 && zc.tipo !== 'muro') for (let k = 0; k < kz; k++) {
-        const a = k * mz + 0.35, b = (k + 1) * mz - 0.35, tipo = zc.tipo === 'mixto' ? (hash(F.numero, k) < 0.5 ? 'vitrina' : 'cortina') : zc.tipo;
-        q(a, b, 0.15, Math.min(hzi - 0.5, 3.2), 0.04 + ro, tipo === 'cortina' ? col(zc.cortina, [0.25, 0.25, 0.24]) : vid, tipo === 'cortina' ? 0 : 1);
+        const a = k * mz + (zc.margen ?? 0.35), b = (k + 1) * mz - (zc.margen ?? 0.35), tipo = zc.tipo === 'mixto' ? (hash(F.numero, k) < 0.5 ? 'vitrina' : 'cortina') : zc.tipo;
+        q(a, b, 0.15, (zc.vidrio_hasta == null ? Math.min(hzi - 0.5, 3.2) : Math.min(hzi - 0.3, zc.vidrio_hasta)), 0.04 + ro, tipo === 'cortina' ? col(zc.cortina, [0.25, 0.25, 0.24]) : col(zc.vidrio, vid), tipo === 'cortina' ? 0 : 1);
         if (zc.pilastras) caja(Math.max(0, k * mz - 0.25), k * mz + 0.25, 0, hzi, ro, ro + 0.3, col(zc.pilastras));
-        if (hzi > 4.5) q(a, b, hp + 0.9, hzi - 0.4, 0.04 + ro, vid, 1); // segundo piso del zócalo
+        if (hzi > 4.5 && !zc.filas) q(a, b, hp + 0.9, hzi - 0.4, 0.04 + ro, vid, 1); // segundo piso del zócalo
       }
+      if (zc.filas && L > 2.5) for (let f = 1; f < zc.filas; f++) { const y = 0.15 + (Math.min(hzi - 0.3, zc.vidrio_hasta ?? 3.2) - 0.15) * f / zc.filas; q(0, L, y - 0.04, y + 0.04, 0.10 + ro, col(zc.perfil, mur)); }
       if (zc.marquesina && L > 2.5) caja(0, L, hzi - 0.45, hzi - 0.1, 0, zc.marquesina, col(zc.marquesina_color, [0.2, 0.2, 0.2]));
+      if (zc.rejilla && zc.marquesina && L > 2.5) for (let t = 0; t <= L; t += zc.rejilla) caja(t, Math.min(L, t + 0.035), hzi - 0.08, hzi - 0.04, 0, zc.marquesina, col(zc.rejilla_color, mur));
     }
     if (R.pilares) { const pp = R.pilares, k2 = Math.max(1, Math.round(L / pp.paso)), st = L / k2; for (let k = 0; k <= k2; k++) { const t = k * st; caja(Math.max(0, t - pp.ancho / 2), Math.min(L, t + pp.ancho / 2), pp.desde ?? hzi, H + hpar + (pp.sobre || 0), 0, pp.vuelo, col(pp.color, mur)); } } // costillas o pilastras
     for (const [fa, fb, c] of R.fajas || []) q(0, L, fa, fb, 0.12, col(c)); // fajas horizontales (letrero sin texto)
@@ -546,7 +560,7 @@ function ficha(F, C, ax, az, y0) {
       if (R.tipo === 'ciega') { if (R.columna) q(L / 2 - R.columna / 2, L / 2 + R.columna / 2, ya, yb, 0.03, vid, 1); continue; }
       if (bal && bal.tipo === 'corrido') { // losa-balcón por todo el lado, antepecho y ventanal corrido detrás
         const v = bal.vuelo ?? 1.2; caja(0, L, y - 0.05, y + 0.15, 0, v, col(bal.losa, losa || mur));
-        q(0, L, y + 0.15, y + 1.0, v, col(bal.baranda, losa || mur)); q(0.2, L - 0.2, y + 0.2, y + hp - 0.3, 0.03, vid, 1);
+        q(0, L, y + 0.15, y + 1.0, v, col(bal.baranda, losa || mur)); q(0.2, L - 0.2, y + 0.2, y + hp - 0.3, R.dist_vidrio ?? 0.03, vid, 1);
         if (bal.toldos) for (let k = 0; k < K; k++) if (hash(F.numero * 64 + i, f * 131 + k) < bal.toldos) q(k * m + 0.1, (k + 1) * m - 0.1, y + hp - 1.1, y + hp - 0.2, v * 0.6, col(bal.toldo, [0.4, 0.3, 0.2])); // toldos o cortinas de terraza
         continue;
       }
@@ -558,7 +572,7 @@ function ficha(F, C, ax, az, y0) {
           else { const v = bal.vuelo ?? 1.2; caja(a, b, y - 0.05, y + 0.15, 0, v, col(bal.losa, losa || mur)); q(a, b, y + 0.15, y + 1.0, v, col(bal.baranda, losa || mur)); q(a + 0.2, b - 0.2, y + 0.2, y + hp - 0.3, 0.03, vid, 1); }
           continue;
         }
-        if (R.tipo === 'corrida') q(t0 + 0.08, t1 - 0.08, ya, yb, 0.03, mez.length ? mez[Math.floor(hash(F.numero * 64 + i, f * 97 + k) * mez.length)] : vid, 1);
+        if (R.tipo === 'corrida') q(t0 + 0.08, t1 - 0.08, ya, yb, R.dist_vidrio ?? 0.03, mez.length ? mez[Math.floor(hash(F.numero * 64 + i, f * 97 + k) * mez.length)] : vid, 1);
         else { const w = m * (R.ancho ?? 0.5); q(c - w / 2, c + w / 2, ya, yb, 0.03, vid, 1); if (R.marco) caja(c - w / 2 - 0.08, c + w / 2 + 0.08, ya - 0.12, ya, 0, 0.1, col(R.marco)); }
       }
     }
@@ -762,7 +776,7 @@ export class Conjuntos {
   }
   _refrescaSolidos() {
     if (!this._ciudad || !this._baseSolidos) return;
-    this._ciudad.solidos = new Solidos([...this._baseSolidos, ...this.bloques]);
+    Object.assign(this._ciudad.solidos, new Solidos([...this._baseSolidos, ...this.bloques]));
   }
   _ancla(rec, c) {
     const x = rec.ox - c.x, y = -c.y, z = rec.oz - c.z;

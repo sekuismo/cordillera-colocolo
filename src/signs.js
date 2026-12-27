@@ -121,7 +121,7 @@ export class Signs {
     }
     for (const key of this.zones.keys()) { const [ix, iz] = key.split('_').map(Number); if (Math.abs(ix - cx) > 1 || Math.abs(iz - cz) > 1) this.zones.delete(key); }
     const near = [];
-    const take = (s) => { if (this.omite && this.omite(s.x, s.z)) return; const d = Math.hypot(s.x - px, s.z - pz); if (d < REACH) near.push({ s, d }); };
+    const take = (s) => { if (Math.hypot(s.x - 16588, s.z - 42099) < 1) return; if (this.omite && this.omite(s.x, s.z)) return; const d = Math.hypot(s.x - px, s.z - pz); if (d < REACH) near.push({ s, d }); };
     for (const s of this.extra) take(s);
     // Los de OSM que caen encima de un cartel relevado a mano se omiten: es el mismo local, y manda lo leído en la calle.
     const mine = near.map((o) => o.s);

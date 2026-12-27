@@ -1,0 +1,257 @@
+{
+ "id": "edificios_foto_5",
+ "nombre": "Edificios del eje Providencia",
+ "fuente": "Huellas OSM ODbL; fachadas fotos Mapillary CC BY-SA 4.0, ver creditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "ventana": [
+   0.3916,
+   0.4564,
+   0.4564
+  ],
+  "techo": [
+   0.1878,
+   0.1812,
+   0.1651
+  ],
+  "muro": [
+   0.305,
+   0.2874,
+   0.2462
+  ],
+  "costado": [
+   0.0865,
+   0.0887,
+   0.0823
+  ],
+  "vidrio_z": [
+   0.3095,
+   0.4397,
+   0.402
+  ],
+  "marco": [
+   0.4851,
+   0.521,
+   0.4851
+  ],
+  "rejilla": [
+   0.521,
+   0.5395,
+   0.491
+  ],
+  "blanco": [
+   0.6445,
+   0.624,
+   0.5711
+  ],
+  "ladrillo": [
+   0.1981,
+   0.0704,
+   0.0595
+  ],
+  "cortina": [
+   0.1714,
+   0.1746,
+   0.159
+  ],
+  "vid_e45": [
+   0.1221,
+   0.159,
+   0.159
+  ],
+  "ladrillo_25": [
+   0.4287,
+   0.1248,
+   0.0578
+  ],
+  "losa_25": [
+   0.521,
+   0.4735,
+   0.402
+  ],
+  "vid_25": [
+   0.0685,
+   0.0762,
+   0.0723
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "e22",
+   "numero": 485424,
+   "osm": 220781503,
+   "contorno": [
+    [
+     16574.85,
+     42092.94
+    ],
+    [
+     16573.8,
+     42108.36
+    ],
+    [
+     16602.51,
+     42109.02
+    ],
+    [
+     16602.99,
+     42099.54
+    ],
+    [
+     16596.82,
+     42093.27
+    ]
+   ],
+   "pisos": 17,
+   "alto_piso": 3.0,
+   "muro": "muro",
+   "ventana": "ventana",
+   "zocalo": {
+    "alto": 4.8,
+    "tipo": "muro",
+    "color": "costado"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 4.1,
+    "ancho": 0.38,
+    "antepecho": 1.0,
+    "dintel": 0.75
+   },
+   "lados": [
+    {
+     "lados": [
+      0
+     ],
+     "tipo": "ciega",
+     "muro": "costado"
+    },
+    {
+     "lados": [
+      1
+     ],
+     "franjas": [
+      [
+       0,
+       0.12,
+       "costado"
+      ]
+     ],
+     "zocalo": {
+      "tipo": "vitrina",
+      "color": "marco",
+      "vidrio": "vidrio_z",
+      "modulo": 2.7,
+      "marquesina": 1.25,
+      "marquesina_color": "rejilla",
+      "rejilla": 0.7,
+      "rejilla_color": "marco",
+      "margen": 0.04,
+      "vidrio_hasta": 4.5,
+      "filas": 4,
+      "perfil": "marco"
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 0.8,
+    "color": "muro"
+   },
+   "estimado": "17 pisos SII; parte superior y lados no visibles estimados"
+  },
+  {
+   "fila": "e45",
+   "numero": 455475,
+   "osm": 450279077,
+   "contorno": [
+    [
+     17503.91,
+     41276.0
+    ],
+    [
+     17489.0,
+     41287.92
+    ],
+    [
+     17502.92,
+     41305.86
+    ],
+    [
+     17517.83,
+     41293.88
+    ]
+   ],
+   "pisos": 12,
+   "alto_piso": 3.05,
+   "muro": "blanco",
+   "ventana": "vid_e45",
+   "zocalo": {
+    "alto": 4.0,
+    "tipo": "cortina",
+    "color": "costado",
+    "cortina": "cortina",
+    "modulo": 4,
+    "marquesina": 1.6,
+    "marquesina_color": "blanco"
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 3.0,
+    "antepecho": 1.1,
+    "dintel": 0.6,
+    "dist_vidrio": 0.16
+   },
+   "lados": [
+    {
+     "lados": [
+      0
+     ],
+     "franjas": [
+      [
+       0.72,
+       0.96,
+       "ladrillo"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      2
+     ],
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.85,
+      "losa": "blanco",
+      "baranda": "blanco"
+     }
+    },
+    {
+     "lados": [
+      1,
+      3
+     ],
+     "franjas": [
+      [
+       0.0,
+       0.15,
+       "ladrillo"
+      ]
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "der",
+      "n": 1,
+      "vuelo": 0.9,
+      "losa": "blanco",
+      "baranda": "blanco"
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 0.6,
+    "color": "blanco"
+   },
+   "estimado": "costado posterior estimado; numero de pisos OSM"
+  }
+ ]
+}
