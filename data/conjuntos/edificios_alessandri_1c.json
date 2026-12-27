@@ -1,0 +1,165 @@
+{
+ "id": "edificios_alessandri_1c",
+ "nombre": "José Pedro Alessandri y Las Encinas según fotos",
+ "fuente": "Contornos OpenStreetMap (ODbL) y catastro; fotos Mapillary CC BY-SA 4.0, ver créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.1384,
+   0.1329,
+   0.1221
+  ],
+  "cafe": [
+   0.1384,
+   0.0802,
+   0.0482
+  ],
+  "blanco": [
+   0.4342,
+   0.4233,
+   0.3916
+  ],
+  "vid": [
+   0.0343,
+   0.0423,
+   0.0545
+  ],
+  "crema": [
+   0.4564,
+   0.402,
+   0.2961
+  ],
+  "gris": [
+   0.2789,
+   0.2623,
+   0.2232
+  ],
+  "reja": [
+   0.0612,
+   0.0612,
+   0.0648
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "al07",
+   "numero": 665671,
+   "osm": 604098302,
+   "contorno": [
+    [
+     18636.6,
+     46448.15
+    ],
+    [
+     18657.8,
+     46449.06
+    ],
+    [
+     18656.89,
+     46470.24
+    ],
+    [
+     18635.68,
+     46469.33
+    ]
+   ],
+   "pisos": 4,
+   "alto_piso": 3.1,
+   "muro": "cafe",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 3.3,
+    "tipo": "vitrina",
+    "color": "blanco",
+    "vidrio": "vid",
+    "vidrio_desde": 0.2,
+    "vidrio_hasta": 2.4,
+    "modulo": 3.4,
+    "margen": 0.5
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.5,
+    "ancho": 0.72,
+    "antepecho": 0.95,
+    "dintel": 0.45
+   },
+   "lados": [
+    {
+     "hacia": 92,
+     "tol": 30,
+     "modulo": 3.5,
+     "ancho": 0.8,
+     "balcon": {
+      "tipo": "saliente",
+      "cada": 1,
+      "donde": "izq",
+      "n": 4,
+      "vuelo": 0.8,
+      "losa": "blanco",
+      "baranda": "blanco",
+      "unido": true
+     }
+    }
+   ],
+   "losa": "blanco",
+   "remate": {
+    "parapeto": 0.5,
+    "color": "cafe"
+   },
+   "estimado": "Block de 4 pisos café con locales abajo y, en los dos tercios norte del frente, balcones corridos con antepecho blanco. Caras norte, sur y poniente estimadas.",
+   "pisos_nota": "4 pisos en SII, OSM y foto."
+  },
+  {
+   "fila": "al08",
+   "numero": 675321,
+   "osm": 634031394,
+   "contorno": [
+    [
+     18645.97,
+     46655.06
+    ],
+    [
+     18646.98,
+     46639.88
+    ],
+    [
+     18636.42,
+     46639.18
+    ],
+    [
+     18635.43,
+     46654.37
+    ]
+   ],
+   "pisos": 3,
+   "alto_piso": 3.15,
+   "muro": "crema",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 3.15,
+    "tipo": "vitrina",
+    "color": "crema",
+    "vidrio": "vid",
+    "vidrio_desde": 0.9,
+    "vidrio_hasta": 2.4,
+    "modulo": 3.7,
+    "margen": 0.9
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.7,
+    "ancho": 0.55,
+    "antepecho": 1.0,
+    "dintel": 0.55
+   },
+   "losa": "gris",
+   "remate": {
+    "parapeto": 0.55,
+    "color": "gris"
+   },
+   "estimado": "Casa de 3 pisos color crema, techo plano con borde gris y cuatro ventanas por piso al frente. Reja y primer piso vistos a medias; otras caras estimadas.",
+   "pisos_nota": "3 pisos en SII, OSM y foto."
+  }
+ ]
+}

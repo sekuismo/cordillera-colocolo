@@ -1,0 +1,755 @@
+{
+ "id": "edificios_irarrazaval_1b",
+ "nombre": "Irarrázaval, Antonio Varas 2778, Nicaragua y Diagonal Oriente según fotos",
+ "fuente": "Contornos OpenStreetMap (ODbL); fotos Mapillary CC BY-SA 4.0, ver créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.1812,
+   0.1746,
+   0.162
+  ],
+  "b7": [
+   0.3712,
+   0.3185,
+   0.1946
+  ],
+  "v7": [
+   0.0423,
+   0.0482,
+   0.0545
+  ],
+  "e7": [
+   0.1022,
+   0.0612,
+   0.0423
+  ],
+  "p7": [
+   0.0296,
+   0.0319,
+   0.0369
+  ],
+  "w8": [
+   0.4342,
+   0.4452,
+   0.4452
+  ],
+  "d8": [
+   0.0343,
+   0.0395,
+   0.0482
+  ],
+  "c9": [
+   0.2384,
+   0.2086,
+   0.1683
+  ],
+  "v9": [
+   0.0319,
+   0.0395,
+   0.0482
+  ],
+  "s9": [
+   0.0194,
+   0.0252,
+   0.0513
+  ],
+  "g9": [
+   0.2159,
+   0.2462,
+   0.2542
+  ],
+  "d9": [
+   0.0395,
+   0.0369,
+   0.0369
+  ],
+  "b10": [
+   0.314,
+   0.2789,
+   0.2232
+  ],
+  "k10": [
+   0.1441,
+   0.0685,
+   0.0482
+  ],
+  "v10": [
+   0.0452,
+   0.0545,
+   0.0648
+  ],
+  "w11": [
+   0.4452,
+   0.4452,
+   0.4342
+  ],
+  "v11": [
+   0.0369,
+   0.0423,
+   0.0482
+  ],
+  "c12": [
+   0.3515,
+   0.3372,
+   0.2705
+  ],
+  "v12": [
+   0.0395,
+   0.0423,
+   0.0452
+  ],
+  "y12": [
+   0.2961,
+   0.1946,
+   0.0423
+  ],
+  "d12": [
+   0.0482,
+   0.0395,
+   0.0296
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "ir07",
+   "numero": 593558,
+   "osm": 448372011,
+   "contorno": [
+    [
+     17720.54,
+     44643.83
+    ],
+    [
+     17696.67,
+     44650.63
+    ],
+    [
+     17704.16,
+     44678.23
+    ],
+    [
+     17729.43,
+     44671.78
+    ]
+   ],
+   "pisos": 3,
+   "alto_piso": 3.3,
+   "muro": "b7",
+   "ventana": "v7",
+   "zocalo": {
+    "alto": 3.3,
+    "tipo": "muro",
+    "color": "b7",
+    "vidrio": "v7",
+    "vidrio_hasta": 2.6999999999999997,
+    "modulo": 4.5,
+    "margen": 0.35
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.5,
+    "ancho": 0.55,
+    "antepecho": 1.0,
+    "dintel": 0.7,
+    "marco": "w8",
+    "cornisas": [
+     {
+      "y": 9.799999999999999,
+      "alto": 0.3,
+      "vuelo": 0.6,
+      "color": "e7"
+     }
+    ]
+   },
+   "remate": {
+    "parapeto": 0.4,
+    "color": "b7"
+   },
+   "estimado": "Cuartel de bomberos de 3 pisos color crema con tres portones vidriados grandes, alero café y antena. Sin textos ni insignias. Caras norte, sur y oriente estimadas.",
+   "pisos_nota": "3 pisos: foto y registro.",
+   "cuerpos": [
+    {
+     "c": [
+      17701.21,
+      44668.51
+     ],
+     "rumbo": 165,
+     "largo": 17.0,
+     "ancho": 0.6,
+     "y0": 0,
+     "alto": -5.499999999999998,
+     "color": "b7"
+    },
+    {
+     "c": [
+      17699.4,
+      44663.22
+     ],
+     "rumbo": 165,
+     "largo": 4.7,
+     "ancho": 0.12,
+     "y0": 0.05,
+     "alto": -6.099999999999999,
+     "color": "p7"
+    },
+    {
+     "c": [
+      17700.9,
+      44668.74
+     ],
+     "rumbo": 165,
+     "largo": 4.7,
+     "ancho": 0.12,
+     "y0": 0.05,
+     "alto": -6.099999999999999,
+     "color": "p7"
+    },
+    {
+     "c": [
+      17702.4,
+      44674.26
+     ],
+     "rumbo": 165,
+     "largo": 4.7,
+     "ancho": 0.12,
+     "y0": 0.05,
+     "alto": -6.099999999999999,
+     "color": "p7"
+    },
+    {
+     "c": [
+      17699.1,
+      44662.42
+     ],
+     "rumbo": 165,
+     "largo": 0.12,
+     "ancho": 0.06,
+     "y0": 0.05,
+     "alto": -6.099999999999999,
+     "color": "w8"
+    },
+    {
+     "c": [
+      17699.55,
+      44664.07
+     ],
+     "rumbo": 165,
+     "largo": 0.12,
+     "ancho": 0.06,
+     "y0": 0.05,
+     "alto": -6.099999999999999,
+     "color": "w8"
+    },
+    {
+     "c": [
+      17700.6,
+      44667.93
+     ],
+     "rumbo": 165,
+     "largo": 0.12,
+     "ancho": 0.06,
+     "y0": 0.05,
+     "alto": -6.099999999999999,
+     "color": "w8"
+    },
+    {
+     "c": [
+      17701.05,
+      44669.59
+     ],
+     "rumbo": 165,
+     "largo": 0.12,
+     "ancho": 0.06,
+     "y0": 0.05,
+     "alto": -6.099999999999999,
+     "color": "w8"
+    },
+    {
+     "c": [
+      17702.1,
+      44673.45
+     ],
+     "rumbo": 165,
+     "largo": 0.12,
+     "ancho": 0.06,
+     "y0": 0.05,
+     "alto": -6.099999999999999,
+     "color": "w8"
+    },
+    {
+     "c": [
+      17702.55,
+      44675.11
+     ],
+     "rumbo": 165,
+     "largo": 0.12,
+     "ancho": 0.06,
+     "y0": 0.05,
+     "alto": -6.099999999999999,
+     "color": "w8"
+    },
+    {
+     "c": [
+      17700.82,
+      44668.77
+     ],
+     "rumbo": 165,
+     "largo": 15.0,
+     "ancho": 0.06,
+     "y0": 1.3,
+     "alto": -8.499999999999998,
+     "color": "w8"
+    },
+    {
+     "c": [
+      17700.82,
+      44668.77
+     ],
+     "rumbo": 165,
+     "largo": 15.0,
+     "ancho": 0.06,
+     "y0": 2.55,
+     "alto": -7.249999999999998,
+     "color": "w8"
+    },
+    {
+     "c": [
+      17704.65,
+      44664.76
+     ],
+     "rumbo": 165,
+     "largo": 0.2,
+     "ancho": 0.2,
+     "y0": 9.899999999999999,
+     "alto": 9.0,
+     "color": "d8"
+    }
+   ]
+  },
+  {
+   "fila": "ir09",
+   "numero": 597423,
+   "osm": 1212601277,
+   "contorno": [
+    [
+     17940.62,
+     44769.28
+    ],
+    [
+     17940.49,
+     44788.4
+    ],
+    [
+     17976.17,
+     44793.73
+    ],
+    [
+     17976.67,
+     44779.95
+    ],
+    [
+     17967.72,
+     44778.47
+    ],
+    [
+     17967.47,
+     44735.77
+    ],
+    [
+     17948.69,
+     44735.4
+    ],
+    [
+     17950.81,
+     44769.28
+    ]
+   ],
+   "pisos": 7,
+   "alto_piso": 3.0,
+   "muro": "c9",
+   "ventana": "v9",
+   "zocalo": {
+    "alto": 6.0,
+    "tipo": "vitrina",
+    "color": "d9",
+    "vidrio": "v9",
+    "vidrio_hasta": 3.0,
+    "modulo": 4.5,
+    "margen": 0.2,
+    "filas": 2,
+    "perfil": "d9"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.0,
+    "ancho": 0.65,
+    "antepecho": 0.6,
+    "dintel": 0.4,
+    "cornisas": [
+     {
+      "y": 6.0,
+      "alto": 1.4,
+      "vuelo": 1.05,
+      "color": "s9"
+     }
+    ]
+   },
+   "remate": {
+    "parapeto": 0.5,
+    "color": "c9"
+   },
+   "estimado": "Edificio de 7 niveles color hormigón con balcones de baranda de vidrio entre tabiques, sobre dos niveles comerciales oscuros con franja azul marino sin texto. La torre oscura de atrás es otro edificio. Caras no vistas estimadas.",
+   "pisos_nota": "SII 5; la foto frontal muestra 2 niveles comerciales y 5 de departamentos.",
+   "lados": [
+    {
+     "lados": [
+      1,
+      2
+     ],
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.9,
+      "losa": "c9",
+      "baranda": "g9"
+     },
+     "pilares": {
+      "paso": 6.0,
+      "ancho": 0.4,
+      "vuelo": 1.0,
+      "desde": 6.0,
+      "color": "c9"
+     }
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      17948.07,
+      44786.5
+     ],
+     "rumbo": 99,
+     "largo": 7.0,
+     "ancho": 5.0,
+     "y0": 21.0,
+     "alto": 1.2,
+     "color": "c9"
+    },
+    {
+     "c": [
+      17969.48,
+      44789.7
+     ],
+     "rumbo": 99,
+     "largo": 8.0,
+     "ancho": 5.0,
+     "y0": 21.0,
+     "alto": 2.2,
+     "color": "c9"
+    }
+   ]
+  },
+  {
+   "fila": "ir10",
+   "numero": 589889,
+   "osm": 557685086,
+   "contorno": [
+    [
+     17763.05,
+     44548.99
+    ],
+    [
+     17773.23,
+     44548.7
+    ],
+    [
+     17773.31,
+     44551.21
+    ],
+    [
+     17806.42,
+     44550.25
+    ],
+    [
+     17806.34,
+     44547.42
+    ],
+    [
+     17817.42,
+     44547.1
+    ],
+    [
+     17818.03,
+     44567.95
+    ],
+    [
+     17807.36,
+     44568.27
+    ],
+    [
+     17807.3,
+     44565.9
+    ],
+    [
+     17772.96,
+     44566.91
+    ],
+    [
+     17773.06,
+     44569.77
+    ],
+    [
+     17763.67,
+     44570.05
+    ]
+   ],
+   "pisos": 19,
+   "alto_piso": 2.75,
+   "muro": "b10",
+   "ventana": "v10",
+   "zocalo": {
+    "alto": 2.75,
+    "tipo": "muro",
+    "color": "k10",
+    "vidrio": "v10",
+    "vidrio_hasta": 2.15,
+    "modulo": 4.5,
+    "margen": 0.35
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 1.9,
+    "antepecho": 1.2,
+    "dintel": 0.3
+   },
+   "remate": {
+    "parapeto": 1.2,
+    "color": "b10"
+   },
+   "estimado": "Torre de 19 pisos con franjas verticales de ladrillo en las esquinas, paño central claro con ventanas corridas y balcones en las caras largas. Caras poniente y sur estimadas.",
+   "pisos_nota": "19 pisos: registro y foto.",
+   "lados": [
+    {
+     "lados": [
+      5,
+      11
+     ],
+     "franjas": [
+      [
+       0.0,
+       0.1818,
+       "k10"
+      ],
+      [
+       0.8182,
+       1.0,
+       "k10"
+      ]
+     ]
+    },
+    {
+     "lados": [
+      2,
+      8
+     ],
+     "balcon": {
+      "cada": 2,
+      "vuelo": 0.9,
+      "losa": "b10",
+      "baranda": "b10"
+     }
+    },
+    {
+     "lados": [
+      0,
+      4,
+      6,
+      10
+     ],
+     "muro": "k10"
+    }
+   ],
+   "cuerpos": [
+    {
+     "c": [
+      17790.15,
+      44560.72
+     ],
+     "rumbo": 88,
+     "largo": 9.0,
+     "ancho": 7.0,
+     "y0": 52.25,
+     "alto": 3.0,
+     "color": "b10"
+    }
+   ]
+  },
+  {
+   "fila": "ir11",
+   "numero": 564149,
+   "osm": 400842320,
+   "contorno": [
+    [
+     17502.65,
+     43948.24
+    ],
+    [
+     17529.95,
+     43938.25
+    ],
+    [
+     17533.61,
+     43948.21
+    ],
+    [
+     17506.3,
+     43958.2
+    ]
+   ],
+   "pisos": 4,
+   "alto_piso": 2.9,
+   "muro": "w11",
+   "ventana": "v11",
+   "zocalo": {
+    "alto": 2.9,
+    "tipo": "muro",
+    "color": "w11",
+    "vidrio": "v11",
+    "vidrio_hasta": 2.3,
+    "modulo": 4.5,
+    "margen": 0.35
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 2.4,
+    "antepecho": 1.15,
+    "dintel": 0.45,
+    "cornisas": [
+     {
+      "y": 11.549999999999999,
+      "alto": 0.4,
+      "vuelo": 0.7,
+      "color": "w11"
+     }
+    ]
+   },
+   "remate": {
+    "parapeto": 0.3,
+    "color": "w11"
+   },
+   "estimado": "Block blanco de 4 pisos con cintas de ventanas oscuras, cuerpos salientes vidriados y losa de techo volada. Cara norte estimada.",
+   "pisos_nota": "4 pisos: registro y foto.",
+   "lados": [
+    {
+     "lados": [
+      2
+     ],
+     "balcon": {
+      "tipo": "vidriado",
+      "vuelo": 0.6,
+      "donde": "centro",
+      "n": 4,
+      "losa": "w11",
+      "baranda": "w11"
+     }
+    },
+    {
+     "lados": [
+      3
+     ],
+     "tipo": "sueltas",
+     "modulo": 3.5,
+     "ancho": 0.6,
+     "antepecho": 1.6,
+     "dintel": 0.6,
+     "balcon": {
+      "tipo": "vidriado",
+      "vuelo": 0.5,
+      "donde": "izq",
+      "n": 1,
+      "losa": "w11",
+      "baranda": "w11"
+     }
+    }
+   ]
+  },
+  {
+   "fila": "ir12",
+   "numero": 600086,
+   "osm": 1515714788,
+   "contorno": [
+    [
+     18313.39,
+     44844.49
+    ],
+    [
+     18301.08,
+     44842.99
+    ],
+    [
+     18301.14,
+     44838.16
+    ],
+    [
+     18301.33,
+     44821.77
+    ],
+    [
+     18303.71,
+     44821.56
+    ],
+    [
+     18311.38,
+     44820.9
+    ],
+    [
+     18312.49,
+     44833.92
+    ]
+   ],
+   "pisos": 2,
+   "alto_piso": 3.9,
+   "muro": "c12",
+   "ventana": "v12",
+   "zocalo": {
+    "alto": 3.9,
+    "tipo": "vitrina",
+    "color": "d12",
+    "vidrio": "v12",
+    "vidrio_hasta": 3.2,
+    "modulo": 3.0,
+    "margen": 0.2
+   },
+   "fachada": {
+    "tipo": "ciega",
+    "cornisas": [
+     {
+      "y": 3.2,
+      "alto": 0.7,
+      "vuelo": 0.25,
+      "color": "y12"
+     }
+    ]
+   },
+   "remate": {
+    "parapeto": 0.7,
+    "color": "c12"
+   },
+   "estimado": "Tramo de dos pisos color crema con ventanas pequeñas pareadas, faja amarilla y locales abajo. La esquina redondeada es el predio vecino. Sin letreros con texto. Otros lados son medianeros.",
+   "pisos_nota": "2 pisos: foto y registro.",
+   "lados": [
+    {
+     "lados": [
+      0
+     ],
+     "tipo": "sueltas",
+     "modulo": 2.0,
+     "ancho": 0.55,
+     "antepecho": 1.1,
+     "dintel": 1.2,
+     "marco": "w8"
+    }
+   ]
+  }
+ ]
+}

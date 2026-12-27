@@ -1,0 +1,261 @@
+{
+ "id": "edificios_alessandri_1b",
+ "nombre": "José Pedro Alessandri según fotos",
+ "fuente": "Contornos OpenStreetMap (ODbL) y catastro; fotos Mapillary CC BY-SA 4.0, ver créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.1384,
+   0.1329,
+   0.1221
+  ],
+  "claro": [
+   0.3813,
+   0.3613,
+   0.3231
+  ],
+  "blanco": [
+   0.4564,
+   0.4452,
+   0.4125
+  ],
+  "vid": [
+   0.0482,
+   0.0612,
+   0.0802
+  ],
+  "amar": [
+   0.4125,
+   0.2462,
+   0.0545
+  ],
+  "amarc": [
+   0.491,
+   0.3419,
+   0.117
+  ],
+  "reja": [
+   0.2232,
+   0.2232,
+   0.2086
+  ],
+  "cafe": [
+   0.0887,
+   0.0578,
+   0.0369
+  ],
+  "beige": [
+   0.3325,
+   0.2874,
+   0.2086
+  ],
+  "beigec": [
+   0.4342,
+   0.3916,
+   0.305
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "al04",
+   "numero": 663416,
+   "osm": 966338882,
+   "contorno": [
+    [
+     18709.99,
+     46419.13
+    ],
+    [
+     18786.7,
+     46422.64
+    ],
+    [
+     18787.35,
+     46408.61
+    ],
+    [
+     18710.64,
+     46405.08
+    ]
+   ],
+   "pisos": 11,
+   "alto_piso": 2.95,
+   "muro": "claro",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 2.95,
+    "tipo": "vitrina",
+    "color": "claro",
+    "vidrio": "vid",
+    "vidrio_desde": 0.4,
+    "vidrio_hasta": 2.4,
+    "modulo": 3.2,
+    "margen": 0.6
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.2,
+    "ancho": 0.62,
+    "antepecho": 0.95,
+    "dintel": 0.45,
+    "balcon": {
+     "tipo": "saliente",
+     "cada": 4,
+     "desfase": 1,
+     "vuelo": 0.7,
+     "losa": "blanco",
+     "baranda": "blanco"
+    }
+   },
+   "lados": [
+    {
+     "hacia": 273,
+     "tol": 30,
+     "max": 20,
+     "modulo": 4.7,
+     "ancho": 0.64,
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "izq",
+      "vuelo": 1.2,
+      "losa": "blanco",
+      "baranda": "blanco"
+     }
+    }
+   ],
+   "losa": "blanco",
+   "remate": {
+    "parapeto": 0.9,
+    "color": "claro"
+   },
+   "estimado": "Torre gris muy clara de 11 pisos con losas marcadas; en la cabecera poniente, balcones apilados en el tercio norte y ventanas anchas. Caras largas y oriente estimadas a partir de la vista en escorzo.",
+   "pisos_nota": "11 pisos SII, OSM y foto."
+  },
+  {
+   "fila": "al05",
+   "numero": 685965,
+   "contorno": [
+    [
+     18629.94,
+     46862.81
+    ],
+    [
+     18629.94,
+     46833.81
+    ],
+    [
+     18637.44,
+     46833.81
+    ],
+    [
+     18637.44,
+     46862.81
+    ]
+   ],
+   "pisos": 4,
+   "alto_piso": 2.75,
+   "muro": "amar",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 2.75,
+    "tipo": "vitrina",
+    "color": "amar",
+    "vidrio": "vid",
+    "vidrio_desde": 0.8,
+    "vidrio_hasta": 2.3,
+    "modulo": 3.6,
+    "margen": 0.8
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.6,
+    "ancho": 0.6,
+    "antepecho": 0.9,
+    "dintel": 0.4,
+    "balcon": {
+     "tipo": "saliente",
+     "cada": 1,
+     "vuelo": 0.7,
+     "losa": "amarc",
+     "baranda": "reja",
+     "unido": true
+    }
+   },
+   "remate": {
+    "parapeto": 0.3,
+    "color": "cafe"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      18637.84,
+      46853.53
+     ],
+     "rumbo": 0,
+     "largo": 2.4,
+     "ancho": 1.0,
+     "y0": 0,
+     "alto": 0.7,
+     "color": "amarc"
+    }
+   ],
+   "estimado": "Block amarillo de 4 pisos con balcones de baranda gris al oriente y un machón claro que sube sobre el techo. Sin OSM: huella del catastro; caras poniente y cabeceras estimadas.",
+   "pisos_nota": "4 pisos en el catastro y en la foto."
+  },
+  {
+   "fila": "al06",
+   "numero": 680318,
+   "osm": 574845082,
+   "contorno": [
+    [
+     18612.16,
+     46734.99
+    ],
+    [
+     18644.03,
+     46735.66
+    ],
+    [
+     18643.82,
+     46745.02
+    ],
+    [
+     18611.96,
+     46744.34
+    ]
+   ],
+   "pisos": 7,
+   "alto_piso": 2.9,
+   "muro": "beige",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 2.9,
+    "tipo": "muro",
+    "color": "beige",
+    "vidrio": "vid"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.2,
+    "ancho": 0.72,
+    "antepecho": 0.9,
+    "dintel": 0.45
+   },
+   "lados": [
+    {
+     "hacia": 91,
+     "tol": 30,
+     "modulo": 4.7,
+     "ancho": 0.62
+    }
+   ],
+   "losa": "beigec",
+   "remate": {
+    "parapeto": 0.9,
+    "color": "beigec"
+   },
+   "estimado": "Torre angosta beige de 7 pisos con franjas claras por piso y ventanas anchas; la cabecera oriente lleva dos por piso. Plantas bajas tapadas por árboles y rejas: estimadas.",
+   "pisos_nota": "7 pisos SII y foto. La huella de OSM incluye la de 680844."
+  }
+ ]
+}
