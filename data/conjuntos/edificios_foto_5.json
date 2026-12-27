@@ -204,18 +204,6 @@
    "lados": [
     {
      "lados": [
-      0
-     ],
-     "franjas": [
-      [
-       0.72,
-       0.96,
-       "ladrillo"
-      ]
-     ]
-    },
-    {
-     "lados": [
       2
      ],
      "balcon": {
@@ -227,31 +215,28 @@
     },
     {
      "lados": [
-      1,
       3
      ],
+     "modulo": 2.8325,
      "franjas": [
       [
        0.0,
-       0.15,
+       0.125,
+       "ladrillo"
+      ],
+      [
+       0.875,
+       1.0,
        "ladrillo"
       ]
-     ],
-     "balcon": {
-      "tipo": "saliente",
-      "donde": "der",
-      "n": 1,
-      "vuelo": 0.9,
-      "losa": "blanco",
-      "baranda": "blanco"
-     }
+     ]
     }
    ],
    "remate": {
     "parapeto": 0.6,
     "color": "blanco"
    },
-   "estimado": "costado posterior estimado; numero de pisos OSM"
+   "estimado": "12 pisos OSM; ladrillo en los dos extremos del lado 3 segun fotos 1, 2, 3 y 5; lados 0 y 1 sin foto, simples y estimados"
   }
  ]
 }

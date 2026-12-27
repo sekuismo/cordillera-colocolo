@@ -743,7 +743,7 @@
    "ventana": "vidrio",
    "bandas": {
     "alto": 1.35,
-    "desde": 0,
+    "desde": 5.4,
     "color": "banda"
    },
    "zocalo": {
