@@ -15,7 +15,7 @@ export const HITOS = [
   { id: 'moneda', n: 'Palacio de La Moneda', nota: '', lat: -33.4430, lon: -70.6537 },
   { id: 'estadio', n: 'Estadio Nacional', nota: '', lat: -33.4645, lon: -70.6106 },
   { id: 'bahai', n: 'Templo Bahá’í', nota: '', lat: -33.47638, lon: -70.51172 }, // OSM way 268450155
-  { id: 'virgen', n: 'Virgen del San Cristóbal', nota: '', lat: -33.42531, lon: -70.63315 },
+  { id: 'virgen', n: 'Virgen del San Cristóbal', nota: '', lat: -33.425299, lon: -70.633165 },
   { id: 'votivo', n: 'Templo Votivo de Maipú', nota: '88 m', lat: -33.5108, lon: -70.76616 }, // OSM way 175940910
 ];
 
@@ -183,9 +183,9 @@ export class City {
       this.huellas.push({ x: cx, z: cz, tx: 1, tz: 0, largo: 14, ancho: 14 }); h.top = y + 31;
     }
     {
-      // Virgen de la Inmaculada Concepción (1908): estatua de 14 m sobre pedestal de 8,3 m, en su planta de OSM. La cota 858 es la de su
+      // Virgen de la Inmaculada Concepción (1908): estatua de 14 m sobre pedestal de 8,3 m, en su planta de OSM. La cota 857 es la de su
       // terraza en el relieve fino (cerros.js); el pedestal baja más, porque de lejos solo está el DEM.
-      const hh = HITOS.find((k) => k.id === 'virgen'), vx = X(hh.lon) - ax, vz = Z(hh.lat) - az, y0 = Math.max(858, hf.base(X(hh.lon), Z(hh.lat))), P = [0.60, 0.58, 0.53], E = [0.74, 0.74, 0.72], y = y0 + 8.3;
+      const hh = HITOS.find((k) => k.id === 'virgen'), vx = X(hh.lon) - ax, vz = Z(hh.lat) - az, y0 = Math.max(857, hf.base(X(hh.lon), Z(hh.lat))), P = [0.60, 0.58, 0.53], E = [0.74, 0.74, 0.72], y = y0 + 8.3;
       B.prism(vx, y0 - 9, vz, 4.2, 3.6, 10.2, 12, 0, P, 2); B.prism(vx, y0 + 1.2, vz, 3.1, 2.5, 6.3, 12, 0, P, 2); B.prism(vx, y0 + 7.5, vz, 2.9, 2.9, 0.8, 12, 0, P, 2);
       B.prism(vx, y, vz, 1.95, 1.35, 5.6, 12, 0, E, 2, 1, 0.85); B.prism(vx, y + 5.6, vz, 1.35, 1.5, 3.6, 12, 0, E, 2, 1, 0.75); B.prism(vx, y + 9.2, vz, 1.5, 0.6, 1.9, 12, 0, E, 2, 1, 0.7); B.prism(vx, y + 11.1, vz, 0.62, 0.78, 1.2, 10, 0, E, 2); B.prism(vx, y + 12.3, vz, 0.78, 0.2, 1.1, 10, 0, E, 2);
       for (const s of [-1, 1]) { B.box(vx + s * 1.9, y + 7.9, vz + 0.5, 1.7, 0.75, 0.75, 0, E, 2); B.box(vx + s * 2.8, y + 8.1, vz + 0.95, 0.75, 1.1, 0.6, 0, E, 2); B.box(vx + s * 1.75, y + 5.2, vz + 0.4, 0.9, 0.7, 3, 0, E, 2); } // brazos abiertos y manto

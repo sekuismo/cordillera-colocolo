@@ -1,7 +1,7 @@
 // Cumbre del San Cristóbal: lo que rodea a la Virgen. Gradas con jardineras del anfiteatro, altar techado, iglesia, café Tudor,
 // quioscos de la Terraza Bellavista, las siete cruces del Camino de las Siete Palabras, el calvario blanco, las campanas, faroles,
 // banderas y los árboles y palmas del plano. Plantas y trazados: OpenStreetMap (ODbL). Formas y colores: fotos libres de Wikimedia
-// Commons y Mapillary (CC BY y CC BY-SA). Sin foto, y por lo tanto supuestos y simples: librería, administración, salón de retiro,
+// Commons y Mapillary (CC BY y CC BY-SA). Sin foto, y por lo tanto supuestos y simples: salón de retiro,
 // acogida, baños, oficina del parque y central de transmisiones.
 // Se dibuja en las mallas de cerros.js (C: Cerros; M: se ve hasta 1500 m; F: detalle, hasta 420 m), que además da choque y pisos.
 const HORMIGON = [0.29, 0.255, 0.21], LOSA = [0.36, 0.33, 0.28], PIEDRA = [0.2, 0.188, 0.17], PIEDRA2 = [0.15, 0.14, 0.127], CLARA = [0.42, 0.37, 0.31], BLANCO = [0.62, 0.62, 0.6], HUESO = [0.5, 0.47, 0.4];
@@ -15,7 +15,7 @@ const SETOS = [[[[15463.6, 41681.1], [15471, 41681.3]], 1.5, 1.25], [[[15452.6, 
 // Muros de contención y pretiles del plano [puntos, color, alto sobre el suelo, grosor].
 const PRETILES = [[[[15462.7, 41628], [15457.9, 41630.6], [15454.7, 41633.4], [15452.8, 41636], [15449, 41641.3], [15449, 41643.8], [15450.6, 41645.8], [15452.9, 41651.8], [15452.7, 41659.3]], HORMIGON, 0.75],
   [[[15447.7, 41664], [15446.6, 41664.5], [15440.5, 41662.3]], CLARA, 0.7], [[[15415.6, 41669.3], [15414.1, 41669.8], [15412.5, 41672.4]], CLARA, 0.7],
-  [[[15455.7, 41637.7], [15459.6, 41640.5], [15463.9, 41641.8], [15469, 41641.7], [15474.3, 41638.8]], PIEDRA, 0.8],
+  [[[15455.7, 41637.7], [15459.6, 41640.5], [15463.9, 41641.8], [15469, 41641.7], [15474.3, 41638.8]], HORMIGON, 0.12],
   [[[15488.4, 41699.4], [15494.2, 41696.2], [15494.3, 41695], [15504.3, 41687.5], [15507.8, 41684.4], [15513.9, 41678.2], [15513.2, 41677.2], [15517.6, 41671.4], [15528.6, 41651.2], [15527, 41650.3]], HORMIGON, 0.95],
   [[[15477.3, 41693], [15478.5, 41692.6], [15494.2, 41686.1], [15501.3, 41681.6], [15502, 41682.6], [15504.8, 41680.9], [15518.8, 41657.2]], HORMIGON, 0.95],
   [[[15479.6, 41682.6], [15486.7, 41679.7], [15495.7, 41669.3]], PIEDRA, 0.6, 1], [[[15475.4, 41677.6], [15478.5, 41674.7], [15479.2, 41667.8], [15480.4, 41665.6]], PIEDRA, 0.4, 1]];
@@ -30,11 +30,9 @@ const ARBOLES = [[15470, 41709.6, 9, 'palma_datilera'], [15470.5, 41674.7, 12, '
   [15419, 41749.5, 8, 'palma_datilera'], [15399, 41715.5, 9, 'palma_datilera'], [15424, 41744, 7, 'palma_datilera'], [15379, 41712, 12, 'conifera_cono'], [15418.5, 41727.5, 13, 'conifera_cono'], [15422, 41731, 12, 'conifera_cono']];
 // Matorral de las laderas [polígono, cuántos]: se ve tupido en las fotos; dónde cae cada mata es supuesto. Queda bajo la vista de la cumbre.
 const MATAS = [[[[15454, 41646], [15474, 41646], [15474, 41659], [15455, 41658]], 76, 0.85], [[[15438, 41644], [15448, 41645], [15450, 41659], [15440, 41661], [15434, 41659]], 38], [[[15476, 41646], [15484, 41642], [15487, 41650], [15479, 41657]], 11, 1.3],
-  [[[15404, 41707], [15434, 41719], [15430, 41729], [15412, 41729], [15402, 41718]], 17, 1.5], [[[15456, 41735], [15500, 41730], [15508, 41733], [15480, 41747], [15450, 41746]], 17, 1.5], [[[15414, 41731], [15434, 41738], [15431, 41748], [15417, 41742]], 9, 1.4], [[[15480, 41687], [15497, 41673], [15505, 41673], [15500, 41680]], 5, 1.3]];
+  [[[15404, 41707], [15434, 41719], [15430, 41729], [15412, 41729], [15402, 41718]], 17, 1.5], [[[15456, 41735], [15500, 41730], [15508, 41733], [15480, 41747], [15450, 41746]], 17, 1.5], [[[15414, 41731], [15427, 41735.7], [15424, 41745], [15417, 41742]], 6, 1.4], [[[15480, 41687], [15497, 41673], [15505, 41673], [15500, 41680]], 5, 1.3]];
 // Edificios sin foto suficiente: [planta, alto, muro, techo, alero, puerta (lado, posición de 0 a 1), piso].
 const EDIFICIOS = [
-  [[[15474.9, 41709], [15480.4, 41707.8], [15481.9, 41718.2], [15475.6, 41718.6]], 3, HUESO, ZINC, 0.5, [0, 0.4]], // Librería Arzobispado
-  [[[15465.2, 41721.5], [15466.5, 41727.7], [15478.3, 41725.3], [15477, 41719]], 2.9, HUESO, TEJA, 0.45, [3, 0.3]], // Administración Pastoral
   [[[15490.1, 41721.4], [15487.4, 41714.7], [15503.3, 41708.3], [15506, 41715]], 3, CLARA, TEJA, 0.5, [1, 0.5]], // Salón de retiro
   [[[15496.1, 41706.2], [15494, 41701.4], [15504.2, 41696.8], [15506.4, 41701.6]], 2.9, HUESO, ZINC, 0.4, [1, 0.5]], // Acogida al Peregrino
   [[[15436.4, 41730.9], [15444.7, 41734.4], [15442.9, 41738.7], [15434.6, 41735.1]], 2.8, PIEDRA, ZINC, 0.4, [2, 0.3]], // baños
@@ -44,6 +42,11 @@ const EDIFICIOS = [
   [[[15518.1, 41538.8], [15507.4, 41552.7], [15507.8, 41561.6], [15518.7, 41568.8], [15526.6, 41561], [15530.3, 41546.9]], 4.2, [0.3, 0.29, 0.26], ZINC, 0.2, [2, 0.5]], // Central de Transmisiones
   [[[15536, 41518], [15548.5, 41518], [15548.5, 41525], [15536, 41525]], 2.8, MADERA, TEJA, 0.6, [2, 0.5]],
 ];
+// Terraza de la Virgen (foto aérea libre y arcos del plano, todos con el mismo centro): peldaños en abanico, de la planta alta al piso de la reja.
+const VX = 15465.6, VZ = 41629.1, ALTA = 857, BAJA = 853.01, PELDANO = 0.19, HUELLA = 0.27, OESTE = -1.152, ESTE = 0.646;
+const FILO = Array.from({ length: 21 }, (_, k) => (k < 9 ? 5.3 + HUELLA * k : 8.36 + HUELLA * (k - 9))); // radio de cada contrahuella; entre la 9 y la 10, el descanso
+const bajoPeldano = (r) => { let k = 0; while (k < 21 && FILO[k] < r) k++; if (!k) return ALTA; if (k === 21) return BAJA; return ALTA - PELDANO * (k + (r - FILO[k - 1]) / (FILO[k] - FILO[k - 1]) * (k === 9 ? 0 : 1)); };
+const LIBRERIA = [[15472.2, 41713.6], [15474.9, 41709], [15474.7, 41707.8], [15480.4, 41707.6], [15481.9, 41718.2], [15475.6, 41718.6], [15474.9, 41716.3]], ADMIN = [[15465.2, 41721.5], [15466.5, 41727.7], [15478.3, 41725.3], [15477, 41719]];
 const azar = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const dentro = (g, x, z) => { let r = false; for (let i = 0, j = g.length - 1; i < g.length; j = i++) if ((g[i][1] > z) !== (g[j][1] > z) && x < ((g[j][0] - g[i][0]) * (z - g[i][1])) / (g[j][1] - g[i][1]) + g[i][0]) r = !r; return r; };
 const alTramo = (x, z, a, b) => { const ex = b[0] - a[0], ez = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez || 1))); return Math.hypot(x - a[0] - ex * t, z - a[1] - ez * t); };
@@ -55,6 +58,8 @@ const FILA = [[15393.2, 41720], [15398.4, 41726.2], [15404.3, 41731.6], [15410.6
 export function nivelaCumbre(c) {
   const t = c.terrazas.find((q) => q.id === IGLESIA), r = c.r; if (!t || !r) return; const g = t.g, borde = (x, z) => { let m = 99; for (let i = 1; i < g.length; i++) m = Math.min(m, alTramo(x, z, g[i], g[(i + 1) % g.length])); return m; }; t.y = SUELO_IGLESIA;
   for (const v of c.vias) if (v.t === 'steps' && v.p.every(([x, z]) => x > 15436 && x < 15474.5 && z > 41658 && z < 41706)) v.w = ESCALERA; // las escaleras llenan el paso entre jardineras
+  c.vias = c.vias.filter((v) => !v.p.every(([x, z]) => Math.hypot(x - VX, z - VZ) < 11.6)); { const v = c.terrazas.find((q) => q.id === 1330806606); if (v) v.y = ALTA; } // los peldaños sueltos del plano dan paso al abanico
+  for (let z = 41612; z < 41645; z++) for (let x = 15450; x < 15482; x++) { const dx = x - VX, dz = z - VZ, d = Math.hypot(dx, dz), a = Math.atan2(dx, dz), k = (z - r.z0) * r.w + x - r.x0; if (d < 4.3) { if (d < 3.6 || r.y[k] > ALTA) r.y[k] = ALTA; } if (d > 13 || d < 3.2) continue; const y = Math.min(bajoPeldano(d), bajoPeldano(d + 0.35)) - 0.05, fuera = Math.max(OESTE - a, a - ESTE); if (d > 11.2 ? fuera < 0.14 : fuera < 0.03) r.y[k] = y; else if (fuera < 0.3) r.y[k] = Math.min(r.y[k], y + 0.1); }
   const pie = [GRADAS[0], GRADAS[11], GRADAS[12]], bajo = c.terrazas.find((q) => q.id === 624232423)?.y ?? 838.83;
   for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) {
     const x = r.x0 + i, z = r.z0 + j, k = j * r.w + i;
@@ -65,11 +70,11 @@ export function nivelaCumbre(c) {
   }
 }
 // ¿Hay aquí algo de la cumbre? Los letreros con poste (signs.js) buscan el lugar libre más cercano, como junto a cualquier edificio.
-const PLANTAS = [...EDIFICIOS.map((e) => e[0]), [[15484.1, 41660.6], [15494.6, 41668.3], [15518, 41646], [15510.7, 41640.6], [15495.2, 41642.7]], [[15430, 41760.2], [15433.6, 41750.4], [15443.2, 41753.9], [15439.6, 41763.7]], [[15429.8, 41746.6], [15433.4, 41745], [15434.5, 41748], [15430.6, 41749.4]], [[15454.3, 41708.8], [15452.5, 41715], [15438.1, 41710.5], [15440, 41703.4]], [[15424.6, 41776.6], [15431.7, 41763.9], [15437.6, 41767.1], [15430.5, 41779.9]]];
-const BULTOS = [[15467, 41630.3, 6.7], [15436.2, 41663.6, 3], [15442, 41665.6, 3.6], [15415.4, 41675, 1.8], [15437, 41722, 2.4], [15428, 41694, 3.4], [15481.9, 41664.7, 2.4], ...CRUCES.map((q) => [q[0], q[1], 2]), ...FAROLES.map((q) => [q[0], q[1], 1.1])];
+const PLANTAS = [...EDIFICIOS.map((e) => e[0]), LIBRERIA, ADMIN, [[15484.1, 41660.6], [15494.6, 41668.3], [15518, 41646], [15510.7, 41640.6], [15495.2, 41642.7]], [[15430, 41760.2], [15433.6, 41750.4], [15443.2, 41753.9], [15439.6, 41763.7]], [[15437.3, 41742], [15439.5, 41741], [15441.7, 41746], [15439.5, 41746.9]], [[15454.3, 41708.8], [15452.5, 41715], [15438.1, 41710.5], [15440, 41703.4]], [[15424.6, 41776.6], [15431.7, 41763.9], [15437.6, 41767.1], [15430.5, 41779.9]]];
+const BULTOS = [[VX, VZ, 5], [15487.5, 41603.5, 6], [15470, 41712, 2.5], [15436.2, 41663.6, 3], [15442, 41665.6, 3.6], [15415.4, 41675, 1.8], [15437, 41722, 2.4], [15428, 41694, 3.4], [15481.9, 41664.7, 2.4], ...CRUCES.map((q) => [q[0], q[1], 2]), ...FAROLES.map((q) => [q[0], q[1], 1.1])];
 export function ocupadoCumbre(x, z) {
   if (x < 15370 || x > 15560 || z < 41510 || z > 41790) return false; const M = 2, tira = (P, m) => P.some((p, i) => i && alTramo(x, z, P[i - 1], p) < m);
-  return PLANTAS.some((g) => dentro(g, x, z) || tira([...g, g[0]], M)) || BULTOS.some((b) => Math.hypot(b[0] - x, b[1] - z) < b[2]) || GRADAS.some((g) => alTramo(x, z, [g[0], g[1]], [g[2], g[3]]) < 1.7) || SETOS.some(([P, w]) => tira(P, w / 2 + 1)) || PRETILES.some(([P]) => tira(P, 1.2)) || tira(FILA, 3.6);
+  return PLANTAS.some((g) => dentro(g, x, z) || tira([...g, g[0]], g === LIBRERIA ? 1.1 : M)) || (Math.hypot(x - VX, z - VZ) < 13 && Math.atan2(x - VX, z - VZ) > OESTE - 0.12 && Math.atan2(x - VX, z - VZ) < ESTE + 0.12) || BULTOS.some((b) => Math.hypot(b[0] - x, b[1] - z) < b[2]) || GRADAS.some((g) => alTramo(x, z, [g[0], g[1]], [g[2], g[3]]) < 1.7) || SETOS.some(([P, w]) => tira(P, w / 2 + 1)) || PRETILES.some(([P]) => tira(P, 1.2)) || tira(FILA, 3.6);
 }
 // Suma los árboles del plano a la zona del mapa que los contiene, salvo donde ya hay uno.
 let formas = null;
@@ -144,9 +149,9 @@ export function* armaCumbre(C, M, F, c) {
   yield;
   // ---------- Virgen: pedestal, luna y pliegues sobre el cuerpo simple de city.js ----------
   {
-    const x = 15467, z = 41630.3, y = Math.max(858, C.hf.base(x, z)), n = 56, torno = (perfil, k, onda = 0, sz = 1) => { const P = (i, [h, r, w = r]) => { const a = (i / n) * 6.2832, q = 1 + onda * Math.cos(a * 13) + onda * 0.6 * Math.sin(a * 5); return [x + Math.sin(a) * r * q, y + h, z + Math.cos(a) * w * q * sz]; }; for (let j = 1; j < perfil.length; j++) for (let i = 0; i < n; i++) M.quad(P(i, perfil[j - 1]), P(i + 1, perfil[j - 1]), P(i + 1, perfil[j]), P(i, perfil[j]), k); };
+    const x = VX, z = VZ, y = Math.max(ALTA, C.hf.base(x, z)), n = 56, torno = (perfil, k, onda = 0, sz = 1) => { const P = (i, [h, r, w = r]) => { const a = (i / n) * 6.2832, q = 1 + onda * Math.cos(a * 13) + onda * 0.6 * Math.sin(a * 5); return [x + Math.sin(a) * r * q, y + h, z + Math.cos(a) * w * q * sz]; }; for (let j = 1; j < perfil.length; j++) for (let i = 0; i < n; i++) M.quad(P(i, perfil[j - 1]), P(i + 1, perfil[j - 1]), P(i + 1, perfil[j]), P(i, perfil[j]), k); };
     torno([[-2, 4.35], [0, 4.3], [0.5, 4.15], [6.5, 3.35], [6.6, 3.6], [6.9, 3.65], [7, 3.95], [7.5, 4.05], [7.6, 3.6], [8.05, 3.5], [8.1, 3], [8.7, 2.7], [9.1, 2]], BLANCO);
-    M.marco(x, z, 0, () => { M.box(0, y, 3.95, 2.1, 3.6, 0.6, 0, SOMBRA); M.arco(0, y, 3.95, 2.9, 0.8, y + 4.3, 2, y + 2.7, 0.95, 0, BLANCO, 16); });
+    M.marco(x, z, 0, () => { M.box(0, y, 3.95, 2.1, 3.6, 0.6, 0, SOMBRA); for (const [a, h, w, l] of [[-0.98, 0, 0.14, 3.1], [0.98, 0, 0.14, 3.1], [0, 0, 0.12, 2.5], [0, 2.42, 1.9, 0.14], [0, 3, 2.1, 0.14]]) F.box(x + a, y + h, z + 4.4, w, l, 0.08, 0, [0.34, 0.15, 0.03]); M.arco(0, y, 3.95, 2.9, 0.8, y + 4.3, 2, y + 2.7, 0.95, 0, BLANCO, 16); });
     torno([[8.6, 2.6, 2.25], [9.6, 2.4, 2.05], [12, 2.45, 2], [14.5, 2.5, 1.85], [16.6, 2.4, 1.7], [18.2, 2.05, 1.5], [19.2, 1.55, 1.2], [19.8, 0.8, 0.8]], BLANCO, 0.075);
     torno([[19.9, 0.62], [20.4, 0.86], [21.2, 0.95], [21.9, 0.85], [22.4, 0.5], [22.6, 0.05]], BLANCO);
     for (const s of [-1, 1]) {
@@ -157,6 +162,37 @@ export function* armaCumbre(C, M, F, c) {
       for (let j = 0; j < 5; j++) { const a = 0.15 + j * 0.27, b = a + 0.27, R = 2.75, g = (t, q) => [x + s * Math.sin(t) * R * 1.05, y + 11.2 - Math.cos(t) * R, z + 0.5 + q], r0 = 0.42 * (1 - j / 5), r1 = 0.42 * (1 - (j + 1) / 5); for (const [u, v] of [[-1, 1], [1, -1]]) M.quad(g(a, u * r0), g(b, u * r1), g(b, v * r1), g(a, v * r0), BLANCO); const h = (p, q) => [p[0], p[1] - q, p[2]]; M.quad(h(g(a, r0), r0), h(g(b, r1), r1), g(b, r1), g(a, r0), BLANCO); } // cuernos de la luna
     }
   }
+  yield;
+  // ---------- terraza de la Virgen ----------
+  {
+    const en = (r, a) => [VX + Math.sin(a) * r, VZ + Math.cos(a) * r], P = (r, a, y) => { const [x, z] = en(r, a); return [x, y, z]; }, n = 16, GRIS = [0.25, 0.235, 0.205], CANTO = [0.13, 0.122, 0.108], NARIZ = [0.31, 0.295, 0.26], REJA = [0.007, 0.035, 0.021];
+    const arco = (r0, r1, a0, a1, m, y0, y1, k, tapa = true) => { for (let i = 0; i < m; i++) { const a = a0 + ((a1 - a0) * i) / m, b = a0 + ((a1 - a0) * (i + 1)) / m; if (tapa) F.quad(P(r0, a, y1), P(r1, a, y1), P(r1, b, y1), P(r0, b, y1), k, true); if (y1 > y0) F.quad(P(r1, a, y0), P(r1, b, y0), P(r1, b, y1), P(r1, a, y1), tapa ? tono(k, 0.8) : k); } };
+    arco(4.1, FILO[0], OESTE, ESTE, n, 0, 0, GRIS, false);
+    for (let k = 0; k <= 21; k++) { const y = ALTA - PELDANO * k, r0 = k ? FILO[k - 1] : 4.1, r1 = k < 21 ? FILO[k] : 13; for (let i = 0; i < n; i++) { const q = k < 21 ? [OESTE, ESTE] : [OESTE - 0.1, ESTE + 0.1], a = q[0] + ((q[1] - q[0]) * i) / n, b = q[0] + ((q[1] - q[0]) * (i + 1)) / n, m = k < 21 ? 1 : 2; for (let j = 0; j < m; j++) { const u = r0 + ((r1 - r0) * j) / m, v = r0 + ((r1 - r0) * (j + 1)) / m; F.quad(P(u, a, y), P(v, a, y), P(v, b, y), P(u, b, y), GRIS, true); } if (k < 21) { F.quad(P(r1, a, y - PELDANO), P(r1, b, y - PELDANO), P(r1, b, y - 0.05), P(r1, a, y - 0.05), CANTO); F.quad(P(r1, a, y - 0.05), P(r1, b, y - 0.05), P(r1, b, y), P(r1, a, y), NARIZ); } } }
+    for (let i = 0; i < 12; i++) { const a = OESTE + ((ESTE - OESTE) * (i + 0.5)) / 12, w = (ESTE - OESTE) / 24; for (const [r0, r1, y0, y1] of [[4.4, 5.2, ALTA, ALTA], [5.2, 7.46, ALTA, ALTA - PELDANO * 9 + 0.1], [7.46, 8.3, ALTA - PELDANO * 9, ALTA - PELDANO * 9], [8.3, 11.45, ALTA - PELDANO * 9, BAJA]]) { const p = en(r0, a), q = en(r1, a); C._tramo(p[0], p[1], y0, q[0], q[1], y1, r1 * w + 0.05); } } // se suben como una rampa
+    // jardineras curvas de hormigón, dos arriba y dos abajo
+    for (const [r, a0, a1, y0, y1] of [[5.5, -0.92, -0.59, 855.9, 856.95], [5.5, 0.12, 0.46, 855.9, 856.95], [8.6, -1.01, -0.45, 854, 855.6], [8.6, -0.12, 0.5, 854, 855.6]]) {
+      const m = Math.ceil((a1 - a0) / 0.1), w = 0.8; arco(r, r + w, a0, a1, m, y0, y1, HORMIGON); for (const a of [a0, a1]) F.quad(P(r, a, y0), P(r + w, a, y0), P(r + w, a, y1), P(r, a, y1), HORMIGON);
+      for (let i = 0; i < m; i++) { const a = a0 + ((a1 - a0) * (i + 0.5)) / m, [x, z] = en(r + w * 0.42, a), h = 0.35 + 0.4 * azar(i * 7 + r + a0); { const k = tono(i % 4 === 1 ? [0.085, 0.09, 0.025] : [0.035, 0.07, 0.02], 0.8 + 0.5 * azar(i + a1)); F.cono(x, y1 - 0.05, z, 0.24, 0.46, h * 0.6, 7, k, false); F.cono(x, y1 - 0.05 + h * 0.6, z, 0.46, 0.14, h * 0.7, 7, k); } const s = en(r + w / 2, a0 + ((a1 - a0) * i) / m), t = en(r + w / 2, a0 + ((a1 - a0) * (i + 1)) / m); C._solido(s[0], s[1], t[0], t[1], w / 2, y0 - 1, y1 + 0.3); }
+    }
+    // balaustradas blancas de paneles calados a los dos lados
+    for (const a of [OESTE, ESTE]) {
+      const giroB = a - Math.PI / 2, H = (r) => bajoPeldano(r), pilar = [4.7, 7.95, 11.55]; for (const r of pilar) { const [x, z] = en(r, a), y = H(r); M.box(x, y - 0.8, z, 0.42, 2, 0.42, giroB, BLANCO); M.box(x, y + 1.2, z, 0.56, 0.12, 0.56, giroB, BLANCO); }
+      const viga = (r0, r1, h0, h1, e) => { const lado = (r, s) => [VX + Math.sin(a) * r + Math.cos(a) * s * e, VZ + Math.cos(a) * r - Math.sin(a) * s * e], q = (r, s, h) => { const [x, z] = lado(r, s); return [x, H(r) + h, z]; }; for (const s of [-1, 1]) M.quad(q(r0, s, h0), q(r1, s, h0), q(r1, s, h1), q(r0, s, h1), BLANCO); M.quad(q(r0, -1, h1), q(r1, -1, h1), q(r1, 1, h1), q(r0, 1, h1), BLANCO, true); };
+      for (const [r0, r1] of [[4.7, 7.46], [8.36, 11.4]]) { viga(r0, r1, -0.5, 0.36, 0.13); viga(r0, r1, 0.78, 1, 0.13); const m = 4; for (let i = 1; i < m; i++) { const r = r0 + ((r1 - r0) * i) / m, [x, z] = en(r, a); F.box(x, H(r) + 0.3, z, 0.26, 0.52, 0.2, giroB, BLANCO); } }
+      viga(7.46, 8.36, -0.5, 0.36, 0.13); viga(7.46, 8.36, 0.78, 1, 0.13);
+      for (let r = 4.4; r < 11.5; r += 1.42) C._solido(...en(r, a), ...en(r + 1.42, a), 0.13, H(r + 1.42) - 1, H(r) + 1.05);
+    }
+    // reja verde del borde y postes de focos
+    { const a0 = -0.855, a1 = 0.731, m = 14, r = 12.85; for (let i = 0; i < m; i++) { const a = a0 + ((a1 - a0) * i) / m, b = a0 + ((a1 - a0) * (i + 1)) / m; tramo(en(r, a), en(r, b), (x, z, L, yaw, ux, uz) => { F.box(x, BAJA + 1.02, z, L + 0.03, 0.06, 0.07, yaw, REJA); F.box(x, BAJA + 0.12, z, L + 0.03, 0.05, 0.05, yaw, REJA); for (let k = 0; k < 5; k++) { const t = (k / 5 - 0.5) * L; F.box(x + ux * t, BAJA, z + uz * t, k ? 0.03 : 0.07, 1.04, 0.03, yaw, REJA); } }); C._solido(...en(r, a), ...en(r, b), 0.1, BAJA - 1, BAJA + 1.08); } }
+    for (const [r, a, giroF] of [[12.5, -0.62, 0.4], [10.6, 0.3, -0.3], [12.7, -0.93, 0.5]]) { const [x, z] = en(r, a), y = Y(x, z); F.cono(x, y - 0.2, z, 0.07, 0.05, 6.2, 6, REJA); F.box(x, y + 5.7, z, 1, 0.07, 0.07, giroF, NEGRO); for (const s of [-0.42, 0.42]) F.box(x + Math.cos(giroF) * s, y + 5.75, z - Math.sin(giroF) * s, 0.36, 0.3, 0.22, giroF, NEGRO); C._solido(x, z, x + 0.01, z, 0.07, y - 1, y + 6); }
+  }
+  // Caseta de equipos con antenas, al norte de la Virgen: se ve en la foto aérea; su planta exacta es supuesta.
+  M.marco(15487.5, 41603.5, 0.28, () => { F.f = M.f; const VERDE = [0.155, 0.17, 0.115], CHAPA = [0.2, 0.27, 0.24], g = Math.max(...[[-3, -3], [3, 3], [-3, 3], [3, -3]].map((q) => Y(...M.f.w(...q)))), y = g + 0.3;
+    M.box(0, y - 5, 0, 6.6, 9, 6, 0, VERDE); M.box(0, y + 4, 0, 6.9, 0.2, 6.3, 0, tono(ZINC, 0.7)); M.box(-1.6, y - 5, -6, 3.4, 9.8, 6, 0, CHAPA); for (let i = 0; i < 9; i++) F.box(-3.34, y + 0.9, -8.6 + i * 0.65, 0.08, 3.8, 0.22, 0, tono(CHAPA, 1.35)); C._cajaSolida(M, 0, 0, 6.6, 6, y - 5, y + 4.2); C._cajaSolida(M, -1.6, -6, 3.4, 6, y - 5, y + 4.8);
+    F.box(-3.33, y, 1.2, 0.08, 2.3, 1.2, 0, [0.5, 0.42, 0.27]); F.box(-4, y - 0.15, 1.2, 1.4, 0.15, 3, 0, [0.2, 0.08, 0.045]); for (const z of [-0.3, 1.2, 2.7]) F.box(-4.65, y, z, 0.05, 1, 0.05, 0, NEGRO); F.box(-4.65, y + 1, 1.2, 0.05, 0.05, 3, 0, NEGRO); F.cono(0.2, y + 4.2, 1.6, 0.32, 0.32, 1.3, 8, ZINC); F.box(0.2, y + 5.4, 1.2, 0.6, 0.5, 1.1, 0, ZINC);
+    M.box(-0.8, y + 4.8, -5.4, 5.4, 0.12, 7, 0, [0.16, 0.13, 0.05]); for (const s of [-3.4, 1.8]) { F.box(s, y + 5.9, -5.4, 0.05, 0.05, 7, 0, NEGRO); for (let i = 0; i < 5; i++) F.box(s, y + 4.9, -8.8 + i * 1.7, 0.05, 1, 0.05, 0, NEGRO); }
+    for (const [x, z, h, r, k] of [[-3, -8, 9, 0.05, BLANCO], [-2, -6.5, 7, 0.09, CHAPA], [-1, -5, 7.5, 0.13, NEGRO], [0.4, -7, 5, 0.05, ZINC], [1.6, -3.5, 6, 0.04, CHAPA], [3.9, 1, 13, 0.06, BLANCO]]) M.cono(x, y + (x > 3.5 ? -3 : 4.8), z, r, r, h, 5, k); for (const [x, z, h] of [[-2.4, -7, 1.8], [-3.7, -8, 0.9], [-1.4, -3, 0.7]]) { F.box(x, y + 4.8 + h, z, 0.12, 0.75, 0.75, 0, HUESO); F.box(x, y + 4.8 + h - 0.1, z, 0.14, 0.95, 0.4, 0, HUESO); } F.f = null; });
   yield;
   // ---------- iglesia Maternidad Divina de María: fachada de piedra, portada escalonada, nicho y espadaña a la derecha ----------
   { const t = c.terrazas.find((q) => q.id === IGLESIA); if (t) {
@@ -205,7 +241,7 @@ export function* armaCumbre(C, M, F, c) {
       F.f = null; });
     C._poli(t.g, y - 5, y + H);
     // terraza del café, al norte: caseta negra y quitasoles
-    M.marco(15431.5, 41747.2, -0.36, () => { const g = Y(...M.f.w(0, 0)); M.box(-2, g - 1.5, 0, 3.6, 4, 2.4, 0, NEGRO); C._cajaSolida(M, -2, 0, 3.6, 2.4, g - 1.5, g + 2.5); }); quitasol(15437.5, 41747.6, 1.9, TOLDO); quitasol(15441, 41749.2, 1.7, TOLDO);
+    M.marco(15439.5, 41744, -1.15, () => { F.f = M.f; const g = Y(...M.f.w(0, 1.4)); M.box(0, g - 1.5, 0, 5.1, 4.3, 2.4, 0, NEGRO); for (let i = 0; i < 16; i++) F.box(-1.6 + i * 0.2, g + 1.75, 1.45, 0.2, 0.32, 0.6, 0, i % 2 ? NEGRO : BLANCO); F.box(1.5, g + 1, 1.22, 1.3, 0.75, 0.06, 0, VIDRIO); for (const a of [0.85, 1.28, 1.72, 2.15]) F.box(a, g + 1, 1.25, 0.05, 0.75, 0.05, 0, NEGRO); F.box(-0.6, g, 1.22, 0.9, 1.7, 0.05, 0, [0.04, 0.04, 0.042]); C._cajaSolida(M, 0, 0, 5.1, 2.4, g - 1.5, g + 2.8); F.f = null; }); quitasol(15433.6, 41743.6, 2.3, TOLDO); quitasol(15436, 41746.4, 2.1, TOLDO);
   } }
   function quitasol(x, z, r, k) { const y = Y(x, z); F.cono(x, y, z, 0.05, 0.05, 2.7, 5, ZINC); F.cono(x, y + 2.25, z, r, 0.05, 0.6, 4, k); F.cono(x, y + 2.1, z, r, r, 0.16, 4, tono(k, 0.85), false); C._solido(x, z, x + 0.01, z, 0.05, y - 1, y + 2.4); }
   yield;
@@ -236,6 +272,26 @@ export function* armaCumbre(C, M, F, c) {
   { const y = Y(15437, 41722); F.box(15437, y - 0.6, 41722, 2.8, 1.3, 1.6, -0.31, PIEDRA2); for (const [a, h, b] of [[-0.8, 1.5, 0], [0.05, 1.7, -0.3], [0.9, 1.6, 0.1], [0.1, 1, 0.5]]) santo(15437 + a, y + 0.6, 41722 + b, h, BLANCO); F.box(15437.1, y + 1.5, 41721.6, 2.1, 0.22, 0.2, 0.5, BLANCO); }
   { const x = 15428, z = 41694, y = Y(x, z), ya = -0.31; M.marco(x, z, ya, () => { F.f = M.f; M.techo(0, y + 3.2, 0, 5.4, 2.8, 0.7, 0, ZINC, ZINC); for (const a of [-2.4, -0.8, 0.8, 2.4]) for (const e of [-1, 1]) F.box(a, y, e, 0.1, 3.25, 0.1, 0, BLANCO); F.box(0, y + 2.6, 0, 5, 0.12, 0.12, 0, NEGRO); for (const [a, r] of [[-1.6, 0.48], [0, 0.6], [1.6, 0.36]]) { F.cono(a, y + 2.5 - r * 1.8, 0, r, r * 0.55, r * 1.5, 10, CAMPANA); F.cupula(a, y + 2.5 - r * 0.3, 0, r * 0.55, r * 0.35, 10, CAMPANA); } C._cajaSolida(M, 0, 0, 5, 2, y - 1, y + 3); F.f = null; }); }
   yield;
+  // ---------- Librería Arzobispado: techo crema de dos aguas muy desiguales, frente de vidrio oscuro en cuadrícula y machones de piedra ----------
+  {
+    const y = 838.5, CREMA = [0.42, 0.36, 0.17], RED = [0.05, 0.043, 0.036], GRISP = [0.24, 0.235, 0.215], O = [15474.7, 41707.8], D = [0.14, 0.99]; // cumbrera: punto y dirección; hacia el oriente baja hasta casi el suelo
+    const e = (p) => (p[0] - O[0]) * D[1] - (p[1] - O[1]) * D[0], alto = (p) => { const q = e(p); return y + 6.2 - (q > 0 ? 0.64 * q : -0.55 * q); }, corta = (a, b) => { const p = e(a), q = e(b); if (p * q >= -1e-3 || Math.min(Math.abs(p), Math.abs(q)) < 0.05) return [a, b]; const t = p / (p - q); return [a, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], b]; };
+    LIBRERIA.forEach((a0, i) => { const T = corta(a0, LIBRERIA[(i + 1) % 7]); for (let j = 1; j < T.length; j++) { const a = T[j - 1], b = T[j], frente = i < 3, L = Math.hypot(b[0] - a[0], b[1] - a[1]); M.quad([a[0], 834.5, a[1]], [b[0], 834.5, b[1]], [b[0], frente ? alto(b) : Math.min(y + 2.6, alto(b)), b[1]], [a[0], frente ? alto(a) : Math.min(y + 2.6, alto(a)), a[1]], frente ? VIDRIO : GRISP); if (!frente) M.quad([a[0], y + 2.6, a[1]], [b[0], y + 2.6, b[1]], [b[0], Math.max(y + 2.6, alto(b)), b[1]], [a[0], Math.max(y + 2.6, alto(a)), a[1]], CLARA);
+      if (frente) tramo(a, b, (x, z, l, yaw, ux, uz) => { const n = Math.round(L / 0.62), en = (t, o) => [x + ux * t + uz * o, z + uz * t - ux * o], s = Math.sign((VX - x) * uz - (VZ - z) * ux) || 1; for (let k = 0; k <= n; k++) { const t = (k / n - 0.5) * L, p = en(t, 0.06 * s); F.box(p[0], y - 0.6, p[1], k % 3 ? 0.05 : 0.14, alto(p) - y + 0.6, 0.08, yaw, RED); } for (let h = 0.55; h < 6; h += 0.62) { let t0 = null, t1 = null; for (let k = 0; k <= 20; k++) { const t = (k / 20 - 0.5) * L; if (alto(en(t, 0)) > y + h) { if (t0 === null) t0 = t; t1 = t; } } if (t0 !== null && t1 - t0 > 0.3) { const p = en((t0 + t1) / 2, 0.06 * s); F.box(p[0], y + h, p[1], t1 - t0, 0.05, 0.07, yaw, RED); } }
+        if (i === 0) { const p = en(L * 0.12, 0.1 * s); F.box(p[0], y - 0.4, p[1], 1.7, 2.6, 0.12, yaw, SOMBRA); F.box(p[0], y + 2.2, p[1], 2.3, 0.75, 0.16, yaw, MADERA); const q = en(-L / 2 + 0.55, 0.25 * s); M.box(q[0], y - 2, q[1], 1.1, 5.1, 0.7, yaw, GRISP); }
+        else if (i === 2) { const p = en(L / 2 - 1.1, 0.25 * s); M.box(p[0], y - 2, p[1], 2.2, 4.2, 0.7, yaw, GRISP); } }); } });
+    { // techo: los dos paños con alero, su canto y las juntas de la plancha
+      const w = (s, t) => { const p = [O[0] + D[0] * t + D[1] * s, O[1] + D[1] * t - D[0] * s]; return [p[0], alto(p) + 0.05, p[1]]; }, baja = (p, d) => [p[0], p[1] - d, p[2]];
+      for (const V of [[[0, -0.9], [6.4, -0.9], [6.4, 11.3], [0, 11.3]], [[0, -0.9], [0, 11.3], [-1.2, 11.3], [-1.6, 9.2], [-3.6, 6.4], [-3.4, 4.9]]]) { const Q = V.map((q) => w(...q)); for (let i = 1; i < Q.length - 1; i++) { M.tri(baja(Q[0], -0.22), baja(Q[i], -0.22), baja(Q[i + 1], -0.22), CREMA, true); M.tri(Q[0], Q[i], Q[i + 1], SOMBRA); } for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length]; M.quad(a, b, baja(b, -0.22), baja(a, -0.22), RED); } }
+      for (let i = 0; i < 24; i++) { const a = w(0, -0.8 + i * 0.52), b = w(6.35, -0.8 + i * 0.52); F.quad(baja(a, -0.25), baja(b, -0.25), [b[0] + D[0] * 0.06, b[1] + 0.25, b[2] + D[1] * 0.06], [a[0] + D[0] * 0.06, a[1] + 0.25, a[2] + D[1] * 0.06], tono(CREMA, 0.72), true); }
+    }
+    C._poli(LIBRERIA, 833, y + 2.6);
+  }
+  // Administración Pastoral: la foto muestra el paño norte del techo, rojizo, y el muro crema bajo él; lo demás es supuesto.
+  { const y = Math.max(...ADMIN.slice(0, 1).concat([ADMIN[3]]).map((p) => Y(...p))), CREMA = [0.46, 0.4, 0.29], ROJIZO = [0.115, 0.032, 0.026]; M.muro(ADMIN, y - 4, y + 2.7, CREMA); C._poli(ADMIN, y - 5, y + 2.7);
+    M.marco(15471.75, 41723.4, 0.2, () => { F.f = M.f; M.techo(0, y + 2.6, 0, 13.2, 7.6, 1.7, 0, ROJIZO, CREMA); F.box(0, y + 2.52, -3.75, 13.2, 0.16, 0.1, 0, HUESO); F.box(0, y + 2.52, 3.75, 13.2, 0.16, 0.1, 0, HUESO); F.box(-2, y, -3.18, 1.1, 2.1, 0.1, 0, MADERA); for (const a of [-4.4, 1, 3.8]) F.box(a, y + 1, -3.18, 1.4, 1.1, 0.1, 0, VIDRIO); F.f = null; }); }
+  // Caseta clara con puerta de madera, al oriente del altar
+  M.marco(15456.6, 41711.4, -0.31, () => { F.f = M.f; const g = Y(...M.f.w(0, -1)); M.box(0, g - 1, 0, 2.1, 3.3, 1.9, 0, HUESO); M.box(0, g + 2.3, 0, 2.5, 0.14, 2.3, 0, CLARA); F.box(-0.3, g, -0.97, 0.85, 1.95, 0.06, 0, [0.12, 0.045, 0.02]); C._cajaSolida(M, 0, 0, 2.1, 1.9, g - 1, g + 2.4); F.f = null; });
   // ---------- edificios sin foto suficiente: planta del plano, un piso y color neutro ----------
   const simple = (g, h, k, techo, alero, puerta, piso) => { // puerta: [lado, posición 0 a 1]
     const cx = g.reduce((s, p) => s + p[0], 0) / g.length, cz = g.reduce((s, p) => s + p[1], 0) / g.length, S = g.map((p) => Y(...p)), y = piso || Math.max(...S), lo = Math.min(...S), n = g.length;

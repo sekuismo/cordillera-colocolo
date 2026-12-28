@@ -278,7 +278,7 @@ export class Cerros {
   // ---------- San Cristóbal ----------
   _sanCristobal(M, F, c) {
     // Pedestal y estatua de la Virgen (se dibujan en city.js, con estas mismas cotas): se posa en la repisa o en la cabeza.
-    const vx = 15467, vz = 41630.3, y0 = Math.max(858, this.hf.base(vx, vz));
+    const vx = 15465.6, vz = 41629.1, y0 = Math.max(857, this.hf.base(vx, vz));
     this._poli(this._aro(vx, vz, 4, 16), 845, y0 + 7.8); this._poli(this._aro(vx, vz, 1.3, 8), y0 + 7.8, y0 + 21.2);
     this._disco(vx, vz, 2.9, y0 + 8.3); this._disco(vx, vz, 1.3, y0 + 21.7);
     this._funicular(M, c.funicular); const A = new Malla(M.ax, M.az), B = new Malla(M.ax, M.az); this.cola = { A, B, id: 'san_cristobal', paso: armaCumbre(this, A, B, c) }; // iglesia, café Tudor, gradas y lo demás: cumbre.js
