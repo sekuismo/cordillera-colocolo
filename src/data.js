@@ -77,7 +77,7 @@ export async function loadAll(manifest, quality, onProgress) {
   // Descargas independientes comienzan mientras se decodifican el relieve y las líneas.
   const optional = (f) => fetch(new URL(f, base)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const extras = Promise.all([optional('pistas.json'), optional('pistas_ski.json'), optional('superficie.json'),
-    fetch(new URL(`terraplenes_${quality.tier}.bin`, base)).then(async (r) => r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null),
+    fetch(new URL(`rasante_${quality.tier}.bin`, base)).then(async (r) => r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null),
     fetch(new URL(tier.land, base)).then(async (r) => { if (!r.ok) throw new Error(`${tier.land}: HTTP ${r.status}`); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }),
     optional('aguas.json'), manifest.infra ? optional(manifest.infra) : null, manifest.skyline ? optional(manifest.skyline) : null, manifest.paisaje ? optional(manifest.paisaje) : null]);
   // Zonas urbanas a nivel de calle (opcionales; manifest.urban es un archivo o una lista). Traen el suelo corregido, que

@@ -1,14 +1,15 @@
-// Calcula data/terraplenes_{hi,lo}.bin: por dónde el camino baja entre vértices de OSM para seguir el terreno (src/carve.js).
+// Calcula data/rasante_{hi,lo}.bin: por dónde el camino baja entre vértices de OSM para seguir el terreno (src/carve.js) y, donde hay
+// casas, por dónde sube: la recta pasaba por debajo de una loma y la calle quedaba en una zanja.
 // Todo cambio que cree un salto, una zanja, una casa con aire bajo el muro o mueva el agua se descarta y ese tramo queda como estaba.
 // Uso, desde la raíz del juego: node tools/build_terraplenes.mjs [hi|lo] ...   (repetir si cambian las calles, el relieve o el agua)
 import fs from 'node:fs'; import zlib from 'node:zlib';
 import { registerHooks } from 'node:module';
 import { join } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const D = fileURLToPath(new URL('..', import.meta.url)), mod = (f) => import(pathToFileURL(join(D, 'src', f)).href);
+const D = process.env.RAIZ || fileURLToPath(new URL('..', import.meta.url)), CAPA = process.env.CAPA, mod = (f) => import(pathToFileURL(CAPA && fs.existsSync(join(CAPA, 'src', f)) ? join(CAPA, 'src', f) : join(D, 'src', f)).href); // CAPA: carpeta con cambios por probar; ahí queda la salida
 globalThis.self = globalThis;
 // fuera del navegador, 'three' lo resuelve el import map de index.html
-registerHooks({ resolve: (e, c, sigue) => (e === 'three' ? { url: pathToFileURL(join(D, 'vendor/three.module.min.js')).href, shortCircuit: true } : sigue(e, c)) });
+registerHooks({ resolve: (e, c, sigue) => { if (e === 'three') return { url: pathToFileURL(join(D, 'vendor/three.module.min.js')).href, shortCircuit: true }; const f = CAPA && e.startsWith('./') && [CAPA, D].map((r) => join(r, 'src', e.slice(2))).find((r) => fs.existsSync(r)); return f ? { url: pathToFileURL(f).href, shortCircuit: true } : sigue(e, c); } });
 const leer = (f) => fs.readFileSync(join(D, 'data', f)), json = (f) => JSON.parse(leer(f));
 const gz = (f) => { const b = leer(f); return b[0] === 31 && b[1] === 139 ? new Uint8Array(zlib.gunzipSync(b)) : new Uint8Array(b); };
 
@@ -24,13 +25,19 @@ const W = new Function('self', fs.readFileSync(join(D, 'src/worker.js'), 'utf8')
 const C = await mod('carve.js'), H_ = await mod('heightfield.js'), U = await mod('urban.js'), Z = await mod('zones.js');
 const m = json('manifest.json');
 
-// Qué puntos de un tramo hacen falta: los quiebres (Douglas-Peucker) de "la recta, o el terreno donde va más abajo".
-function quiebres(x0, z0, dx, dz, n, base) {
+// Casas por celda de 32 m: solo donde hay 8 o más en las nueve celdas de alrededor la calle puede subir. En el cerro, un corte es un corte.
+const CASAS = 8, celdas = new Map(), k32 = (i, j) => i * 65536 + j;
+const conCasas = (x, z) => { let n = 0; const a = Math.floor(x / 32), b = Math.floor(z / 32); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) n += celdas.get(k32(a + i, b + j)) || 0; return n >= CASAS; };
+// Qué puntos de un tramo hacen falta: los quiebres (Douglas-Peucker) de "la recta, o el terreno donde va más abajo" (con casas, el terreno
+// también donde el eje y las dos orillas van más arriba). p: semiancho de la plataforma.
+function quiebres(x0, z0, dx, dz, n, base, p) {
+  const l = Math.hypot(dx, dz) || 1, nx = (-dz / l) * (p + 4), nz = (dx / l) * (p + 4);
   const h0 = base(x0, z0), h1 = base(x0 + dx, z0 + dz), h = new Float64Array(n + 1);
   let hondo = 0;
   for (let j = 0; j <= n; j++) {
     const recta = h0 + ((h1 - h0) * j) / n;
-    h[j] = Math.min(recta, base(x0 + (dx * j) / n, z0 + (dz * j) / n)); hondo = Math.max(hondo, recta - h[j]);
+    const x = x0 + (dx * j) / n, z = z0 + (dz * j) / n, eje = base(x, z);
+    h[j] = eje > recta && conCasas(x, z) ? Math.max(recta, Math.min(eje, base(x + nx, z + nz), base(x - nx, z - nz))) : Math.min(recta, eje); hondo = Math.max(hondo, Math.abs(recta - h[j]));
   }
   const usar = [];
   const partir = (a, b) => {
@@ -53,7 +60,7 @@ function candidatos(c, base) {
       for (let i = 0; i < n - 1; i++) {
         const x0 = c.coords[(o + i) * 2], z0 = c.coords[(o + i) * 2 + 1], dx = c.coords[(o + i) * 2 + 2] - x0, dz = c.coords[(o + i) * 2 + 3] - z0;
         const q = Math.ceil(Math.hypot(dx, dz) / PASO);
-        if (q > 1) for (const p of quiebres(x0, z0, dx, dz, q, base)) regs.push({ j, i, t: Math.round((p / q) * 1e6), x: x0 + (dx * p) / q, z: z0 + (dz * p) / q });
+        if (q > 1) for (const p of quiebres(x0, z0, dx, dz, q, base, c.types[j] / 20 + 1)) regs.push({ j, i, t: Math.round((p / q) * 1e6), x: x0 + (dx * p) / q, z: z0 + (dz * p) / q });
         const fin = i + 1 === n - 1, corte = fin && j + 1 < e && c.sigue[j + 1] & 2;
         if (corte) regs.push({ j, i: i + 1, t: 0, x: x0 + dx, z: z0 + dz });
         else if (i + 1 < n - 1 || (fin && (j + 1 < e || j + 1 === e))) { // vértice de OSM: ancla, cierra el tramo
@@ -86,7 +93,9 @@ function calcular(c, kind, P, H, v0) {
       for (let i = a + 1; i < b; i++) {
         const local = idx[i] - v0; if (!(c.baja[local] >= 0)) continue;
         const x = P[idx[i] * 2], z = P[idx[i] * 2 + 1], recta = h0 + (h1 - h0) * ((s[i] - s[a]) / L);
-        const y = Math.min(recta, this._bridgeGap(x, z) < JUNTO_A_PUENTE ? recta : Math.max(H[idx[i]], h0 - G * (s[i] - s[a]), h1 - G * (s[b] - s[i])));
+        // un vértice que solo marca un cambio de ancho llega aquí ya puesto en la recta (Carve.build): su cota es la del terreno
+        const suelo = c.nuevo[local] ? H[idx[i]] : this.base(x, z), puente = this._bridgeGap(x, z) < JUNTO_A_PUENTE, sube = !puente && suelo > recta && conCasas(x, z);
+        const y = sube ? Math.max(recta, Math.min(suelo, h0 + G * (s[i] - s[a]), h1 + G * (s[b] - s[i]))) : Math.min(recta, puente ? recta : Math.max(suelo, h0 - G * (s[i] - s[a]), h1 - G * (s[b] - s[i])));
         salida[local] = recta - y; H[idx[i]] = y; this.sube[idx[i]] = recta - y;
       }
       a = b;
@@ -96,6 +105,10 @@ function calcular(c, kind, P, H, v0) {
   this.bajadas[kind] = salida;
 }
 
+for (const f of fs.readdirSync(join(D, 'data/zones/bin'))) {
+  const [i, j] = f.slice(0, -4).split('_').map(Number), S = m.zones.size, d = Z.decodeZone(gz('zones/bin/' + f), f.replace('.bin', ''), S);
+  for (let n = 0; n < d.bld.length; n += 6) { const k = k32(Math.floor(d.bld[n] / 32), Math.floor(d.bld[n + 1] / 32)); celdas.set(k, (celdas.get(k) || 0) + 1); }
+}
 async function hacer(calidad) {
   const tier = m.tiers[calidad], zonasU = [].concat(m.urban || []).map((f) => json(f));
   const dem = (file, tx, tz, suelo) => {
@@ -143,10 +156,10 @@ async function hacer(calidad) {
     if (!regs) return;
     const b = primero.bajadas[kind].filter((v) => v !== undefined);
     if (b.length !== regs.length) throw new Error(`clase ${kind}: ${b.length} bajadas para ${regs.length} puntos`);
-    regs.forEach((r, i) => (r.cm = Math.max(0, Math.round(b[i] * 100))));
+    regs.forEach((r, i) => (r.cm = Math.round(b[i] * 100)));
   });
-  // los tramos que no bajan nada no se guardan
-  for (const t of tramos) if (!t.regs.some((r) => r.cm > 1)) t.fuera = true;
+  // los tramos que se mueven menos de 20 cm no se guardan: no se nota y el archivo pesa la mitad
+  for (const t of tramos) if (!t.regs.some((r) => Math.abs(r.cm) > 20)) t.fuera = true;
   const elegidos = () => {
     const por = [];
     for (const t of tramos) if (!t.fuera) (por[t.kind] ||= []).push(...t.regs);
@@ -235,6 +248,7 @@ async function hacer(calidad) {
           const par = (s2) => [alA(x + nx * s2, z + nz * s2), alB(x + nx * s2, z + nz * s2)];
           const c = cur[1], I = par(lado), De = par(-lado);
           const za = Math.min(I[0], De[0]) - c[0], zb = Math.min(I[1], De[1]) - c[1];
+          if (Math.max(I[1], De[1]) - c[1] < -1 && Math.max(I[0], De[0]) - c[0] >= -1 && c[1] > c[0] + 0.1) malos.push([x, z, 'terraplen']); // subió más que sus dos orillas
           if (zb > 1 && za <= 1 && zb > zanjaCerca(x, z, ux, uz, nx, nz, lado) + 0.5) malos.push([x, z, 'zanja']);
         }
         prev = cur;
@@ -264,22 +278,32 @@ async function hacer(calidad) {
       let R = [12, 20, 32, 48, 80][Math.min(4, n)], l = cerca(x, z, R);
       while (!l.length && R < 120) l = cerca(x, z, (R *= 2));
       if (!l.length) sinTramo.push([Math.round(x), Math.round(z), tipo]);
-      for (const t of l) quitar.add(t);
+      for (const t of l) { quitar.add(t); if (!t.porque) t.porque = tipo; }
     }
     for (const k of new Set(malos.map(([x, z, tipo]) => tipo + celda(x, z)))) veces.set(k, (veces.get(k) || 0) + 1);
     if (!quitar.size) { console.log(calidad, 'sin tramo que quitar', sinTramo.length, JSON.stringify(sinTramo.slice(0, 10))); break; }
     marca = new Set();
     marcar(marca, quitar, 64);
     for (const [x, z] of malos) marca.add(k128(x, z));
-    for (const t of quitar) t.fuera = true;
-    console.log(calidad, 'tramos que vuelven a como estaban', quitar.size);
+    // un tramo que sube y molesta queda primero a la mitad; si sigue mal, o si solo baja, vuelve a como estaba
+    let mitad = 0;
+    for (const t of quitar) if (!t.mitad && t.regs.some((r) => r.cm < -30)) { t.mitad = true; mitad++; for (const r of t.regs) if (r.cm < 0) r.cm = Math.round(r.cm / 2); } else t.fuera = true;
+    console.log(calidad, 'tramos que vuelven a como estaban', quitar.size - mitad, 'a la mitad', mitad);
   }
 
+  if (process.env.LISTA) fs.writeFileSync(process.env.LISTA, JSON.stringify(tramos.filter((t) => t.segs && (t.fuera || t.mitad)).map((t) => [t.kind, t.fuera ? 0 : 1, t.porque || '', t.segs[0].map(Math.round)])));
   const por = elegidos(), trozos = [];
-  por.forEach((v, kind) => { if (!v) return; const c = lines[C.CLASSES[kind]]; trozos.push(Int32Array.of(kind, c.types.length, c.coords.length / 2, v.length / 4), v); });
+  por.forEach((v, kind) => { if (!v) return; const c = lines[C.CLASSES[kind]]; 
+    const n = v.length / 4, col = [new Int16Array(n), new Int16Array(n), new Uint16Array(n), new Int16Array(n)];
+    for (let i = 0, l = 0, j = 0; i < n; i++) { // por columnas y con diferencias: pesa 40 % menos
+      const [a, b, t, cm] = v.subarray(i * 4, i * 4 + 4); if (a - l > 32767 || Math.abs(cm) > 32767 || b > 32767) throw new Error('no cabe en 16 bits');
+      col[0][i] = a - l; col[1][i] = a !== l || !i ? b : b - j; col[2][i] = Math.round(t / 100); col[3][i] = cm; l = a; j = b;
+    }
+    trozos.push(Int32Array.of(kind, c.types.length, c.coords.length / 2, n), ...col);
+  });
   const bin = zlib.gzipSync(Buffer.concat(trozos.map((v) => Buffer.from(v.buffer, v.byteOffset, v.byteLength))), { level: 9 });
-  fs.writeFileSync(join(D, `data/terraplenes_${calidad}.bin`), bin);
-  console.log(calidad, 'tramos que bajan', tramos.filter((t) => !t.fuera).length, 'de', total, 'bytes', bin.length);
+  fs.writeFileSync(join(CAPA || D, `data/rasante_${calidad}.bin`), bin);
+  console.log(calidad, 'tramos que se mueven', tramos.filter((t) => !t.fuera).length, 'de', total, 'bytes', bin.length);
 }
 
 for (const calidad of process.argv.length > 2 ? process.argv.slice(2) : ['hi', 'lo']) await hacer(calidad);

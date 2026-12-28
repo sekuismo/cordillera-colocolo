@@ -37,15 +37,19 @@ const PARAM = [
 // --- El camino sigue el terreno también entre vértices de OSM ---
 // El perfil da la cota en cada vértice y entre dos va recto: en un tramo largo con una hondonada o un plano en medio, eso era
 // un terraplén falso. tools/build_terraplenes.mjs calcula de antemano qué vértices agregar y cuánto baja cada uno bajo esa
-// recta (nunca sube), dejando fuera lo que crearía un salto, una zanja o una casa en el aire. Aquí solo se aplica.
-// terraplenes_<calidad>.bin (gzip): por clase [clase, líneas, vértices, registros] y registros [línea, vértice, t·1e6, bajada cm].
+// recta (o cuánto sube, en negativo, donde hay casas y la recta pasaba por debajo de una loma), dejando fuera lo que crearía un salto,
+// una zanja o una casa en el aire. Aquí solo se aplica.
+// rasante_<calidad>.bin (gzip): por clase, cuatro i32 (clase, líneas, vértices, registros) y cuatro columnas de i16: línea (diferencia con la
+// anterior), vértice (diferencia, si es la misma línea), t·1e4 (sin signo) y bajada en cm. En memoria quedan registros [línea, vértice, t·1e6, cm].
 export function ponerTerraplenes(lines, buf) {
-  const v = new Int32Array(buf);
-  for (let o = 0; o < v.length;) {
-    const [kind, lineas, vertices, n] = v.subarray(o, o + 4), c = lines[CLASSES[kind]]; o += 4;
+  for (let o = 0; o < buf.byteLength;) {
+    const [kind, lineas, vertices, n] = new Int32Array(buf, o, 4), c = lines[CLASSES[kind]]; o += 16;
     // Van por índice: si los binarios de calles cambian, se ignoran.
-    if (c && c.types.length === lineas && c.coords.length / 2 === vertices) c.terr = v.subarray(o, o + n * 4);
-    o += n * 4;
+    if (c && c.types.length === lineas && c.coords.length / 2 === vertices) {
+      const col = (k) => new Int16Array(buf, o + k * n * 2, n), A = col(0), V = col(1), T = new Uint16Array(buf, o + n * 4, n), D = col(3), r = (c.terr = new Int32Array(n * 4));
+      for (let i = 0, l = 0, j = 0; i < n; i++) { l += A[i]; j = A[i] || !i ? V[i] : j + V[i]; r[i * 4] = l; r[i * 4 + 1] = j; r[i * 4 + 2] = T[i] * 100; r[i * 4 + 3] = D[i]; }
+    }
+    o += n * 8;
   }
 }
 
@@ -277,7 +281,7 @@ export class Carve {
         const h0 = H[idx[a]], h1 = H[idx[b]], L = s[b] - s[a] || 1;
         for (let i = a + 1; i < b; i++) {
           const d = c.baja[idx[i] - v0];
-          if (d >= 0) { H[idx[i]] = h0 + (h1 - h0) * ((s[i] - s[a]) / L) - d; this.sube[idx[i]] = d; }
+          if (d === d) { H[idx[i]] = h0 + (h1 - h0) * ((s[i] - s[a]) / L) - d; this.sube[idx[i]] = d; }
         }
         a = b;
       }
