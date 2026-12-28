@@ -1,0 +1,938 @@
+{
+ "id": "providencia_7a",
+ "nombre": "Providencia y La Concepcion segun fotos",
+ "fuente": "Contornos OpenStreetMap (ODbL); fotos Mapillary CC BY-SA 4.0, ver créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.1812,
+   0.1746,
+   0.162
+  ],
+  "alou": [
+   0.0319,
+   0.0343,
+   0.0395
+  ],
+  "am": [
+   0.0343,
+   0.0513,
+   0.0844
+  ],
+  "av": [
+   0.0578,
+   0.0976,
+   0.15
+  ],
+  "az": [
+   0.2016,
+   0.2159,
+   0.2307
+  ],
+  "avz": [
+   0.0369,
+   0.0578,
+   0.0844
+  ],
+  "av2": [
+   0.0976,
+   0.1441,
+   0.2086
+  ],
+  "al": [
+   0.1946,
+   0.2384,
+   0.305
+  ],
+  "aag": [
+   0.305,
+   0.3231,
+   0.3515
+  ],
+  "b": [
+   0.2086,
+   0.0802,
+   0.0802
+  ],
+  "bv": [
+   0.0545,
+   0.0887,
+   0.1384
+  ],
+  "bz": [
+   0.1441,
+   0.0545,
+   0.0545
+  ],
+  "bvz": [
+   0.0273,
+   0.0369,
+   0.0482
+  ],
+  "bl": [
+   0.0482,
+   0.0452,
+   0.0395
+  ],
+  "bg": [
+   0.1384,
+   0.1946,
+   0.2159
+  ],
+  "bg1": [
+   0.1812,
+   0.2623,
+   0.2961
+  ],
+  "bg2": [
+   0.2542,
+   0.3325,
+   0.3613
+  ],
+  "d": [
+   0.1746,
+   0.1683,
+   0.1559
+  ],
+  "dv": [
+   0.0931,
+   0.15,
+   0.1878
+  ],
+  "dz": [
+   0.0931,
+   0.0887,
+   0.0844
+  ],
+  "dcr": [
+   0.2623,
+   0.2705,
+   0.2705
+  ],
+  "dv2": [
+   0.1384,
+   0.2086,
+   0.2542
+  ],
+  "dv3": [
+   0.0648,
+   0.1022,
+   0.1329
+  ],
+  "e_o": [
+   0.0545,
+   0.0545,
+   0.0513
+  ],
+  "el": [
+   0.3325,
+   0.3231,
+   0.2874
+  ],
+  "e": [
+   0.2542,
+   0.2462,
+   0.2159
+  ],
+  "ev": [
+   0.0369,
+   0.0545,
+   0.0612
+  ],
+  "ez": [
+   0.117,
+   0.107,
+   0.0931
+  ],
+  "ecr": [
+   0.2086,
+   0.2159,
+   0.2232
+  ],
+  "emq": [
+   0.491,
+   0.4793,
+   0.4452
+  ],
+  "eg": [
+   0.0887,
+   0.0976,
+   0.0976
+  ],
+  "ev2": [
+   0.0612,
+   0.0844,
+   0.0931
+  ],
+  "f": [
+   0.0578,
+   0.0395,
+   0.0319
+  ],
+  "fw": [
+   0.4793,
+   0.4564,
+   0.4125
+  ],
+  "fv": [
+   0.0545,
+   0.0612,
+   0.0685
+  ],
+  "fm": [
+   0.3515,
+   0.3325,
+   0.2961
+  ],
+  "fo": [
+   0.0252,
+   0.0194,
+   0.0176
+  ],
+  "fd": [
+   0.0194,
+   0.0232,
+   0.0273
+  ],
+  "g": [
+   0.2086,
+   0.2051,
+   0.1845
+  ],
+  "gv": [
+   0.0369,
+   0.0578,
+   0.0802
+  ],
+  "gz": [
+   0.0319,
+   0.0296,
+   0.0273
+  ],
+  "gvz": [
+   0.0252,
+   0.0343,
+   0.0423
+  ],
+  "gv2": [
+   0.0723,
+   0.1022,
+   0.1274
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "pv469126",
+   "numero": 469126,
+   "osm": 251058910,
+   "contorno": [
+    [
+     17127.7,
+     41641.5
+    ],
+    [
+     17149.5,
+     41662.4
+    ],
+    [
+     17118.0,
+     41695.7
+    ],
+    [
+     17095.3,
+     41675.8
+    ],
+    [
+     17100.1,
+     41671.1
+    ],
+    [
+     17097.8,
+     41668.6
+    ],
+    [
+     17108.2,
+     41657.9
+    ],
+    [
+     17121.9,
+     41643.5
+    ],
+    [
+     17123.9,
+     41645.5
+    ]
+   ],
+   "pisos": 21,
+   "alto_piso": 3.1,
+   "muro": "am",
+   "ventana": "av",
+   "zocalo": {
+    "alto": 12.4,
+    "tipo": "vitrina",
+    "color": "az",
+    "vidrio": "avz",
+    "vidrio_hasta": 11.6,
+    "modulo": 3.0,
+    "margen": 0.3,
+    "filas": 5,
+    "perfil": "az",
+    "pilastras": "az",
+    "vuelo_pilastra": 0.15,
+    "hundido": 0.25
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 1.6,
+    "antepecho": 0.55,
+    "dintel": 0.2,
+    "mezcla": [
+     "av",
+     "av",
+     "av",
+     "av2"
+    ],
+    "losa": "al"
+   },
+   "lados": [
+    {
+     "lados": [
+      0
+     ],
+     "vanos": [
+      {
+       "ancho": 9.0,
+       "en": [
+        9
+       ],
+       "y": [
+        [
+         17,
+         23.5
+        ]
+       ],
+       "color": "alou",
+       "sale": 0.12
+      },
+      {
+       "ancho": 9.0,
+       "en": [
+        11
+       ],
+       "y": [
+        [
+         26,
+         32.5
+        ]
+       ],
+       "color": "alou",
+       "sale": 0.12
+      },
+      {
+       "ancho": 9.0,
+       "en": [
+        13
+       ],
+       "y": [
+        [
+         35,
+         41.5
+        ]
+       ],
+       "color": "alou",
+       "sale": 0.12
+      },
+      {
+       "ancho": 9.0,
+       "en": [
+        15
+       ],
+       "y": [
+        [
+         45,
+         51
+        ]
+       ],
+       "color": "alou",
+       "sale": 0.12
+      },
+      {
+       "ancho": 9.0,
+       "en": [
+        17
+       ],
+       "y": [
+        [
+         55,
+         60
+        ]
+       ],
+       "color": "alou",
+       "sale": 0.12
+      }
+     ]
+    },
+    {
+     "lados": [
+      1
+     ],
+     "vanos": [
+      {
+       "ancho": 9.0,
+       "en": [
+        16
+       ],
+       "y": [
+        [
+         17,
+         23.5
+        ]
+       ],
+       "color": "alou",
+       "sale": 0.12
+      },
+      {
+       "ancho": 9.0,
+       "en": [
+        19
+       ],
+       "y": [
+        [
+         26,
+         32.5
+        ]
+       ],
+       "color": "alou",
+       "sale": 0.12
+      },
+      {
+       "ancho": 9.0,
+       "en": [
+        22
+       ],
+       "y": [
+        [
+         35,
+         41.5
+        ]
+       ],
+       "color": "alou",
+       "sale": 0.12
+      },
+      {
+       "ancho": 9.0,
+       "en": [
+        25
+       ],
+       "y": [
+        [
+         45,
+         51
+        ]
+       ],
+       "color": "alou",
+       "sale": 0.12
+      },
+      {
+       "ancho": 9.0,
+       "en": [
+        28
+       ],
+       "y": [
+        [
+         55,
+         60
+        ]
+       ],
+       "color": "alou",
+       "sale": 0.12
+      }
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 1.6,
+    "color": "am"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      17121.0,
+      41660.0
+     ],
+     "rumbo": 134,
+     "largo": 3.0,
+     "ancho": 3.0,
+     "y0": 65.1,
+     "alto": 1.0,
+     "punta": 9.0,
+     "color": "aag"
+    }
+   ],
+   "estimado": "Torre de vidrio azul con líneas claras por piso, huecos oscuros de celosía escalonados, basamento de 4 pisos con pilastras claras y aguja. Cara norponiente y techo estimados; sin letreros.",
+   "pisos_nota": "21 pisos (OSM y conteo aproximado en foto con la torre entera). SII dice 26, que no cabe en sus 65,7 m; probablemente incluye subterráneos."
+  },
+  {
+   "fila": "pv467423",
+   "numero": 467423,
+   "osm": 302321285,
+   "contorno": [
+    [
+     17168.9,
+     41635.5
+    ],
+    [
+     17147.3,
+     41613.1
+    ],
+    [
+     17164.4,
+     41595.7
+    ],
+    [
+     17186.5,
+     41616.7
+    ]
+   ],
+   "pisos": 18,
+   "alto_piso": 3.0,
+   "muro": "b",
+   "ventana": "bv",
+   "zocalo": {
+    "alto": 8.4,
+    "tipo": "vitrina",
+    "color": "bz",
+    "vidrio": "bvz",
+    "vidrio_hasta": 7.2,
+    "modulo": 5.2,
+    "margen": 1.5,
+    "filas": 2,
+    "perfil": "bz",
+    "hundido": 0.25
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.4,
+    "ancho": 0.55,
+    "antepecho": 0.95,
+    "dintel": 0.6
+   },
+   "lados": [
+    {
+     "lados": [
+      0
+     ],
+     "vanos": [
+      {
+       "ancho": 8.6,
+       "en": [
+        15.5
+       ],
+       "y": [
+        [
+         12.0,
+         48.5
+        ]
+       ],
+       "color": "bl",
+       "sale": 0.1
+      }
+     ]
+    },
+    {
+     "lados": [
+      3
+     ],
+     "tipo": "corrida",
+     "modulo": 1.5,
+     "antepecho": 0.12,
+     "dintel": 0.08,
+     "muro": "bg",
+     "mezcla": [
+      "bg1",
+      "bg1",
+      "bg2"
+     ],
+     "franjas": [
+      [
+       0,
+       0.176,
+       "b"
+      ],
+      [
+       0.824,
+       1,
+       "b"
+      ]
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 1.2,
+    "color": "b"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      17166.9,
+      41615.4
+     ],
+     "rumbo": 44,
+     "largo": 16,
+     "ancho": 14,
+     "alto": 4.2,
+     "color": "bg1",
+     "ventanas_corridas": true
+    }
+   ],
+   "estimado": "Torre de granito rojizo con ventanas cuadradas, gran paño oscuro central, cara suroriente de vidrio gris entre bordes rojos y remate de vidrio. Cara posterior y techo estimados; sin letreros.",
+   "pisos_nota": "18 pisos SII."
+  },
+  {
+   "fila": "pv472928",
+   "numero": 472928,
+   "osm": 579051547,
+   "contorno": [
+    [
+     17058.6,
+     41771.1
+    ],
+    [
+     17040.6,
+     41787.7
+    ],
+    [
+     17016.2,
+     41761.3
+    ],
+    [
+     17034.2,
+     41744.7
+    ]
+   ],
+   "pisos": 20,
+   "alto_piso": 3.1,
+   "muro": "d",
+   "ventana": "dv",
+   "zocalo": {
+    "alto": 9.3,
+    "tipo": "cortina",
+    "color": "dz",
+    "cortina": "dcr",
+    "vidrio_hasta": 4.6,
+    "filas": 2,
+    "perfil": "d",
+    "modulo": 6.0,
+    "margen": 0.25,
+    "marquesina": 1.2,
+    "marquesina_y": 8.9,
+    "marquesina_color": "d",
+    "hundido": 0.25
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 1.5,
+    "antepecho": 0.55,
+    "dintel": 0.12,
+    "mezcla": [
+     "dv",
+     "dv",
+     "dv2",
+     "dv3"
+    ],
+    "pilares": {
+     "paso": 6.0,
+     "ancho": 0.25,
+     "vuelo": 0.18,
+     "color": "d",
+     "desde": 9.3
+    }
+   },
+   "remate": {
+    "parapeto": 1.4,
+    "color": "d"
+   },
+   "estimado": "Torre de muro cortina gris verdoso con retícula gris, planta baja con cortinas metálicas y losa saliente sobre el segundo piso. Color tomado de la única foto al sol; cara norponiente y techo estimados.",
+   "pisos_nota": "20 pisos SII y OSM."
+  },
+  {
+   "fila": "pv474016",
+   "numero": 474016,
+   "osm": 302321767,
+   "contorno": [
+    [
+     17032.1,
+     41795.9
+    ],
+    [
+     17023.9,
+     41803.5
+    ],
+    [
+     17013.9,
+     41812.7
+    ],
+    [
+     16996.3,
+     41793.7
+    ],
+    [
+     17014.5,
+     41776.9
+    ]
+   ],
+   "pisos": 7,
+   "alto_piso": 2.75,
+   "muro": "e",
+   "ventana": "ev",
+   "zocalo": {
+    "alto": 2.75,
+    "tipo": "cortina",
+    "color": "ez",
+    "cortina": "ecr",
+    "vidrio_hasta": 2.2,
+    "modulo": 3.4,
+    "margen": 0.25,
+    "marquesina": 0.25,
+    "marquesina_y": 2.7,
+    "marquesina_color": "emq",
+    "hundido": 0.3
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.2,
+    "ancho": 0.5,
+    "antepecho": 0.95,
+    "dintel": 0.5
+   },
+   "lados": [
+    {
+     "tipo": "corrida",
+     "modulo": 2.6,
+     "antepecho": 1.15,
+     "dintel": 0.15,
+     "muro": "e_o",
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.7,
+      "losa": "el",
+      "baranda": "el"
+     },
+     "lados": [
+      0
+     ]
+    },
+    {
+     "lados": [
+      1
+     ],
+     "tipo": "corrida",
+     "modulo": 1.3,
+     "antepecho": 0.35,
+     "dintel": 0.1,
+     "muro": "eg",
+     "mezcla": [
+      "ev",
+      "ev",
+      "ev2"
+     ],
+     "losa": "el"
+    }
+   ],
+   "remate": {
+    "parapeto": 0.9,
+    "color": "el"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      17018.0,
+      41795.0
+     ],
+     "rumbo": 47,
+     "largo": 8,
+     "ancho": 9,
+     "alto": 2.6,
+     "color": "e"
+    }
+   ],
+   "estimado": "Edificio bajo de 7 pisos: paño de vidrio oscuro a la izquierda, balcones corridos grises a la derecha, locales con marquesina blanca y volumen en la azotea. Colores estimados (fotos nubladas o a contraluz); sin letrero de azotea.",
+   "pisos_nota": "7 pisos SII."
+  },
+  {
+   "fila": "pv474961",
+   "numero": 474961,
+   "osm": 45331843,
+   "contorno": [
+    [
+     16920.3,
+     41830.9
+    ],
+    [
+     16939.2,
+     41851.8
+    ],
+    [
+     17000.9,
+     41816.0
+    ],
+    [
+     16988.9,
+     41804.1
+    ],
+    [
+     16982.9,
+     41809.1
+    ],
+    [
+     16971.0,
+     41796.2
+    ],
+    [
+     16958.1,
+     41803.1
+    ],
+    [
+     16954.1,
+     41798.2
+    ]
+   ],
+   "pisos": 3,
+   "alto_piso": 3.4,
+   "muro": "f",
+   "ventana": "fv",
+   "zocalo": {
+    "alto": 3.4,
+    "tipo": "muro",
+    "color": "f"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.0,
+    "ancho": 0.4,
+    "antepecho": 0.8,
+    "dintel": 0.7,
+    "marco": "fm"
+   },
+   "lados": [
+    {
+     "lados": [
+      1
+     ],
+     "muro": "fo",
+     "tipo": "sueltas",
+     "modulo": 4.4,
+     "ancho": 0.6,
+     "antepecho": 0.3,
+     "dintel": 0.35,
+     "mezcla": [
+      "fd"
+     ],
+     "zocalo": {
+      "alto": 4.3,
+      "tipo": "muro",
+      "color": "fw"
+     },
+     "pilares": {
+      "paso": 4.4,
+      "ancho": 0.55,
+      "vuelo": 0.7,
+      "color": "fw",
+      "desde": 4.3,
+      "fuera": [
+       [
+        0.83,
+        1.01
+       ]
+      ]
+     },
+     "franjas": [
+      [
+       0.8333,
+       1,
+       "f"
+      ]
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 0.6,
+    "color": "f"
+   },
+   "estimado": "Mercado de 3 pisos: frente a Providencia con muro blanco abajo y galería de columnas blancas sobre fondo oscuro, extremo oriente y costados de ladrillo café casi negro con ventanas pequeñas. Caras interiores y techo estimados; sin letreros.",
+   "pisos_nota": "3 pisos SII y OSM."
+  },
+  {
+   "fila": "pv472086",
+   "numero": 472086,
+   "osm": 302321440,
+   "contorno": [
+    [
+     17052.2,
+     41724.8
+    ],
+    [
+     17075.1,
+     41748.8
+    ],
+    [
+     17058.3,
+     41764.7
+    ],
+    [
+     17035.4,
+     41740.8
+    ]
+   ],
+   "pisos": 13,
+   "alto_piso": 3.35,
+   "muro": "g",
+   "ventana": "gv",
+   "zocalo": {
+    "alto": 7.0,
+    "tipo": "vitrina",
+    "color": "gz",
+    "vidrio": "gvz",
+    "vidrio_hasta": 6.2,
+    "modulo": 4.0,
+    "margen": 0.4,
+    "filas": 2,
+    "perfil": "gz",
+    "marquesina": 0.7,
+    "marquesina_y": 3.4,
+    "marquesina_color": "gz",
+    "hundido": 0.25
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 1.8,
+    "antepecho": 1.45,
+    "dintel": 0.2,
+    "mezcla": [
+     "gv",
+     "gv",
+     "gv2"
+    ]
+   },
+   "remate": {
+    "parapeto": 1.2,
+    "color": "g"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      17055.0,
+      41744.0
+     ],
+     "rumbo": 46,
+     "largo": 12,
+     "ancho": 9,
+     "alto": 3.0,
+     "color": "g"
+    }
+   ],
+   "estimado": "Torre de oficinas de 13 pisos con fajas horizontales gris beige y ventanas corridas oscuras sobre basamento oscuro. Caras norponiente y surponiente y techo estimados; sin letreros.",
+   "pisos_nota": "13 pisos SII."
+  }
+ ]
+}
