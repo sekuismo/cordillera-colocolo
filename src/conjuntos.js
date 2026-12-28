@@ -778,7 +778,10 @@ export class Conjuntos {
       else this._preparaEdificios(v, rec);
       if (v.quita_viejas) this._ponQuita(v);
       this._refrescaSolidos();
-    })().finally(() => this._promesas.delete(id));
+    })().catch((e) => { // un conjunto malo no arrastra a su zona: se suelta entero y vuelven sus casas comunes
+      console.error(`[conjuntos] ${id} no se pudo armar:`, e);
+      if (rec.data) this._soltar(rec); else rec.estado = 'idle';
+    }).finally(() => this._promesas.delete(id));
     this._promesas.set(id, p);
     return p;
   }

@@ -69,7 +69,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26ff';
+const VERSION = '2026-12-26fg';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -194,7 +194,7 @@ vec3 CustomToneMapping(vec3 color) {
   if (zones && estaciones.length) { const poner = zones.onBin; zones.onBin = (key, d) => poner(key, sinCasas(d, estaciones)); }
   if (zones && conjuntos) { const poner = zones.onBin; zones.onBin = (key, d) => poner(key, conjuntos.filtra(d)); } // sin casas genéricas en las huellas del conjunto
   const epoca = zones && new URLSearchParams(location.search).get('epoca') !== '0' ? Epoca.carga(manifest) : null; // época y material de cada casa (SII, src/epoca.js); ?epoca=0 lo apaga
-  if (epoca) { const poner = zones.onBin; zones.onBin = (key, d) => epoca.then((e) => { props.epoca = e; return e && e.zona(key); }).then(() => { if (zones.bins.get(key) === d) poner(key, d); }); }
+  if (epoca) { const poner = zones.onBin; zones.onBin = (key, d) => { const viva = zones.bins.get(key); epoca.then((e) => { props.epoca = e; return e && e.zona(key); }).then(() => { if (zones.bins.get(key) === viva) poner(key, d); }); }; } // se compara la zona que llegó, no d: un filtro anterior puede devolver un objeto nuevo
   if (zones) { const poner = zones.onBin; zones.onBin = (key, d) => poner(key, aplicarParticiones(key, aplicarRecortes(key, sinFalsas(d), recortes), particiones)); } // antes de los demás filtros; preBin ya corrigió los pisos
   const scene = new THREE.Scene();
   const speedfx = new SpeedFX(env.uniforms, $('#rush'), quality.props, env.pu.uPx);
