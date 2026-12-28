@@ -1,0 +1,109 @@
+{
+ "id": "camino_tipos_10_15",
+ "nombre": "Camino a San José de Maipo: galpones, locales, restaurantes de madera y techos en A",
+ "fuente": "Huellas del juego; fotos Mapillary CC BY-SA 4.0, ver creditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.2051,
+   0.2016,
+   0.1878
+  ],
+  "hueco": [
+   0.0091,
+   0.008,
+   0.007
+  ],
+  "vidrio": [
+   0.0343,
+   0.0395,
+   0.0423
+  ],
+  "madera_oscura": [
+   0.0887,
+   0.063,
+   0.0467
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "1384529",
+   "numero": 1384529,
+   "nombre": "local_abierto",
+   "contorno": [
+    [
+     41402.69,
+     65342.02
+    ],
+    [
+     41409.59,
+     65343.21
+    ],
+    [
+     41406.94,
+     65358.48
+    ],
+    [
+     41400.04,
+     65357.29
+    ]
+   ],
+   "pisos": 1,
+   "alto_piso": 4.6,
+   "muro": "madera_oscura",
+   "ventana": "vidrio",
+   "fachada": {
+    "tipo": "ciega"
+   },
+   "lados": [
+    {
+     "lados": [
+      1
+     ],
+     "vanos": [
+      {
+       "ancho": 2.7,
+       "y": [
+        [
+         1.45,
+         3.55
+        ]
+       ],
+       "en": [
+        2.75
+       ],
+       "color": "hueco",
+       "luz": 0,
+       "sale": 0.1
+      }
+     ],
+     "cornisas": [
+      {
+       "y": 4.48,
+       "alto": 0.1,
+       "vuelo": 0.6,
+       "color": "techo"
+      }
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 0,
+    "techo": "techo"
+   },
+   "estimado": "esquina de San José: tablas oscuras y una puerta ancha junto a la esquina; medido en 2 fotos",
+   "dos_aguas": {
+    "c": [
+     41404.81,
+     65350.25
+    ],
+    "largo": 15.66,
+    "ancho": 7.3,
+    "rumbo": 9.84,
+    "alto": 0.6,
+    "color": "madera_oscura",
+    "techo": "techo"
+   }
+  }
+ ]
+}

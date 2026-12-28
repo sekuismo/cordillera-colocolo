@@ -1,0 +1,167 @@
+{
+ "id": "camino_tipos_6_14",
+ "nombre": "Camino a San José de Maipo: galpones, locales, restaurantes de madera y techos en A",
+ "fuente": "Huellas del juego; fotos Mapillary CC BY-SA 4.0, ver creditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.2051,
+   0.2016,
+   0.1878
+  ],
+  "hueco": [
+   0.0091,
+   0.008,
+   0.007
+  ],
+  "vidrio": [
+   0.0343,
+   0.0395,
+   0.0423
+  ],
+  "plancha": [
+   0.2542,
+   0.2623,
+   0.2705
+  ],
+  "plancha_nervio": [
+   0.1812,
+   0.1878,
+   0.1946
+  ],
+  "letrero_claro": [
+   0.6172,
+   0.5906,
+   0.5029
+  ],
+  "puerta": [
+   0.3712,
+   0.3813,
+   0.3813
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "1276879",
+   "numero": 1276879,
+   "nombre": "galpon",
+   "contorno": [
+    [
+     27272.65,
+     60743.87
+    ],
+    [
+     27255.71,
+     60745.33
+    ],
+    [
+     27254.73,
+     60733.88
+    ],
+    [
+     27271.66,
+     60732.42
+    ]
+   ],
+   "pisos": 1,
+   "alto_piso": 3.5,
+   "muro": "plancha",
+   "ventana": "vidrio",
+   "fachada": {
+    "tipo": "ciega",
+    "pilares": {
+     "paso": 1.1,
+     "ancho": 0.08,
+     "vuelo": 0.05,
+     "desde": 0,
+     "color": "plancha_nervio"
+    }
+   },
+   "lados": [
+    {
+     "lados": [
+      0
+     ],
+     "vanos": [
+      {
+       "ancho": 2.6,
+       "y": [
+        [
+         0.05,
+         2.7
+        ]
+       ],
+       "en": [
+        12.4
+       ],
+       "color": "hueco",
+       "luz": 0,
+       "sale": 0.1
+      },
+      {
+       "ancho": 2.2,
+       "y": [
+        [
+         4.1,
+         4.95
+        ]
+       ],
+       "en": [
+        6.7
+       ],
+       "color": "hueco",
+       "luz": 0,
+       "sale": 0.2
+      },
+      {
+       "ancho": 2.7,
+       "y": [
+        [
+         0.1,
+         3.3
+        ]
+       ],
+       "en": [
+        1.8
+       ],
+       "color": "puerta",
+       "luz": 0,
+       "sale": 0.14
+      }
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 0,
+    "techo": "techo"
+   },
+   "estimado": "alto y cumbre estimados con la huella proyectada en 2 fotos; la cumbre real va algo a la derecha del centro",
+   "dos_aguas": {
+    "c": [
+     27263.69,
+     60738.88
+    ],
+    "largo": 11.66,
+    "ancho": 17.6,
+    "rumbo": 175.08,
+    "alto": 2.5,
+    "color": "plancha",
+    "techo": "techo"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      27264.29,
+      60744.71
+     ],
+     "largo": 3.4,
+     "ancho": 0.12,
+     "rumbo": 85.08,
+     "y0": 2.75,
+     "alto": -0.05,
+     "color": "letrero_claro"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,857 @@
+{
+ "id": "camino_tipos_7_14",
+ "nombre": "Camino a San José de Maipo: galpones, locales, restaurantes de madera y techos en A",
+ "fuente": "Huellas del juego; fotos Mapillary CC BY-SA 4.0, ver creditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.2051,
+   0.2016,
+   0.1878
+  ],
+  "techo_claro": [
+   0.4342,
+   0.4452,
+   0.4452
+  ],
+  "techo_oxido": [
+   0.2159,
+   0.1559,
+   0.1221
+  ],
+  "hueco": [
+   0.0091,
+   0.008,
+   0.007
+  ],
+  "vidrio": [
+   0.0343,
+   0.0395,
+   0.0423
+  ],
+  "madera_negra": [
+   0.0452,
+   0.0395,
+   0.0356
+  ],
+  "madera": [
+   0.1384,
+   0.0976,
+   0.0685
+  ],
+  "madera_oscura": [
+   0.0887,
+   0.063,
+   0.0467
+  ],
+  "rojiza": [
+   0.1812,
+   0.0931,
+   0.0723
+  ],
+  "letrero": [
+   0.016,
+   0.016,
+   0.016
+  ],
+  "letrero_rojo": [
+   0.1878,
+   0.0648,
+   0.0513
+  ],
+  "azul_claro": [
+   0.305,
+   0.4125,
+   0.491
+  ],
+  "reja_ventana": [
+   0.552,
+   0.552,
+   0.5149
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "1256755",
+   "numero": 1256755,
+   "nombre": "galpon",
+   "contorno": [
+    [
+     29044.89,
+     60134.83
+    ],
+    [
+     29031.75,
+     60142.06
+    ],
+    [
+     29025.48,
+     60130.67
+    ],
+    [
+     29038.62,
+     60123.44
+    ]
+   ],
+   "pisos": 1,
+   "alto_piso": 3.2,
+   "muro": "rojiza",
+   "ventana": "vidrio",
+   "fachada": {
+    "tipo": "ciega"
+   },
+   "lados": [
+    {
+     "lados": [
+      2
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 0,
+    "techo": "techo_oxido"
+   },
+   "estimado": "alto estimado con la huella proyectada en la foto",
+   "dos_aguas": {
+    "c": [
+     29035.19,
+     60132.75
+    ],
+    "largo": 15.16,
+    "ancho": 13.6,
+    "rumbo": 241.17,
+    "alto": 2.2,
+    "color": "rojiza",
+    "techo": "techo_oxido"
+   },
+   "cierro": {
+    "tipo": "reja"
+   }
+  },
+  {
+   "fila": "1233769",
+   "numero": 1233769,
+   "nombre": "local_abierto",
+   "contorno": [
+    [
+     30423.39,
+     59584.42
+    ],
+    [
+     30423.72,
+     59593.42
+    ],
+    [
+     30409.23,
+     59593.95
+    ],
+    [
+     30408.9,
+     59584.96
+    ]
+   ],
+   "pisos": 1,
+   "alto_piso": 2.9,
+   "muro": "madera_oscura",
+   "ventana": "vidrio",
+   "fachada": {
+    "tipo": "ciega"
+   },
+   "lados": [
+    {
+     "lados": [
+      1
+     ],
+     "vanos": [
+      {
+       "ancho": 3.8,
+       "y": [
+        [
+         0.05,
+         2.15
+        ]
+       ],
+       "en": [
+        12.0
+       ],
+       "color": "hueco",
+       "luz": 0,
+       "sale": 0.1
+      },
+      {
+       "ancho": 4.2,
+       "y": [
+        [
+         0.05,
+         2.15
+        ]
+       ],
+       "en": [
+        7.4
+       ],
+       "color": "hueco",
+       "luz": 0,
+       "sale": 0.1
+      },
+      {
+       "ancho": 3.8,
+       "y": [
+        [
+         0.05,
+         2.15
+        ]
+       ],
+       "en": [
+        2.8
+       ],
+       "color": "hueco",
+       "luz": 0,
+       "sale": 0.1
+      }
+     ],
+     "fajas": [
+      [
+       2.2,
+       2.9,
+       "letrero"
+      ]
+     ],
+     "cornisas": [
+      {
+       "y": 2.78,
+       "alto": 0.1,
+       "vuelo": 1.6,
+       "color": "techo_claro"
+      }
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 0,
+    "techo": "techo_claro"
+   },
+   "estimado": "color de madera estimado: foto oscura",
+   "dos_aguas": {
+    "c": [
+     30416.31,
+     59589.19
+    ],
+    "largo": 14.66,
+    "ancho": 9.3,
+    "rumbo": 87.89,
+    "alto": 0.5,
+    "color": "madera_oscura",
+    "techo": "techo_claro"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      30409.39,
+      59595.43
+     ],
+     "largo": 0.14,
+     "ancho": 0.14,
+     "rumbo": 177.89,
+     "y0": 0,
+     "alto": -0.12,
+     "color": "madera_oscura"
+    },
+    {
+     "c": [
+      30412.96,
+      59595.3
+     ],
+     "largo": 0.14,
+     "ancho": 0.14,
+     "rumbo": 177.89,
+     "y0": 0,
+     "alto": -0.12,
+     "color": "madera_oscura"
+    },
+    {
+     "c": [
+      30416.53,
+      59595.16
+     ],
+     "largo": 0.14,
+     "ancho": 0.14,
+     "rumbo": 177.89,
+     "y0": 0,
+     "alto": -0.12,
+     "color": "madera_oscura"
+    },
+    {
+     "c": [
+      30420.11,
+      59595.03
+     ],
+     "largo": 0.14,
+     "ancho": 0.14,
+     "rumbo": 177.89,
+     "y0": 0,
+     "alto": -0.12,
+     "color": "madera_oscura"
+    },
+    {
+     "c": [
+      30423.68,
+      59594.9
+     ],
+     "largo": 0.14,
+     "ancho": 0.14,
+     "rumbo": 177.89,
+     "y0": 0,
+     "alto": -0.12,
+     "color": "madera_oscura"
+    }
+   ]
+  },
+  {
+   "fila": "1234089",
+   "numero": 1234089,
+   "nombre": "local_abierto",
+   "contorno": [
+    [
+     30399.16,
+     59588.13
+    ],
+    [
+     30405.03,
+     59601.38
+    ],
+    [
+     30397.72,
+     59604.62
+    ],
+    [
+     30391.84,
+     59591.37
+    ]
+   ],
+   "pisos": 1,
+   "alto_piso": 2.6,
+   "muro": "madera_oscura",
+   "ventana": "vidrio",
+   "fachada": {
+    "tipo": "ciega"
+   },
+   "lados": [
+    {
+     "lados": [
+      1
+     ],
+     "vanos": [
+      {
+       "ancho": 3.2,
+       "y": [
+        [
+         0.05,
+         2.15
+        ]
+       ],
+       "en": [
+        5.8
+       ],
+       "color": "hueco",
+       "luz": 0,
+       "sale": 0.1
+      },
+      {
+       "ancho": 3.1,
+       "y": [
+        [
+         0.05,
+         2.15
+        ]
+       ],
+       "en": [
+        2.15
+       ],
+       "color": "hueco",
+       "luz": 0,
+       "sale": 0.1
+      }
+     ],
+     "cornisas": [
+      {
+       "y": 2.48,
+       "alto": 0.1,
+       "vuelo": 1.8,
+       "color": "techo_claro"
+      }
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 0,
+    "techo": "techo_claro"
+   },
+   "estimado": "color de madera estimado: foto oscura",
+   "dos_aguas": {
+    "c": [
+     30398.44,
+     59596.38
+    ],
+    "largo": 8.16,
+    "ancho": 14.8,
+    "rumbo": 66.09,
+    "alto": 0.7,
+    "color": "madera_oscura",
+    "techo": "techo_claro"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      30398.49,
+      59606.12
+     ],
+     "largo": 0.14,
+     "ancho": 0.14,
+     "rumbo": 156.09,
+     "y0": 0,
+     "alto": -0.12,
+     "color": "madera_oscura"
+    },
+    {
+     "c": [
+      30402.06,
+      59604.54
+     ],
+     "largo": 0.14,
+     "ancho": 0.14,
+     "rumbo": 156.09,
+     "y0": 0,
+     "alto": -0.12,
+     "color": "madera_oscura"
+    },
+    {
+     "c": [
+      30405.62,
+      59602.96
+     ],
+     "largo": 0.14,
+     "ancho": 0.14,
+     "rumbo": 156.09,
+     "y0": 0,
+     "alto": -0.12,
+     "color": "madera_oscura"
+    }
+   ]
+  },
+  {
+   "fila": "1221570",
+   "numero": 1221570,
+   "nombre": "local_abierto",
+   "contorno": [
+    [
+     31001.22,
+     59295.96
+    ],
+    [
+     31008.26,
+     59302.34
+    ],
+    [
+     31004.9,
+     59306.04
+    ],
+    [
+     30997.86,
+     59299.66
+    ]
+   ],
+   "pisos": 1,
+   "alto_piso": 2.6,
+   "muro": "madera_oscura",
+   "ventana": "vidrio",
+   "fachada": {
+    "tipo": "ciega"
+   },
+   "lados": [
+    {
+     "lados": [
+      1
+     ],
+     "vanos": [
+      {
+       "ancho": 3.9,
+       "y": [
+        [
+         0.05,
+         2.15
+        ]
+       ],
+       "en": [
+        2.55
+       ],
+       "color": "hueco",
+       "luz": 0,
+       "sale": 0.1
+      }
+     ],
+     "cornisas": [
+      {
+       "y": 2.48,
+       "alto": 0.1,
+       "vuelo": 0.8,
+       "color": "techo_claro"
+      }
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 0,
+    "techo": "techo_claro"
+   },
+   "estimado": "color de madera estimado: foto oscura",
+   "dos_aguas": {
+    "c": [
+     31003.06,
+     59301.0
+    ],
+    "largo": 5.16,
+    "ancho": 9.8,
+    "rumbo": 42.19,
+    "alto": 0.6,
+    "color": "madera_oscura",
+    "techo": "techo_claro"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      31005.47,
+      59306.42
+     ],
+     "largo": 0.14,
+     "ancho": 0.14,
+     "rumbo": 132.19,
+     "y0": 0,
+     "alto": -0.12,
+     "color": "madera_oscura"
+    },
+    {
+     "c": [
+      31008.7,
+      59302.87
+     ],
+     "largo": 0.14,
+     "ancho": 0.14,
+     "rumbo": 132.19,
+     "y0": 0,
+     "alto": -0.12,
+     "color": "madera_oscura"
+    },
+    {
+     "c": [
+      31006.67,
+      59304.27
+     ],
+     "largo": 4.8,
+     "ancho": 0.12,
+     "rumbo": 42.19,
+     "y0": 2.55,
+     "alto": 0.7,
+     "color": "letrero_rojo"
+    }
+   ]
+  },
+  {
+   "fila": "1222092",
+   "numero": 1222092,
+   "nombre": "restaurante_madera",
+   "contorno": [
+    [
+     30992.88,
+     59313.33
+    ],
+    [
+     30980.25,
+     59323.95
+    ],
+    [
+     30973.49,
+     59315.92
+    ],
+    [
+     30986.12,
+     59305.3
+    ]
+   ],
+   "pisos": 1,
+   "alto_piso": 2.7,
+   "muro": "madera_oscura",
+   "ventana": "vidrio",
+   "fachada": {
+    "tipo": "ciega"
+   },
+   "lados": [
+    {
+     "lados": [
+      0
+     ],
+     "fajas": [
+      [
+       0,
+       1.2,
+       "madera_negra"
+      ],
+      [
+       1.2,
+       2.4,
+       "madera_oscura"
+      ]
+     ],
+     "vuelo_faja": 0.06,
+     "vanos": [
+      {
+       "ancho": 1.86,
+       "y": [
+        [
+         1.3,
+         2.3
+        ]
+       ],
+       "en": [
+        15.34
+       ],
+       "color": "vidrio",
+       "luz": 1,
+       "sale": 0.12
+      },
+      {
+       "ancho": 1.86,
+       "y": [
+        [
+         1.3,
+         2.3
+        ]
+       ],
+       "en": [
+        13.31
+       ],
+       "color": "vidrio",
+       "luz": 1,
+       "sale": 0.12
+      },
+      {
+       "ancho": 1.86,
+       "y": [
+        [
+         1.3,
+         2.3
+        ]
+       ],
+       "en": [
+        11.29
+       ],
+       "color": "vidrio",
+       "luz": 1,
+       "sale": 0.12
+      },
+      {
+       "ancho": 1.86,
+       "y": [
+        [
+         1.3,
+         2.3
+        ]
+       ],
+       "en": [
+        9.26
+       ],
+       "color": "vidrio",
+       "luz": 1,
+       "sale": 0.12
+      },
+      {
+       "ancho": 1.86,
+       "y": [
+        [
+         1.3,
+         2.3
+        ]
+       ],
+       "en": [
+        7.24
+       ],
+       "color": "vidrio",
+       "luz": 1,
+       "sale": 0.12
+      },
+      {
+       "ancho": 1.86,
+       "y": [
+        [
+         1.3,
+         2.3
+        ]
+       ],
+       "en": [
+        5.21
+       ],
+       "color": "vidrio",
+       "luz": 1,
+       "sale": 0.12
+      },
+      {
+       "ancho": 1.86,
+       "y": [
+        [
+         1.3,
+         2.3
+        ]
+       ],
+       "en": [
+        3.19
+       ],
+       "color": "vidrio",
+       "luz": 1,
+       "sale": 0.12
+      },
+      {
+       "ancho": 1.86,
+       "y": [
+        [
+         1.3,
+         2.3
+        ]
+       ],
+       "en": [
+        1.16
+       ],
+       "color": "vidrio",
+       "luz": 1,
+       "sale": 0.12
+      }
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 0,
+    "techo": "techo_oxido"
+   },
+   "estimado": "una foto oscura: colores estimados",
+   "dos_aguas": {
+    "c": [
+     30983.19,
+     59314.62
+    ],
+    "largo": 16.66,
+    "ancho": 11.0,
+    "rumbo": 49.92,
+    "alto": 0.9,
+    "color": "madera_oscura",
+    "techo": "techo_oxido"
+   }
+  },
+  {
+   "fila": "1232533",
+   "numero": 1232533,
+   "nombre": "techo_a",
+   "contorno": [
+    [
+     29993.76,
+     59557.25
+    ],
+    [
+     30001.12,
+     59558.71
+    ],
+    [
+     30000.24,
+     59563.13
+    ],
+    [
+     29992.88,
+     59561.66
+    ]
+   ],
+   "pisos": 1,
+   "alto_piso": 2.0,
+   "muro": "azul_claro",
+   "ventana": "vidrio",
+   "fachada": {
+    "tipo": "ciega"
+   },
+   "lados": [
+    {
+     "lados": [
+      1
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 0,
+    "techo": "techo_claro"
+   },
+   "estimado": "alto estimado en 2 fotos",
+   "dos_aguas": {
+    "c": [
+     29997.0,
+     59560.19
+    ],
+    "largo": 7.66,
+    "ancho": 5.2,
+    "rumbo": 101.25,
+    "alto": 2.6,
+    "color": "azul_claro",
+    "techo": "techo_claro"
+   },
+   "cierro": {
+    "tipo": "madera",
+    "tono": 0.25
+   },
+   "adornos": [
+    {
+     "tipo": "rect",
+     "p": [
+      30000.8,
+      59560.94
+     ],
+     "rumbo": 101.25,
+     "y": 2.48,
+     "ancho": 0.94,
+     "alto": 1.04,
+     "color": "reja_ventana"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      30000.84,
+      59560.95
+     ],
+     "rumbo": 101.25,
+     "y": 2.6,
+     "ancho": 0.7,
+     "alto": 0.8,
+     "color": "vidrio"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      29993.2,
+      59559.43
+     ],
+     "rumbo": 281.25,
+     "y": 2.48,
+     "ancho": 0.94,
+     "alto": 1.04,
+     "color": "reja_ventana"
+    },
+    {
+     "tipo": "rect",
+     "p": [
+      29993.16,
+      59559.42
+     ],
+     "rumbo": 281.25,
+     "y": 2.6,
+     "ancho": 0.7,
+     "alto": 0.8,
+     "color": "vidrio"
+    }
+   ],
+   "alto_total": 4.6
+  }
+ ]
+}

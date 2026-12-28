@@ -238,6 +238,16 @@
    0.0103,
    0.0212,
    0.0976
+  ],
+  "gris_100": [
+   0.0887,
+   0.0865,
+   0.0844
+  ],
+  "panel_100": [
+   0.3916,
+   0.3515,
+   0.2789
   ]
  },
  "fichas": [
@@ -566,22 +576,62 @@
    "zocalo": {
     "alto": 3.6,
     "tipo": "vitrina",
-    "color": "crema_100",
+    "color": "gris_100",
     "modulo": 3,
     "marquesina": 1.0,
     "marquesina_color": "azul_marino"
    },
    "fachada": {
-    "tipo": "corrida",
-    "modulo": 1.8,
-    "antepecho": 1.0,
-    "dintel": 0.6,
-    "min_ventanas": 2.0
+    "tipo": "ciega"
    },
    "remate": {
     "parapeto": 1.5,
     "color": "azul_marino"
-   }
+   },
+   "lados": [
+    {
+     "lados": [
+      3
+     ],
+     "vanos": [
+      {
+       "en": [
+        1.9,
+        6.4
+       ],
+       "ancho": 1.45,
+       "y": [
+        [
+         4.05,
+         5.95
+        ]
+       ],
+       "color": "panel_100"
+      }
+     ]
+    },
+    {
+     "lados": [
+      4
+     ],
+     "vanos": [
+      {
+       "en": [
+        1.7
+       ],
+       "ancho": 1.3,
+       "y": [
+        [
+         4.05,
+         5.95
+        ]
+       ],
+       "color": "panel_100"
+      }
+     ]
+    }
+   ],
+   "estimado": "caras sur, poniente y norte sin foto cercana: lisas"
   }
  ]
 }
