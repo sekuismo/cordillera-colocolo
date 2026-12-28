@@ -720,7 +720,7 @@ export class Conjuntos {
     this._cajasIndice();
   }
   // Muro donde cuelga el letrero de un edificio con ficha (`letrero` del índice: x, z, giro, fondo, largo, pisos), como si fuera una casa.
-  muro(x, z, max = 7.5) { for (const m of this.indice) for (const [bx, bz, rot, L, W, floors] of m.letrero || []) if (Math.hypot(bx - x, bz - z) < max) return { x: bx, z: bz, rot, L, W, floors, semilla: 0 }; return null; }
+  muro(x, z, max = 7.5) { for (const m of this.indice) for (const [bx, bz, rot, L, W, floors, ux, uz] of m.letrero || []) if (Math.hypot(bx - x, bz - z) < max) return { x: bx, z: bz, rot, L, W, floors, semilla: 0, calle: ux == null ? null : { px: ux, pz: uz, d: 1 } }; return null; }
   // Cajas del índice (torres) hasta que baje el JSON: el skyline ya se vació, así no queda un hueco ni salen las dos a la vez.
   _cajasIndice() {
     const hf = this.hf, m = new THREE.Matrix4();

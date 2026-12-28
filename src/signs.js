@@ -198,7 +198,7 @@ export class Signs {
         P[n * 4] = rf.x - ax; P[n * 4 + 1] = rf.y; P[n * 4 + 2] = rf.z - az; P[n * 4 + 3] = rf.yaw;
         S[n * 3] = w; S[n * 3 + 1] = hgt; S[n * 3 + 2] = n; n++; continue;
       }
-      const b = (this.muro && this.muro(s.x, s.z)) || (this.props.buildingNear ? this.props.buildingNear(s.x, s.z, 9) : null), road = streets && streets.nearest(b ? b.x : s.x, b ? b.z : s.z, 40);
+      const b = (this.muro && this.muro(s.x, s.z)) || (this.props.buildingNear ? this.props.buildingNear(s.x, s.z, 9) : null), road = (b && b.calle) || (streets && streets.nearest(b ? b.x : s.x, b ? b.z : s.z, 40)); // `calle`: frente de una ficha a más de 40 m de su calle
       if (road && road.d > 0.5) {
         const ux = road.px / road.d, uz = road.pz / road.d; // de la calle hacia el edificio
         yaw = Math.atan2(-ux, -uz);
