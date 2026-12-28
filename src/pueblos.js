@@ -14,6 +14,8 @@ export const PAREDES = [
   [0.36, 0.33, 0.25], [0.55, 0.45, 0.16], [0.28, 0.40, 0.46], [0.50, 0.31, 0.28], [0.30, 0.42, 0.33],
   [0.28, 0.09, 0.07], [0.42, 0.19, 0.10], [0.12, 0.20, 0.36], [0.10, 0.22, 0.13], [0.48, 0.36, 0.10], [0.17, 0.11, 0.07],
   [0.078, 0.044, 0.032], // café oscuro: solo para muros vistos en foto (tools/build_muros.mjs)
+  // Desde el 17, también solo vistos en foto: madera café, granate, adobe ocre y azul. Caben cuatro (ver codigoMuro en props.js).
+  [0.26, 0.155, 0.095], [0.10, 0.033, 0.034], [0.34, 0.205, 0.095], [0.045, 0.085, 0.19],
 ];
 export const COMUNES = 10;
 

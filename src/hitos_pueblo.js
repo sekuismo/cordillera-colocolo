@@ -53,6 +53,39 @@ function afina(M, desde, max) {
   for (let i = 0; i < P.length; i += 9) pone(P.slice(i, i + 3), P.slice(i + 3, i + 6), P.slice(i + 6, i + 9), i);
 }
 
+// Busto de medio cuerpo sobre pedestal. Forma según foto de Wikimedia Commons (2009): el de Ambrosio O'Higgins es de piedra
+// clara, con casaca abierta, sobre un pedestal de bloques irregulares. El de Bernardo no tiene foto abierta: pedestal liso y
+// la misma forma en bronce, estimada. giro: hacia dónde mira (0, al sur). Medidas estimadas en la foto.
+const BUSTO_PIEDRA = [0.50, 0.485, 0.44], BUSTO_BRONCE = [0.13, 0.095, 0.06];
+const BLOQUES = [[0, 0.33, 0, 0.3], [0.33, 1, 0, 0.3], [0, 0.55, 0.3, 0.55], [0.55, 1, 0.3, 0.62], [0, 0.24, 0.55, 1.0], [0.24, 0.55, 0.55, 0.8], [0.55, 1, 0.62, 0.9], [0.24, 0.62, 0.8, 1.1], [0.62, 1, 0.9, 1.22], [0, 0.24, 1.0, 1.3], [0.24, 0.62, 1.1, 1.3], [0, 0.5, 1.3, 1.5], [0.5, 1, 1.22, 1.5]];
+function busto(M, x, y, z, giro, c, bloques) {
+  const C = Math.cos(giro), S = Math.sin(giro), P = (a, h, b) => [x + C * a + S * b, y + h, z - S * a + C * b], N = 12;
+  // Sólido por anillos ovalados: [alto, radio a lo ancho, radio de fondo, corrimiento a lo ancho, hacia adelante]
+  const forma = (A, col) => { for (let k = 0; k + 1 < A.length; k++) for (let i = 0; i < N; i++) { const p = (q, j) => { const t = (j / N) * 2 * Math.PI; return P(q[3] + Math.cos(t) * q[1], q[0], q[4] + Math.sin(t) * q[2]); }; M.quad(p(A[k], i), p(A[k + 1], i), p(A[k + 1], i + 1), p(A[k], i + 1), col); } };
+  const caja = (a, h, b, sa, sh, sb, col) => { const q = P(a, h, b); M.box(q[0], q[1], q[2], sa, sh, sb, giro, col); };
+  const oscuro = c.map((v) => v * 0.62), claro = c.map((v) => Math.min(1, v * 1.12)), H = 1.5;
+  if (bloques) {
+    caja(0, 0, 0, 0.94, H, 0.74, STONE.map((v) => v * 0.55));
+    for (let f = 0; f < 4; f++) for (const [a, b, p, q] of BLOQUES) {
+      const w = f % 2 ? 0.76 : 0.96, e = f % 2 ? 0.49 : 0.39, t = 0.82 + ((a * 7 + p * 11 + f * 3) % 1) * 0.36, col = STONE.map((v) => v * t), u0 = (a - 0.5) * w + 0.012, u1 = (b - 0.5) * w - 0.012;
+      const R = [[1, 0, 0, 1], [0, 1, -1, 0], [-1, 0, 0, -1], [0, -1, 1, 0]][f], g = (u, h) => P(R[0] * u + R[1] * e, h, R[2] * u + R[3] * e);
+      M.quad(g(u0, p + 0.012), g(u1, p + 0.012), g(u1, q - 0.012), g(u0, q - 0.012), col);
+    }
+    caja(0, H - 0.02, 0, 1.0, 0.05, 0.8, STONE); caja(-0.12, H + 0.03, 0.2, 0.5, 0.15, 0.1, claro);
+  } else { caja(0, 0, 0, 0.98, 0.16, 0.98, STONE); caja(0, 0.16, 0, 0.84, H - 0.26, 0.84, STONE); caja(0, H - 0.1, 0, 0.98, 0.13, 0.98, STONE); }
+  const h = H + 0.03;
+  forma([[h, 0.23, 0.17, 0, 0], [h + 0.22, 0.235, 0.17, 0, 0], [h + 0.45, 0.28, 0.185, 0, 0], [h + 0.62, 0.32, 0.17, 0, 0], [h + 0.72, 0.27, 0.15, 0, 0], [h + 0.79, 0.12, 0.11, 0, 0.01], [h + 0.86, 0.08, 0.085, 0, 0.02]], c);
+  for (const l of [-1, 1]) { // brazos, solapas de la casaca y charreteras
+    forma([[h + 0.02, 0.07, 0.08, l * 0.27, 0.05], [h + 0.2, 0.09, 0.1, l * 0.33, 0], [h + 0.45, 0.09, 0.1, l * 0.33, -0.01], [h + 0.64, 0.07, 0.09, l * 0.29, 0], [h + 0.7, 0.01, 0.01, l * 0.25, 0]], c);
+    M.quad(P(l * 0.06, h + 0.1, 0.182), P(l * 0.17, h + 0.06, 0.15), P(l * 0.16, h + 0.62, 0.17), P(l * 0.05, h + 0.72, 0.17), claro);
+  }
+  M.quad(P(-0.05, h + 0.04, 0.178), P(0.05, h + 0.04, 0.178), P(0.045, h + 0.7, 0.186), P(-0.045, h + 0.7, 0.186), oscuro); caja(0, h + 0.16, 0.17, 0.12, 0.09, 0.03, claro);
+  // cabeza, pelo recogido atrás y nariz
+  forma([[h + 0.83, 0.06, 0.07, 0, 0.03], [h + 0.88, 0.085, 0.1, 0, 0.035], [h + 0.98, 0.105, 0.125, 0, 0.02], [h + 1.08, 0.1, 0.12, 0, 0.01], [h + 1.14, 0.065, 0.08, 0, 0], [h + 1.165, 0.005, 0.005, 0, 0]], c);
+  forma([[h + 0.84, 0.05, 0.05, 0, -0.08], [h + 0.92, 0.115, 0.08, 0, -0.05], [h + 1.06, 0.12, 0.1, 0, -0.03], [h + 1.17, 0.07, 0.09, 0, -0.02], [h + 1.19, 0.005, 0.005, 0, -0.02]], oscuro);
+  caja(0, h + 0.94, 0.145, 0.025, 0.06, 0.03, claro); for (const l of [-1, 1]) caja(l * 0.042, h + 1.0, 0.128, 0.035, 0.014, 0.015, oscuro);
+}
+
 export class PuebloHitos {
   constructor({ hf, env, shadowTex, manifest }) {
     this.hf = hf; this.m = manifest; this.group = new THREE.Group(); this.built = false; this.cajas = []; // cajas: lo que choca a pie
@@ -172,8 +205,8 @@ export class PuebloHitos {
     // Fuentes: © colaboradores de OpenStreetMap (sitios), fotos de Wikimedia Commons (formas) y de Mapillary, 2025 (monolitos).
     const at = (lat, lon, f) => { const [x, z] = this.w(lat, lon); f(x, h(x, z), z); };
     // Bustos de Ambrosio O'Higgins (piedra blanca) y Bernardo O'Higgins (bronce), sobre pedestal de piedra.
-    at(-33.640151, -70.352507, (x, y, z) => { M.box(x, y, z, 1.0, 1.5, 0.8, 0, STONE); M.box(x, y + 1.5, z, 0.75, 0.7, 0.4, 0, CAL); M.box(x, y + 2.2, z, 0.26, 0.32, 0.28, 0, CAL); });
-    at(-33.640325, -70.353236, (x, y, z) => { const B = [0.16, 0.10, 0.06]; M.box(x, y, z, 1.0, 1.3, 1.0, 0, STONE); M.box(x, y + 1.3, z, 0.7, 0.25, 0.7, 0, STONE); M.box(x, y + 1.55, z, 0.4, 0.6, 0.65, 0, B); M.box(x, y + 2.15, z, 0.28, 0.32, 0.26, 0, B); });
+    at(-33.640151, -70.352507, (x, y, z) => busto(M, x, y, z, Math.PI / 2, BUSTO_PIEDRA, true));
+    at(-33.640325, -70.353236, (x, y, z) => busto(M, x, y, z, -Math.PI / 2, BUSTO_BRONCE, false));
     // Monolitos de las esquinas: piedra sobre base roja al nororiente y losa clara al norponiente (sitio ± 5 m, cruzando dos fotos).
     { const [x, z] = enComercio(65452, -5.9), y = h(x, z); M.box(x, y, z, 1.7, 0.45, 1.1, 0, [0.3, 0.1, 0.07]); M.box(x, y + 0.45, z, 0.75, 1.7, 0.45, 0, CREAM); }
     { const x = cx - 34, z = cz - 35, y = h(x, z); M.box(x, y, z, 1.1, 1.9, 0.35, 0, CAL); }

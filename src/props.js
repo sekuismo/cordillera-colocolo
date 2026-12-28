@@ -13,6 +13,7 @@ import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { PAREDES, COMUNES } from './pueblos.js';
 import { casaDe, pegadas, TECHO_GLSL, CASAS_GLSL } from './casas_tipos.js';
 import { tonoVisto } from './muro_color.js';
+import { fichaDe } from './casas_fichas.js';
 import { anotar, cuadra, choque, barre } from './cierros.js';
 import { cierroVisto } from './cierros_vistos.js';
 import { zonaRural, cierreRural } from './zonas_rurales.js';
@@ -411,9 +412,9 @@ void main() {
     // relevadas a mano traen la semilla que corresponde a su color real.
     vec3 wall = PAL[int(min(v, 0.999) * 16.0)];
     vec3 roof = v < 0.45 ? vec3(0.30, 0.31, 0.32) : v < 0.7 ? vec3(0.25, 0.10, 0.065) : v < 0.88 ? vec3(0.21, 0.13, 0.09) : vec3(0.13, 0.13, 0.14);
-    int mat = int(vMat + 0.5) - 1;
-    if (mat >= 0) { wall = PAL[mat / 10]; roof = uTecho[mat % 10] * (0.88 + 0.24 * fract(v * 41.0)); } // con dato de la zona: su muro y su techo
-    if (mat >= 70) { // tabla pintada (zonas rurales: tono de PAREDES ≥ 7)
+    int mat = int(vMat + 0.5) - 1, techoM = mat < 170 ? mat % 10 : (mat - 170) % 7; // ver codigoMuro
+    if (mat >= 0) { wall = PAL[mat < 170 ? mat / 10 : 17 + (mat - 170) / 7]; roof = uTecho[techoM] * (0.88 + 0.24 * fract(v * 41.0)); } // con dato de la zona: su muro y su techo
+    if (mat >= 70 && mat < 184) { // tabla pintada (zonas rurales: tono de PAREDES ≥ 7); el adobe ocre y el azul (19 y 20) son lisos
       float junta = 1.0 - smoothstep(0.01, 0.035, min(fract(vAlong / 0.16), 1.0 - fract(vAlong / 0.16)) * 0.16);
       wall *= 0.86 + 0.16 * (1.0 - junta) * (1.0 - smoothstep(0.04, 0.14, fwidth(vAlong)));
     }
@@ -447,7 +448,7 @@ void main() {
     wc = mix(wc, glass, win * 0.95);
     wc = mix(wc, vec3(0.15, 0.095, 0.06) * (0.75 + 0.5 * fract(hb * 7.0)), door);
     // Techo: los nervios de la calamina (o las hileras de teja), solo de cerca.
-    float rib = 1.0 + 0.06 * sin(vAlong * 27.0) * (1.0 - smoothstep(0.02, 0.07, aw)) * (mat >= 0 && mat % 10 > 7 ? 0.0 : 1.0); // la losa es lisa
+    float rib = 1.0 + 0.06 * sin(vAlong * 27.0) * (1.0 - smoothstep(0.02, 0.07, aw)) * (mat >= 0 && techoM > 7 ? 0.0 : 1.0); // la losa es lisa
     roof = mix(roof, vRoof.rgb * 0.62, vRoof.a * 0.85); // el color que ese techo tiene de verdad
     if (vPie.y > 0.5 && vPie.x < 0.0 && isWall > 0.5) { // zócalo de piedra: hiladas de unos 35 cm, cada piedra con su tono
       float hil = floor(vPie.x / 0.35), pz = (vAlong + hash(vec3(hil, floor(v * 97.0), 3.0)) * 0.6) / 0.62, jx = min(fract(pz), 1.0 - fract(pz)) * 0.62, jy = min(fract(vPie.x / 0.35), 1.0 - fract(vPie.x / 0.35)) * 0.35;
@@ -815,6 +816,8 @@ export class RiverIndex {
 }
 
 const CERO = [0, 0];
+// Tono de muro y color de techo en un número bajo 199: tono * 10 + color. Desde el tono 17 quedan 28 lugares: cuatro tonos por siete colores (los de casa).
+const codigoMuro = (tono, color) => (tono < 17 ? tono * 10 + color : 170 + (tono - 17) * 7 + Math.min(6, color));
 export class Props {
   constructor({ hf, manifest, env, coreAlb, land, amount, labels, shadowTex, streets, formas, reglas, materiales }) {
     this._c = [0, 0]; this._alamoOn = false; this.streets = streets; this.river = null; this.canal = null; this.urban = null; this.relevados = null; this.zoneVersion = 0; // relevados: edificios descritos a mano (pueblos.js) // RiverIndex: para sembrar bolones en el lecho
@@ -994,14 +997,16 @@ export class Props {
       const te = !rv && !(zr && zr.casa) && this.epoca && areaEpoca >= 16 && areaEpoca <= 420 ? this.epoca.tipoDe(sx, sz, casa.pisos, this.streets, sl, sw, B[n + 4], origen) : null; // una partición conserva la época y el tipo de su caja original
       if (te && !(te[1] > 14 && tonoVisto(sx, sz) >= 0)) { casa.tipo = te[0]; casa.epoca = te[1]; } // clases 6 en adelante: una casa con tono visto queda como estaba
       floors = casa.pisos;
+      const ficha = fichaDe(sx, sz);
       const seed = rv && rv.tono >= 0 ? (rv.tono + 0.15 + r * 0.7) / 16 : (r * COMUNES) / 16;
       // El material va sumado al giro como vueltas completas: no cambia ni la forma ni el tamaño de ninguna casa.
       const mt = this.materiales && this.materiales.en(sx, sz, { area: areaSemilla, pisos: floors, tono: rv ? rv.tono : -1 });
       const kc = casa.tipo ? 200 * (casa.epoca && tonoVisto(sx, sz) < 0 ? 10 + casa.epoca : 9 + casa.tipo + (tonoVisto(sx, sz) >= 0 ? 6 : 0)) : 0; // 22: clase 1 y 2 de epoca.js
-      const vueltas = (mt ? 1 + (mt.tono < 0 ? Math.floor(seed * 16) : mt.tono) * 10 + mt.color : 0) + kc;
+      const vueltas = (mt ? 1 + codigoMuro(mt.tono < 0 ? Math.floor(seed * 16) : mt.tono, mt.color) : 0) + kc;
       const li = this.canal ? this.canal.libra(x, z, -B[n + 4], L / 2, W / 2) : CERO; if (!li) continue; // encima de un cauce entre muros no hay casas
       const altoCasa = zr && zr.casa && floors < 2 ? 0.72 + r * 0.16 : Math.min(99, floors) + seed * 0.999;
-      push(5, x + li[0], z + li[1], -B[n + 4] - (vueltas + 200 * (tipoBajo(sx, sz, sl, sw, floors, !!rv) + 1)) * 2 * Math.PI, -(Math.min(3200, Math.round(L * 10)) * 1000 + Math.min(999, Math.round(W * 10))), altoCasa);
+      const gira = ficha && ficha.gira && L < 99, Lc = gira ? W : L, Wc = gira ? L : W; // gira: la cumbrera va por el otro lado de la huella
+      push(5, x + li[0], z + li[1], (gira ? -((B[n + 4] + Math.PI / 2) % Math.PI) : -B[n + 4]) - (vueltas + 200 * (tipoBajo(sx, sz, sl, sw, floors, !!rv) + 1)) * 2 * Math.PI, -(Math.min(3200, Math.round(Lc * 10)) * 1000 + Math.min(999, Math.round(Wc * 10))), altoCasa);
       if (zr && zr.alamos && hf.base(x, z) <= 2600) {
         const g0 = (zr.alamos.grupo || [2, 4])[0], g1 = (zr.alamos.grupo || [2, 4])[1];
         const nG = g0 + Math.floor(r * (g1 - g0 + 1));
