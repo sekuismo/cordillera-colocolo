@@ -697,6 +697,9 @@ export class Conjuntos {
       const crudo = await (await fetch(url('indice'))).json();
       const indice = crudo.map((x) => (typeof x === 'string' ? { id: x, archivo: x } : { id: x.id, archivo: x.archivo || x.id, x0: x.x0, z0: x.z0, x1: x.x1, z1: x.z1, zonas: x.zonas || [], torres: x.torres || [], letrero: x.letrero || [] }));
       const c = new Conjuntos({ hf, env, indice, url });
+      // Las tiras de casas de estas villas salen de las mismas huellas satelitales corridas que las casas comunes (corre.js).
+      // data/corre/villas.json: por conjunto, [dx, dz, ...] en 1/25 m, en el orden de sus `casas`. ?corre=0 lo apaga.
+      c.corre = new URLSearchParams(location.search).get('corre') === '0' ? {} : await fetch(new URL('../data/corre/villas.json', import.meta.url)).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
       await Promise.all(indice.filter((m) => !m.zonas || !m.zonas.length).map((m) => c.baja(m.id)));
       return c;
     } catch (e) { console.warn('[conjuntos] no se cargaron:', e); return null; }
@@ -821,18 +824,13 @@ export class Conjuntos {
   }
   _rehazRejilla() {
     this.rejilla = new Map();
-    for (const e of this.ed) {
-      const R = (e.largo + e.ancho) / 2 + 2;
-      for (let i = Math.floor((e.x - R) / 32); i <= Math.floor((e.x + R) / 32); i++) for (let j = Math.floor((e.z - R) / 32); j <= Math.floor((e.z + R) / 32); j++) {
-        const k = i * 65536 + j, l = this.rejilla.get(k); if (l) l.push(e); else this.rejilla.set(k, [e]);
-      }
-    }
+    for (const e of this.ed) this._ponRejilla(e);
     this.cerca = this.ed.map(() => 2);
     this.ed.forEach((e, i) => { e.i = i; });
   }
   _ponRejilla(e) {
-    const R = (e.largo + e.ancho) / 2 + 2;
-    for (let i = Math.floor((e.x - R) / 32); i <= Math.floor((e.x + R) / 32); i++) for (let j = Math.floor((e.z - R) / 32); j <= Math.floor((e.z + R) / 32); j++) {
+    const R = (e.largo + e.ancho) / 2 + 2, x = e.fx ?? e.x, z = e.fz ?? e.z;
+    for (let i = Math.floor((x - R) / 32); i <= Math.floor((x + R) / 32); i++) for (let j = Math.floor((z - R) / 32); j <= Math.floor((z + R) / 32); j++) {
       const k = i * 65536 + j, l = this.rejilla.get(k); if (l) l.push(e); else this.rejilla.set(k, [e]);
     }
   }
@@ -874,11 +872,14 @@ export class Conjuntos {
       m.setPosition(e.x - ox + e.ux * t - e.uz * s, e.y0 + y, e.z - oz + e.uz * t + e.ux * s);
       return m.multiply(new THREE.Matrix4().makeScale(sx * ex, 1, es));
     };
-    for (const [x, z, L, F, r, n, a10, ti, num, ei10 = 0, ed10 = 0, al10 = 0, , ci10 = 0, cd10 = 0] of v.casas) {
+    const mueve = this.corre?.[rec.meta.id];
+    for (const [i0, [x0, z0, L, F, r, n, a10, ti, num, ei10 = 0, ed10 = 0, al10 = 0, , ci10 = 0, cd10 = 0]] of v.casas.entries()) {
+      // La tira se dibuja y choca corrida; las huellas comunes que reemplaza se siguen buscando en su lugar original (fx, fz).
+      const x = x0 + (mueve ? mueve[i0 * 2] / 25 : 0), z = z0 + (mueve ? mueve[i0 * 2 + 1] / 25 : 0);
       const T = v.tipos[nombres[ti]], ux = Math.cos(r / 1000), uz = Math.sin(r / 1000), l = L / 2, f = F / 2, ante = a10 / 10, H = (T.pisos ?? 2) * T.alto_piso, ei = ei10 / 10, ed2 = ed10 / 10;
       const al = al10 / 10, ci = ci10 / 10, cd = cd10 / 10, hl = al < 0 ? -l - al : -l, hr = al > 0 ? l - al : l;
       let y0 = Infinity; for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) y0 = Math.min(y0, hf.height(x + ux * l * i - uz * f * j, z + uz * l * i + ux * f * j));
-      const ed = { x, z, largo: L, ancho: F, rumbo: r / 1000, ux, uz, y0: y0 - 0.15, cerca, i: this.ed.length, villa: v.id, alto: H };
+      const ed = { x, z, fx: x0, fz: z0, largo: L, ancho: F, rumbo: r / 1000, ux, uz, y0: y0 - 0.15, cerca, i: this.ed.length, villa: v.id, alto: H };
       this.ed.push(ed); rec.eds.push(ed); this.cerca.push(2); this._ponRejilla(ed);
       const ck = Math.floor(x / CELDA) + '_' + Math.floor(z / CELDA);
       const ch = rec.chunks.get(ck) || { id: ck, usos: {}, lejos: false, detalle: false, mallas: [] };
@@ -1096,7 +1097,7 @@ export class Conjuntos {
   }
   en(x, z, m = 1, ficha = false) { // ficha: solo edificios con contorno propio
     for (const e of this.rejilla.get(Math.floor(x / 32) * 65536 + Math.floor(z / 32)) || []) {
-      const dx = x - e.x, dz = z - e.z; if ((ficha && !e.poly) || dx * dx + dz * dz > (e.largo + e.ancho) ** 2) continue;
+      const dx = x - (e.fx ?? e.x), dz = z - (e.fz ?? e.z); if ((ficha && !e.poly) || dx * dx + dz * dz > (e.largo + e.ancho) ** 2) continue;
       if (e.poly) { if (enPoligono(x, z, e.poly) || aBorde(x, z, e.poly) < m) return true; continue; }
       const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo), t = dx * ux + dz * uz, s = -dx * uz + dz * ux;
       if (Math.abs(t) < e.largo / 2 + m && Math.abs(s) < e.ancho / 2 + m) return true;

@@ -18,6 +18,7 @@ import { MARCA, CARAS, antetecho, esLocal, LOCAL_VERT, LOCAL_GLSL } from './fren
 import { anotar, cuadra, frente, jardin, choque, barre } from './cierros.js';
 import { cierroVisto } from './cierros_vistos.js';
 import { portones, porton, FIJO } from './portones.js';
+import { entradas } from './entradas.js';
 import { zonaRural, cierreRural } from './zonas_rurales.js';
 import { hilera } from './hileras.js';
 import { zocalo } from './zocalos.js';
@@ -980,7 +981,7 @@ export class Props {
       if (job.lotes && !job.locales) break; // aún llegan sus locales
       if (job.lotes) { if (this._cierra(job, t0 + budget)) this.jobs.splice(cual, 1); continue; }
       if (this._step(job, this.amount < 1 ? 250 : 2000)) { // en teléfono, bloques chicos: 2000 elementos son decenas de ms y se pasaban del plazo
-        if (job.casas.length && this.streets) { const q = { key: job.key, data: job.data, put: job.put, casas: job.casas, centros: job.centros, lotes: new Map(), c: 0, cuadras: null, locales: null }; this.jobs.push(q); Promise.all([this._locales(job.data.x0, job.data.z0), this._frentes(job.key), portones(job.key)]).then(([l, f, p]) => { q.frentes = f; q.portones = p; q.locales = l; }); } this.jobs.splice(cual, 1); this.zoneCells.set(job.key, job.put); this._invalidate(job.data.x0, job.data.z0); this.zoneVersion++;
+        if (job.casas.length && this.streets) { const q = { key: job.key, data: job.data, put: job.put, casas: job.casas, centros: job.centros, lotes: new Map(), c: 0, cuadras: null, locales: null }; this.jobs.push(q); Promise.all([this._locales(job.data.x0, job.data.z0), this._frentes(job.key), portones(job.key), entradas(job.key)]).then(([l, f, p, e]) => { q.frentes = f; q.portones = p; q.entradas = e; q.locales = l; }); } this.jobs.splice(cual, 1); this.zoneCells.set(job.key, job.put); this._invalidate(job.data.x0, job.data.z0); this.zoneVersion++;
       }
     }
   }
@@ -1099,7 +1100,7 @@ export class Props {
       job.cuadras = [...job.lotes.values()].map((g) => [d(g), g]).sort((a, b) => b[0] - a[0]); job.cerca = job.cuadras.some((q) => q[0] < 260);
       return false;
     }
-    const C = this.types[8].cell, m = this.real[8], pon = (x, z, giro, largo, v, visto) => { if (this.omiteCierro && [0, -0.45, 0.45].some((f) => this.omiteCierro(x + Math.cos(giro) * largo * f, z - Math.sin(giro) * largo * f, visto))) return; const k = Math.floor(x / C) * 65536 + Math.floor(z / C); let l = m.get(k); if (!l) { m.set(k, (l = [])); job.put.push(8, k); } l.push(x, z, giro, largo, v); };
+    const C = this.types[8].cell, m = this.real[8], pone = (x, z, giro, largo, v) => { const k = Math.floor(x / C) * 65536 + Math.floor(z / C); let l = m.get(k); if (!l) { m.set(k, (l = [])); job.put.push(8, k); } l.push(x, z, giro, largo, v); }, pon = (x, z, giro, largo, v, visto) => { if (this.omiteCierro && [0, -0.45, 0.45].some((f) => this.omiteCierro(x + Math.cos(giro) * largo * f, z - Math.sin(giro) * largo * f, visto))) return; const t = job.entradas && job.entradas.corta(x, z, giro, largo, visto); if (!t) pone(x, z, giro, largo, v); else for (const [px, pz, l] of t) pone(px, pz, giro, l, v); }; // donde entra un auto no va cierro (entradas.js)
     const ciudad = (x, z) => { const q = this._cls(x, z); return q === 5 || q === 12 || this._urbanAt(x, z, false) > 0.4; };
     const hay = (x, z, radio) => [3, 6, 9].some((ti) => { // ¿hay un árbol medido a menos de radio metros?
       const D = this.types[ti].cell, i = Math.floor(x / D), j = Math.floor(z / D);
@@ -1125,6 +1126,7 @@ export class Props {
     }
     if (job.cuadras.length) return false;
     for (const b = job.frentes; b && (job.f || 0) * 10 < b.byteLength; job.f = (job.f || 0) + 1) { if (performance.now() > fin) return false; frente(b, job.f || 0, job.data.x0, job.data.z0, (x, z, giro, largo, v) => pon(x, z, giro, largo, v, false)); }
+    if (job.entradas) job.entradas.portones(pone);
     for (let b = job.portones, n = 0; b && n * 10 < b.byteLength; n++) porton(b, n, job.data.x0, job.data.z0, (x, z, giro, largo, v) => { const k = Math.floor(x / C) * 65536 + Math.floor(z / C); let l = m.get(k); if (!l) { m.set(k, (l = [])); job.put.push(8, k); } l.push(x, z, giro, largo, v); });
     this._invalidate(job.data.x0, job.data.z0, [3, 8]); return true;
   }

@@ -148,7 +148,7 @@ export class Veredas {
       if (t < -0.02 || t > 1.02) continue;
       const nx = a[2] + (b[2] - a[2]) * t, nz = a[3] + (b[3] - a[3]) * t, s = (x - a[0] - ex * t) * nx + (z - a[1] - ez * t) * nz;
       const franja = a[4] + (b[4] - a[4]) * t, vereda = a[5] + (b[5] - a[5]) * t, total = franja + vereda + a[6] + (b[6] - a[6]) * t;
-      if (s >= 0 && s <= total) return { s, total, franja, vereda, nx, nz, pav: q.pav };
+      if (s >= 0 && s <= total) return { s, total, franja, vereda, nx, nz, pav: q.pav, am: q.am }; // am: solera amarilla (estacionados.js)
     }
     return null;
   }
