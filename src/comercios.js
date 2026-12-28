@@ -146,6 +146,13 @@ function atlas() {
   return cv;
 }
 
+// Rubro de un local de OpenStreetMap: por su nombre; si no lo dice, comida para los de comida y sin rubro para el resto.
+// De los servicios, solo farmacias y bancos tienen frente de local; una clínica, un cuartel o una oficina pública no.
+const rubro = ({ n, k }) => {
+  if (k === 2) return TIPOS.farmacia[3].test(n) || /\bsalcobrand|cruz verde|dr\.? ?simi/i.test(n) ? 'farmacia' : /\bbanco|bancoestado|santander|scotiabank|\bbci\b|ita[uú]\b/i.test(n) ? 'banco' : null;
+  for (const t of ['cafe', 'libreria', 'bar', 'panaderia', 'almacen', 'vestuario', 'belleza', 'ferreteria', 'comida', 'restaurante']) if (TIPOS[t][3].test(n)) return t;
+  return k === 1 ? 'restaurante' : k === 0 ? 'neutro' : null;
+};
 export class Comercios {
   constructor({ env, hf, props, urban, manifest, skyline, signs }) {
     Object.assign(this, { hf, props, urban, signs, locales: [], nombres: [], nv: 0, sig: '', tick: 0, cache: new Map(), version: '' });
@@ -167,7 +174,7 @@ export class Comercios {
     }
     // Se anota qué letreros con nombre puso signs.js, para no repetirlos ni taparlos.
     const arma = signs._build;
-    signs._build = (list, px, pz) => { arma.call(signs, list, px, pz); this.nombres = list.slice(); this.nv++; };
+    signs._build = (list, px, pz) => { arma.call(signs, list, px, pz); this.nombres = signs.quien || list.slice(); this.nv++; };
     fetch(new URL('../data/comercios.json', import.meta.url)).then((r) => r.json()).then(({ tipos, p }) => {
       let n = 0; const pinta = (k, color, toldo) => { tex.image.color(n, k, color, toldo); return n++; };
       this.locales = p.map(([x, z, t, color, toldo]) => ({ x, z, k: t < 0 ? 'neutro' : tipos[t], foto: color ? pinta(tipos[t], color) : -1, tela: toldo ? pinta(tipos[t], toldo, true) : -1 }));
@@ -175,6 +182,17 @@ export class Comercios {
     }).catch(() => {});
   }
 
+  // Los locales con nombre de OpenStreetMap (los mismos de los letreros) que no están ya en la lista del recorrido ni en la ciudad a nivel de calle.
+  _osm(px, pz) {
+    const o = [], U = this.urban; this.deZona ||= new Map();
+    for (const [key, l] of this.signs.zones) {
+      if (!l) continue; let z = this.deZona.get(key);
+      if (!z || z.de !== l) this.deZona.set(key, (z = { de: l, locales: l.map((e) => ({ x: Math.round(e.x), z: Math.round(e.z), k: rubro(e), foto: -1, tela: -1, osm: e })).filter((s) => s.k && !this.locales.some((t) => Math.abs(t.x - s.x) < 12 && Math.abs(t.z - s.z) < 12)) }));
+      for (const s of z.locales) if (Math.abs(s.x - px) < REACH && Math.abs(s.z - pz) < REACH && !(U && U.dentro(s.x, s.z))) o.push(s);
+    }
+    for (const key of this.deZona.keys()) if (!this.signs.zones.has(key)) this.deZona.delete(key);
+    return o;
+  }
   update(dt, px, pz, camera) {
     this.uniforms.uCamRel.value.copy(camera.position).sub(this.mesh.position); this.uniforms.uCamY.value = camera.position.y;
     if ((this.tick -= dt) > 0 || !this.locales.length) return;
@@ -185,7 +203,7 @@ export class Comercios {
     if (sig === this.sig) return;
     this.sig = sig;
     const near = [];
-    for (const s of this.locales) { const d = Math.hypot(s.x - px, s.z - pz); if (d < REACH) near.push({ s, d }); }
+    for (const s of this.locales.concat(this._osm(px, pz))) { const d = Math.hypot(s.x - px, s.z - pz); if (d < REACH) near.push({ s, d }); }
     near.sort((a, b) => a.d - b.d); near.length = Math.min(near.length, LOCALES);
     this._build(near.map((o) => o.s), px, pz);
   }
@@ -323,7 +341,7 @@ export class Comercios {
     let n = 0; const puestos = [], lista = []; // puestos: lo que ya ocupa muro; lista: locales colocados, para revisar en pruebas
     // Los letreros con nombre ya puestos ocupan su sitio.
     const sm = this.signs.mesh, A = sm.geometry.attributes, m = sm.visible ? Math.min(sm.geometry.instanceCount, this.nombres.length) : 0, carteles = [];
-    for (let i = 0; i < m; i++) carteles.push({ x: A.iPR.array[i * 4] + sm.position.x, y: A.iPR.array[i * 4 + 1], z: A.iPR.array[i * 4 + 2] + sm.position.z, w: A.iSC.array[i * 3], h: A.iSC.array[i * 3 + 1] });
+    for (let i = 0; i < m; i++) carteles.push({ s: this.nombres[i], f: (this.signs.fondos || [])[i] || 0, x: A.iPR.array[i * 4] + sm.position.x, y: A.iPR.array[i * 4 + 1], z: A.iPR.array[i * 4 + 2] + sm.position.z, w: A.iSC.array[i * 3], h: A.iSC.array[i * 3 + 1] });
     const libre = (x, z, r) => !puestos.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + r - 0.08);
     const pone = (x, y, z, yaw, w, h, rec, incl = 0, espejo = 0) => {
       if (n >= MAX) return;
@@ -333,19 +351,23 @@ export class Comercios {
       const T = TIPOS[s.k]; if (!T) continue;
       const tipo = NOMBRES.indexOf(s.k), h = (Math.imul(s.x, 73856093) ^ Math.imul(s.z, 19349663) ^ (tipo * 83492791)) >>> 0, de = (k, q) => (h >>> k) % q;
       // ¿Ya hay un letrero con nombre de este mismo local?
-      const suyo = this.nombres.findIndex((e) => { const d = Math.hypot(e.x - s.x, e.z - s.z); return d < 6 || (d < 18 && T[3].test(e.n)); }), nombrado = suyo >= 0;
+      const suyo = s.osm ? carteles.findIndex((e) => e.s === s.osm) : this.nombres.findIndex((e) => { const d = Math.hypot(e.x - s.x, e.z - s.z); return d < 6 || (d < 18 && T[3].test(e.n)); }), nombrado = suyo >= 0;
       let hecho = null;
       // primero, un vano cercano que no quede bajo el nombre de otro negocio; si no hay, cualquiera
       for (const ajeno of [false, true]) for (const w of this._muros(s)) {
         if (hecho) break;
-        const mio = nombrado && suyo < m ? carteles[suyo] : null, ahi = mio && Math.abs((mio.x - w.ax) * w.nx + (mio.z - w.az) * w.nz) < 0.7 ? (mio.x - w.ax) * w.dx + (mio.z - w.az) * w.dz : null;
+        const mio = nombrado && suyo < m ? carteles[suyo] : null, ahi = mio && Math.abs((mio.x - w.ax) * w.nx + (mio.z - w.az) * w.nz - mio.f) < (mio.f ? 0.4 : 0.7) ? (mio.x - w.ax) * w.dx + (mio.z - w.az) * w.dz : null;
+        if (s.osm && (ahi === null || ahi < 0 || ahi > w.L)) continue; // bajo su propio letrero, o no va
         const busca = ahi !== null && ahi > 0 && ahi < w.L ? ahi : Math.max(0, Math.min(w.L, w.t));
         const mods = w.modulos.slice().sort((a, b) => Math.abs((a[0] + a[1]) / 2 - busca) - Math.abs((b[0] + b[1]) / 2 - busca)).slice(0, 6);
+        // bajo un letrero largo va un frente de dos o tres módulos seguidos, no uno solo
+        if (s.osm && mio && mio.w > 5) { const o = w.modulos, j = Math.round(mio.w / 3.4); for (let i = o.length - j; i >= 0; i--) if (j > 1 && o[i + j - 1][0] - o[i][1] < 0.1) mods.push([o[i][0], o[i + j - 1][1]]); mods.sort((p, q) => (q[1] - q[0] > 4) - (p[1] - p[0] > 4) || Math.abs((p[0] + p[1]) / 2 - busca) - Math.abs((q[0] + q[1]) / 2 - busca)); }
         const tallas = mods.length || w.rotulo === undefined ? mods : [[Math.max(0.05, busca - 1.3), Math.min(w.L - 0.05, busca + 1.3)]];
         for (const [a, b] of tallas) {
           const c = (a + b) / 2, W = b - a, x = w.ax + w.dx * c, z = w.az + w.dz * c;
+          if (s.osm && Math.abs(c - ahi) > Math.max(W, mio.w) / 2) continue;
           if (W < 1 || !libre(x, z, W / 2) || (!ajeno && Math.hypot(x - s.x, z - s.z) > 16 + (s.k === 'colegio' ? 40 : 0))) continue;
-          if (![-0.4, 0, 0.4].every((e) => this._pavimento(x + w.dx * W * e + w.nx * 0.7, z + w.dz * W * e + w.nz * 0.7))) continue;
+          if (!s.osm && ![-0.4, 0, 0.4].every((e) => this._pavimento(x + w.dx * W * e + w.nx * 0.7, z + w.dz * W * e + w.nz * 0.7))) continue; // bajo su letrero, un local de strip center da a su estacionamiento
           // ni un extremo puede quedar dentro de un edificio vecino
           if ([-0.46, 0, 0.46].some((e) => this._adentro(x + w.dx * W * e + w.nx * 0.3, z + w.dz * W * e + w.nz * 0.3))) continue;
           const gs = [a, c, b].map((e) => w.suelo(w.ax + w.dx * e + w.nx * 0.4, w.az + w.dz * e + w.nz * 0.4)), g = gs[1], gmin = Math.min(...gs), gmax = Math.max(...gs);
@@ -353,7 +375,7 @@ export class Comercios {
           let tope = w.tope ? w.tope(g) : 0, rotulado = false, mal = false, otro = false;
           for (let i = 0; i < carteles.length; i++) { const e = carteles[i]; // nada del frente pasa por delante de un letrero con nombre
             const k = (e.x - w.ax) * w.dx + (e.z - w.az) * w.dz;
-            if (Math.abs((e.x - w.ax) * w.nx + (e.z - w.az) * w.nz) > 0.7 || k + e.w / 2 < a || k - e.w / 2 > b) continue;
+            if (Math.abs((e.x - w.ax) * w.nx + (e.z - w.az) * w.nz) > 0.7 + e.f || k + e.w / 2 < a || k - e.w / 2 > b) continue;
             const abajo = e.y - e.h / 2 - g;
             if (abajo < tope + 0.6) { rotulado = true; if (i !== suyo) otro = true; if (abajo - 0.04 < tope) tope = abajo - 0.04; }
           }
@@ -424,7 +446,7 @@ export class Comercios {
           pone(bx, y, bz, yaw + Math.PI / 2, bl, bl, s.foto >= 0 ? R.fotoIcono(s.foto) : R.icono(tipo), 0, 1); break;
         }
       }
-      lista.push({ k: s.k, x, z, nx: w.nx, nz: w.nz, y: g + (frente ? tope / 2 : w.rotulo), suelo: g, w: W, tope, nombrado: !conLetrero, letrero: puesto, ajeno: otro, frente, arco: !!w.arco, clase: w.clase, sinCalle: !!w.sinCalle });
+      lista.push({ osm: !!s.osm, k: s.k, x, z, nx: w.nx, nz: w.nz, y: g + (frente ? tope / 2 : w.rotulo), suelo: g, w: W, tope, nombrado: !conLetrero, letrero: puesto, ajeno: otro, frente, arco: !!w.arco, clase: w.clase, sinCalle: !!w.sinCalle });
     }
     for (const at of [this.iPR, this.iSC, this.iUV]) at.needsUpdate = true;
     this.mesh.geometry.instanceCount = n; this.mesh.visible = n > 0; this.puestos = lista;

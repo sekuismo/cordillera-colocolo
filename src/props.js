@@ -941,6 +941,7 @@ export class Props {
   }
   // Donde hay local a la calle no va cierro: la casa que recibe su letrero (la más cercana a menos de 9 m, como en
   // signs.js) queda con la fachada libre. Manda la foto: si ahí se vio un cierro (cierro con dato), se deja.
+  // 16 de cada 100 conservan una reja que deja ver: así son 327 locales de la región con foto de calle. En cuál va es sorteo fijo.
   _abreLocales(c, locales) {
     const G = 32, celdas = new Map(), llave = (i, j) => i * 65536 + j;
     for (let k = 0; k < c.length; k += 7) { const g = llave(Math.floor(c[k] / G), Math.floor(c[k + 1] / G)); let l = celdas.get(g); if (!l) celdas.set(g, (l = [])); l.push(k); }
@@ -950,7 +951,7 @@ export class Props {
         const co = Math.cos(c[k + 2]), si = Math.sin(c[k + 2]), ox = x - c[k], oz = z - c[k + 1], e = Math.hypot(Math.max(Math.abs(co * ox - si * oz) - c[k + 3] / 2, 0), Math.max(Math.abs(si * ox + co * oz) - c[k + 4] / 2, 0));
         if (e < d) { d = e; mejor = k; }
       }
-      if (mejor >= 0 && c[mejor + 5] === undefined) c[mejor + 5] = 'ninguno';
+      if (mejor >= 0 && c[mejor + 5] == null) c[mejor + 5] = !c[mejor + 6] && hash2(Math.round(c[mejor] * 4), Math.round(c[mejor + 1] * 4), 57) < 0.16 ? 'reja' : 'ninguno';
     }
   }
   // Una zona trae decenas de miles de árboles y edificios: se clasifican de a poco (≈3 ms por cuadro) para no dar tirones.
