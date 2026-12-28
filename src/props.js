@@ -829,6 +829,7 @@ export class Props {
     const geos = geometries(), nrm = new THREE.Vector3();
     this._n = nrm;
     const tabla = tablas(formas); this.especies = tabla.especies; this.altos = tabla.altos;
+    this.anchoCopa = (kind) => { const c = tabla.uniforms.uCopa.value[kind]; return Math.max(c.x, c.y); };
     this.materiales = materiales || null; this.reglas = reglas || null; this.porForma = new Map((formas || []).map((f, i) => [f.id, tabla.especies[i]])); this.urbF = new Map();
     this.types = TYPES.map((t, i) => {
       const range = t.range * (0.6 + 0.4 * amount), max = amount < 1 && t.liviano ? t.liviano : Math.ceil(t.max * amount);
@@ -960,8 +961,10 @@ export class Props {
       if (!this._cabe([ti, kind], h, true)) [ti, kind] = this._alta(h, c === 5 || c === 12, hash2(Math.round(x * 4), Math.round(z * 4), 33)) || [ti, kind];
       const vk = v * 0.999 + kind, f = (vk * 5.7) % 1;
       const sc = ti === 9 ? h / 2.65 : ti === 6 ? h / (4.9 * (0.9 + f * 0.25)) : h / (2.65 * (kind === 0 ? 0.76 : 0.9 + f * 0.35));
+      const medida = T[n + 3] >= 16 && T[n + 3] < 32 ? T[n + 3] - 16 : 0; // radio de copa medido en el mapa de copas de 2026 (m)
+      if (medida) data.medidas = true;
       const copa = ti === 3 && T[n + 3] >= 100 ? T[n + 3] - 100 : 0; // árbol de parque o bosque (cerros_verde.js): 0 a 3 cuartos más ancho
-      push(ti, x, z, copa ? giroAncho(r, copa * 2) : ti === 3 && (c === 5 || c === 12) ? giroAncho(r, 2) : r * 6.283, Math.max(0.4, sc), vk); // en la ciudad, copas más anchas
+      push(ti, x, z, medida && ti === 3 ? giroAncho(r, this._vueltasCopa(kind, Math.max(0.4, sc), medida)) : copa ? giroAncho(r, copa * 2) : ti === 3 && (c === 5 || c === 12) ? giroAncho(r, 2) : r * 6.283, Math.max(0.4, sc), vk); // en la ciudad, copas más anchas
       if (ti === 6 && kind === 4 && ruAr && ruAr.alamos && ruAr.alamos.grupo && this._bordeAlamo(x, z)) {
         const g0 = ruAr.alamos.grupo[0], g1 = ruAr.alamos.grupo[1], nG = g0 + Math.floor(v * (g1 - g0 + 1));
         for (let e = 1; e < nG; e++) {
@@ -1050,7 +1053,7 @@ export class Props {
     };
     while (job.cuadras.length && performance.now() < fin) {
       const [d, g] = job.cuadras.pop(), portones = cuadra(g, S, pon);
-      hilera(g, portones, S, ciudad, hay, arbol);
+      if (!job.data.medidas) hilera(g, portones, S, ciudad, hay, arbol); // con copas medidas sobra la regla: ponía árboles donde no hay
       if (job.cerca && d >= 260) { job.cerca = false; this._invalidate(job.data.x0, job.data.z0, [3, 8]); }
     }
     if (job.cuadras.length) return false;
@@ -1058,6 +1061,11 @@ export class Props {
   }
   // Recorrido vitrina (data/arboles_reglas.json): [tipo, variante] o null si vale la regla general de arriba.
   // Es una deducción por zona: acierta en la mezcla, no en cada árbol.
+  // Vueltas de giroAncho para que la copa dibujada tenga el radio medido (1,05 = radio de la malla de copa a escala 1).
+  _vueltasCopa(kind, sc, radio) {
+    const e = kind > 4 ? this.anchoCopa(kind) : kind === 0 ? 1.25 : 0.96;
+    return Math.max(1, Math.min(9, Math.round((radio / (1.05 * sc * e) - 1) / 0.12))); // desde 1: así el tronco sale delgado, como en las demás copas anchas
+  }
   _cabe([ti, kind], h, soloTope) {
     const a = this.altos.get(ti + ':' + kind);
     return !a || (h <= a[1] && (soloTope || h >= a[0]));
