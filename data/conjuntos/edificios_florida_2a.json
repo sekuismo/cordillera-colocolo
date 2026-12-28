@@ -1,0 +1,261 @@
+{
+ "id": "edificios_florida_2a",
+ "nombre": "Dos torres más del conjunto de Paso del Roble según fotos",
+ "fuente": "Contornos OpenStreetMap (ODbL) y catastro; fotos Mapillary CC BY-SA 4.0, ver créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.1384,
+   0.1329,
+   0.1221
+  ],
+  "malla": [
+   0.1683,
+   0.1714,
+   0.1746
+  ],
+  "mallac": [
+   0.305,
+   0.314,
+   0.305
+  ],
+  "vid": [
+   0.0343,
+   0.0482,
+   0.0648
+  ],
+  "blanco": [
+   0.6584,
+   0.6445,
+   0.6038
+  ],
+  "gris": [
+   0.402,
+   0.402,
+   0.3813
+  ],
+  "rojo": [
+   0.3095,
+   0.0307,
+   0.0482
+  ],
+  "ladrillo": [
+   0.3613,
+   0.159,
+   0.1119
+  ],
+  "azul": [
+   0.1683,
+   0.2747,
+   0.4287
+  ],
+  "azulc": [
+   0.2623,
+   0.3813,
+   0.5271
+  ],
+  "oliva": [
+   0.4397,
+   0.4678,
+   0.1981
+  ],
+  "verde": [
+   0.1878,
+   0.2346,
+   0.1274
+  ],
+  "crema": [
+   0.7305,
+   0.6584,
+   0.4342
+  ],
+  "marfil": [
+   0.7305,
+   0.6724,
+   0.5149
+  ],
+  "cafe": [
+   0.1746,
+   0.0976,
+   0.0762
+  ],
+  "oxido": [
+   0.3419,
+   0.1119,
+   0.0685
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "fl16",
+   "numero": 911307,
+   "contorno": [
+    [
+     18432.35,
+     51696.02
+    ],
+    [
+     18455.41,
+     51682.96
+    ],
+    [
+     18465.27,
+     51700.36
+    ],
+    [
+     18442.21,
+     51713.42
+    ]
+   ],
+   "pisos": 15,
+   "alto_piso": 2.95,
+   "muro": "ladrillo",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 2.95,
+    "tipo": "muro",
+    "color": "ladrillo",
+    "vidrio": "vid"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.6,
+    "ancho": 0.6,
+    "antepecho": 0.95,
+    "dintel": 0.45
+   },
+   "lados": [
+    {
+     "lados": [
+      2
+     ],
+     "panos": [
+      [
+       0.35,
+       0.65,
+       "azul"
+      ]
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 2,
+      "vuelo": 0.4,
+      "losa": "azulc",
+      "baranda": "azul"
+     }
+    },
+    {
+     "lados": [
+      3
+     ],
+     "panos": [
+      [
+       0.12,
+       0.88,
+       "azul"
+      ]
+     ],
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.8,
+      "losa": "azul",
+      "baranda": "azul"
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 0.8,
+    "color": "ladrillo"
+   },
+   "estimado": "Misma torre tipo que 913486: ladrillo con paños y balcones azules (curvos en la realidad, aquí rectos).",
+   "pisos_nota": "15 pisos en el catastro, como la torre gemela 913486."
+  },
+  {
+   "fila": "fl17",
+   "numero": 912599,
+   "contorno": [
+    [
+     18411.76,
+     51732.77
+    ],
+    [
+     18373.37,
+     51729.94
+    ],
+    [
+     18374.36,
+     51716.48
+    ],
+    [
+     18412.76,
+     51719.31
+    ]
+   ],
+   "pisos": 17,
+   "alto_piso": 3.0,
+   "muro": "marfil",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 3.0,
+    "tipo": "muro",
+    "color": "cafe",
+    "vidrio": "vid"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.7,
+    "ancho": 0.66,
+    "antepecho": 0.95,
+    "dintel": 0.45
+   },
+   "lados": [
+    {
+     "min": 25,
+     "panos": [
+      [
+       0.0,
+       0.2,
+       "cafe"
+      ],
+      [
+       0.8,
+       1.0,
+       "cafe"
+      ],
+      [
+       0.42,
+       0.5,
+       "oxido"
+      ]
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 4,
+      "vuelo": 0.6,
+      "losa": "marfil",
+      "baranda": "marfil"
+     }
+    },
+    {
+     "max": 20,
+     "panos": [
+      [
+       0.0,
+       1.0,
+       "cafe"
+      ]
+     ]
+    }
+   ],
+   "losa": "marfil",
+   "remate": {
+    "parapeto": 0.8,
+    "color": "marfil"
+   },
+   "estimado": "Misma torre tipo que 914697: marfil con extremos café, paños color óxido y balcones al centro.",
+   "pisos_nota": "17 pisos en el catastro."
+  }
+ ]
+}
