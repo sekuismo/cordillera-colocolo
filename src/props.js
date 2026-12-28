@@ -14,7 +14,7 @@ import { PAREDES, COMUNES } from './pueblos.js';
 import { casaDe, pegadas, TECHO_GLSL, CASAS_GLSL } from './casas_tipos.js';
 import { tonoVisto } from './muro_color.js';
 import { fichaDe } from './casas_fichas.js';
-import { anotar, cuadra, frente, choque, barre } from './cierros.js';
+import { anotar, cuadra, frente, jardin, choque, barre } from './cierros.js';
 import { cierroVisto } from './cierros_vistos.js';
 import { zonaRural, cierreRural } from './zonas_rurales.js';
 import { hilera } from './hileras.js';
@@ -57,8 +57,8 @@ function tablas(formas) {
       return [9, palma++];
     }
     if (f.tipo === 'copa' && copa < MAXC) {
-      u.uCopa.value[copa].set(f.ancho[0], f.ancho[1], f.aplana, f.caduco ? 1 : 0); u.uHoja.value[copa].set(f.huecos ?? 0.27, f.parches ? 1 : 0, 0, 0);
-      u.uVerdeA.value[copa].fromArray(f.verde[0]); u.uVerdeB.value[copa].fromArray(f.verde[1]); u.uOtono.value[copa].fromArray(f.otono || f.verde[0]);
+      u.uCopa.value[copa].set(f.ancho[0], f.ancho[1], f.aplana, f.caduco ? 1 : 0); u.uHoja.value[copa].set(f.huecos ?? 0.27, f.parches ? 1 : 0, f.flor ? 1 : 0, 0);
+      u.uVerdeA.value[copa].fromArray(f.verde[0]); u.uVerdeB.value[copa].fromArray(f.verde[1]); u.uOtono.value[copa].fromArray(f.flor || f.otono || f.verde[0]);
       return [3, copa++];
     }
     return null; // tipo desconocido o tabla llena: ese árbol queda como uno sin especie
@@ -401,6 +401,10 @@ void main() {
         if (abs(dot(N, vRel)) / dcam < (n - 0.3) * 0.9) discard;
         tono = 0.62 + 0.76 * n;
       }
+      if (kind > 4.5 && uHoja[int(kind)].z > 0.5) { // arbusto con flor: buganvilia, y también rojo o blanco rosado
+        float q = fract(v * 57.3), cuanta = vCard.z > 0.0 ? step(fract(vCard.w * 11.7), 0.5) : 0.35;
+        leaf = mix(leaf, q < 0.55 ? uOtono[int(kind)] : q < 0.8 ? vec3(0.30, 0.028, 0.022) : vec3(0.36, 0.29, 0.28), cuanta * 0.9);
+      }
       float clump = vnoise(wp * 1.4 + v * 17.0);
       col = leaf * tono * (0.75 + 0.5 * speck) * (0.72 + 0.55 * vUv.y) * (0.8 + 0.4 * clump);
       col = mix(col, vec3(dot(col, vec3(0.3, 0.6, 0.1))), 0.14) // hoja mate, no plástico
@@ -489,6 +493,8 @@ void main() {
     vec3 madera = (tono < 0.5 ? vec3(0.13, 0.075, 0.042) : vec3(0.17, 0.125, 0.085)) * (0.7 + 0.6 * fract(sin(floor(al * 7.0) * 91.7 + v * 13.0) * 43758.5)) * (0.85 + 0.3 * speck);
     if (nuevo > -0.5) madera = visto * (0.7 + 0.6 * fract(sin(floor(al * 7.0) * 91.7 + v * 13.0) * 43758.5)) * (0.85 + 0.3 * speck);
     float px = max(length(vec2(dFdx(al), dFdy(al))), 1e-5), py = max(length(vec2(dFdx(hg), dFdy(hg))), 1e-5); // metros de paño por píxel
+    // Enredadera: uno de cada catorce cierros (no portones, cerco vivo ni lo visto en foto) lleva una mancha de hojas que baja desde arriba.
+    float mata = nuevo < -0.5 && kind < 6.5 && !(kind > 2.5 && kind < 5.5) && fract(v * 173.3) < 0.071 ? step(1.0 - hg / alto + 0.1, 1.25 * vnoise(vec3(wp.xz * 0.55, v * 40.0)) + 0.28 * (vnoise(wp * 7.0) - 0.5)) : 0.0;
     float zoc = kind > 5.5 && kind < 6.5 ? 1.05 : 0.0, calado = 0.0; // 1: aquí solo hay barrotes
     if (kind > 8.5) { // 9: pirca, piedras de unos 20 a 30 cm sin mortero, con el canto de arriba disparejo
       vec2 g = vec2(al / 0.27, hg / 0.17), c = floor(g), f = g - c; float d1 = 9.0, d2 = 9.0, id = 0.0;
@@ -525,7 +531,7 @@ void main() {
     if (calado > 0.5) { // barrotes cada 12 cm y travesaños, nunca más finos que un píxel: donde ya no caben, van quedando la mitad, un cuarto, un octavo
       float cada = 0.12 * exp2(clamp(ceil(log2(px * 3.6 / 0.12)), 0.0, 4.0));
       float raya = max(step(abs(fract(al / cada) - 0.5) * cada, max(0.012, px * 0.52)), max(step(abs(hg - alto + 0.12), max(0.025, py * 0.52)), step(abs(hg - max(zoc + 0.12, 0.62)), max(0.025, py * 0.52))));
-      if (raya < 0.5) {
+      if (raya < 0.5 && mata < 0.5) {
         if (nuevo > -0.5 || fract(v * 500.0) < 0.5) discard;
         // reja tapada (cierros.js): detrás de los barrotes, plancha, lamas de madera o malla
         float m = fract(v * 53.7), q = fract(v * 29.3);
@@ -534,6 +540,7 @@ void main() {
         else col = (q < 0.45 ? vec3(0.030, 0.046, 0.034) : q < 0.7 ? vec3(0.040, 0.041, 0.043) : vec3(0.185, 0.140, 0.082)) * (0.68 + 0.64 * mix(0.5, vnoise(wp * vec3(23.0, 3.0, 23.0)), fino));
       }
     }
+    if (mata > 0.5) col = mix(vec3(0.024, 0.037, 0.016), vec3(0.066, 0.084, 0.036), vnoise(wp * 19.0) * 0.6 + vnoise(wp * 43.0) * 0.4 * fino) * (0.75 + 0.5 * vnoise(wp * 3.0));
     wrap = 0.2;
   #elif TYPE == 6
     vec3 alamo = mix(vec3(0.035, 0.055, 0.022), vec3(0.07, 0.09, 0.032), fract(v * 4.1));
@@ -860,6 +867,7 @@ export class Props {
     this._n = nrm;
     const tabla = tablas(formas); this.especies = tabla.especies; this.altos = tabla.altos;
     this.anchoCopa = (kind) => { const c = tabla.uniforms.uCopa.value[kind]; return Math.max(c.x, c.y); };
+    this.mata0 = Math.min(...(formas || []).map((f, i) => (f.id.startsWith('arbusto') && tabla.especies[i] ? tabla.especies[i][1] : Infinity)));
     this.materiales = materiales || null; this.reglas = reglas || null; this.porForma = new Map((formas || []).map((f, i) => [f.id, tabla.especies[i]])); this.urbF = new Map();
     this.types = TYPES.map((t, i) => {
       const range = t.range * (0.6 + 0.4 * amount), max = amount < 1 && t.liviano ? t.liviano : Math.ceil(t.max * amount);
@@ -914,7 +922,7 @@ export class Props {
   // Donde hay datos por zonas, los árboles (tipos 3 y 6) y las casas (5) dejan de inventarse: cada árbol detectado en
   // la altura de dosel y cada huella de edificio se pone en su lugar. Qué especie es cada árbol sigue saliendo de la
   // cobertura de suelo, la altitud y la exposición, pero ahora con su altura real.
-  useZones() { this.real = { 3: new Map(), 5: new Map(), 6: new Map(), 8: new Map(), 9: new Map() }; this.zoneCells = new Map(); this.jobs = []; }
+  useZones() { this.real = { 2: new Map(), 3: new Map(), 5: new Map(), 6: new Map(), 8: new Map(), 9: new Map() }; this.zoneCells = new Map(); this.jobs = []; }
   // Locales a la calle de una zona: comercios, comida y servicios con nombre de OpenStreetMap (los mismos de los letreros).
   async _locales(x0, z0) {
     const P = 4096, S = this.zoneSize, ruta = (f) => new URL(`../data/zones/pois/${f}.json`, import.meta.url), lee = (f) => fetch(ruta(f)).then((r) => (r.ok ? r.json() : [])).catch(() => []);
@@ -1088,8 +1096,13 @@ export class Props {
       if (!l.has(k)) { l.set(k, []); job.put.push(ti, k); }
       l.get(k).push(x, z, giroAncho(v, 3), h / (2.65 * (0.9 + ((vk * 5.7) % 1) * 0.35)), vk);
     };
+    const planta = (x, z, giro, alto, v) => { // plantas del frente (ver _verdes)
+      if (this.amount < 1 && (v * 7.3) % 1 > 0.35 + 0.65 * this.amount) return;
+      const D = this.types[3].cell, k = Math.floor(x / D) * 65536 + Math.floor(z / D), l = this.real[2]; if (!l.has(k)) { l.set(k, []); job.put.push(2, k); }
+      l.get(k).push(x, z, giro, alto, v);
+    };
     while (job.cuadras.length && performance.now() < fin) {
-      const [d, g] = job.cuadras.pop(), portones = cuadra(g, S, pon);
+      const [d, g] = job.cuadras.pop(), portones = cuadra(g, S, pon); jardin(g, portones, planta);
       if (!job.data.medidas) hilera(g, portones, S, ciudad, hay, arbol); // con copas medidas sobra la regla: ponía árboles donde no hay
       if (job.cerca && d >= 260) { job.cerca = false; this._invalidate(job.data.x0, job.data.z0, [3, 8]); }
     }
@@ -1166,6 +1179,7 @@ export class Props {
     const hf = this.hf, out = [];
     if (!l) {
       if (ti === 6) this._siembraAlamos(ix, iz, out);
+      if (ti === 3) this._verdes(ix, iz, out);
       return new Float32Array(out);
     }
     for (let k = 0; k < l.length; k += 5) {
@@ -1182,7 +1196,25 @@ export class Props {
       else out.push(x, y, z, l[k + 2], l[k + 3], l[k + 4]);
     }
     if (ti === 6) this._siembraAlamos(ix, iz, out);
+    if (ti === 3) this._verdes(ix, iz, out);
     return new Float32Array(out);
+  }
+  // Plantas del frente de las casas (cierros.js, jardin), con la malla de hojas de los árboles y la copa hasta el suelo: la 4 queda
+  // detrás del cierro, ya corrido al fondo de la vereda; la 5, en la franja, si la hay y no está pavimentada. Nunca dentro de una
+  // casa, en la vereda ni en la calzada.
+  _verdes(ix, iz, out) {
+    const l = this.real[2].get(ix * 65536 + iz), hf = this.hf, verde = this.porForma.get('arbusto'), flor = this.porForma.get('arbusto_flor'); if (!l || !verde || !flor) return;
+    for (let k = 0; k < l.length; k += 5) {
+      let x = l[k], z = l[k + 1], alto = l[k + 3]; const g = l[k + 2], v = l[k + 4], u = v % 1, T = this.teselas, p = this.veredas && this.veredas.en(x, z), radio = 0.45 * alto;
+      if ((T && T.enTesela(x, z)) || (this.urban && this.urban.dentro(x, z)) || (this.piso && this.piso.pisado(x, z))) continue;
+      if (v < 5) { const d = (p ? p.total + 0.15 - p.s : 0) + 0.25 + 0.85 * radio, nx = p ? p.nx : Math.cos(g), nz = p ? p.nz : Math.sin(g); x += nx * d; z += nz * d; if (this.buildingNear(x, z, 0.45 * radio, 24)) continue; }
+      else { if (!p || p.pav || p.franja < 0.9) continue; const d = p.franja * 0.5 - p.s; x += p.nx * d; z += p.nz * d; alto = Math.min(alto, 1.3 * p.franja); }
+      const st = this.streets && this.streets.nearest(x, z, 12); if (st && st.d < st.hw + 0.35) continue;
+      const w = this.veredas && this.veredas.en(x, z); if (w && (v < 5 || w.pav || w.s > w.franja)) continue;
+      const y = hf.height(x, z, true); if (v < 5 && hf.lastW > 0.95) continue; // lastW: peso del aplanado de la calle, que en la franja siempre es 1
+      const vk = u * 0.999 + ((u * 91.7) % 1 < 0.2 ? flor : verde)[1];
+      out.push(x, y + (w ? 0.05 : -0.08), z, giroAncho((u * 33.1) % 1, v < 5 ? 0 : 2), alto / (2.65 * (0.9 + ((vk * 5.7) % 1) * 0.35)), vk);
+    }
   }
 
   _apartaCalle(x, z) {
@@ -1518,8 +1550,8 @@ export class Props {
         for (let i = 5; i < c.length; i += 6) { const k = Math.floor(c[i]); if (k === 0 || k === 4) { this._activaAlamoCerca(); break; } }
       }
       for (let i = 0; i < c.length; i += 6) {
-        const rx = c[i] - ax, rz = c[i + 2] - az, l = rx * rx + rz * rz > far2 ? lods[1] : lods[0], n = l.n;
-        if (n >= t.max) continue;
+        const rx = c[i] - ax, rz = c[i + 2] - az, mata = ti === 3 && c[i + 5] >= this.mata0, l = rx * rx + rz * rz > (mata ? 2500 : far2) ? lods[1] : lods[0], n = l.n;
+        if (n >= t.max || (mata && rx * rx + rz * rz > 22500)) continue; // de lejos una planta de antejardín no se ve: no gasta cupo de árboles
         const pr = l.iPR.array, sv = l.iSV.array;
         pr[n * 4] = rx; pr[n * 4 + 1] = c[i + 1]; pr[n * 4 + 2] = rz; pr[n * 4 + 3] = c[i + 3];
         sv[n * 2] = c[i + 4]; sv[n * 2 + 1] = c[i + 5]; if (c.pie) l.iPie.array[n] = c.pie[i / 6]; l.n++;

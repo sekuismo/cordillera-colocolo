@@ -128,6 +128,25 @@ export function cuadra({ t, lado, casas }, calles, pon) {
   return portones;
 }
 
+// Plantas de cada frente, contadas en ~85 frentes de casa vistos en foto: arbustos detrás del cierro y plantas en la franja de
+// la vereda. La cantidad es medida; en qué casa va cada una, sorteo fijo. planta(x, z, haciaAdentro, alto, clase + semilla):
+// clase 4 parte en la línea del cierro y 5 a 70 cm de la calzada; props.js las acomoda cuando hay vereda.
+const JARDIN = 0.34, EN_FRANJA = 0.17;
+export function jardin({ t, lado, casas }, portones, planta) {
+  const nx = -t.tz * lado, nz = t.tx * lado, giro = Math.atan2(nz, nx), pone = (u, d, alto, v) => planta(t.x0 + t.tx * u + nx * d, t.z0 + t.tz * u + nz * d, giro, alto, v);
+  for (const h of casas) {
+    if (h.sombra || cierroVisto(h.x / 4, h.z / 4)) continue; // lo visto en foto queda como está
+    const r = (k) => azar(h.x, h.z, k), a = Math.max(0.6, h.a), b = Math.min(t.len - 0.6, h.b); if (b - a < 1.5) continue;
+    for (const [clase, parte, k0] of [[4, h.tapa || h.cierre === 'ninguno' || h.hueco < 1.7 ? 0 : JARDIN, 61], [5, EN_FRANJA, 71]]) {
+      if (r(k0) >= parte) continue;
+      for (let i = 0, n = 1 + Math.floor(r(k0 + 1) * 3); i < n; i++) {
+        const s = r(k0 + 3 + i * 2); let u, m = 0; do u = a + (b - a) * (0.06 + 0.88 * r(k0 + 2 + i * 2 + m * 100)); while (portones.some((p) => Math.abs(p - u) < 1.5) && ++m < 5); if (m > 4) continue; // ni ante el portón ni ante la puerta: busca otro lugar del frente
+        pone(u, clase === 4 ? t.hw + RETIRO : t.hw + 0.7, clase === 4 ? 1.3 + 1.7 * s : 0.5 + 1.1 * s * s, clase + s * 0.999);
+      }
+    }
+  }
+}
+
 // Frente de cuadra sin casa (sitio eriazo, colegio, industria, patio trasero): data/cierres_cuadra/<zona>.bin, hecho por
 // tools/cierres/genera.py, que se salta plazas, parques, canchas, esquinas, pasajes y campo. Diez bytes por tramo: las dos
 // puntas en octavos de metro desde (x0 - 2048, z0 - 2048), el dibujo y el tono. n: el tramo que toca.

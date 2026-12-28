@@ -20,6 +20,8 @@
   {"id": "palma_abanico", "alto": [3, 20], "tipo": "palma", "generos": ["Washingtonia", "Trachycarpus"], "tronco": 0.6, "corona": 0.66, "anillos": 5, "corteza": [0.12, 0.085, 0.050], "verde": [[0.046, 0.072, 0.030], [0.072, 0.100, 0.044]]},
   {"id": "palma", "alto": [3, 22], "tipo": "palma", "generos": [], "por_hoja": "palm", "tronco": 0.9, "corona": 0.9, "anillos": 5, "corteza": [0.12, 0.085, 0.050], "verde": [[0.046, 0.072, 0.030], [0.072, 0.100, 0.044]]},
   {"id": "acacio", "alto": [3, 14], "tipo": "copa", "generos": [], "ancho": [0.98, 0.92], "aplana": 1, "caduco": true, "verde": [[0.108, 0.154, 0.062], [0.160, 0.205, 0.084]], "otono": [0.38, 0.28, 0.045], "huecos": 0.40},
-  {"id": "pimiento", "alto": [3, 12], "tipo": "copa", "generos": [], "ancho": [1.22, 1.08], "aplana": 1.2, "caduco": false, "verde": [[0.046, 0.063, 0.036], [0.076, 0.096, 0.054]], "huecos": 0.42}
- ]
+  {"id": "pimiento", "alto": [3, 12], "tipo": "copa", "generos": [], "ancho": [1.22, 1.08], "aplana": 1.2, "caduco": false, "verde": [[0.046, 0.063, 0.036], [0.076, 0.096, 0.054]], "huecos": 0.42},
+  {"id":"arbusto","alto":[0.5,3],"tipo":"copa","generos":[],"ancho":[0.92,0.86],"aplana":1.9,"caduco":false,"verde":[[0.022,0.038,0.015],[0.056,0.076,0.029]],"huecos":0.24},
+  {"id":"arbusto_flor","alto":[0.5,3],"tipo":"copa","generos":[],"ancho":[0.95,0.95],"aplana":1.9,"caduco":false,"verde":[[0.026,0.044,0.018],[0.05,0.07,0.028]],"flor":[0.27,0.022,0.1],"huecos":0.26}
+]
 }

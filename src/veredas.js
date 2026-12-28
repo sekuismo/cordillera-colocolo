@@ -15,10 +15,14 @@ const pavimentada = ([x, z, nx, nz]) => {
   let h = Math.imul(Math.floor(x / 90), 73856093) ^ Math.imul(Math.floor(z / 90), 19349663) ^ Math.imul(Math.round(Math.atan2(nz, nx) / Math.PI * 4 + 8) % 8, 83492791);
   h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h = Math.imul(h ^ (h >>> 12), 0x297a2d39); return ((h ^ (h >>> 15)) >>> 0) / 4294967296 < PAVIMENTO;
 };
+// Solera amarilla (no estacionar): se ve en 20 de 44 lados de avenida y en unos 10 de 44 de barrio, en fotos cargadas hacia las
+// esquinas; aquí, algo menos. Sorteo fijo por corrida de solera, de unos 30 m.
+const AMARILLA = [0.17, 0.38];
+const amarilla = ([x, z], ancho) => { let h = Math.imul(Math.round(x * 4), 374761393) ^ Math.imul(Math.round(z * 4), 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 < AMARILLA[ancho > 2.3 ? 1 : 0]; };
 const junto = (borde, suelo) => Math.max(suelo, Math.min(borde, suelo + DESNIVEL));
 const VERT = /* glsl */ `
 ${COMMON_VERT}
-attribute vec2 tipo; // x: 0 solera, 1 vereda, 2 pasto, 3 tierra
+attribute vec2 tipo; // x: 0 solera (0,3 si es amarilla), 1 vereda, 2 pasto, 3 tierra
 attribute vec2 eje;  // metros a lo largo de la calle y desde la calzada: orientan los paños
 varying vec3 vRel, vN;
 varying vec2 vXZ, vEje;
@@ -27,7 +31,9 @@ void main() {
   vEje = eje;
   vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz;
   vRel = wp - cameraPosition; vN = normal; vXZ = wp.xz; vTipo = tipo.x;
-  gl_Position = logDepth(projectionMatrix * modelViewMatrix * vec4(position, 1.0));
+  // En las esquinas y en los bandejones angostos se enciman las de dos calles: gana la vereda, después la solera y al final la franja.
+  vec4 c = projectionMatrix * modelViewMatrix * vec4(position, 1.0); float atras = tipo.x > 1.5 ? 1.0 : tipo.x < 0.5 ? 0.4 : 0.0;
+  gl_Position = logDepth(c); c.w += atras * (0.03 + 0.003 * c.w); gl_Position.z = logDepth(c).z / c.w * gl_Position.w;
 }`;
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
@@ -44,7 +50,12 @@ void main() {
   float grano = (ruido(vXZ * 9.0) - 0.5) * (1.0 - smoothstep(0.04, 0.12, px)) + (ruido(vXZ * 2.3) - 0.5) * cerca * 0.6 + (ruido(vXZ * 0.21) - 0.5) * 0.4;
   float mancha = ruido(vXZ * 0.09) - 0.5, cuadra = azar(floor(vXZ / 90.0)) - 0.5;
   vec3 alb;
-  if (vTipo < 0.5) alb = vec3(0.30, 0.285, 0.25) * (1.0 + 0.2 * mancha + 0.25 * grano); // solera de hormigón claro
+  // grano de 1 a 3 cm: solo de cerca, donde cabe en la pantalla
+  float menudo = (ruido(vXZ * 34.0) * 0.55 + ruido(vXZ * 83.0) * 0.45 - 0.5) * (1.0 - smoothstep(0.012, 0.035, px));
+  if (vTipo < 0.5) {
+    alb = vec3(0.30, 0.285, 0.25) * (1.0 + 0.2 * mancha + 0.25 * grano); // solera de hormigón claro
+    if (vTipo > 0.2) alb = mix(alb, vec3(0.60, 0.40, 0.055) * (0.85 + 0.3 * grano), 0.92 - 0.75 * smoothstep(0.50, 0.78, ruido(vXZ * 6.0) * 0.55 + ruido(vXZ * 0.35) * 0.45)); // pintura gastada
+  }
   else if (vTipo < 1.5) { // hormigón gastado en paños de 1,2 m con junta fina; cada cuadra, un tono
     vec2 p = vEje / 1.2, f = fwidth(p), g = 0.5 - abs(fract(p) - 0.5);
     float junta = (1.0 - smoothstep(0.008, 0.008 + max(f.x, f.y), min(g.x, g.y))) * (1.0 - smoothstep(0.08, 0.3, max(f.x, f.y)));
@@ -53,10 +64,10 @@ void main() {
   } else if (vTipo < 2.5) { // pasto: matas verdes y secas con grano fino, y algún pelado de tierra
     float mata = ruido(vXZ * 1.7), seco = smoothstep(0.35, 0.75, ruido(vXZ * 0.37) + 0.3 * (mata - 0.5));
     alb = mix(mix(vec3(0.030, 0.055, 0.015), vec3(0.062, 0.090, 0.028), mata), vec3(0.115, 0.100, 0.048), seco * 0.55) * (1.0 + 0.9 * grano);
-    alb = mix(alb, vec3(0.115, 0.090, 0.060), smoothstep(0.72, 0.88, ruido(vXZ * 0.53 + 17.0)) * 0.7);
+    alb = mix(alb, vec3(0.115, 0.090, 0.060), smoothstep(0.72, 0.88, ruido(vXZ * 0.53 + 17.0)) * 0.7) * (1.0 + 1.5 * menudo);
   } else { // tierra apisonada con pasto ralo, casi todo seco (color medido con sol en fotos de calle)
     alb = vec3(0.126, 0.104, 0.078) * (1.0 + 0.7 * grano + 0.2 * mancha);
-    alb = mix(alb, mix(vec3(0.108, 0.098, 0.050), vec3(0.062, 0.075, 0.028), smoothstep(0.55, 0.8, ruido(vXZ * 0.19 + 41.0))) * (1.0 + grano), 0.8 * smoothstep(0.62, 0.8, ruido(vXZ * 2.9) * 0.6 + ruido(vXZ * 0.45) * 0.4));
+    alb = mix(alb, mix(vec3(0.108, 0.098, 0.050), vec3(0.062, 0.075, 0.028), smoothstep(0.55, 0.8, ruido(vXZ * 0.19 + 41.0))) * (1.0 + grano), 0.8 * smoothstep(0.62, 0.8, ruido(vXZ * 2.9) * 0.6 + ruido(vXZ * 0.45) * 0.4)) * (1.0 + 0.9 * menudo);
   }
   float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraSuelo(vRel);
   vec3 N = normalize(vN);
@@ -105,12 +116,13 @@ export class Veredas {
     // Cada paño une dos cortes seguidos: [x, z, nx, nz, franja, vereda, resto, marcas] × 2.
     const v = new DataView(datos), n = v.getUint32(0, true); let p = 4;
     for (let r = 0; r < n; r++) {
-      const m = v.getUint16(p, true); p += 2; let antes = null, pav = null;
+      const m = v.getUint16(p, true); p += 2; let antes = null, pav = null, am = false;
+      if (m) { let ancho = 0; for (let i = 0; i < m; i++) ancho = Math.max(ancho, v.getUint8(p + i * 14 + 11) / 10); am = amarilla([v.getUint32(p, true) / 100, v.getUint32(p + 4, true) / 100], ancho); }
       for (let i = 0; i < m; i++, p += 14) {
         const a = (v.getUint16(p + 8, true) / 65536) * Math.PI * 2;
         const e = [v.getUint32(p, true) / 100, v.getUint32(p + 4, true) / 100, Math.cos(a), Math.sin(a), v.getUint8(p + 10) / 10, v.getUint8(p + 11) / 10, v.getUint8(p + 12) / 10, v.getUint8(p + 13)];
         if (pav === null) pav = !(e[7] & 2) && pavimentada(e); // el bandejón queda como está
-        if (antes) { const q = [antes, e]; q.zona = zona; q.pav = pav; this._pon(q); }
+        if (antes) { const q = [antes, e]; q.zona = zona; q.pav = pav; q.am = am; this._pon(q); }
         antes = e;
       }
     }
@@ -126,14 +138,24 @@ export class Veredas {
   }
   // Si (x, z) está sobre una vereda o franja: { s: metros desde la calzada, total, franja, vereda, nx, nz }. Si no, null.
   en(x, z) {
-    for (const [a, b] of this.rejilla.get(Math.floor(x / G) * 65536 + Math.floor(z / G)) || []) {
+    for (const q of this.rejilla.get(Math.floor(x / G) * 65536 + Math.floor(z / G)) || []) {
+      const [a, b] = q;
       const ex = b[0] - a[0], ez = b[1] - a[1], l2 = ex * ex + ez * ez || 1e-6, t = ((x - a[0]) * ex + (z - a[1]) * ez) / l2;
       if (t < -0.02 || t > 1.02) continue;
       const nx = a[2] + (b[2] - a[2]) * t, nz = a[3] + (b[3] - a[3]) * t, s = (x - a[0] - ex * t) * nx + (z - a[1] - ez * t) * nz;
       const franja = a[4] + (b[4] - a[4]) * t, vereda = a[5] + (b[5] - a[5]) * t, total = franja + vereda + a[6] + (b[6] - a[6]) * t;
-      if (s >= 0 && s <= total) return { s, total, franja, vereda, nx, nz };
+      if (s >= 0 && s <= total) return { s, total, franja, vereda, nx, nz, pav: q.pav };
     }
     return null;
+  }
+  // ¿Ese paño se encima con el de la calzada de enfrente? Es un bandejón angosto: ahí no hay vereda, solo pasto o tierra.
+  _bandejon([a, b]) {
+    const w = (a[4] + a[5] + a[6] + b[4] + b[5] + b[6]) / 4, nx = (a[2] + b[2]) / 2, nz = (a[3] + b[3]) / 2, x = (a[0] + b[0]) / 2 + nx * w, z = (a[1] + b[1]) / 2 + nz * w;
+    return (this.rejilla.get(Math.floor(x / G) * 65536 + Math.floor(z / G)) || []).some(([p, q]) => {
+      if (p[2] * nx + p[3] * nz > -0.9) return false;
+      const ex = q[0] - p[0], ez = q[1] - p[1], t = ((x - p[0]) * ex + (z - p[1]) * ez) / (ex * ex + ez * ez || 1e-6); if (t < 0 || t > 1) return false;
+      const s = (x - p[0] - ex * t) * p[2] + (z - p[1] - ez * t) * p[3]; return s > 0.1 && s < (p[4] + p[5] + p[6] + q[4] + q[5] + q[6]) / 2 - 0.1;
+    });
   }
   // Para el gato: la cota de la vereda donde la hay.
   cota(x, z) {
@@ -189,12 +211,12 @@ export class Veredas {
     const cara = (a, b, c, d, n, t) => { tri([a, b, c], n, t); tri([a, c, d], n, t); };
     const up = [0, 1, 0];
     while (O.n < O.l.length) {
-      const [a, b] = O.l[O.n], pav = O.l[O.n++].pav;
+      const [a, b] = O.l[O.n], { pav, am } = O.l[O.n++], sol = am ? 0.3 : 0;
       const wa = a[4] + a[5] + a[6], wb = b[4] + b[5] + b[6]; if (Math.max(wa, wb) <= 0) continue;
       if (this.omite && this.omite((a[0] + b[0]) / 2 + a[2] * 2, (a[1] + b[1]) / 2 + a[3] * 2)) continue; // ese tramo lo dibuja otro módulo (plaza Ñuñoa)
       // límites de cada banda en los dos cortes: solera, franja, vereda, resto
       const la = [0, Math.min(SOLERA, wa), Math.min(wa, Math.max(SOLERA, a[4])), Math.min(wa, a[4] + a[5]), wa], lb = [0, Math.min(SOLERA, wb), Math.min(wb, Math.max(SOLERA, b[4])), Math.min(wb, b[4] + b[5]), wb];
-      const verde = (a[7] & 1) ? 2 : 3, bandas = [0, pav ? 1 : verde, 1, verde];
+      const verde = (a[7] & 1) ? 2 : 3, bandas = this._bandejon([a, b]) ? [sol, verde, verde, verde] : [sol, pav ? 1 : verde, 1, verde];
       // El terreno de al lado ondula: se corta cada ~2 m a lo largo y a lo ancho para seguirlo, y casi no baja de la solera (ver junto).
       const nl = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / PASO));
       const corte = (f) => {
@@ -216,7 +238,7 @@ export class Veredas {
           if (la[i + 1] - la[i] < 0.02 && lb[i + 1] - lb[i] < 0.02) continue;
           for (let q = 1; q < A.filas[i].length; q++) cara(A.filas[i][q - 1], A.filas[i][q], B.filas[i][q], B.filas[i][q - 1], up, bandas[i]);
         }
-        cara(A.at(0, -0.06), A.at(0), B.at(0), B.at(0, -0.06), [-a[2], 0, -a[3]], 0);                 // cara de la solera
+        cara(A.at(0, -0.06), A.at(0), B.at(0), B.at(0, -0.06), [-a[2], 0, -a[3]], sol);                 // cara de la solera
         cara(A.at(A.w), A.pie, B.pie, B.at(B.w), [a[2], 0, a[3]], 0);                               // canto de atrás, hasta el terreno
         A = B;
       }
