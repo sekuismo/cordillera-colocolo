@@ -958,8 +958,10 @@ export class Props {
   _work(budget) {
     const t0 = performance.now();
     while (this.jobs.length && performance.now() - t0 < budget) {
-      // Primero las casas y los árboles de todas las zonas; después los cierros, partiendo por la zona más cercana.
-      const lejos = (j) => (j.lotes ? (j.locales ? 1e6 : 1e9) + Math.hypot(j.data.x0 + this.zoneSize / 2 - this.camX, j.data.z0 + this.zoneSize / 2 - this.camZ) : 0);
+      // Primero la zona donde está la cámara: sus casas y árboles, y enseguida sus cierros; las demás, por cercanía. Los cierros de una
+      // zona esperan solo a las casas de las que quedan a menos de 150 m: si no, al llegar demoraban unos 10 segundos en aparecer.
+      const S = this.zoneSize, dist = ({ x0, z0 }) => Math.hypot(Math.max(x0 - this.camX, 0, this.camX - x0 - S), Math.max(z0 - this.camZ, 0, this.camZ - z0 - S));
+      const lejos = (j) => (j.lotes ? (j.locales ? 150 : 1e9) : 0) + dist(j.data);
       const cual = this.jobs.reduce((m, j, i) => (lejos(j) < lejos(this.jobs[m]) ? i : m), 0), job = this.jobs[cual];
       if (job.lotes && !job.locales) break; // aún llegan sus locales
       if (job.lotes) { if (this._cierra(job, t0 + budget)) this.jobs.splice(cual, 1); continue; }
