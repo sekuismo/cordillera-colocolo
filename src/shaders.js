@@ -471,8 +471,13 @@ void main() {
   float flat_ = max(max(max(road, trail * 0.6), water), patio * 0.8);
   alb = mix(alb, (alb * 0.9 + vec3(0.075, 0.062, 0.045)) * (1.0 + cvar * 0.3), trail * 0.85); // huella de tierra o berma: algo más clara que su entorno
   // Asfalto de cordillera: gastado y desparejo, con parches de reparación más oscuros y grano de cerca.
-  vec3 asphalt = vec3(0.070, 0.071, 0.074) * (1.0 + cvar * 0.3 + (t4.w * 0.22 + t5.w * 0.2) * close);
-  asphalt *= 1.0 - 0.28 * smoothstep(0.25, 0.4, t2.w * 0.7 + t3.w * 0.5) * near;
+  // La mancha se midió en fotos de 360° desde el mismo punto: antes era de 1,3 a 1,8 veces la real.
+  vec3 asphalt = vec3(0.0605, 0.0595, 0.0585) * (1.0 + cvar * 0.23 + (t4.w * 0.17 + t5.w * 0.16) * close);
+  asphalt *= 1.0 - 0.22 * smoothstep(0.25, 0.4, t2.w * 0.7 + t3.w * 0.5) * near;
+  // Losas de hormigón (surface=concrete en OSM; ver overlay.js): apenas más claras que el asfalto (unos 6 puntos de luminosidad en 154 fotos), más cálidas y con la junta sucia.
+  float horm = smoothstep(0.012, 0.028, ov.a) * (1.0 - smoothstep(0.08, 0.12, ov.a)), junta = smoothstep(0.042, 0.064, ov.a) * horm;
+  asphalt = mix(asphalt, vec3(0.081, 0.078, 0.0735) * (1.0 + cvar * 0.28 + (t4.w * 0.2 + t5.w * 0.18) * close), horm);
+  asphalt *= 1.0 - 0.38 * junta;
   // Demarcación: solo de cerca, y solo mientras cada píxel abarca menos que el ancho de una línea (si no, centellea).
   float fpx = length(dRx), fpy = length(dRy);
   float mark = ovNear * uShow.x * (1.0 - smoothstep(0.2, 0.45, max(min(fpx, fpy), max(fpx, fpy) * 0.25)));

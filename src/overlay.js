@@ -12,7 +12,7 @@ const CHANNEL = { pav: 0, ter: 0, res: 0.2, dirt: 1, path: 1, river: 2, border: 
 const LINE_VERT = /* glsl */ `
 attribute vec4 iSeg;  // x0, z0, x1, z1
 attribute vec2 iWC;   // semiancho (m), canal
-attribute float iPis; // pistas * 16 + pistas a la izquierda del eje; +256 borde y berma como hoy; +512 sin eje por defecto; +1024 sin defensas; +2048 agregada; +4096 calle de ciudad (sin línea de borde)
+attribute float iPis; // pistas * 16 + pistas a la izquierda del eje; +256 borde y berma como hoy; +512 sin eje por defecto; +1024 sin defensas; +2048 agregada; +4096 calle de ciudad (sin línea de borde); +8192 hormigón
 uniform vec3 uRect;   // centro x, centro z, semilado
 uniform float uTexel;
 varying float vAcross, vHalf, vAlpha, vPav, vMid, vRiver;
@@ -20,6 +20,7 @@ varying vec2 vEnd;   // posición a lo largo del tramo desde su centro (m) y med
 varying vec4 vChan;
 varying float vSinBorde;
 varying float vPis, vW, vAlong; // pistas, semiancho real y metros a lo largo (fase de la línea discontinua)
+varying float vHorm;
 void main() {
   vec2 a = iSeg.xy, b = iSeg.zw;
   vec2 t = normalize(b - a + vec2(1e-5, 0.0)), n = vec2(-t.y, t.x);
@@ -29,7 +30,7 @@ void main() {
   // Las rutas pavimentadas (7 m o más) llevan berma de ripio; las de una calzada, además, eje pintado.
   float borde = mod(floor(iPis / 256.0), 2.0), sinEje = mod(floor(iPis / 512.0), 2.0);
   vPav = max((1.0 - step(0.1, iWC.y)) * step(3.4, iWC.x), borde); vMid = vPav * step(iWC.x, 5.0) * (1.0 - sinEje);
-  vSinBorde = mod(floor(iPis / 4096.0), 2.0);
+  vSinBorde = mod(floor(iPis / 4096.0), 2.0); vHorm = mod(floor(iPis / 8192.0), 2.0);
   vRiver = step(1.5, iWC.y) * step(iWC.y, 2.5);
   float ext = vis + uTexel + vPav * 1.6 + vRiver * (vis * 1.4 + 8.0); // el río lleva su lecho de piedras, bastante más ancho que el agua
   vec2 p = mix(a, b, position.x) + t * (position.x * 2.0 - 1.0) * vis + n * position.y * ext;
@@ -46,7 +47,7 @@ uniform float uTexel;
 varying float vAcross, vHalf, vAlpha, vPav, vMid, vRiver;
 varying vec2 vEnd;
 varying vec4 vChan;
-varying float vPis, vW, vAlong, vSinBorde;
+varying float vPis, vW, vAlong, vSinBorde, vHorm;
 void main() {
   float d = abs(vAcross);
   float a = clamp((vHalf - d) / uTexel + 0.5, 0.0, 1.0) * vAlpha;
@@ -70,6 +71,17 @@ void main() {
   float inside = clamp((vHalf - d) / 0.8, 0.0, 1.0) * step(uTexel, 0.3) * (1.0 - vSinBorde); // con texeles de 0,5 m (calidad liviana) no hay línea de borde
   // Canal azul: hasta 0,35 es el lecho de piedras del río; de 0,35 a 0,75, cuánta agua de río; 1 es lago o embalse.
   if (vRiver > 0.5) gl_FragColor.b = max(0.35 * clamp((vHalf * 2.4 + 8.0 - d) / max(uTexel, 3.0), 0.0, 1.0), a > 0.0 ? 0.35 + 0.4 * a : 0.0);
+  // Hormigón (dato de OSM): el canal alfa lleva 9/255 en la losa y 18/255 en la junta, muy por debajo de la pista de esquí y la frontera.
+  // Juntas cada 4 m a lo largo y entre pistas a lo ancho; solo se dibujan donde la textura alcanza.
+  if (vHorm > 0.5 && a > 0.5) {
+    float junta = 0.0;
+    if (uTexel < 0.2) {
+      float g = max(0.02, uTexel * 0.55), n = max(1.0, floor(vW / 1.75 + 0.5)), lw = 2.0 * vW / n, u = vAcross + vW, k = floor(u / lw + 0.5);
+      junta = max(g - abs(mod(vAlong, 4.0) - 2.0), (g - abs(u - k * lw)) * step(0.5, k) * step(k, n - 0.5) - 9.0 * (1.0 - step(0.5, k) * step(k, n - 0.5)));
+      junta = clamp(junta / uTexel + 0.5, 0.0, 1.0) * step(abs(vEnd.x), vEnd.y + uTexel); // sin pasar del extremo del tramo: en las curvas se cruzaban
+    }
+    gl_FragColor.a = max(gl_FragColor.a, (9.0 + 9.0 * junta) / 255.0);
+  }
   gl_FragColor.r *= 0.8 + 0.2 * mid;
   gl_FragColor.g = max(gl_FragColor.g * 0.6, clamp((vHalf + 1.5 - d) / uTexel + 0.5, 0.0, 1.0) * vAlpha * vPav * (0.6 + 0.4 * inside));
 }`;
@@ -161,6 +173,7 @@ export class Overlay {
           const x0 = c.coords[i * 2], z0 = c.coords[i * 2 + 1], x1 = c.coords[i * 2 + 2], z1 = c.coords[i * 2 + 3];
           let canal = ch, pis = pistas.get(k) || 0;
           if (otra.has(i)) { canal = ch > 0.5 ? 0.2 : 0.8; if (canal > 0.5) pis &= 3072; } // en tierra no hay pistas, eje ni berma
+          if (canal < 0.5 && c.hormigon && (c.hormigon[k >> 3] >> (k & 7)) & 1) pis |= 8192;
           if (canal < 0.1 && ciudad((x0 + x1) / 2, (z0 + z1) / 2)) pis |= 4096;
           const parts = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / MAX_SEG));
           for (let s = 0; s < parts; s++)

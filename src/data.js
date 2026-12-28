@@ -78,6 +78,7 @@ export async function loadAll(manifest, quality, onProgress) {
   const optional = (f) => fetch(new URL(f, base)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const extras = Promise.all([optional('pistas.json'), optional('pistas_ski.json'), optional('superficie.json'),
     fetch(new URL(`rasante_${quality.tier}.bin`, base)).then(async (r) => r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null),
+    fetch(new URL('hormigon.bin', base)).then(async (r) => r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null).catch(() => null),
     fetch(new URL(tier.land, base)).then(async (r) => { if (!r.ok) throw new Error(`${tier.land}: HTTP ${r.status}`); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }),
     optional('aguas.json'), manifest.infra ? optional(manifest.infra) : null, manifest.skyline ? optional(manifest.skyline) : null, manifest.paisaje ? optional(manifest.paisaje) : null]);
   // Zonas urbanas a nivel de calle (opcionales; manifest.urban es un archivo o una lista). Traen el suelo corregido, que
@@ -95,7 +96,7 @@ export async function loadAll(manifest, quality, onProgress) {
   ]);
   for (const s of await streetsP) Object.assign(lines, s); // calles menores: mismas estructuras, otras clases
   worker.terminate();
-  const [pistas, ski, superficie, terr, landBuffer, aguas, infra, skyline, paisaje] = await extras;
+  const [pistas, ski, superficie, terr, horm, landBuffer, aguas, infra, skyline, paisaje] = await extras;
   // Pistas declaradas en OSM de las vías de más de 10 m (opcional). Va por índice de polilínea: si los binarios cambian, se ignora.
   for (const [n, p] of Object.entries(pistas || {})) if (lines[n] && lines[n].types.length === p.n) lines[n].pistas = p.v;
   // Pistas de esquí pisadas (opcional; tools/pistas_ski.py): [ancho m, x0, z0, dx, dz…] en decímetros. Entran como una clase más de líneas.
@@ -111,6 +112,11 @@ export async function loadAll(manifest, quality, onProgress) {
   // Tramos cuya superficie en OSM no es la de su clase (opcional): [línea, desde, hasta) por clase. No mueve líneas: aguas y pistas
   // siguen calzando por índice. Igual que las pistas, se ignora si cambia la cantidad de líneas.
   for (const [n, s] of Object.entries(superficie || {})) if (lines[n] && lines[n].types.length === s.n) lines[n].superficie = s.v;
+  // Calles de hormigón según OSM (opcional; tools/calles/hormigon.py): por clase, cantidad de líneas y un bit por línea.
+  if (horm) for (let o = 0, i = 0; i < 3; i++) {
+    const c = lines[['pav', 'ter', 'res'][i]], n = new DataView(horm).getUint32(o, true), b = Math.ceil(n / 8);
+    if (c && c.types.length === n) c.hormigon = new Uint8Array(horm, o + 4, b); o += 4 + b;
+  }
   // El camino sigue el terreno también entre vértices (opcional; tools/build_terraplenes.mjs).
   if (terr) ponerTerraplenes(lines, terr);
   // Cobertura de suelo: 1 byte por texel, gzip. Decide qué vegetación crece en cada punto.
