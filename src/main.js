@@ -73,7 +73,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26fz';
+const VERSION = '2026-12-26ga';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -633,6 +633,8 @@ vec3 CustomToneMapping(vec3 color) {
   clearInterval(avance);
 
   renderer.setAnimationLoop(frame);
+  // Calles interiores, estacionamientos, ciclovías y senderos: recién con el juego andando; opcional (?interiores=0 los apaga).
+  if (new URLSearchParams(location.search).get('interiores') !== '0') fetch(new URL('../data/interiores.bin', import.meta.url)).then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)).then((d) => d && overlay.setInteriores(d)).catch((e) => console.warn('[interiores]', e));
   // De a uno, para no quitarle procesador al juego.
   (async () => {
     for (const { g, padre } of despues) {

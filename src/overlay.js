@@ -12,7 +12,7 @@ const CHANNEL = { pav: 0, ter: 0, res: 0.2, dirt: 1, path: 1, river: 2, border: 
 const LINE_VERT = /* glsl */ `
 attribute vec4 iSeg;  // x0, z0, x1, z1
 attribute vec2 iWC;   // semiancho (m), canal
-attribute float iPis; // pistas * 16 + pistas a la izquierda del eje; +256 borde y berma como hoy; +512 sin eje por defecto; +1024 sin defensas; +2048 agregada; +4096 calle de ciudad (sin línea de borde); +8192 hormigón
+attribute float iPis; // pistas * 16 + pistas a la izquierda del eje; +256 borde y berma como hoy; +512 sin eje por defecto; +1024 sin defensas; +2048 agregada; +4096 calle de ciudad (sin línea de borde); +8192 hormigón; +16384 extremos redondos; +32768 sendero claro
 uniform vec3 uRect;   // centro x, centro z, semilado
 uniform float uTexel;
 varying float vAcross, vHalf, vAlpha, vPav, vMid, vRiver;
@@ -20,7 +20,7 @@ varying vec2 vEnd;   // posición a lo largo del tramo desde su centro (m) y med
 varying vec4 vChan;
 varying float vSinBorde;
 varying float vPis, vW, vAlong; // pistas, semiancho real y metros a lo largo (fase de la línea discontinua)
-varying float vHorm;
+varying float vHorm, vRed, vClaro;
 void main() {
   vec2 a = iSeg.xy, b = iSeg.zw;
   vec2 t = normalize(b - a + vec2(1e-5, 0.0)), n = vec2(-t.y, t.x);
@@ -30,7 +30,7 @@ void main() {
   // Las rutas pavimentadas (7 m o más) llevan berma de ripio; las de una calzada, además, eje pintado.
   float borde = mod(floor(iPis / 256.0), 2.0), sinEje = mod(floor(iPis / 512.0), 2.0);
   vPav = max((1.0 - step(0.1, iWC.y)) * step(3.4, iWC.x), borde); vMid = vPav * step(iWC.x, 5.0) * (1.0 - sinEje);
-  vSinBorde = mod(floor(iPis / 4096.0), 2.0); vHorm = mod(floor(iPis / 8192.0), 2.0);
+  vSinBorde = mod(floor(iPis / 4096.0), 2.0); vHorm = mod(floor(iPis / 8192.0), 2.0); vRed = mod(floor(iPis / 16384.0), 2.0); vClaro = mod(floor(iPis / 32768.0), 2.0);
   vRiver = step(1.5, iWC.y) * step(iWC.y, 2.5);
   float ext = vis + uTexel + vPav * 1.6 + vRiver * (vis * 1.4 + 8.0); // el río lleva su lecho de piedras, bastante más ancho que el agua
   vec2 p = mix(a, b, position.x) + t * (position.x * 2.0 - 1.0) * vis + n * position.y * ext;
@@ -47,9 +47,10 @@ uniform float uTexel;
 varying float vAcross, vHalf, vAlpha, vPav, vMid, vRiver;
 varying vec2 vEnd;
 varying vec4 vChan;
-varying float vPis, vW, vAlong, vSinBorde, vHorm;
+varying float vPis, vW, vAlong, vSinBorde, vHorm, vRed, vClaro;
 void main() {
   float d = abs(vAcross);
+  if (vRed > 0.5) d = length(vec2(max(abs(vEnd.x) - vEnd.y, 0.0), d)); // sin puntas en las curvas cerradas
   float a = clamp((vHalf - d) / uTexel + 0.5, 0.0, 1.0) * vAlpha;
   gl_FragColor = vChan * a;
   // Canal rojo: 0–0,8 es cuánto cubre la calzada; de 0,8 a 1, el eje pintado. Canal verde: 0–0,6 es huella de tierra
@@ -82,6 +83,7 @@ void main() {
     }
     gl_FragColor.a = max(gl_FragColor.a, (9.0 + 9.0 * junta) / 255.0);
   }
+  if (vClaro > 0.5) gl_FragColor.a = max(gl_FragColor.a, a * 28.0 / 255.0);
   gl_FragColor.r *= 0.8 + 0.2 * mid;
   gl_FragColor.g = max(gl_FragColor.g * 0.6, clamp((vHalf + 1.5 - d) / uTexel + 0.5, 0.0, 1.0) * vAlpha * vPav * (0.6 + 0.4 * inside));
 }`;
@@ -139,7 +141,7 @@ export class Overlay {
     this.lineMat = new THREE.ShaderMaterial({ uniforms: { uRect: this.uRect, uTexel: this.uTexel }, vertexShader: LINE_VERT, fragmentShader: LINE_FRAG, ...blend });
     this.fillMat = new THREE.ShaderMaterial({ uniforms: { uRect: this.uRect }, vertexShader: FILL_VERT, fragmentShader: FILL_FRAG, ...blend });
     this.pasoMat = new THREE.ShaderMaterial({ uniforms: { uRect: this.uRect, uTexel: this.uTexel }, vertexShader: PASO_VERT, fragmentShader: PASO_FRAG, blending: THREE.NoBlending, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
-    this.cells = []; this.pasos = [];
+    this.cells = []; this.pasos = []; this.interiores = [];
     this.ready = false; this.hasStreets = false;
   }
 
@@ -235,6 +237,33 @@ export class Overlay {
     this.centers[0][0] = this.centers[4][0] = NaN; // que se vuelvan a dibujar las dos capas donde se notan
   }
 
+  // Calles interiores, pasillos de estacionamiento, ciclovías y senderos (data/interiores.bin, tools/calles/interiores.py): solo pintura en el
+  // suelo. Van aparte del índice de calles, así que no mueven casas, árboles, cierros ni autos. Se cargan después de abrir.
+  setInteriores(buffer) {
+    const B = new Uint8Array(buffer), n = new DataView(buffer).getUint32(4, true); let o = 8, X = 0, Y = 0;
+    const u = () => { let r = 0, s = 0, b; do { b = B[o++]; r |= (b & 127) << s; s += 7; } while (b > 127); return r; }, z = () => { const v = u(); return (v >>> 1) ^ -(v & 1); };
+    const C = new Map(), CANAL = [0.2, 0.2, 1, 0.2, 0.2], PIS = [16384, 24576, 16384, 16384, 49152]; // asfalto, hormigón o adoquín, tierra, ciclovía, sendero o paseo pavimentado
+    for (let i = 0; i < n; i++) {
+      const k = u(), hw = u() / 20, m = u();
+      for (let j = 0; j < m; j++) {
+        const x0 = X, y0 = Y; X += z(); Y += z(); if (!j) continue;
+        const L = Math.hypot(X - x0, Y - y0) * 0.2, P = Math.max(1, Math.ceil(L / MAX_SEG));
+        for (let s = 0; s < P; s++) {
+          const a = (x0 + ((X - x0) * s) / P) * 0.2, b = (y0 + ((Y - y0) * s) / P) * 0.2, c = (x0 + ((X - x0) * (s + 1)) / P) * 0.2, d = (y0 + ((Y - y0) * (s + 1)) / P) * 0.2;
+          const cx = Math.floor((a + c) / 2 / CELL), cz = Math.floor((b + d) / 2 / CELL), key = cx * 4096 + cz; let q = C.get(key); if (!q) C.set(key, (q = { cx, cz, seg: [], wc: [], pis: [] }));
+          q.seg.push(a, b, c, d); q.wc.push(hw, CANAL[k]); q.pis.push(PIS[k]);
+        }
+      }
+    }
+    const quad = new THREE.BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 0, 1, 0, 1, 1, 0]), 3), index = new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 1, 3, 2]), 1);
+    for (const q of C.values()) {
+      const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', quad); g.setIndex(index);
+      for (const [a, v, e] of [['iSeg', q.seg, 4], ['iWC', q.wc, 2], ['iPis', q.pis, 1]]) g.setAttribute(a, new THREE.InstancedBufferAttribute(new Float32Array(v), e));
+      g.instanceCount = q.pis.length; const mesh = new THREE.Mesh(g, this.lineMat); mesh.frustumCulled = false; this.scene.add(mesh); this.interiores.push({ mesh, x0: q.cx * CELL, z0: q.cz * CELL });
+    }
+    this.centers[0][0] = this.centers[1][0] = this.centers[4][0] = NaN;
+  }
+
   // Re-rasteriza una cascada solo cuando la cámara se aleja 1/4 de su tamaño del centro actual.
   update(renderer, cam) {
     for (let i = 0; i < SIZES.length; i++) {
@@ -245,6 +274,7 @@ export class Overlay {
         const half = size / 2, pad = MAX_SEG + 60;
         for (const cell of this.cells)
           cell.mesh.visible = cell.x0 < cx + half + pad && cell.x0 + CELL > cx - half - pad && cell.z0 < cz + half + pad && cell.z0 + CELL > cz - half - pad;
+        for (const p of this.interiores) p.mesh.visible = size < 5000 && p.x0 < cx + half + pad && p.x0 + CELL > cx - half - pad && p.z0 < cz + half + pad && p.z0 + CELL > cz - half - pad;
         for (const p of this.pasos) p.mesh.visible = size < 1000 && p.x0 < cx + half + 20 && p.x0 + CELL > cx - half - 20 && p.z0 < cz + half + 20 && p.z0 + CELL > cz - half - 20;
         this.uRect.value.set(cx, cz, half); this.uTexel.value = size / this.res;
         const prevTarget = renderer.getRenderTarget(), prevAlpha = renderer.getClearAlpha();

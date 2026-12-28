@@ -25,6 +25,8 @@ python -I -B ancho_foto.py <repo> osm/vias.parquet salida/data nuevos      # cop
 node tools/calles/cruces.mjs <repo> cruces_osm.json data/cruces.bin && node tools/build_terraplenes.mjs hi lo
 # 2c. calles de hormigón (surface=concrete): un bit por línea; rehacer si cambia la cantidad o el orden de las líneas
 python -B tools/calles/hormigon.py <repo> osm/vias.parquet data/hormigon.bin
+# 2d. calles interiores, estacionamientos, ciclovías y senderos: solo se pintan, no entran al índice de calles
+python -B tools/calles/interiores.py osm/vias.parquet data/interiores.bin
 # 3. veredas, por comunas
 MANZANAS=manzanas.parquet VIAS=osm/vias.parquet TESELAS=<repo>/data/teselas/indice.json \
   python -I generar_veredas.py <repo> veredas MAIPU "LA CISTERNA"
@@ -38,3 +40,5 @@ Toda la región (28-12-2026): `generar_veredas.py` por grupos de comunas en para
 Anchos (28-12-2026): las calles de barrio y colectoras de hasta dos pistas llevan el ancho entre soleras medido en 334 lugares con foto de 360° de Mapillary (6,5 y 7,0 m de mediana). El ancho de cada calle por separado no es dato, salvo donde OSM trae `width`.
 
 Pavimento (28-12-2026): qué calle es de hormigón es dato de OpenStreetMap. En 31 fotos leídas sin saber la etiqueta coincidió en 22; la proporción (cerca de un tercio) es más firme que cada calle. Las juntas, cada 4 m y entre pistas, son supuestas.
+
+Calles interiores (28-12-2026): 74.274 líneas, 5.700 km. El trazado y la clase son de OpenStreetMap; el ancho es supuesto donde OSM no lo trae, que es casi siempre. No se pinta donde el eje pasa a menos de 1 m de una casa del juego: si cambian las casas, rehacer. `?interiores=0` los apaga.

@@ -475,9 +475,11 @@ void main() {
   vec3 asphalt = vec3(0.0605, 0.0595, 0.0585) * (1.0 + cvar * 0.23 + (t4.w * 0.17 + t5.w * 0.16) * close);
   asphalt *= 1.0 - 0.22 * smoothstep(0.25, 0.4, t2.w * 0.7 + t3.w * 0.5) * near;
   // Losas de hormigón (surface=concrete en OSM; ver overlay.js): apenas más claras que el asfalto (unos 6 puntos de luminosidad en 154 fotos), más cálidas y con la junta sucia.
-  float horm = smoothstep(0.012, 0.028, ov.a) * (1.0 - smoothstep(0.08, 0.12, ov.a)), junta = smoothstep(0.042, 0.064, ov.a) * horm;
+  float horm = smoothstep(0.012, 0.028, ov.a) * (1.0 - smoothstep(0.076, 0.09, ov.a)), junta = smoothstep(0.042, 0.064, ov.a) * horm;
   asphalt = mix(asphalt, vec3(0.081, 0.078, 0.0735) * (1.0 + cvar * 0.28 + (t4.w * 0.2 + t5.w * 0.18) * close), horm);
   asphalt *= 1.0 - 0.38 * junta;
+  // Senderos y paseos peatonales (overlay.js, 28/255): claros como la vereda.
+  asphalt = mix(asphalt, vec3(0.190, 0.176, 0.155) * (1.0 + cvar * 0.2 + (t4.w * 0.12 + t5.w * 0.1) * close), smoothstep(0.076, 0.095, ov.a) * (1.0 - smoothstep(0.13, 0.17, ov.a)));
   // Demarcación: solo de cerca, y solo mientras cada píxel abarca menos que el ancho de una línea (si no, centellea).
   float fpx = length(dRx), fpy = length(dRy);
   float mark = ovNear * uShow.x * (1.0 - smoothstep(0.2, 0.45, max(min(fpx, fpy), max(fpx, fpy) * 0.25)));
