@@ -205,7 +205,7 @@ uniform sampler2D uCoreAlb, uCtxAlb, uOv0, uOv1, uOv2, uOv3;
 uniform vec2 uCamFrac[${OCTAVES.length}];
 uniform vec2 uWaterFrac;
 uniform vec2 uLimo; // 0..1 según la época: limo de deshielo del Maipo y crecida del Mapocho (env.js)
-uniform vec3 uOv[4];   // xy: cámara − centro de la cascada, z: tamaño
+uniform vec3 uOv[5];   // xy: cámara − centro de la cascada, z: tamaño. La 4 es la de la calle, a 6 cm: va en la mitad derecha de uOv0
 uniform vec4 uShow;    // x: caminos y senderos, y: límite internacional
 uniform sampler2D uShadow; // sombras arrojadas por el relieve (se recalculan en CPU cuando cambia el sol)
 uniform float uStreets;     // 1 si están cargadas las calles menores de OSM
@@ -243,7 +243,10 @@ vec4 overlay(vec2 rel, vec2 dx, vec2 dy) {
     }
     if (w1 > 0.0) o = mix(o, textureGrad(uOv1, uv1, dx / uOv[1].z, dy / uOv[1].z), w1);
   }
-  if (w0 > 0.0) o = mix(o, textureGrad(uOv0, uv0, dx / uOv[0].z, dy / uOv[0].z), w0);
+  const vec2 mitad = vec2(0.5, 1.0);
+  if (w0 > 0.0) o = mix(o, textureGrad(uOv0, uv0 * mitad, dx / uOv[0].z * mitad, dy / uOv[0].z * mitad), w0);
+  vec2 uvc = (uOv[4].xy + rel) / uOv[4].z + 0.5, ec = abs(uvc - 0.5); float wc = 1.0 - smoothstep(0.33, 0.47, max(ec.x, ec.y));
+  if (wc > 0.0) o = mix(o, textureGrad(uOv0, uvc * mitad + vec2(0.5, 0.0), dx / uOv[4].z * mitad, dy / uOv[4].z * mitad), wc);
   return o;
 }
 

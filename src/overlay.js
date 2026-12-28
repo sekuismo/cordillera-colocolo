@@ -4,7 +4,7 @@
 // La de 16 km existe por los caminos: a 2–8 km (mirando valle abajo) una ruta de 8 m necesita ~8 m por texel para leerse como línea.
 import * as THREE from 'three';
 
-const SIZES = [512, 4096, 16384, 65536];
+const SIZES = [512, 4096, 16384, 65536, 128]; // la última, la de la calle (6 cm por punto), comparte textura con la primera: una mitad cada una
 export const CELL = 2048;   // m: grilla espacial para dibujar solo los tramos cercanos a cada cascada
 const MAX_SEG = 400; // m: los tramos más largos se parten, así cada uno vive en una sola celda
 const CHANNEL = { pav: 0, ter: 0, res: 0.2, dirt: 1, path: 1, river: 2, border: 3, ski: 4 }; // las pistas de esquí comparten el canal alfa con la frontera: 0,45 contra 1
@@ -57,12 +57,14 @@ void main() {
   // con MAX, en una curva cerrada o un cruce gana el que tiene el punto más adentro y la línea solo aparece en el
   // borde verdadero del conjunto, en vez de una franja por tramo cruzándose con las demás.
   // El eje no pasa del extremo de su tramo (los tramos se alargan medio ancho para empalmar, y esos sobrantes se cruzaban).
-  float mid = clamp((0.2 - d) / uTexel + 0.5, 0.0, 1.0) * min(1.0, 0.4 / uTexel) * vMid * step(abs(vEnd.x), vEnd.y + uTexel);
+  float ancho = uTexel < 0.2 ? 0.08 : 0.14; // medio ancho de la línea: 16 cm donde la textura alcanza a dibujarla
+  float rampa = uTexel * (uTexel < 0.2 ? 1.7 : 1.0); // un degradado de casi dos puntos: al leerla con filtro el borde sale parejo, sin dientes
+  float mid = clamp((ancho - d) / rampa + 0.5, 0.0, 1.0) * min(1.0, 2.0 * ancho / uTexel) * vMid * step(abs(vEnd.x), vEnd.y + uTexel);
   // Vías anchas con pistas conocidas: separadores discontinuos (3 m de cada 8) y, si es de dos sentidos, eje continuo.
   if (vPis > 0.5 && uTexel < 0.6) {
     float n = floor(vPis / 16.0 + 0.001), eje = vPis - n * 16.0, lw = 2.0 * vW / n, u = vAcross + vW, k = floor(u / lw + 0.5);
     float centro = step(abs(k - eje), 0.5);
-    mid = clamp((mix(0.1, 0.18, centro) - abs(u - k * lw)) / uTexel + 0.5, 0.0, 1.0) * min(1.0, 0.4 / uTexel)
+    mid = clamp((max(ancho, mix(0.0, 0.18, centro * step(0.2, uTexel))) - abs(u - k * lw)) / rampa + 0.5, 0.0, 1.0) * min(1.0, 2.0 * ancho / uTexel)
       * step(0.5, k) * step(k, n - 0.5) * max(centro, step(mod(vAlong, 8.0), 3.0)) * step(abs(vEnd.x), vEnd.y + uTexel);
   }
   float inside = clamp((vHalf - d) / 0.8, 0.0, 1.0) * step(uTexel, 0.3) * (1.0 - vSinBorde); // con texeles de 0,5 m (calidad liviana) no hay línea de borde
@@ -82,8 +84,8 @@ void main() { gl_FragColor = vec4(0.0, 0.0, vB, 0.0); }`;
 export class Overlay {
   constructor(quality) {
     const res = quality.overlayRes;
-    this.targets = SIZES.map(() => {
-      const rt = new THREE.WebGLRenderTarget(res, res, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+    this.targets = SIZES.slice(0, 4).map((s, i) => {
+      const rt = new THREE.WebGLRenderTarget(i ? res : res * 2, res, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
       rt.texture.anisotropy = 4;
       return rt;
     });
@@ -181,7 +183,9 @@ export class Overlay {
           cell.mesh.visible = cell.x0 < cx + half + pad && cell.x0 + CELL > cx - half - pad && cell.z0 < cz + half + pad && cell.z0 + CELL > cz - half - pad;
         this.uRect.value.set(cx, cz, half); this.uTexel.value = size / this.res;
         const prevTarget = renderer.getRenderTarget(), prevAlpha = renderer.getClearAlpha();
-        renderer.setRenderTarget(this.targets[i]); renderer.setClearAlpha(0); renderer.clear();
+        const rt = this.targets[i % 4]; // la 0 y la 4, en su mitad
+        if (i % 4 === 0) { rt.viewport.set(i ? this.res : 0, 0, this.res, this.res); rt.scissor.copy(rt.viewport); rt.scissorTest = true; }
+        renderer.setRenderTarget(rt); renderer.setClearAlpha(0); renderer.clear();
         renderer.render(this.scene, this.camera);
         renderer.setRenderTarget(prevTarget); renderer.setClearAlpha(prevAlpha);
       }

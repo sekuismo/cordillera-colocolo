@@ -60,7 +60,7 @@ varying vec2 vXZ;
 void main() {
   float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraDe(vRel), dist = length(vRel);
   vec3 N = normalize(vN);
-  vec3 c = vCol * (uSunColor * max(dot(N, uSunDir), 0.0) * shade + uAmbient * (0.6 + 0.4 * N.y));
+  vec3 c = vCol * (uSunColor * max(dot(N, uSunDir), 0.0) * shade + mix(uAmbient, vec3(dot(uAmbient, vec3(0.333))), 0.55) * (0.6 + 0.4 * N.y)); // ambiente menos azul, como en las casas
   c = applyFog(c, cameraPosition.y, vRel, dist);
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
@@ -90,6 +90,7 @@ export class Roadside {
     if (this.veredas) this.veredas.update(camera);
     const cx = camera.position.x, cz = camera.position.z;
     this.postes.mira(camera);
+    if (!this.postes.listo) return; // primero hay que saber dónde van las autopistas
     // sigue con la celda que se está armando
     if (this.job) { if (this._work(this.job, 2.2)) { this._finish(this.job); this.job = null; } return; }
     for (const [key, c] of this.cells) {
@@ -130,9 +131,10 @@ export class Roadside {
       if (this.hf.urban && this.hf.urban.dentro(x0 + dx / 2, z0 + dz / 2)) continue; // en el centro no hay postes ni defensas
       const tx = dx / len, tz = dz / len, nx = -tz, nz = tx, yaw = Math.atan2(-tz, tx);
       const f = J.pis[i], teniaBorde = Math.floor(f / 256) % 2 === 1, sinDefensas = Math.floor(f / 1024) % 2 === 1;
-      // --- postes con luminaria y cables en las calles y avenidas de la ciudad (postes.js); no en autopistas (16 m). Sin las casas
+      // --- postes con luminaria y cables en las calles y avenidas de la ciudad (postes.js); no en autopistas. Sin las casas
       // cargadas no se sabe dónde caben: esa celda se rehace, con sus postes, cuando llegan.
-      if (f < 2048 && hw < 7 && this.cls(x0 + dx / 2, z0 + dz / 2) === 5) {
+      // (+4096, calle de ciudad, también lleva; solo las calzadas agregadas, +2048, quedan sin postes)
+      if (Math.floor(f / 2048) % 2 === 0 && hw <= 12 && this.cls(x0 + dx / 2, z0 + dz / 2) === 5 && !this.postes.autopista(x0 + dx / 2, z0 + dz / 2, tx, tz)) {
         if (!J.casas) J.pendiente = true; else if (!this.postes.tramo(J, x0, z0, dx, dz, len, hw, t0 + ms)) { J.i--; return false; }
       }
       if (teniaBorde || (hw >= 3.2 && !sinDefensas)) {
