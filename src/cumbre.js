@@ -45,6 +45,7 @@ const EDIFICIOS = [
 // Terraza de la Virgen (foto aérea libre y arcos del plano, todos con el mismo centro): peldaños en abanico, de la planta alta al piso de la reja.
 const VX = 15465.6, VZ = 41629.1, ALTA = 857, BAJA = 853.01, PELDANO = 0.19, HUELLA = 0.27, OESTE = -1.152, ESTE = 0.646;
 const FILO = Array.from({ length: 21 }, (_, k) => (k < 9 ? 5.3 + HUELLA * k : 8.36 + HUELLA * (k - 9))); // radio de cada contrahuella; entre la 9 y la 10, el descanso
+const JARDINERAS = [[5.5, -0.92, -0.59, 855.9, 856.95], [5.5, 0.12, 0.46, 855.9, 856.95], [8.6, -1.01, -0.45, 854, 855.6], [8.6, -0.12, 0.5, 854, 855.6]]; // radio, ángulos, pie y borde
 const bajoPeldano = (r) => { let k = 0; while (k < 21 && FILO[k] < r) k++; if (!k) return ALTA; if (k === 21) return BAJA; return ALTA - PELDANO * (k + (r - FILO[k - 1]) / (FILO[k] - FILO[k - 1]) * (k === 9 ? 0 : 1)); };
 const LIBRERIA = [[15472.2, 41713.6], [15474.9, 41709], [15474.7, 41707.8], [15480.4, 41707.6], [15481.9, 41718.2], [15475.6, 41718.6], [15474.9, 41716.3]], ADMIN = [[15465.2, 41721.5], [15466.5, 41727.7], [15478.3, 41725.3], [15477, 41719]];
 const azar = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -98,6 +99,9 @@ export function matasCumbre(C, ti, ix, iz, lado) {
     const paso = (x, z, m) => c.vias.some((v) => v.p.some((p, i) => i && alTramo(x, z, v.p[i - 1], p) < v.w / 2 + m)) || PRETILES.some(([P]) => P.some((p, i) => i && alTramo(x, z, P[i - 1], p) < 0.8));
     for (const [ax, az, bx, bz] of GRADAS) { // en la jardinera, detrás del seto
       const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, alto = 0.12 + Math.max(...[1 / 6, 0.5, 5 / 6].map((q) => C.y(ax + ux * L * q + uz * 1.4, az + uz * L * q - ux * 1.4))); for (let t = 0.8 + 2 * azar(n + 20); t < L - 0.4; t += 3.8 + 1.6 * azar(n + 40)) { const e = -0.75 - 0.35 * azar(n + 60), x = ax + ux * t - uz * e, z = az + uz * t + ux * e; pon(x, z, 0.4 + 0.22 * azar(n + 80), 3, alto); }
+    }
+    for (const [r, a0, a1, , y1] of JARDINERAS) { // al pie de la Virgen
+      const L = (a1 - a0) * (r + 0.4), m = Math.round(L / 0.95); for (let i = 0; i < m; i++) { const a = a0 + ((a1 - a0) * (i + 0.5)) / m, q = r + 0.34 + 0.12 * azar(n + 20); pon(VX + Math.sin(a) * q, VZ + Math.cos(a) * q, 0.24 + 0.1 * azar(n + 80), 3, y1 - 0.02); }
     }
     for (const [g, cuantas, tope = 1] of MATAS) {
       const X = g.map((p) => p[0]), Z = g.map((p) => p[1]), a = Math.min(...X), b = Math.min(...Z), w = Math.max(...X) - a, l = Math.max(...Z) - b;
@@ -171,9 +175,9 @@ export function* armaCumbre(C, M, F, c) {
     for (let k = 0; k <= 21; k++) { const y = ALTA - PELDANO * k, r0 = k ? FILO[k - 1] : 4.1, r1 = k < 21 ? FILO[k] : 13; for (let i = 0; i < n; i++) { const q = k < 21 ? [OESTE, ESTE] : [OESTE - 0.1, ESTE + 0.1], a = q[0] + ((q[1] - q[0]) * i) / n, b = q[0] + ((q[1] - q[0]) * (i + 1)) / n, m = k < 21 ? 1 : 2; for (let j = 0; j < m; j++) { const u = r0 + ((r1 - r0) * j) / m, v = r0 + ((r1 - r0) * (j + 1)) / m; F.quad(P(u, a, y), P(v, a, y), P(v, b, y), P(u, b, y), GRIS, true); } if (k < 21) { F.quad(P(r1, a, y - PELDANO), P(r1, b, y - PELDANO), P(r1, b, y - 0.05), P(r1, a, y - 0.05), CANTO); F.quad(P(r1, a, y - 0.05), P(r1, b, y - 0.05), P(r1, b, y), P(r1, a, y), NARIZ); } } }
     for (let i = 0; i < 12; i++) { const a = OESTE + ((ESTE - OESTE) * (i + 0.5)) / 12, w = (ESTE - OESTE) / 24; for (const [r0, r1, y0, y1] of [[4.4, 5.2, ALTA, ALTA], [5.2, 7.46, ALTA, ALTA - PELDANO * 9 + 0.1], [7.46, 8.3, ALTA - PELDANO * 9, ALTA - PELDANO * 9], [8.3, 11.45, ALTA - PELDANO * 9, BAJA]]) { const p = en(r0, a), q = en(r1, a); C._tramo(p[0], p[1], y0, q[0], q[1], y1, r1 * w + 0.05); } } // se suben como una rampa
     // jardineras curvas de hormigón, dos arriba y dos abajo
-    for (const [r, a0, a1, y0, y1] of [[5.5, -0.92, -0.59, 855.9, 856.95], [5.5, 0.12, 0.46, 855.9, 856.95], [8.6, -1.01, -0.45, 854, 855.6], [8.6, -0.12, 0.5, 854, 855.6]]) {
+    for (const [r, a0, a1, y0, y1] of JARDINERAS) {
       const m = Math.ceil((a1 - a0) / 0.1), w = 0.8; arco(r, r + w, a0, a1, m, y0, y1, HORMIGON); for (const a of [a0, a1]) F.quad(P(r, a, y0), P(r + w, a, y0), P(r + w, a, y1), P(r, a, y1), HORMIGON);
-      for (let i = 0; i < m; i++) { const a = a0 + ((a1 - a0) * (i + 0.5)) / m, [x, z] = en(r + w * 0.42, a), h = 0.35 + 0.4 * azar(i * 7 + r + a0); { const k = tono(i % 4 === 1 ? [0.085, 0.09, 0.025] : [0.035, 0.07, 0.02], 0.8 + 0.5 * azar(i + a1)); F.cono(x, y1 - 0.05, z, 0.24, 0.46, h * 0.6, 7, k, false); F.cono(x, y1 - 0.05 + h * 0.6, z, 0.46, 0.14, h * 0.7, 7, k); } const s = en(r + w / 2, a0 + ((a1 - a0) * i) / m), t = en(r + w / 2, a0 + ((a1 - a0) * (i + 1)) / m); C._solido(s[0], s[1], t[0], t[1], w / 2, y0 - 1, y1 + 0.3); }
+      for (let i = 0; i < m; i++) { const s = en(r + w / 2, a0 + ((a1 - a0) * i) / m), t = en(r + w / 2, a0 + ((a1 - a0) * (i + 1)) / m); C._solido(s[0], s[1], t[0], t[1], w / 2, y0 - 1, y1 + 0.3); }
     }
     // balaustradas blancas de paneles calados a los dos lados
     for (const a of [OESTE, ESTE]) {
