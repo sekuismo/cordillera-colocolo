@@ -36,9 +36,10 @@ function mezcla(x, z, u) {
 // Anota una casa en cada calle a la que da. tapa: edificio que no lleva cierro, pero que tampoco se cruza con uno. Si ninguna le
 // queda a FONDO y su cierro se vio en foto, va solo frente a ella en la calle más cercana, hasta LEJOS y saltando lo que tapa otro
 // edificio. todas: las casas de la zona, de a siete números, como las junta props.js.
-export function anotar(lotes, calles, x, z, rot, L, W, cierre, tapa, todas) {
-  if (anota(lotes, calles, x, z, rot, L, W, cierre, tapa, FONDO) || !todas || !cierre || cierre === 'ninguno' || cierroVisto(x, z) !== cierre) return;
-  const solo = new Map(); if (!anota(solo, calles, x, z, rot, L, W, cierre, tapa, LEJOS)) return;
+// ox, oz: centro original de la huella, con el que se sortea y se busca su cierro (la casa puede haberse corrido, ver corre.js).
+export function anotar(lotes, calles, x, z, rot, L, W, cierre, tapa, todas, ox = x, oz = z) {
+  if (anota(lotes, calles, x, z, rot, L, W, cierre, tapa, FONDO, ox, oz) || !todas || !cierre || cierre === 'ninguno' || cierroVisto(ox, oz) !== cierre) return;
+  const solo = new Map(); if (!anota(solo, calles, x, z, rot, L, W, cierre, tapa, LEJOS, ox, oz)) return;
   let m = null; for (const g of solo.values()) if (!m || g.casas[0].hueco < m.casas[0].hueco) m = g;
   for (const [k, g] of solo) {
     const { t, lado } = g, h = g.casas[0]; if (h.hueco > m.casas[0].hueco + 2 || Math.abs(t.tx * m.t.tx + t.tz * m.t.tz) < 0.9) continue; // la misma calle puede venir en varios tramos
@@ -51,7 +52,7 @@ export function anotar(lotes, calles, x, z, rot, L, W, cierre, tapa, todas) {
     const q = lotes.get(k); if (q) q.casas.push(h); else lotes.set(k, g);
   }
 }
-function anota(lotes, calles, x, z, rot, L, W, cierre, tapa, FONDO) {
+function anota(lotes, calles, x, z, rot, L, W, cierre, tapa, FONDO, cx, cz) {
   let van = 0;
   const c = Math.cos(rot), s = Math.sin(rot), radio = Math.hypot(L, W) / 2, alcance = Math.min(60, radio + FONDO + 9);
   for (const t of calles.tramos(x, z, alcance)) {
@@ -65,7 +66,7 @@ function anota(lotes, calles, x, z, rot, L, W, cierre, tapa, FONDO) {
     if (otra) continue;
     const k = t.k + (lado < 0 ? 0 : 1); let g = lotes.get(k);
     if (!g) lotes.set(k, (g = { t, lado, casas: [] }));
-    van++; g.casas.push({ a, b, hueco, cierre, tapa: tapa || cierre === 'ninguno', x: Math.round(x * 4), z: Math.round(z * 4) });
+    van++; g.casas.push({ a, b, hueco, cierre, tapa: tapa || cierre === 'ninguno', x: Math.round(cx * 4), z: Math.round(cz * 4) });
   }
   return van;
 }

@@ -15,7 +15,7 @@ export async function montar({ repo, capa = null, busqueda = '', silencio = true
   const enCapa = (f) => { if (!capa) return null; const r = path.relative(repo, f); if (r.startsWith('..')) return null; const c = path.join(capa, r); return fs.existsSync(c) ? c : null; };
   const real = (f) => enCapa(f) || f;
   registerHooks({
-    resolve: (s, c, n) => (s.startsWith('./') && c.parentURL && enCapa(fileURLToPath(new URL(s, c.parentURL))) ? { url: new URL(s, c.parentURL).href, shortCircuit: true } : s === 'three' ? { url: pathToFileURL(path.join(repo, 'vendor/three.module.min.js')).href, shortCircuit: true } : n(s, c)),
+    resolve: (s, c, n) => (s.startsWith('file:') && enCapa(fileURLToPath(s.split('?')[0])) ? { url: s, shortCircuit: true } : s.startsWith('./') && c.parentURL && enCapa(fileURLToPath(new URL(s, c.parentURL))) ? { url: new URL(s, c.parentURL).href, shortCircuit: true } : s === 'three' ? { url: pathToFileURL(path.join(repo, 'vendor/three.module.min.js')).href, shortCircuit: true } : n(s, c)),
     load: (url, c, n) => { if (url.startsWith('file:')) { const f = fileURLToPath(url.split('?')[0]), k = enCapa(f); if (k) return { format: 'module', source: fs.readFileSync(k, 'utf8'), shortCircuit: true }; if (f.startsWith(path.join(repo, 'src'))) return { format: 'module', source: fs.readFileSync(f, 'utf8'), shortCircuit: true }; } return n(url, c); },
   });
   const avisos = [];

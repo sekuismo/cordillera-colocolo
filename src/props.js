@@ -954,7 +954,7 @@ export class Props {
     }
   }
   // Una zona trae decenas de miles de árboles y edificios: se clasifican de a poco (≈3 ms por cuadro) para no dar tirones.
-  addZone(key, data) { this.jobs.push({ key, data, t: 0, b: 0, put: [], casas: [] }); }
+  addZone(key, data) { this.jobs.push({ key, data, t: 0, b: 0, put: [], casas: [], centros: [] }); } // centros: el original de cada casa, para que su cierro no se sortee de nuevo
   _work(budget) {
     const t0 = performance.now();
     while (this.jobs.length && performance.now() - t0 < budget) {
@@ -966,7 +966,7 @@ export class Props {
       if (job.lotes && !job.locales) break; // aún llegan sus locales
       if (job.lotes) { if (this._cierra(job, t0 + budget)) this.jobs.splice(cual, 1); continue; }
       if (this._step(job, this.amount < 1 ? 250 : 2000)) { // en teléfono, bloques chicos: 2000 elementos son decenas de ms y se pasaban del plazo
-        if (job.casas.length && this.streets) { const q = { key: job.key, data: job.data, put: job.put, casas: job.casas, lotes: new Map(), c: 0, cuadras: null, locales: null }; this.jobs.push(q); Promise.all([this._locales(job.data.x0, job.data.z0), this._frentes(job.key)]).then(([l, f]) => { q.frentes = f; q.locales = l; }); } this.jobs.splice(cual, 1); this.zoneCells.set(job.key, job.put); this._invalidate(job.data.x0, job.data.z0); this.zoneVersion++;
+        if (job.casas.length && this.streets) { const q = { key: job.key, data: job.data, put: job.put, casas: job.casas, centros: job.centros, lotes: new Map(), c: 0, cuadras: null, locales: null }; this.jobs.push(q); Promise.all([this._locales(job.data.x0, job.data.z0), this._frentes(job.key)]).then(([l, f]) => { q.frentes = f; q.locales = l; }); } this.jobs.splice(cual, 1); this.zoneCells.set(job.key, job.put); this._invalidate(job.data.x0, job.data.z0); this.zoneVersion++;
       }
     }
   }
@@ -1024,7 +1024,7 @@ export class Props {
     job.t = tEnd; if (tEnd < T.length) return false;
     const B = data.bld, bEnd = Math.min(B.length, job.b + n * 6);
     for (let n = job.b; n < bEnd; n += 6) {
-      if (B[n + 5] >= 5) { if (!data.cierros?.some((q) => Math.hypot(q[0] - B[n], q[1] - B[n + 1]) < Math.min(q[3], q[4]) / 2)) job.casas.push(B[n], B[n + 1], -B[n + 4], B[n + 2], B[n + 3], cierroVisto(B[n], B[n + 1]), !cierroVisto(B[n], B[n + 1])); continue; } // los edificios altos están en el skyline (city.js), que se dibuja a cualquier distancia
+      if (B[n + 5] >= 5) { if (!data.cierros?.some((q) => Math.hypot(q[0] - B[n], q[1] - B[n + 1]) < Math.min(q[3], q[4]) / 2)) job.casas.push(B[n], B[n + 1], -B[n + 4], B[n + 2], B[n + 3], cierroVisto(B[n], B[n + 1]), !cierroVisto(B[n], B[n + 1])), job.centros.push(B[n], B[n + 1]); continue; } // los edificios altos están en el skyline (city.js), que se dibuja a cualquier distancia
       const x = B[n], z = B[n + 1], L = B[n + 2], W = B[n + 3], area = L * W;
       const origen = this.origenesEpoca?.get([x, z, L, W].join(',')), partido = (origen?.[4] ?? 0) > 0, sx = partido ? origen[0] : x, sz = partido ? origen[1] : z;
       const sl = partido ? origen[2] : L, sw = partido ? origen[3] : W, areaSemilla = partido ? sl * sw : area, r = hash2(Math.round(sx * 4), Math.round(sz * 4), 13);
@@ -1053,10 +1053,11 @@ export class Props {
       const mt = this.materiales && this.materiales.en(sx, sz, { area: areaSemilla, pisos: floors, tono: rv ? rv.tono : -1 });
       const kc = casa.tipo ? 200 * (casa.epoca && tonoVisto(sx, sz) < 0 ? 10 + casa.epoca : 9 + casa.tipo + (tonoVisto(sx, sz) >= 0 ? 6 : 0)) : 0; // 22: clase 1 y 2 de epoca.js
       const vueltas = (mt ? 1 + codigoMuro(mt.tono < 0 ? Math.floor(seed * 16) : mt.tono, mt.color) : 0) + kc;
-      const li = this.canal ? this.canal.libra(x, z, -B[n + 4], L / 2, W / 2) : CERO; if (!li) continue; // encima de un cauce entre muros no hay casas
+      const co = this.corre ? this.corre.en(job.key, origen ? origen[0] : x, origen ? origen[1] : z) : CERO, px = x + co[0], pz = z + co[1]; // la huella viene corrida (corre.js): se dibuja en su lugar y se busca por su centro original
+      const li = this.canal ? this.canal.libra(px, pz, -B[n + 4], L / 2, W / 2) : CERO; if (!li) continue; // encima de un cauce entre muros no hay casas
       const altoCasa = zr && zr.casa && floors < 2 ? 0.72 + r * 0.16 : Math.min(99, floors) + seed * 0.999;
       const gira = ficha && ficha.gira && L < 99, Lc = gira ? W : L, Wc = gira ? L : W; // gira: la cumbrera va por el otro lado de la huella
-      push(5, x + li[0], z + li[1], (gira ? -((B[n + 4] + Math.PI / 2) % Math.PI) : -B[n + 4]) - (vueltas + 200 * (tipoBajo(sx, sz, sl, sw, floors, !!rv) + 1)) * 2 * Math.PI, -(Math.min(3200, Math.round(Lc * 10)) * 1000 + Math.min(999, Math.round(Wc * 10))), altoCasa);
+      push(5, px + li[0], pz + li[1], (gira ? -((B[n + 4] + Math.PI / 2) % Math.PI) : -B[n + 4]) - (vueltas + 200 * (tipoBajo(sx, sz, sl, sw, floors, !!rv) + 1)) * 2 * Math.PI, -(Math.min(3200, Math.round(Lc * 10)) * 1000 + Math.min(999, Math.round(Wc * 10))), altoCasa);
       if (zr && zr.alamos && hf.base(x, z) <= 2600) {
         const g0 = (zr.alamos.grupo || [2, 4])[0], g1 = (zr.alamos.grupo || [2, 4])[1];
         const nG = g0 + Math.floor(r * (g1 - g0 + 1));
@@ -1068,9 +1069,9 @@ export class Props {
       }
       // Cierro del antejardín: se arma después, por cuadra, cuando ya están las casas de la zona (ver _cierra).
       const cierre = (partido && origen[4] > 1 ? 'ninguno' : null) || (rv && rv.cierre) || cierreRural(x, z) || cierroVisto(x, z) || (casa.epoca === 13 ? 'ninguno' : null); // el adobe de fachada continua no tiene antejardín ni reja
-      job.casas.push(x + li[0], z + li[1], -B[n + 4], L, W, cierre, !cierre && (floors > 4 || area > 2500));
+      job.casas.push(px + li[0], pz + li[1], -B[n + 4], L, W, cierre, !cierre && (floors > 4 || area > 2500)); job.centros.push(x + li[0], z + li[1]);
     }
-    if (bEnd >= B.length) for (const q of data.cierros || []) job.casas.push(...q, false); // edificios con ficha y cierro visto en foto
+    if (bEnd >= B.length) for (const q of data.cierros || []) { job.casas.push(...q, false); job.centros.push(q[0], q[1]); } // edificios con ficha y cierro visto en foto
     job.b = bEnd; return bEnd >= B.length;
   }
   // Cierros de una zona (cierros.js): primero se anota cada casa en sus calles y después se arma cada cuadra, partiendo por
@@ -1078,7 +1079,7 @@ export class Props {
   _cierra(job, fin) {
     const c = job.casas, S = this.streets;
     if (!job.abiertas) { this._abreLocales(c, job.locales); job.abiertas = true; }
-    while (job.c < c.length) { for (let k = 0; k < 20 && job.c < c.length; k++, job.c += 7) anotar(job.lotes, S, c[job.c], c[job.c + 1], c[job.c + 2], c[job.c + 3], c[job.c + 4], c[job.c + 5], c[job.c + 6], c); if (performance.now() > fin) return false; }
+    while (job.c < c.length) { for (let k = 0; k < 20 && job.c < c.length; k++, job.c += 7) anotar(job.lotes, S, c[job.c], c[job.c + 1], c[job.c + 2], c[job.c + 3], c[job.c + 4], c[job.c + 5], c[job.c + 6], c, job.centros[job.c / 7 * 2], job.centros[job.c / 7 * 2 + 1]); if (performance.now() > fin) return false; }
     if (!job.cuadras) {
       const d = (g) => Math.hypot(g.t.x0 + g.t.tx * g.t.len / 2 - this.camX, g.t.z0 + g.t.tz * g.t.len / 2 - this.camZ);
       job.cuadras = [...job.lotes.values()].map((g) => [d(g), g]).sort((a, b) => b[0] - a[0]); job.cerca = job.cuadras.some((q) => q[0] < 260);
