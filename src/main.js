@@ -45,6 +45,7 @@ import { Signs } from './signs.js';
 import { Comercios } from './comercios.js';
 import { Roadside } from './roadside.js';
 import { Veredas } from './veredas.js';
+import { Accesos } from './accesos.js';
 import { Sombras } from './sombras.js';
 import { PlazaSanJose } from './plaza_san_jose.js';
 import { PlazaCultura } from './plaza_cultura.js';
@@ -71,7 +72,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26ft';
+const VERSION = '2026-12-26fu';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -295,7 +296,7 @@ vec3 CustomToneMapping(vec3 color) {
   const veredas = await fetch(new URL('../data/veredas/indice.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null)
     .then((indice) => (indice ? new Veredas({ base: new URL('../data/veredas/', import.meta.url), indice, hf, env: env.uniforms, shadowTex: shadows.tex, manifest,
       alCargar: (x0, z0, lado) => { if (props.zoneCells) props.rehaceZona(x0, z0, lado); } }) : null));
-  if (veredas) { veredas.omite = (x, z) => plazaNunoa.sinVereda(x, z); scene.add(veredas.group); props.veredas = veredas; }
+  if (veredas) { veredas.omite = (x, z) => plazaNunoa.sinVereda(x, z); scene.add(veredas.group); props.veredas = veredas; if (props.zoneCells) props.accesos = new Accesos({ veredas, props, urban }); }
   roadside.calles(props.streets, props, data.skyline); // para que los postes no caigan en la calzada ni en un edificio
   roadside.veredas = veredas;
   if (infra) { labels.add(infra.labels); }
@@ -557,7 +558,7 @@ vec3 CustomToneMapping(vec3 color) {
     armas.update(camera, env.elevation); plazaNunoa.update(camera, env.elevation);
     if (started) { roadside.update(camera); hitos.update(player.x, player.z); refugios.update(player.x, player.z); plaza.update(player.x, player.z); cultura.update(player.x, player.z); puentePiso.update(player.x, player.z); cerros?.update(camera); }
     props.nearU.value = fp ? 2.3 : Math.hypot(camera.position.x - player.x, camera.position.y - player.y, camera.position.z - player.z) * 0.92;
-    props.update(camera, player.speed); props.lejos?.update(camera); sombras?.update(renderer, camera);
+    props.update(camera, player.speed); props.accesos?.update(); props.lejos?.update(camera); sombras?.update(renderer, camera);
     let q = null;
     if (tq && queries.length < 6) { q = gl.createQuery(); gl.beginQuery(tq.TIME_ELAPSED_EXT, q); }
     renderer.render(scene, camera);
