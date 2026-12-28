@@ -21,6 +21,8 @@ const TONOS = {
 };
 const mapa = new Map(), clave = (x, z) => x * 262144 + z;
 for (const [t, p] of Object.entries(TONOS)) for (let i = 0; i < p.length; i += 2) mapa.set(clave(Math.round(p[i]), Math.round(p[i + 1])), t / 100);
+// Color del cierro que trae la ficha de un edificio (conjuntos.js).
+export function anotaTono(x, z, t) { mapa.set(clave(Math.round(x), Math.round(z)), t); }
 // Tono (0 a 1) del cierro visto en el edificio con centro en (x, z), o undefined.
 export function tonoCierro(x, z) {
   x = Math.round(x); z = Math.round(z);

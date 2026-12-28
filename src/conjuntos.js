@@ -3,6 +3,8 @@
 // El número de módulos sale del largo de cada huella. Colores planos y pocas caras, sin fotos pegadas.
 // De lejos, cada edificio es una caja con los mismos colores pintados por piso.
 // Para sumar otra villa: su JSON en data/conjuntos y su nombre en data/conjuntos/indice.json; no se toca el código.
+import { anotaCierro } from './cierros_vistos.js';
+import { anotaTono } from './cierros_color.js';
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { Solidos } from './centros_ski.js';
@@ -1103,8 +1105,25 @@ export class Conjuntos {
     if (!toca && !this.ed.some((e) => e.x > d.x0 - 100 && e.x < d.x0 + 4196 && e.z > d.z0 - 100 && e.z < d.z0 + 4196)) return d;
     const saca = (A, n, m, fuera = () => false, queda = () => false) => { if (!A) return A; const o = []; for (let k = 0; k < A.length; k += n) if (queda(A, k) || (!this.en(A[k], A[k + 1], m) && !fuera(A[k], A[k + 1]))) for (let i = 0; i < n; i++) o.push(A[k + i]); return o.length === A.length ? A : new Float32Array(o); };
     const despeje = this.villas.flatMap((v) => v.sin_arboles || []);
-    return { ...d, bld: saca(d.bld, 6, 1, undefined, (A, k) => A[k + 5] >= 5 && this.en(A[k], A[k + 1], 1, true)), // la huella alta no se dibuja, pero sin ella la vereda queda sin árboles (hileras.js)
+    const cierros = this._cierrosFichas(d);
+    return { ...d, cierros, bld: saca(d.bld, 6, 1, undefined, (A, k) => A[k + 5] >= 5 && this.en(A[k], A[k + 1], 1, true)), // la huella alta no se dibuja, pero sin ella la vereda queda sin árboles (hileras.js)
       trees: saca(d.trees, 4, 0.3, (x, z) => despeje.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < r * r)) };
+  }
+  // Cierro visto en foto de un edificio con ficha (`cierro: { tipo, tono }`): como su huella genérica ya no está, se entrega su
+  // caja (x, z, giro, largo, ancho, tipo) a props.js, que arma el cierro igual que el de cualquier casa. Sin `cierro`, nada.
+  _cierrosFichas(d) {
+    const o = [];
+    for (const v of this.villas) for (const F of v.fichas || []) {
+      if (!F.cierro) continue;
+      const P = F.contorno, N = P.length;
+      let L = 0, r = 0; for (let i = 0; i < N; i++) { const [a, b] = P[i], [c, e] = P[(i + 1) % N], l = Math.hypot(c - a, e - b); if (l > L) { L = l; r = Math.atan2(e - b, c - a); } }
+      const co = Math.cos(r), si = Math.sin(r), T = P.map(([x, z]) => x * co + z * si), S = P.map(([x, z]) => z * co - x * si);
+      const t0 = Math.min(...T), t1 = Math.max(...T), s0 = Math.min(...S), s1 = Math.max(...S), tm = (t0 + t1) / 2, sm = (s0 + s1) / 2, x = tm * co - sm * si, z = tm * si + sm * co;
+      if (x < d.x0 || x >= d.x0 + 4096 || z < d.z0 || z >= d.z0 + 4096) continue;
+      anotaCierro(x, z, F.cierro.tipo); if (F.cierro.tono != null) anotaTono(x, z, F.cierro.tono);
+      o.push([x, z, -r, t1 - t0, s1 - s0, F.cierro.tipo]);
+    }
+    return o;
   }
   sinTorres(skyline) {
     const T = this.indice.flatMap((m) => m.torres || []);

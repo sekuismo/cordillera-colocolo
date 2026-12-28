@@ -13,6 +13,8 @@ const VISTOS = {
 };
 const mapa = new Map(), cerca = new Set(), clave = (x, z) => x * 262144 + z; // cerca: cuadros de 64 m con algún edificio visto (casi todas las casas se descartan ahí)
 for (const [tipo, p] of Object.entries(VISTOS)) for (let i = 0; i < p.length; i += 2) { const x = Math.round(p[i]), z = Math.round(p[i + 1]); mapa.set(clave(x, z), tipo); for (const a of [-1, 1]) for (const b of [-1, 1]) cerca.add(clave((x + a) >> 6, (z + b) >> 6)); }
+// Cierro que trae la ficha de un edificio (conjuntos.js): queda como visto en su centro.
+export function anotaCierro(x, z, tipo) { x = Math.round(x); z = Math.round(z); mapa.set(clave(x, z), tipo); for (const a of [-1, 1]) for (const b of [-1, 1]) cerca.add(clave((x + a) >> 6, (z + b) >> 6)); }
 // Tipo de cierro visto en el edificio con centro en (x, z), o undefined.
 export function cierroVisto(x, z) {
   x = Math.round(x); z = Math.round(z); if (!cerca.has(clave(x >> 6, z >> 6))) return undefined;

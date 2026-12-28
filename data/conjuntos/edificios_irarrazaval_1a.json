@@ -178,6 +178,7 @@
   {
    "fila": "ir03",
    "numero": 577323,
+   "cierro": {"tipo": "reja", "tono": 0.42},
    "osm": 577333261,
    "contorno": [
     [

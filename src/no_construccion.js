@@ -4,6 +4,7 @@ export const FALSAS = [
   [31076.0, 59234.6875, 1219150, 'bus estacionado', 1945359369480136],
   [31079.0625, 59235.5625, 1219187, 'bus estacionado', 2185748028670368],
   [20791.5, 62086.25, 1311435, 'acceso al metro', 825545163979817],
+  [17955.25, 44797.0, 598695, 'vereda, sin casa', 1313586899839232],
 ];
 const falsa = (x, z) => FALSAS.some((f) => Math.abs(f[0] - x) < 0.2 && Math.abs(f[1] - z) < 0.2);
 export function sinFalsas(d) {

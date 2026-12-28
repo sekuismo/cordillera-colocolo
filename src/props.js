@@ -971,7 +971,7 @@ export class Props {
     job.t = tEnd; if (tEnd < T.length) return false;
     const B = data.bld, bEnd = Math.min(B.length, job.b + n * 6);
     for (let n = job.b; n < bEnd; n += 6) {
-      if (B[n + 5] >= 5) { job.casas.push(B[n], B[n + 1], -B[n + 4], B[n + 2], B[n + 3], cierroVisto(B[n], B[n + 1]), !cierroVisto(B[n], B[n + 1])); continue; } // los edificios altos están en el skyline (city.js), que se dibuja a cualquier distancia
+      if (B[n + 5] >= 5) { if (!data.cierros?.some((q) => Math.hypot(q[0] - B[n], q[1] - B[n + 1]) < Math.min(q[3], q[4]) / 2)) job.casas.push(B[n], B[n + 1], -B[n + 4], B[n + 2], B[n + 3], cierroVisto(B[n], B[n + 1]), !cierroVisto(B[n], B[n + 1])); continue; } // los edificios altos están en el skyline (city.js), que se dibuja a cualquier distancia
       const x = B[n], z = B[n + 1], L = B[n + 2], W = B[n + 3], area = L * W;
       const origen = this.origenesEpoca?.get([x, z, L, W].join(',')), partido = (origen?.[4] ?? 0) > 0, sx = partido ? origen[0] : x, sz = partido ? origen[1] : z;
       const sl = partido ? origen[2] : L, sw = partido ? origen[3] : W, areaSemilla = partido ? sl * sw : area, r = hash2(Math.round(sx * 4), Math.round(sz * 4), 13);
@@ -1015,6 +1015,7 @@ export class Props {
       const cierre = (partido && origen[4] > 1 ? 'ninguno' : null) || (rv && rv.cierre) || cierreRural(x, z) || cierroVisto(x, z) || (casa.epoca === 13 ? 'ninguno' : null); // el adobe de fachada continua no tiene antejardín ni reja
       job.casas.push(x + li[0], z + li[1], -B[n + 4], L, W, cierre, !cierre && (floors > 4 || area > 2500));
     }
+    if (bEnd >= B.length) for (const q of data.cierros || []) job.casas.push(...q, false); // edificios con ficha y cierro visto en foto
     job.b = bEnd; return bEnd >= B.length;
   }
   // Cierros de una zona (cierros.js): primero se anota cada casa en sus calles y después se arma cada cuadra, partiendo por

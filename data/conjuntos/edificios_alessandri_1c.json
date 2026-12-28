@@ -44,6 +44,7 @@
   {
    "fila": "al07",
    "numero": 665671,
+   "cierro": {"tipo": "reja", "tono": 0.42},
    "osm": 604098302,
    "contorno": [
     [
@@ -113,6 +114,7 @@
   {
    "fila": "al08",
    "numero": 675321,
+   "cierro": {"tipo": "reja", "tono": 0.42},
    "osm": 634031394,
    "contorno": [
     [

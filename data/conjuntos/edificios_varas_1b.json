@@ -154,6 +154,7 @@
   {
    "fila": "va08",
    "numero": 516855,
+   "cierro": {"tipo": "muro_reja", "tono": 0.65},
    "osm": 185101161,
    "contorno": [
     [
@@ -732,6 +733,7 @@
   {
    "fila": "va13",
    "numero": 538356,
+   "cierro": {"tipo": "reja", "tono": 0.42},
    "osm": 38619001,
    "contorno": [
     [

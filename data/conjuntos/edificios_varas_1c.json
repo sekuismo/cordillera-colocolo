@@ -134,6 +134,7 @@
   {
    "fila": "va14",
    "numero": 539968,
+   "cierro": {"tipo": "reja", "tono": 0.42},
    "osm": 38618993,
    "contorno": [
     [
@@ -204,6 +205,7 @@
   {
    "fila": "va15",
    "numero": 541972,
+   "cierro": {"tipo": "reja", "tono": 0.42},
    "osm": 38619000,
    "contorno": [
     [
@@ -497,6 +499,7 @@
   {
    "fila": "va18",
    "numero": 581010,
+   "cierro": {"tipo": "muro_reja", "tono": 0.8},
    "osm": 448372016,
    "contorno": [
     [
@@ -583,6 +586,7 @@
   {
    "fila": "va19",
    "numero": 573741,
+   "cierro": {"tipo": "muro_reja", "tono": 0.15},
    "osm": 584062368,
    "contorno": [
     [

@@ -74,6 +74,7 @@
   {
    "fila": "al01",
    "numero": 1229131,
+   "cierro": {"tipo": "reja", "tono": 0.42},
    "osm": 617647585,
    "contorno": [
     [
@@ -264,6 +265,7 @@
   {
    "fila": "al02",
    "numero": 1225398,
+   "cierro": {"tipo": "reja", "tono": 0.42},
    "contorno": [
     [
      20191.48,
@@ -358,6 +360,7 @@
   {
    "fila": "al03",
    "numero": 1235349,
+   "cierro": {"tipo": "muro_reja", "tono": 1.02},
    "osm": 578220824,
    "contorno": [
     [

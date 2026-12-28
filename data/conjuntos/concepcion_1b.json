@@ -475,6 +475,7 @@
   {
    "fila": "co505953",
    "numero": 505953,
+   "cierro": {"tipo": "reja", "tono": 0.42},
    "osm": 48269689,
    "contorno": [
     [

@@ -587,6 +587,7 @@
   {
    "fila": "ir11",
    "numero": 564149,
+   "cierro": {"tipo": "reja", "tono": 0.92},
    "osm": 400842320,
    "contorno": [
     [
