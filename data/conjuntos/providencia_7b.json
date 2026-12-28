@@ -1,0 +1,767 @@
+{
+ "id": "providencia_7b",
+ "nombre": "Providencia y La Concepcion segun fotos, b",
+ "fuente": "Contornos OpenStreetMap (ODbL); fotos Mapillary CC BY-SA 4.0, ver créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.1812,
+   0.1746,
+   0.162
+  ],
+  "h": [
+   0.2874,
+   0.1981,
+   0.159
+  ],
+  "hl": [
+   0.4564,
+   0.402,
+   0.3325
+  ],
+  "ho": [
+   0.1384,
+   0.1022,
+   0.0844
+  ],
+  "hv": [
+   0.0887,
+   0.1119,
+   0.1329
+  ],
+  "hz": [
+   0.3515,
+   0.3231,
+   0.2789
+  ],
+  "hcr": [
+   0.2623,
+   0.2705,
+   0.2705
+  ],
+  "hm": [
+   0.0648,
+   0.0452,
+   0.0369
+  ],
+  "i": [
+   0.5029,
+   0.4793,
+   0.4125
+  ],
+  "iv": [
+   0.0513,
+   0.0723,
+   0.0976
+  ],
+  "icr": [
+   0.1812,
+   0.1878,
+   0.1878
+  ],
+  "iaz": [
+   0.0252,
+   0.0931,
+   0.2307
+  ],
+  "isp": [
+   0.2016,
+   0.2232,
+   0.2542
+  ],
+  "iv2": [
+   0.0844,
+   0.117,
+   0.1559
+  ],
+  "j": [
+   0.4125,
+   0.4125,
+   0.3813
+  ],
+  "jm": [
+   0.107,
+   0.15,
+   0.1878
+  ],
+  "jv": [
+   0.0648,
+   0.1119,
+   0.1683
+  ],
+  "jvz": [
+   0.0685,
+   0.107,
+   0.1274
+  ],
+  "jv2": [
+   0.1119,
+   0.1746,
+   0.2462
+  ],
+  "jl": [
+   0.305,
+   0.3325,
+   0.3419
+  ],
+  "k": [
+   0.3916,
+   0.3325,
+   0.2462
+  ],
+  "km": [
+   0.0513,
+   0.1221,
+   0.107
+  ],
+  "kv": [
+   0.107,
+   0.2462,
+   0.2307
+  ],
+  "kvz": [
+   0.0343,
+   0.0762,
+   0.0723
+  ],
+  "kv2": [
+   0.15,
+   0.305,
+   0.2789
+  ],
+  "kv3": [
+   0.0612,
+   0.1559,
+   0.162
+  ],
+  "kp": [
+   0.162,
+   0.1878,
+   0.15
+  ],
+  "l": [
+   0.4793,
+   0.4678,
+   0.4342
+  ],
+  "lv": [
+   0.0513,
+   0.0513,
+   0.0513
+  ],
+  "lz": [
+   0.1559,
+   0.1384,
+   0.117
+  ],
+  "lcr": [
+   0.0976,
+   0.0931,
+   0.0887
+  ],
+  "lam": [
+   0.491,
+   0.3515,
+   0.0612
+  ],
+  "lm": [
+   0.305,
+   0.2623,
+   0.2016
+  ],
+  "mz": [
+   0.2016,
+   0.2159,
+   0.2307
+  ],
+  "mm": [
+   0.0343,
+   0.0513,
+   0.0844
+  ],
+  "mv": [
+   0.0578,
+   0.0976,
+   0.15
+  ],
+  "mvz": [
+   0.0369,
+   0.0578,
+   0.0844
+  ],
+  "ml": [
+   0.1946,
+   0.2384,
+   0.305
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "pv473734",
+   "numero": 473734,
+   "osm": 220397846,
+   "contorno": [
+    [
+     16902.0,
+     41768.3
+    ],
+    [
+     16921.0,
+     41787.5
+    ],
+    [
+     16898.8,
+     41808.8
+    ],
+    [
+     16892.6,
+     41801.7
+    ],
+    [
+     16886.8,
+     41795.0
+    ],
+    [
+     16880.6,
+     41787.9
+    ]
+   ],
+   "pisos": 16,
+   "alto_piso": 2.85,
+   "muro": "h",
+   "ventana": "hv",
+   "zocalo": {
+    "alto": 4.5,
+    "tipo": "cortina",
+    "color": "hz",
+    "cortina": "hcr",
+    "vidrio_hasta": 3.4,
+    "modulo": 4.0,
+    "margen": 0.45,
+    "hundido": 0.2
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.6,
+    "ancho": 0.45,
+    "antepecho": 0.85,
+    "dintel": 0.45,
+    "marco": "hm"
+   },
+   "lados": [
+    {
+     "tipo": "corrida",
+     "modulo": 2.4,
+     "antepecho": 0.9,
+     "dintel": 0.25,
+     "muro": "ho",
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.75,
+      "losa": "hl",
+      "baranda": "hl"
+     },
+     "lados": [
+      1
+     ]
+    },
+    {
+     "tipo": "corrida",
+     "modulo": 2.4,
+     "antepecho": 0.9,
+     "dintel": 0.25,
+     "muro": "ho",
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.75,
+      "losa": "hl",
+      "baranda": "hl"
+     },
+     "lados": [
+      3
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 1.0,
+    "color": "h"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      16901.0,
+      41788.0
+     ],
+     "rumbo": 45,
+     "largo": 9,
+     "ancho": 8,
+     "alto": 2.8,
+     "color": "h"
+    }
+   ],
+   "estimado": "Torre de ladrillo café de 16 pisos con balcones de losa clara: corridos en la cara suroriente y en una franja central de la surponiente; ventanas sueltas en el resto; locales con cortinas metálicas abajo. Caras norte y techo estimados; sin letreros.",
+   "pisos_nota": "16 pisos SII, OSM y foto."
+  },
+  {
+   "fila": "pv464644",
+   "numero": 464644,
+   "osm": 46884651,
+   "contorno": [
+    [
+     16984.8,
+     41542.3
+    ],
+    [
+     16995.6,
+     41553.7
+    ],
+    [
+     17022.3,
+     41528.6
+    ],
+    [
+     17011.5,
+     41517.2
+    ]
+   ],
+   "pisos": 6,
+   "alto_piso": 3.5,
+   "muro": "i",
+   "ventana": "iv",
+   "zocalo": {
+    "alto": 4.5,
+    "tipo": "cortina",
+    "color": "i",
+    "cortina": "icr",
+    "vidrio_hasta": 3.2,
+    "modulo": 4.8,
+    "margen": 0.35,
+    "marquesina": 0.2,
+    "marquesina_y": 3.5,
+    "marquesina_color": "iaz",
+    "hundido": 0.25
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.0,
+    "ancho": 0.45,
+    "antepecho": 1.1,
+    "dintel": 0.7
+   },
+   "lados": [
+    {
+     "lados": [
+      2
+     ],
+     "tipo": "corrida",
+     "modulo": 1.2,
+     "antepecho": 1.15,
+     "dintel": 0.35,
+     "muro": "isp",
+     "mezcla": [
+      "iv",
+      "iv",
+      "iv2"
+     ],
+     "pilares": {
+      "paso": 7.6,
+      "ancho": 0.85,
+      "vuelo": 0.2,
+      "color": "i",
+      "desde": 4.5
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 0.9,
+    "color": "i"
+   },
+   "estimado": "Edificio de 6 pisos: fachada de dos paños de ventanas corridas entre pilares claros, locales con cortinas y franja azul; costado largo claro con ventanas sueltas. Franja sin texto. Caras posteriores y techo estimados.",
+   "pisos_nota": "6 pisos SII y foto."
+  },
+  {
+   "fila": "pv461106",
+   "numero": 461106,
+   "osm": 589547584,
+   "contorno": [
+    [
+     16847.3,
+     41462.7
+    ],
+    [
+     16853.2,
+     41457.4
+    ],
+    [
+     16843.6,
+     41445.4
+    ],
+    [
+     16844.7,
+     41444.2
+    ],
+    [
+     16842.5,
+     41440.1
+    ],
+    [
+     16818.6,
+     41414.6
+    ],
+    [
+     16808.5,
+     41419.5
+    ],
+    [
+     16826.9,
+     41440.0
+    ]
+   ],
+   "pisos": 11,
+   "alto_piso": 3.15,
+   "muro": "jm",
+   "ventana": "jv",
+   "zocalo": {
+    "alto": 7.2,
+    "tipo": "vitrina",
+    "color": "j",
+    "vidrio": "jvz",
+    "vidrio_hasta": 6.2,
+    "modulo": 3.0,
+    "margen": 0.15,
+    "filas": 2,
+    "perfil": "j",
+    "marquesina": 1.3,
+    "marquesina_y": 3.5,
+    "marquesina_color": "j",
+    "hundido": 0.3
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 1.4,
+    "antepecho": 0.3,
+    "dintel": 0.1,
+    "mezcla": [
+     "jv",
+     "jv",
+     "jv",
+     "jv2"
+    ],
+    "losa": "jl"
+   },
+   "remate": {
+    "parapeto": 1.3,
+    "color": "j"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      16828.0,
+      41434.0
+     ],
+     "rumbo": 47,
+     "largo": 12,
+     "ancho": 8,
+     "alto": 2.6,
+     "color": "j"
+    }
+   ],
+   "estimado": "Torre de vidrio azul gris de 11 pisos sobre basamento de dos niveles con losas claras salientes y vestíbulo vidriado. Árboles tapan parte de la torre en las fotos: caras no vistas y techo estimados; sin letreros.",
+   "pisos_nota": "11 pisos SII y OSM."
+  },
+  {
+   "fila": "pv451142",
+   "numero": 451142,
+   "osm": 291272212,
+   "contorno": [
+    [
+     16770.1,
+     41196.1
+    ],
+    [
+     16771.3,
+     41199.1
+    ],
+    [
+     16760.7,
+     41203.2
+    ],
+    [
+     16767.4,
+     41220.6
+    ],
+    [
+     16783.7,
+     41214.3
+    ],
+    [
+     16784.5,
+     41216.5
+    ],
+    [
+     16828.6,
+     41200.2
+    ],
+    [
+     16835.3,
+     41197.7
+    ],
+    [
+     16839.5,
+     41195.7
+    ],
+    [
+     16843.5,
+     41193.0
+    ],
+    [
+     16847.0,
+     41189.7
+    ],
+    [
+     16850.7,
+     41186.1
+    ],
+    [
+     16863.3,
+     41172.1
+    ],
+    [
+     16865.6,
+     41169.5
+    ],
+    [
+     16897.4,
+     41136.5
+    ],
+    [
+     16860.0,
+     41101.9
+    ],
+    [
+     16849.8,
+     41113.0
+    ],
+    [
+     16867.6,
+     41129.5
+    ],
+    [
+     16854.0,
+     41144.3
+    ],
+    [
+     16836.9,
+     41128.5
+    ],
+    [
+     16811.0,
+     41156.5
+    ],
+    [
+     16812.2,
+     41159.8
+    ],
+    [
+     16798.5,
+     41164.7
+    ],
+    [
+     16783.7,
+     41182.3
+    ],
+    [
+     16786.6,
+     41189.8
+    ]
+   ],
+   "pisos": 8,
+   "alto_piso": 3.7,
+   "muro": "km",
+   "ventana": "kv",
+   "zocalo": {
+    "alto": 4.6,
+    "tipo": "vitrina",
+    "color": "k",
+    "vidrio": "kvz",
+    "vidrio_hasta": 4.0,
+    "modulo": 5.5,
+    "margen": 0.45,
+    "filas": 2,
+    "perfil": "km",
+    "pilastras": "k",
+    "vuelo_pilastra": 0.2,
+    "hundido": 0.3
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 1.5,
+    "antepecho": 0.75,
+    "dintel": 0.08,
+    "mezcla": [
+     "kv",
+     "kv",
+     "kv2",
+     "kv3"
+    ],
+    "pilares": {
+     "paso": 3.0,
+     "ancho": 0.12,
+     "vuelo": 0.2,
+     "color": "kp",
+     "desde": 4.6
+    }
+   },
+   "remate": {
+    "parapeto": 1.4,
+    "color": "k"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      16826.0,
+      41180.0
+     ],
+     "rumbo": 70,
+     "largo": 8,
+     "ancho": 6,
+     "alto": 3.2,
+     "color": "k"
+    }
+   ],
+   "estimado": "Edificio curvo de vidrio verde de 8 niveles con parasoles verticales finos, coronamiento beige y primer piso con pilares. Planta según OpenStreetMap; caras posteriores y techo estimados; sin letreros ni logos.",
+   "pisos_nota": "8 niveles en foto (edificio entero visible); SII 9."
+  },
+  {
+   "fila": "pv463104",
+   "numero": 463104,
+   "osm": 46884652,
+   "contorno": [
+    [
+     17039.8,
+     41495.9
+    ],
+    [
+     17052.2,
+     41508.8
+    ],
+    [
+     17069.7,
+     41491.9
+    ],
+    [
+     17057.2,
+     41479.0
+    ]
+   ],
+   "pisos": 5,
+   "alto_piso": 3.1,
+   "muro": "l",
+   "ventana": "lv",
+   "zocalo": {
+    "alto": 3.4,
+    "tipo": "cortina",
+    "color": "lz",
+    "cortina": "lcr",
+    "vidrio_hasta": 2.5,
+    "modulo": 3.6,
+    "margen": 0.35,
+    "marquesina": 0.3,
+    "marquesina_y": 2.8,
+    "marquesina_color": "lam",
+    "hundido": 0.25
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.6,
+    "ancho": 0.66,
+    "antepecho": 0.95,
+    "dintel": 0.4,
+    "marco": "lm",
+    "pilares": {
+     "paso": 3.6,
+     "ancho": 0.35,
+     "vuelo": 0.18,
+     "color": "l",
+     "desde": 3.4
+    }
+   },
+   "remate": {
+    "parapeto": 0.8,
+    "color": "l"
+   },
+   "estimado": "Edificio blanco de 5 pisos con retícula de hormigón, ventanas anchas oscuras y franja amarilla sobre el primer piso, sin texto. Los árboles tapan parte en las fotos; caras no vistas y techo estimados.",
+   "pisos_nota": "5 pisos SII y foto."
+  },
+  {
+   "fila": "pv469885",
+   "numero": 469885,
+   "osm": 1444378014,
+   "contorno": [
+    [
+     17097.8,
+     41668.6
+    ],
+    [
+     17088.0,
+     41679.0
+    ],
+    [
+     17081.3,
+     41686.1
+    ],
+    [
+     17105.2,
+     41711.2
+    ],
+    [
+     17112.8,
+     41702.0
+    ],
+    [
+     17118.0,
+     41695.7
+    ],
+    [
+     17095.3,
+     41675.8
+    ],
+    [
+     17100.1,
+     41671.1
+    ]
+   ],
+   "pisos": 5,
+   "alto_piso": 3.1,
+   "muro": "mm",
+   "ventana": "mv",
+   "zocalo": {
+    "alto": 12.4,
+    "tipo": "vitrina",
+    "color": "mz",
+    "vidrio": "mvz",
+    "vidrio_hasta": 11.6,
+    "modulo": 3.0,
+    "margen": 0.3,
+    "filas": 5,
+    "perfil": "mz",
+    "pilastras": "mz",
+    "vuelo_pilastra": 0.15,
+    "hundido": 0.25
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 1.6,
+    "antepecho": 0.55,
+    "dintel": 0.2,
+    "losa": "ml"
+   },
+   "remate": {
+    "parapeto": 0.8,
+    "color": "mz"
+   },
+   "estimado": "Ala de 5 pisos del edificio Palladio: rejilla de vidrio azul gris con pilastras claras. Caras interiores y techo estimados; sin letreros.",
+   "pisos_nota": "5 pisos SII y foto."
+  }
+ ]
+}
