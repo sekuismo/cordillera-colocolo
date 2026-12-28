@@ -1,0 +1,643 @@
+{
+ "id": "edificios_florida_1a",
+ "nombre": "Paso del Roble y Plaza Vespucio según fotos",
+ "fuente": "Contornos OpenStreetMap (ODbL) y catastro; fotos Mapillary CC BY-SA 4.0, ver créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.1384,
+   0.1329,
+   0.1221
+  ],
+  "malla": [
+   0.1683,
+   0.1714,
+   0.1746
+  ],
+  "mallac": [
+   0.305,
+   0.314,
+   0.305
+  ],
+  "vid": [
+   0.0343,
+   0.0482,
+   0.0648
+  ],
+  "blanco": [
+   0.6584,
+   0.6445,
+   0.6038
+  ],
+  "gris": [
+   0.402,
+   0.402,
+   0.3813
+  ],
+  "rojo": [
+   0.3095,
+   0.0307,
+   0.0482
+  ],
+  "ladrillo": [
+   0.3613,
+   0.159,
+   0.1119
+  ],
+  "azul": [
+   0.1683,
+   0.2747,
+   0.4287
+  ],
+  "azulc": [
+   0.2623,
+   0.3813,
+   0.5271
+  ],
+  "oliva": [
+   0.4397,
+   0.4678,
+   0.1981
+  ],
+  "verde": [
+   0.1878,
+   0.2346,
+   0.1274
+  ],
+  "crema": [
+   0.7305,
+   0.6584,
+   0.4342
+  ],
+  "marfil": [
+   0.7305,
+   0.6724,
+   0.5149
+  ],
+  "cafe": [
+   0.1746,
+   0.0976,
+   0.0762
+  ],
+  "oxido": [
+   0.3419,
+   0.1119,
+   0.0685
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "fl01",
+   "numero": 912503,
+   "contorno": [
+    [
+     18670.25,
+     51712.67
+    ],
+    [
+     18707.56,
+     51690.3
+    ],
+    [
+     18732.75,
+     51732.33
+    ],
+    [
+     18695.44,
+     51754.7
+    ]
+   ],
+   "pisos": 6,
+   "alto_piso": 3.1,
+   "muro": "malla",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 3.8,
+    "tipo": "vitrina",
+    "color": "gris",
+    "vidrio": "vid",
+    "vidrio_desde": 0.2,
+    "vidrio_hasta": 3.0,
+    "modulo": 4.4,
+    "margen": 0.4
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.2,
+    "ancho": 0.86,
+    "antepecho": 0.35,
+    "dintel": 0.35
+   },
+   "losa": "mallac",
+   "remate": {
+    "parapeto": 1.1,
+    "color": "mallac"
+   },
+   "estimado": "Volumen de 6 pisos con fachada de malla metálica gris en paños chicos, losas a la vista y primer piso de vitrinas. Lienzos publicitarios no modelados; caras sur y oriente estimadas.",
+   "pisos_nota": "6 pisos en el catastro y en la foto."
+  },
+  {
+   "fila": "fl02",
+   "numero": 931460,
+   "osm": 554021991,
+   "contorno": [
+    [
+     18620.84,
+     52108.49
+    ],
+    [
+     18609.23,
+     52115.07
+    ],
+    [
+     18599.72,
+     52098.67
+    ],
+    [
+     18611.38,
+     52092.07
+    ]
+   ],
+   "pisos": 3,
+   "alto_piso": 2.8,
+   "muro": "blanco",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 2.8,
+    "tipo": "vitrina",
+    "color": "blanco",
+    "vidrio": "vid",
+    "vidrio_desde": 0.2,
+    "vidrio_hasta": 2.5,
+    "modulo": 3.0,
+    "margen": 0.25
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.4,
+    "ancho": 0.9,
+    "antepecho": 0.3,
+    "dintel": 0.6,
+    "fajas": [
+     [
+      6.9,
+      8.0,
+      "rojo"
+     ]
+    ]
+   },
+   "remate": {
+    "parapeto": 0.6,
+    "color": "blanco"
+   },
+   "estimado": "Local comercial de vidrio oscuro con marco blanco y faja roja arriba. Fotos de 2016; letreros no modelados.",
+   "pisos_nota": "3 pisos en el catastro; la foto muestra dos de vidrio y la faja alta."
+  },
+  {
+   "fila": "fl03",
+   "numero": 913486,
+   "contorno": [
+    [
+     18456.48,
+     51739.21
+    ],
+    [
+     18479.54,
+     51726.14
+    ],
+    [
+     18489.4,
+     51743.54
+    ],
+    [
+     18466.34,
+     51756.61
+    ]
+   ],
+   "pisos": 15,
+   "alto_piso": 2.95,
+   "muro": "ladrillo",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 2.95,
+    "tipo": "muro",
+    "color": "ladrillo",
+    "vidrio": "vid"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.6,
+    "ancho": 0.6,
+    "antepecho": 0.95,
+    "dintel": 0.45
+   },
+   "lados": [
+    {
+     "hacia": 330,
+     "tol": 30,
+     "panos": [
+      [
+       0.5,
+       0.95,
+       "azul"
+      ]
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 1,
+      "vuelo": 0.5,
+      "losa": "azulc",
+      "baranda": "azul"
+     }
+    },
+    {
+     "hacia": 150,
+     "tol": 30,
+     "panos": [
+      [
+       0.35,
+       0.65,
+       "azul"
+      ]
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 2,
+      "vuelo": 0.4,
+      "losa": "azulc",
+      "baranda": "azul"
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 0.8,
+    "color": "ladrillo"
+   },
+   "estimado": "Torre de 15 pisos de ladrillo con paños azules y balcones azules en el extremo surponiente, que en la realidad son curvos y aquí van rectos.",
+   "pisos_nota": "SII 17, OSM 15; en la foto fl03_1 se ve la torre entera con 15."
+  },
+  {
+   "fila": "fl04",
+   "numero": 910590,
+   "osm": 598443778,
+   "contorno": [
+    [
+     18556.42,
+     51706.8
+    ],
+    [
+     18552.13,
+     51699.79
+    ],
+    [
+     18554.61,
+     51698.28
+    ],
+    [
+     18551.69,
+     51693.5
+    ],
+    [
+     18550.42,
+     51694.28
+    ],
+    [
+     18543.52,
+     51683.03
+    ],
+    [
+     18544.8,
+     51682.25
+    ],
+    [
+     18541.62,
+     51677.05
+    ],
+    [
+     18540.34,
+     51677.83
+    ],
+    [
+     18535.99,
+     51670.71
+    ],
+    [
+     18551.8,
+     51661.08
+    ],
+    [
+     18556.69,
+     51669.06
+    ],
+    [
+     18554.17,
+     51670.61
+    ],
+    [
+     18557.13,
+     51675.43
+    ],
+    [
+     18558.18,
+     51674.79
+    ],
+    [
+     18565.22,
+     51686.29
+    ],
+    [
+     18564.17,
+     51686.93
+    ],
+    [
+     18566.63,
+     51690.96
+    ],
+    [
+     18568.48,
+     51689.83
+    ],
+    [
+     18573.17,
+     51697.48
+    ],
+    [
+     18566.37,
+     51701.63
+    ],
+    [
+     18565.97,
+     51700.98
+    ]
+   ],
+   "pisos": 15,
+   "alto_piso": 2.9,
+   "muro": "oliva",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 2.9,
+    "tipo": "muro",
+    "color": "oliva",
+    "vidrio": "vid"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.7,
+    "ancho": 0.62,
+    "antepecho": 0.95,
+    "dintel": 0.45
+   },
+   "lados": [
+    {
+     "min": 12,
+     "panos": [
+      [
+       0.64,
+       0.76,
+       "verde"
+      ]
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 2,
+      "vuelo": 0.55,
+      "losa": "crema",
+      "baranda": "crema"
+     }
+    }
+   ],
+   "losa": "crema",
+   "remate": {
+    "parapeto": 0.7,
+    "color": "oliva"
+   },
+   "estimado": "Torre de 15 pisos verde oliva con franjas claras por piso, balcones al centro de las caras largas y un paño verde oscuro. Mismo tipo que la torre vecina; primeros pisos tapados.",
+   "pisos_nota": "SII y foto; OSM dice 15."
+  },
+  {
+   "fila": "fl05",
+   "numero": 914697,
+   "contorno": [
+    [
+     18413.56,
+     51782.58
+    ],
+    [
+     18415.45,
+     51744.13
+    ],
+    [
+     18428.94,
+     51744.79
+    ],
+    [
+     18427.05,
+     51783.25
+    ]
+   ],
+   "pisos": 16,
+   "alto_piso": 3.0,
+   "muro": "marfil",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 3.0,
+    "tipo": "muro",
+    "color": "cafe",
+    "vidrio": "vid"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.7,
+    "ancho": 0.66,
+    "antepecho": 0.95,
+    "dintel": 0.45
+   },
+   "lados": [
+    {
+     "min": 25,
+     "panos": [
+      [
+       0.0,
+       0.2,
+       "cafe"
+      ],
+      [
+       0.8,
+       1.0,
+       "cafe"
+      ],
+      [
+       0.42,
+       0.5,
+       "oxido"
+      ]
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 4,
+      "vuelo": 0.6,
+      "losa": "marfil",
+      "baranda": "marfil"
+     }
+    },
+    {
+     "max": 20,
+     "panos": [
+      [
+       0.0,
+       1.0,
+       "cafe"
+      ]
+     ]
+    }
+   ],
+   "losa": "marfil",
+   "remate": {
+    "parapeto": 0.8,
+    "color": "marfil"
+   },
+   "estimado": "Torre de 16 pisos color marfil con extremos café, paños color óxido y balcones al centro de las caras largas. Cara oriente estimada igual a la poniente.",
+   "pisos_nota": "SII 16, OSM 17."
+  },
+  {
+   "fila": "fl06",
+   "numero": 910932,
+   "osm": 598443779,
+   "contorno": [
+    [
+     18517.0,
+     51696.51
+    ],
+    [
+     18501.46,
+     51705.44
+    ],
+    [
+     18498.32,
+     51699.98
+    ],
+    [
+     18500.61,
+     51698.66
+    ],
+    [
+     18498.27,
+     51694.59
+    ],
+    [
+     18496.97,
+     51695.34
+    ],
+    [
+     18492.59,
+     51687.76
+    ],
+    [
+     18491.59,
+     51688.33
+    ],
+    [
+     18488.55,
+     51683.07
+    ],
+    [
+     18504.1,
+     51674.15
+    ],
+    [
+     18507.13,
+     51679.4
+    ],
+    [
+     18504.43,
+     51680.96
+    ],
+    [
+     18506.16,
+     51683.95
+    ],
+    [
+     18507.58,
+     51683.13
+    ],
+    [
+     18510.23,
+     51687.71
+    ],
+    [
+     18508.81,
+     51688.53
+    ],
+    [
+     18511.16,
+     51692.6
+    ],
+    [
+     18513.86,
+     51691.05
+    ]
+   ],
+   "pisos": 16,
+   "alto_piso": 2.9,
+   "muro": "oliva",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 2.9,
+    "tipo": "muro",
+    "color": "oliva",
+    "vidrio": "vid"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.7,
+    "ancho": 0.62,
+    "antepecho": 0.95,
+    "dintel": 0.45
+   },
+   "lados": [
+    {
+     "min": 12,
+     "panos": [
+      [
+       0.64,
+       0.76,
+       "verde"
+      ]
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 2,
+      "vuelo": 0.55,
+      "losa": "crema",
+      "baranda": "crema"
+     }
+    },
+    {
+     "lados": [
+      5
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 1,
+      "vuelo": 0.55,
+      "losa": "crema",
+      "baranda": "crema"
+     }
+    }
+   ],
+   "losa": "crema",
+   "remate": {
+    "parapeto": 0.7,
+    "color": "oliva"
+   },
+   "estimado": "Torre de 16 pisos verde oliva con franjas claras por piso, balcones al centro de las caras largas y un paño verde oscuro. Mismo tipo que la torre vecina; primeros pisos tapados.",
+   "pisos_nota": "SII y foto; OSM dice 15."
+  }
+ ]
+}

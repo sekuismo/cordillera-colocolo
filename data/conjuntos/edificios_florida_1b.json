@@ -1,0 +1,346 @@
+{
+ "id": "edificios_florida_1b",
+ "nombre": "Hospital, oficinas, banco y Lía Aguirre en La Florida según fotos",
+ "fuente": "Contornos OpenStreetMap (ODbL) y catastro; fotos Mapillary CC BY-SA 4.0, ver créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.1384,
+   0.1329,
+   0.1221
+  ],
+  "cafe": [
+   0.1022,
+   0.0742,
+   0.0648
+  ],
+  "cafeosc": [
+   0.0423,
+   0.0319,
+   0.0296
+  ],
+  "beige": [
+   0.402,
+   0.3613,
+   0.314
+  ],
+  "vid": [
+   0.0343,
+   0.0482,
+   0.0648
+  ],
+  "arena": [
+   0.6939,
+   0.4678,
+   0.2502
+  ],
+  "vidazul": [
+   0.1981,
+   0.2961,
+   0.5089
+  ],
+  "rojo": [
+   0.4678,
+   0.0685,
+   0.0595
+  ],
+  "ladrillo": [
+   0.2384,
+   0.0953,
+   0.0802
+  ],
+  "griso": [
+   0.117,
+   0.117,
+   0.1274
+  ],
+  "carbon": [
+   0.0887,
+   0.0908,
+   0.1046
+  ],
+  "grisc": [
+   0.2874,
+   0.2961,
+   0.305
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "fl07",
+   "numero": 900764,
+   "osm": 637976350,
+   "contorno": [
+    [
+     18542.14,
+     51484.04
+    ],
+    [
+     18541.06,
+     51471.05
+    ],
+    [
+     18573.94,
+     51473.98
+    ],
+    [
+     18573.52,
+     51478.37
+    ],
+    [
+     18588.53,
+     51479.79
+    ],
+    [
+     18586.43,
+     51505.97
+    ],
+    [
+     18548.37,
+     51502.37
+    ]
+   ],
+   "pisos": 4,
+   "alto_piso": 3.45,
+   "muro": "cafe",
+   "ventana": "cafeosc",
+   "zocalo": {
+    "alto": 6.9,
+    "tipo": "vitrina",
+    "color": "beige",
+    "vidrio": "vid",
+    "vidrio_desde": 0.3,
+    "vidrio_hasta": 3.9,
+    "modulo": 3.0,
+    "margen": 0.12,
+    "filas": 1
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 0.9,
+    "ancho": 0.5,
+    "antepecho": 0.25,
+    "dintel": 0.25
+   },
+   "remate": {
+    "parapeto": 0.5,
+    "color": "cafe"
+   },
+   "estimado": "Hospital de 4 pisos: primer piso vidriado, faja beige y dos pisos de celosías verticales café. Letreros no modelados; cara poniente estimada.",
+   "pisos_nota": "4 pisos en el catastro y en las fotos."
+  },
+  {
+   "fila": "fl08",
+   "numero": 919905,
+   "osm": 426457041,
+   "contorno": [
+    [
+     18361.54,
+     51856.11
+    ],
+    [
+     18351.46,
+     51862.29
+    ],
+    [
+     18369.02,
+     51890.79
+    ],
+    [
+     18379.09,
+     51884.61
+    ]
+   ],
+   "pisos": 15,
+   "alto_piso": 3.14,
+   "muro": "arena",
+   "ventana": "vidazul",
+   "zocalo": {
+    "alto": 3.14,
+    "tipo": "muro",
+    "color": "arena",
+    "vidrio": "vid"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.2,
+    "ancho": 0.82,
+    "antepecho": 0.9,
+    "dintel": 0.5
+   },
+   "lados": [
+    {
+     "hacia": 58,
+     "tol": 40,
+     "panos": [
+      [
+       0.38,
+       0.62,
+       "vidazul"
+      ]
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 1.0,
+    "color": "arena"
+   },
+   "estimado": "Torre de oficinas de 15 pisos color arena con ventanas azules y paño central de vidrio al nororiente. Base tapada por el muro; otras caras estimadas.",
+   "pisos_nota": "15 pisos en el catastro, OSM y fotos."
+  },
+  {
+   "fila": "fl09",
+   "numero": 940113,
+   "osm": 1371622440,
+   "contorno": [
+    [
+     18627.52,
+     52288.82
+    ],
+    [
+     18630.53,
+     52285.61
+    ],
+    [
+     18627.97,
+     52279.66
+    ],
+    [
+     18621.94,
+     52273.92
+    ],
+    [
+     18611.84,
+     52284.75
+    ],
+    [
+     18626.18,
+     52298.16
+    ],
+    [
+     18618.51,
+     52306.33
+    ],
+    [
+     18623.14,
+     52310.5
+    ],
+    [
+     18636.26,
+     52296.79
+    ]
+   ],
+   "pisos": 2,
+   "alto_piso": 4.0,
+   "muro": "ladrillo",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 3.6,
+    "tipo": "vitrina",
+    "color": "ladrillo",
+    "vidrio": "vid",
+    "vidrio_desde": 0.4,
+    "vidrio_hasta": 3.0,
+    "modulo": 3.2,
+    "margen": 0.6
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.0,
+    "ancho": 0.6,
+    "antepecho": 0.9,
+    "dintel": 1.2,
+    "fajas": [
+     [
+      6.8,
+      8.0,
+      "rojo"
+     ]
+    ]
+   },
+   "remate": {
+    "parapeto": 0.7,
+    "color": "rojo"
+   },
+   "estimado": "Banco de 2 pisos de ladrillo con franja roja arriba. Sin logos; cara poniente estimada.",
+   "pisos_nota": "2 pisos en el catastro y en las fotos."
+  },
+  {
+   "fila": "fl10",
+   "numero": 945816,
+   "osm": 1371622413,
+   "contorno": [
+    [
+     18506.49,
+     52421.34
+    ],
+    [
+     18506.7,
+     52434.33
+    ],
+    [
+     18532.91,
+     52433.89
+    ],
+    [
+     18532.7,
+     52421.47
+    ],
+    [
+     18523.81,
+     52421.62
+    ],
+    [
+     18523.69,
+     52414.24
+    ],
+    [
+     18510.89,
+     52414.45
+    ],
+    [
+     18511.0,
+     52421.26
+    ]
+   ],
+   "pisos": 16,
+   "alto_piso": 2.75,
+   "muro": "carbon",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 3.0,
+    "tipo": "muro",
+    "color": "griso",
+    "vidrio": "vid"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.6,
+    "ancho": 0.3,
+    "antepecho": 0.9,
+    "dintel": 0.7
+   },
+   "lados": [
+    {
+     "hacia": 180,
+     "tol": 35,
+     "ancho": 0.6,
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 3,
+      "vuelo": 0.8,
+      "losa": "grisc",
+      "baranda": "grisc"
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 0.9,
+    "color": "grisc"
+   },
+   "estimado": "Torre de 16 pisos gris oscuro con fachada sur de balcones claros corridos. El escalonado de los pisos bajos y la cara norte son estimados o no modelados.",
+   "pisos_nota": "Catastro 13; en la foto fl10_28 se ve la torre entera con 16."
+  }
+ ]
+}

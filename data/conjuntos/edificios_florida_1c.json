@@ -1,0 +1,405 @@
+{
+ "id": "edificios_florida_1c",
+ "nombre": "Torres de Avenida Macul según fotos",
+ "fuente": "Contornos OpenStreetMap (ODbL) y catastro; fotos Mapillary CC BY-SA 4.0, ver créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.1384,
+   0.1329,
+   0.1221
+  ],
+  "ladrillo": [
+   0.2747,
+   0.0953,
+   0.0844
+  ],
+  "crema": [
+   0.7454,
+   0.6724,
+   0.552
+  ],
+  "blanco": [
+   0.6308,
+   0.6445,
+   0.6584
+  ],
+  "gris": [
+   0.2664,
+   0.227,
+   0.2086
+  ],
+  "arena": [
+   0.7157,
+   0.6172,
+   0.4564
+  ],
+  "naranja": [
+   0.5583,
+   0.1384,
+   0.0931
+  ],
+  "vid": [
+   0.0343,
+   0.0482,
+   0.0648
+  ],
+  "marco": [
+   0.5776,
+   0.5906,
+   0.5776
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "fl12",
+   "numero": 742838,
+   "osm": 445604407,
+   "contorno": [
+    [
+     18628.31,
+     48118.05
+    ],
+    [
+     18627.74,
+     48133.17
+    ],
+    [
+     18667.63,
+     48134.67
+    ],
+    [
+     18668.2,
+     48119.54
+    ]
+   ],
+   "pisos": 13,
+   "alto_piso": 3.1,
+   "muro": "ladrillo",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 3.6,
+    "tipo": "vitrina",
+    "color": "crema",
+    "vidrio": "vid",
+    "vidrio_desde": 0.2,
+    "vidrio_hasta": 2.8,
+    "modulo": 3.4,
+    "margen": 0.4,
+    "filas": 1
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.6,
+    "ancho": 0.6,
+    "antepecho": 0.95,
+    "dintel": 0.45
+   },
+   "lados": [
+    {
+     "lados": [
+      1
+     ],
+     "panos": [
+      [
+       0.3,
+       0.7,
+       "crema"
+      ]
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 2,
+      "vuelo": 0.55,
+      "losa": "crema",
+      "baranda": "crema"
+     }
+    },
+    {
+     "hacia": 180,
+     "tol": 30,
+     "panos": [
+      [
+       0.12,
+       0.28,
+       "crema"
+      ],
+      [
+       0.44,
+       0.56,
+       "crema"
+      ],
+      [
+       0.72,
+       0.88,
+       "crema"
+      ]
+     ]
+    },
+    {
+     "hacia": 0,
+     "tol": 40,
+     "panos": [
+      [
+       0.3,
+       0.7,
+       "crema"
+      ]
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 2,
+      "vuelo": 0.55,
+      "losa": "crema",
+      "baranda": "crema"
+     }
+    }
+   ],
+   "losa": "crema",
+   "remate": {
+    "parapeto": 0.9,
+    "color": "crema"
+   },
+   "estimado": "Torre de 13 pisos de ladrillo rojo con paños y balcones color crema. Caras oriente y norte estimadas.",
+   "pisos_nota": "13 pisos en el catastro y OSM."
+  },
+  {
+   "fila": "fl13",
+   "numero": 751943,
+   "osm": 1123486360,
+   "contorno": [
+    [
+     18612.79,
+     48353.02
+    ],
+    [
+     18612.57,
+     48359.36
+    ],
+    [
+     18611.27,
+     48359.32
+    ],
+    [
+     18610.59,
+     48378.48
+    ],
+    [
+     18616.28,
+     48378.67
+    ],
+    [
+     18616.23,
+     48380.27
+    ],
+    [
+     18627.06,
+     48380.65
+    ],
+    [
+     18627.01,
+     48382.04
+    ],
+    [
+     18654.98,
+     48383.0
+    ],
+    [
+     18655.01,
+     48381.9
+    ],
+    [
+     18664.06,
+     48382.21
+    ],
+    [
+     18664.46,
+     48370.33
+    ],
+    [
+     18657.61,
+     48370.1
+    ],
+    [
+     18657.7,
+     48367.44
+    ],
+    [
+     18626.13,
+     48366.36
+    ],
+    [
+     18626.36,
+     48359.67
+    ],
+    [
+     18625.07,
+     48359.63
+    ],
+    [
+     18625.28,
+     48353.46
+    ]
+   ],
+   "pisos": 12,
+   "alto_piso": 3.0,
+   "muro": "blanco",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 3.0,
+    "tipo": "muro",
+    "color": "blanco",
+    "vidrio": "vid"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.6,
+    "ancho": 0.55,
+    "antepecho": 0.95,
+    "dintel": 0.45
+   },
+   "lados": [
+    {
+     "hacia": 270,
+     "tol": 30,
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 2,
+      "vuelo": 0.6,
+      "losa": "blanco",
+      "baranda": "marco"
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 0.9,
+    "color": "blanco"
+   },
+   "estimado": "Torre de 12 pisos blanco grisáceo con ventanas chicas y balcones hacia el poniente. Cuerpos escalonados no modelados.",
+   "pisos_nota": "12 pisos en el catastro y en las fotos."
+  },
+  {
+   "fila": "fl14",
+   "numero": 730170,
+   "contorno": [
+    [
+     18599.92,
+     47809.68
+    ],
+    [
+     18580.42,
+     47809.2
+    ],
+    [
+     18580.71,
+     47797.7
+    ],
+    [
+     18600.2,
+     47798.18
+    ]
+   ],
+   "pisos": 4,
+   "alto_piso": 2.8,
+   "muro": "arena",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 2.8,
+    "tipo": "muro",
+    "color": "arena",
+    "vidrio": "vid"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.8,
+    "ancho": 0.5,
+    "antepecho": 0.95,
+    "dintel": 0.45
+   },
+   "lados": [
+    {
+     "hacia": 90,
+     "tol": 35,
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 2,
+      "vuelo": 0.7,
+      "losa": "arena",
+      "baranda": "gris"
+     }
+    }
+   ],
+   "losa": "gris",
+   "remate": {
+    "parapeto": 0.5,
+    "color": "gris"
+   },
+   "estimado": "Edificio de departamentos de 4 pisos color crema con balcones al oriente. Caras poniente y sur estimadas.",
+   "pisos_nota": "4 pisos en el catastro y en la foto."
+  },
+  {
+   "fila": "fl15",
+   "numero": 744590,
+   "osm": 450767207,
+   "contorno": [
+    [
+     18559.18,
+     48165.59
+    ],
+    [
+     18527.36,
+     48164.35
+    ],
+    [
+     18527.36,
+     48186.69
+    ],
+    [
+     18558.93,
+     48187.68
+    ]
+   ],
+   "pisos": 10,
+   "alto_piso": 2.8,
+   "muro": "naranja",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 2.8,
+    "tipo": "muro",
+    "color": "naranja",
+    "vidrio": "vid"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.7,
+    "ancho": 0.5,
+    "antepecho": 0.95,
+    "dintel": 0.45
+   },
+   "lados": [
+    {
+     "hacia": 90,
+     "tol": 35,
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 2,
+      "vuelo": 0.5,
+      "losa": "crema",
+      "baranda": "gris"
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 0.8,
+    "color": "naranja"
+   },
+   "estimado": "Torre de 10 pisos de ladrillo anaranjado con balcones al centro de la cara oriente. Demás caras estimadas.",
+   "pisos_nota": "10 pisos en el catastro."
+  }
+ ]
+}
