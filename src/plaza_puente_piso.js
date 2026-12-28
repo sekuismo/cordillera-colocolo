@@ -35,8 +35,6 @@ const elevOval = (s, d) => {
 const rect = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
 const PISOS = [
   { P: rect(0, 71, 6, -58), m: ESTACION, zona: 0, tipo: 0 },
-  { P: rect(7, 45, -10, -103), m: NUNOA, zona: 1, tipo: 1 },
-  { P: rect(-10, 7, -34, -103), m: NUNOA, zona: 1, tipo: 2 },
   { P: PLAZA_BAQ, m: BAQUEDANO, zona: 2, tipo: 4 },
   { P: VEREDA_TURRI, m: TURRI_PISO, zona: 2, tipo: 5 },
 ];
@@ -219,7 +217,8 @@ export class PlazaPuentePiso {
     const zona = CENTROS.findIndex(([x, z], i) => !this.built.has(i) && Math.hypot(px - x, pz - z) <= 1500);
     if (zona < 0) return;
     this.built.add(zona);
-    const pisos = PISOS.filter((p) => p.zona === zona), O = pisos[0].m.o, celda = zona === 2 ? 0.6 : MALLA;
+    const pisos = PISOS.filter((p) => p.zona === zona); if (!pisos.length) return; // el piso de Plaza Ñuñoa vive en plaza_nunoa.js
+    const O = pisos[0].m.o, celda = zona === 2 ? 0.6 : MALLA;
     const pos = [], nrm = [], sdt = [];
     const pon = ([s, d], t) => {
       const m = pisos[t].m, [x, z] = mundo(m, s, d), y = this._alto(m, s, d);

@@ -14,8 +14,8 @@ const GRADAS = 5, HUELLA = 0.3, CUERPO = [2.45, 3.65, 0.65]; // medio ancho, med
 const TERRACOTA = [0.27, 0.066, 0.046], OCRE = [0.60, 0.29, 0.03], CAL = [0.6, 0.56, 0.49], PIEDRA = [0.38, 0.37, 0.34], HORMIGON = [0.33, 0.325, 0.31], AMARILLO = [0.5, 0.3, 0.045], VERDE = [0.014, 0.055, 0.035], ROJO = [0.27, 0.035, 0.022], GRIS = [0.085, 0.095, 0.105], NEGRO = [0.02, 0.02, 0.022];
 
 const BORDE = PARQUE.map(([x, z]) => (x < -14 && z > -36 && z < 118 ? [x - 1.7, z] : [x, z])); // la vereda poniente llega hasta la solera de la calle
-const caja = (P) => [Math.min(...P.map((p) => p[0])), Math.max(...P.map((p) => p[0])), Math.min(...P.map((p) => p[1])), Math.max(...P.map((p) => p[1]))];
-const dist = (P, x, z) => { // metros al borde del polígono; negativo adentro
+export const caja = (P) => [Math.min(...P.map((p) => p[0])), Math.max(...P.map((p) => p[0])), Math.min(...P.map((p) => p[1])), Math.max(...P.map((p) => p[1]))];
+export const dist = (P, x, z) => { // metros al borde del polígono; negativo adentro
   let d = 1e9, en = false;
   for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
     const ax = P[i][0], az = P[i][1], ex = P[j][0] - ax, ez = P[j][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), qx = x - ax - ex * t, qz = z - az - ez * t;
@@ -26,7 +26,8 @@ const dist = (P, x, z) => { // metros al borde del polígono; negativo adentro
 const octo = (hx, hz, c) => [[-hx + c, -hz], [hx - c, -hz], [hx, -hz + c], [hx, hz - c], [hx - c, hz], [-hx + c, hz], [-hx, hz - c], [-hx, -hz + c]]; // desde el norponiente, mirando al norte primero
 const enOcto = (x, z, [hx, hz, c]) => { x = Math.abs(x); z = Math.abs(z); return x < hx && z < hz && x + z < hx + hz - c; };
 
-const FRAG = /* glsl */ `
+// Material de la plaza; `franjas` agrega dibujo al adoquín (la mitad norte: plaza_nunoa_norte.js).
+export const fragPlaza = ({ X0, Z0, AN, LA, PILETA, CANCHA, JUEGOS }, franjas = '') => /* glsl */ `
 ${ATMOS_GLSL}
 uniform float uLogF, uNight; uniform vec2 uCoreSize; uniform sampler2D uShadow, uPlano;
 varying vec3 vRel, vN, vCol, vT; varying vec2 vL, vXZ; varying float vW;
@@ -48,7 +49,7 @@ void main() {
     vec2 r = vL - vec2(${PILETA[0]}, ${PILETA[1]}); float R = length(r), an = atan(r.y, r.x) * 7.639; // 48 gajos
     float fr = (1.0 - smoothstep(0.03, 0.03 + px, abs(fract(an) - 0.5) * R * 0.131)) * clamp(0.12 / px, 0.0, 1.0);
     ado = mix(ado, vec3(0.37, 0.33, 0.275) * (1.0 - 0.45 * fr), sur);
-    ado = mix(ado, vec3(0.30, 0.29, 0.27) * (1.0 - 0.3 * junta(vL, vec2(0.4), 0.006, px)), vereda) * (0.86 + 0.24 * m);
+    ado = mix(ado, vec3(0.30, 0.29, 0.27) * (1.0 - 0.3 * junta(vL, vec2(0.4), 0.006, px)), vereda) * (0.86 + 0.24 * m);${franjas}
     float n = ruido(vL * 1.3) * 0.6 + ruido(vL * 7.0) * 0.4, fino = mix(0.5, ruido(vL * vec2(38.0, 31.0)), clamp(0.05 / px, 0.0, 1.0));
     vec3 tierra = vec3(0.27, 0.205, 0.145) * (0.8 + 0.4 * n), pasto = mix(vec3(0.040, 0.068, 0.016), vec3(0.082, 0.115, 0.028), n) * (0.7 + 0.6 * fino);
     pasto = mix(pasto, tierra * 0.5, 0.6 * smoothstep(0.6, 0.9, ruido(vL * 0.33 + 5.0))); // pelones bajo los árboles
@@ -131,7 +132,7 @@ export class PlazaNunoa {
   }
   *_pasos() {
     const hf = this.hf, y0 = hf.height(OX, OZ, true), L = this.liviana, h = (x, z) => hf.height(OX + x, OZ + z, true) - y0 + 0.05; this.u.uPlano.value = yield* this._plano();
-    const mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, vertexColors: true, side: THREE.DoubleSide });
+    const mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: fragPlaza({ X0, Z0, AN, LA, PILETA, CANCHA, JUEGOS }), vertexColors: true, side: THREE.DoubleSide });
     let sem = 11; const az = () => ((sem = (Math.imul(sem, 1664525) + 1013904223) >>> 0) / 4294967296);
     const G = new Malla(), F = new Malla(); // G: lo que se ve de lejos; F: escaños, faroles y demás piezas chicas
     // Cara de cuatro puntos que mira hacia `hacia`: ordena el giro para que la normal salga bien.

@@ -49,7 +49,7 @@ import { PlazaCultura } from './plaza_cultura.js';
 import { PlazaPuentePiso } from './plaza_puente_piso.js';
 import { PuebloHitos } from './hitos_pueblo.js';
 import { PlazaArmas } from './plaza_armas.js';
-import { PlazaNunoa } from './plaza_nunoa.js';
+import { PlazasNunoa } from './plaza_nunoa_norte.js';
 import { Cuadras } from './cuadra.js';
 import { CUADRAS } from './cuadras_datos.js';
 import { Refugios, REFUGIOS } from './refugios.js';
@@ -67,7 +67,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26eo';
+const VERSION = '2026-12-26ep';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -153,11 +153,11 @@ vec3 CustomToneMapping(vec3 color) {
   props.origenesEpoca = origenesParticiones(particiones, origenesRecortes(recortes));
   const cuadra = qc === '0' ? null : new Cuadras({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, aniso, liviana: qc === 'tel' || quality.tier !== 'hi' });
   const conjuntos = new URLSearchParams(location.search).get('conjuntos') === '0' ? null : await Conjuntos.carga({ hf, env: env.uniforms, manifest }); // villas por tipología (data/conjuntos); ?conjuntos=0 las apaga
-  if (cuadra) { props.plantado = (x, z) => cuadra.plantado(x, z); props.deFoto = (x, z) => cuadra.deFoto(x, z);
+  if (cuadra) { props.plantado = (x, z) => cuadra.plantado(x, z); props.deFoto = (x, z) => cuadra.deFoto(x, z) || plazaNunoa.despejado(x, z);
     const cls = props._cls; props._cls = (x, z) => cuadra.explanada(x, z) ? 8 : cls.call(props, x, z); }
   const armas = new PlazaArmas({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, liviana: quality.tier !== 'hi' });
   { const cls = props._cls; props._cls = (x, z) => (armas.dentro(x, z) ? 8 : cls.call(props, x, z)); } // clase 8: ahí no se siembra pasto alto, matas ni piedras
-  const plazaNunoa = new PlazaNunoa({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, liviana: quality.tier !== 'hi' });
+  const plazaNunoa = new PlazasNunoa({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, liviana: quality.tier !== 'hi' });
   { const cls = props._cls; props._cls = (x, z) => (plazaNunoa.dentro(x, z) ? 8 : cls.call(props, x, z)); }
   if (zones && zones.hasBin.size) {
     props.useZones(); props.zoneSize = zones.size;
@@ -280,7 +280,7 @@ vec3 CustomToneMapping(vec3 color) {
   const veredas = await fetch(new URL('../data/veredas/indice.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null)
     .then((indice) => (indice ? new Veredas({ base: new URL('../data/veredas/', import.meta.url), indice, hf, env: env.uniforms, shadowTex: shadows.tex, manifest,
       alCargar: (x0, z0, lado) => { if (props.zoneCells) props.rehaceZona(x0, z0, lado); } }) : null));
-  if (veredas) { scene.add(veredas.group); props.veredas = veredas; }
+  if (veredas) { veredas.omite = (x, z) => plazaNunoa.sinVereda(x, z); scene.add(veredas.group); props.veredas = veredas; }
   roadside.calles(props.streets, props, data.skyline); // para que los postes no caigan en la calzada ni en un edificio
   roadside.veredas = veredas;
   if (infra) { labels.add(infra.labels); }

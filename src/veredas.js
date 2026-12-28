@@ -120,7 +120,7 @@ export class Veredas {
   }
   // Para el gato: la cota de la vereda donde la hay.
   cota(x, z) {
-    const p = this.en(x, z); if (!p) return -Infinity;
+    const p = this.en(x, z); if (!p || (this.omite && this.omite(x, z))) return -Infinity;
     return junto(this.hf.height(x - p.nx * p.s, z - p.nz * p.s), this.hf.height(x, z)) + ALTO;
   }
   // Árboles (tipos 3, 6 y 9) y cierres (8): el árbol parado en la vereda pasa a la franja, si hay; el cierre, detrás de todo.
@@ -159,6 +159,7 @@ export class Veredas {
     while (O.n < O.l.length) {
       const [a, b] = O.l[O.n++];
       const wa = a[4] + a[5] + a[6], wb = b[4] + b[5] + b[6]; if (Math.max(wa, wb) <= 0) continue;
+      if (this.omite && this.omite((a[0] + b[0]) / 2 + a[2] * 2, (a[1] + b[1]) / 2 + a[3] * 2)) continue; // ese tramo lo dibuja otro módulo (plaza Ñuñoa)
       // límites de cada banda en los dos cortes: solera, franja, vereda, resto
       const la = [0, Math.min(SOLERA, wa), Math.min(wa, Math.max(SOLERA, a[4])), Math.min(wa, a[4] + a[5]), wa], lb = [0, Math.min(SOLERA, wb), Math.min(wb, Math.max(SOLERA, b[4])), Math.min(wb, b[4] + b[5]), wb];
       const verde = (a[7] & 1) ? 2 : 3, bandas = [0, verde, 1, verde];
