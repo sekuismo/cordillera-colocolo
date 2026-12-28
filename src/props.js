@@ -17,6 +17,7 @@ import { fichaDe } from './casas_fichas.js';
 import { MARCA, CARAS, antetecho, esLocal, LOCAL_VERT, LOCAL_GLSL } from './frentes_local.js';
 import { anotar, cuadra, frente, jardin, choque, barre } from './cierros.js';
 import { cierroVisto } from './cierros_vistos.js';
+import { portones, porton, FIJO } from './portones.js';
 import { zonaRural, cierreRural } from './zonas_rurales.js';
 import { hilera } from './hileras.js';
 import { zocalo } from './zocalos.js';
@@ -979,7 +980,7 @@ export class Props {
       if (job.lotes && !job.locales) break; // aún llegan sus locales
       if (job.lotes) { if (this._cierra(job, t0 + budget)) this.jobs.splice(cual, 1); continue; }
       if (this._step(job, this.amount < 1 ? 250 : 2000)) { // en teléfono, bloques chicos: 2000 elementos son decenas de ms y se pasaban del plazo
-        if (job.casas.length && this.streets) { const q = { key: job.key, data: job.data, put: job.put, casas: job.casas, centros: job.centros, lotes: new Map(), c: 0, cuadras: null, locales: null }; this.jobs.push(q); Promise.all([this._locales(job.data.x0, job.data.z0), this._frentes(job.key)]).then(([l, f]) => { q.frentes = f; q.locales = l; }); } this.jobs.splice(cual, 1); this.zoneCells.set(job.key, job.put); this._invalidate(job.data.x0, job.data.z0); this.zoneVersion++;
+        if (job.casas.length && this.streets) { const q = { key: job.key, data: job.data, put: job.put, casas: job.casas, centros: job.centros, lotes: new Map(), c: 0, cuadras: null, locales: null }; this.jobs.push(q); Promise.all([this._locales(job.data.x0, job.data.z0), this._frentes(job.key), portones(job.key)]).then(([l, f, p]) => { q.frentes = f; q.portones = p; q.locales = l; }); } this.jobs.splice(cual, 1); this.zoneCells.set(job.key, job.put); this._invalidate(job.data.x0, job.data.z0); this.zoneVersion++;
       }
     }
   }
@@ -1124,6 +1125,7 @@ export class Props {
     }
     if (job.cuadras.length) return false;
     for (const b = job.frentes; b && (job.f || 0) * 10 < b.byteLength; job.f = (job.f || 0) + 1) { if (performance.now() > fin) return false; frente(b, job.f || 0, job.data.x0, job.data.z0, (x, z, giro, largo, v) => pon(x, z, giro, largo, v, false)); }
+    for (let b = job.portones, n = 0; b && n * 10 < b.byteLength; n++) porton(b, n, job.data.x0, job.data.z0, (x, z, giro, largo, v) => { const k = Math.floor(x / C) * 65536 + Math.floor(z / C); let l = m.get(k); if (!l) { m.set(k, (l = [])); job.put.push(8, k); } l.push(x, z, giro, largo, v); });
     this._invalidate(job.data.x0, job.data.z0, [3, 8]); return true;
   }
   // Recorrido vitrina (data/arboles_reglas.json): [tipo, variante] o null si vale la regla general de arriba.
@@ -1202,10 +1204,11 @@ export class Props {
       const x = l[k], z = l[k + 1], T = this.teselas;
       if (T && (ti === 5 ? l[k + 3] < 0 && T.ocupa(x, z, Math.floor(-l[k + 3] / 1000) / 10, (-l[k + 3] % 1000) / 10, l[k + 2]) : T.enTesela(x, z) && !this.urban.libre(x, z, 0.6))) continue; // ahí dibuja la tesela
       let y = hf.height(x, z, true);
-      if (ti !== 5 && hf.lastW > 0.95 && !(this.plantado && this.plantado(x, z)) && !(this.piso && this.piso.orilla(x, z))) continue; // sobre la calzada o dentro del cauce (salvo los que pone una cuadra modelada)
+      const fijo = ti === 8 && l[k + 2] > FIJO / 2; // portón de pasaje: va en plena calzada
+      if (ti !== 5 && !fijo && hf.lastW > 0.95 && !(this.plantado && this.plantado(x, z)) && !(this.piso && this.piso.orilla(x, z))) continue; // sobre la calzada o dentro del cauce (salvo los que pone una cuadra modelada)
       y -= ti === 5 ? 0.5 : 0.15;
       // árboles a la franja y cierres detrás de la vereda (el filtro de arriba se decide con el sitio original)
-      const m = ti !== 5 && this.veredas ? this.veredas.mover(ti, x, z) : null;
+      const m = ti !== 5 && !fijo && this.veredas ? this.veredas.mover(ti, x, z) : null;
       let px = m ? m[0] : x, pz = m ? m[1] : z;
       if (ti === 6 && Math.floor(l[k + 4]) === 4) { const q = this._apartaCalle(px, pz); px = q[0]; pz = q[1]; }
       if (px !== x || pz !== z) out.push(px, hf.height(px, pz, true) - 0.15, pz, l[k + 2], l[k + 3], l[k + 4]);

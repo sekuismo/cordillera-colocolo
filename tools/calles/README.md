@@ -27,6 +27,8 @@ node tools/calles/cruces.mjs <repo> cruces_osm.json data/cruces.bin && node tool
 python -B tools/calles/hormigon.py <repo> osm/vias.parquet data/hormigon.bin
 # 2d. calles interiores, estacionamientos, ciclovías y senderos: solo se pintan, no entran al índice de calles
 python -B tools/calles/interiores.py osm/vias.parquet data/interiores.bin
+# 2e. portones de pasaje (barrier=gate de OSM); rehacer si cambian las calles, las veredas o el lugar de las casas
+node tools/huella/dorada.mjs . h.json --procesos 2 --datos casas && python -B tools/calles/portones.py chile.osm.pbf data/portones.bin casas
 # 3. veredas, por comunas
 MANZANAS=manzanas.parquet VIAS=osm/vias.parquet TESELAS=<repo>/data/teselas/indice.json \
   python -I generar_veredas.py <repo> veredas MAIPU "LA CISTERNA"
@@ -42,3 +44,5 @@ Anchos (28-12-2026): las calles de barrio y colectoras de hasta dos pistas lleva
 Pavimento (28-12-2026): qué calle es de hormigón es dato de OpenStreetMap. En 31 fotos leídas sin saber la etiqueta coincidió en 22; la proporción (cerca de un tercio) es más firme que cada calle. Las juntas, cada 4 m y entre pistas, son supuestas.
 
 Calles interiores (28-12-2026): 74.274 líneas, 5.700 km. El trazado y la clase son de OpenStreetMap; el ancho es supuesto donde OSM no lo trae, que es casi siempre. No se pinta donde el eje pasa a menos de 1 m de una casa del juego: si cambian las casas, rehacer. `?interiores=0` los apaga.
+
+Portones de pasaje (28-12-2026): 14.546. El lugar es de OpenStreetMap, corrido hasta 9 m para librar la esquina. Que esté cerrado (6 de cada 10, como en 28 fotos), el color y el ancho de cada hoja no son dato. En calles donde circulan los autos del juego van siempre abiertos.
