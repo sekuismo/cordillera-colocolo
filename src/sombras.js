@@ -15,6 +15,7 @@ const VERT_FIN = /* glsl */ `
   vec3 wm = wp;
   #if TYPE == 8 // cierros: los de barrotes dejan pasar el sol; los demás, con su alto y un texel de grueso
     float tk = floor(iSV.y), topeC = tk < 0.5 || (tk > 2.5 && tk < 3.5) || (tk > 6.5 && tk < 7.5) ? -1.0 : tk > 5.5 && tk < 6.5 ? 0.7 : tk > 8.5 ? 1.1 : 2.0;
+    if ((tk < 0.5 || tk > 2.5 && tk < 3.5 || tk > 5.5 && tk < 6.5) && fract(iSV.y) < 0.998 && fract(fract(iSV.y) * 500.0) > 0.5) topeC = 2.0; // reja tapada por detrás (cierros.js)
     wm.y = min(wm.y, iPR.y + topeC); wm.xz += vN.xz * uGrueso;
   #endif
   vAltura = wm.y - uCero; vSobre = max(0.0, wm.y - iPR.y); vHoja = (TYPE == 3 || TYPE == 6) ? step(0.5, uv.x) : 0.0;

@@ -14,7 +14,7 @@ import { PAREDES, COMUNES } from './pueblos.js';
 import { casaDe, pegadas, TECHO_GLSL, CASAS_GLSL } from './casas_tipos.js';
 import { tonoVisto } from './muro_color.js';
 import { fichaDe } from './casas_fichas.js';
-import { anotar, cuadra, choque, barre } from './cierros.js';
+import { anotar, cuadra, frente, choque, barre } from './cierros.js';
 import { cierroVisto } from './cierros_vistos.js';
 import { zonaRural, cierreRural } from './zonas_rurales.js';
 import { hilera } from './hileras.js';
@@ -475,16 +475,16 @@ void main() {
       if (fract(v * 67.31) < (fl > 1.5 ? 0.25 : 0.5))
         col = (fract(v * 23.17) < 0.7 ? vec3(0.20, 0.11, 0.06) : vec3(0.30, 0.26, 0.20)) * (0.85 + 0.3 * speck) * (1.0 - 0.45 * (1.0 - smoothstep(0.02, 0.1, aw)) * step(fract(vAlong / 0.24), 0.12));
     }
-  #elif TYPE == 8    // cierro del antejardín (cierros.js): 0 reja, 1 muro, 2 tablas; portones: 3 de reja, 4 de plancha, 5 de tablas; 6 muro bajo con reja; 7 alambre bajo; 8 cerco vivo; 9 pirca, baja o alta (v sobre 0,5)
+  #elif TYPE == 8    // cierro del antejardín (cierros.js): 0 reja, 1 muro, 2 tablas; portones: 3 de reja, 4 de plancha, 5 de tablas; 6 muro bajo con reja (0, 3 y 6 pueden ir tapadas por detrás); 7 alambre bajo; 8 cerco vivo; 9 pirca, baja o alta (v sobre 0,5)
     float al = vUv.x, hg = vUv.y, nuevo = floor((v - 0.998) * 2000.0), tono = nuevo < -0.5 ? fract(v * 7.31) : nuevo < 0.5 ? 0.8 : 0.4, // nuevo: 0 a 3, tonos vistos en foto que el sorteo no alcanza (cierros.js)
       alto = (kind > 6.5 ? 1.12 : kind > 0.5 && kind < 1.5 ? 2.15 : 1.95) + 0.1 * fract(v * 3.7);
     float pil = step(abs(fract(al / 2.6 + 0.5) - 0.5) * 2.6, 0.13), fino = 1.0 - smoothstep(14.0, 45.0, dcam);
     vec3 muro = (tono < 0.3 ? vec3(0.33, 0.318, 0.29) : tono < 0.55 ? vec3(0.27, 0.262, 0.245) : tono < 0.75 ? vec3(0.36, 0.30, 0.215) : tono < 0.9 ? vec3(0.185, 0.095, 0.065) : vec3(0.21, 0.19, 0.165)) * (0.84 + 0.2 * speck + 0.1 * vnoise(wp * 0.9));
-    vec3 visto = nuevo < 0.5 ? vec3(0.145, 0.058, 0.046) : nuevo < 1.5 ? vec3(0.045, 0.062, 0.052) : nuevo < 2.5 ? vec3(0.013, 0.013, 0.014) : vec3(0.235, 0.095, 0.052); // ladrillo, verde oscuro, negro, café rojizo
+    vec3 visto = nuevo < 0.5 ? vec3(0.145, 0.058, 0.046) : nuevo < 1.5 ? vec3(0.045, 0.062, 0.052) : nuevo < 2.5 ? vec3(0.036, 0.036, 0.039) : vec3(0.235, 0.095, 0.052); // ladrillo, verde oscuro, negro, café rojizo
     bool murete = kind > 5.5 && kind < 6.5 && nuevo > 0.5 && nuevo < 1.5; // verde en un muro bajo con reja: solo los barrotes
     if (murete) muro *= 0.78; else if (nuevo > -0.5) muro = visto * (0.84 + 0.2 * speck + 0.1 * vnoise(wp * 0.9));
     muro *= 0.72 + 0.28 * smoothstep(0.0, 0.35, hg); // el pie, sucio de tierra
-    vec3 fierro = tono < 0.70 ? vec3(0.013, 0.013, 0.014) : tono < 0.84 ? vec3(0.045, 0.047, 0.05) : tono < 0.91 ? vec3(0.022, 0.052, 0.034) : tono < 0.95 ? vec3(0.42, 0.42, 0.40) : vec3(0.085, 0.03, 0.022);
+    vec3 fierro = tono < 0.70 ? vec3(0.036, 0.036, 0.039) : tono < 0.84 ? vec3(0.045, 0.047, 0.05) : tono < 0.91 ? vec3(0.022, 0.052, 0.034) : tono < 0.95 ? vec3(0.42, 0.42, 0.40) : vec3(0.085, 0.03, 0.022);
     if (nuevo > 0.5 && nuevo < 1.5) fierro = visto;
     vec3 madera = (tono < 0.5 ? vec3(0.13, 0.075, 0.042) : vec3(0.17, 0.125, 0.085)) * (0.7 + 0.6 * fract(sin(floor(al * 7.0) * 91.7 + v * 13.0) * 43758.5)) * (0.85 + 0.3 * speck);
     if (nuevo > -0.5) madera = visto * (0.7 + 0.6 * fract(sin(floor(al * 7.0) * 91.7 + v * 13.0) * 43758.5)) * (0.85 + 0.3 * speck);
@@ -508,6 +508,7 @@ void main() {
     } else if (kind < 0.5 || kind > 5.5 || (kind > 2.5 && kind < 3.5)) {
       float porton = step(2.5, kind) * step(kind, 3.5), zocalo = kind > 5.5 ? 1.05 : porton > 0.5 ? 0.06 : 0.12 + 0.35 * step(0.5, fract(v * 11.3)), sol = max(step(hg, zocalo), pil * (1.0 - porton));
       if (hg > alto + 0.12 * pil * (1.0 - porton)) discard;
+      if (nuevo < -0.5 && fract(v * 500.0) > 0.5 && tono > 0.84 && tono < 0.95) fierro = vec3(0.040, 0.036, 0.034); // tapada: sin barrotes verdes ni blancos
       calado = 1.0 - sol; col = sol > 0.5 && (hg < zocalo || fract(v * 5.3) > 0.65) ? muro : fierro; // dos de cada tres con pilares de fierro
     } else if (kind < 1.5) {
       if (hg > alto + 0.05) discard;
@@ -524,7 +525,14 @@ void main() {
     if (calado > 0.5) { // barrotes cada 12 cm y travesaños, nunca más finos que un píxel: donde ya no caben, van quedando la mitad, un cuarto, un octavo
       float cada = 0.12 * exp2(clamp(ceil(log2(px * 3.6 / 0.12)), 0.0, 4.0));
       float raya = max(step(abs(fract(al / cada) - 0.5) * cada, max(0.012, px * 0.52)), max(step(abs(hg - alto + 0.12), max(0.025, py * 0.52)), step(abs(hg - max(zoc + 0.12, 0.62)), max(0.025, py * 0.52))));
-      if (raya < 0.5) discard;
+      if (raya < 0.5) {
+        if (nuevo > -0.5 || fract(v * 500.0) < 0.5) discard;
+        // reja tapada (cierros.js): detrás de los barrotes, plancha, lamas de madera o malla
+        float m = fract(v * 53.7), q = fract(v * 29.3);
+        if (m < 0.55) col = (q < 0.34 ? vec3(0.040, 0.041, 0.043) : q < 0.58 ? vec3(0.075, 0.078, 0.080) : q < 0.78 ? vec3(0.060, 0.034, 0.022) : q < 0.90 ? vec3(0.115, 0.035, 0.026) : vec3(0.34, 0.34, 0.325)) * (0.86 + 0.28 * speck) * (1.0 - 0.35 * fino * step(fract(al * (q < 0.5 ? 9.0 : 4.0)), 0.15));
+        else if (m < 0.75) { float lama = hg / 0.13; col = (q < 0.45 ? vec3(0.135, 0.060, 0.032) : q < 0.8 ? vec3(0.098, 0.062, 0.038) : vec3(0.20, 0.14, 0.085)) * (0.72 + 0.56 * fract(sin(floor(lama) * 91.7 + v * 13.0) * 43758.5)) * (1.0 - 0.6 * fino * step(fract(lama), 0.13)); }
+        else col = (q < 0.45 ? vec3(0.030, 0.046, 0.034) : q < 0.7 ? vec3(0.040, 0.041, 0.043) : vec3(0.185, 0.140, 0.082)) * (0.68 + 0.64 * mix(0.5, vnoise(wp * vec3(23.0, 3.0, 23.0)), fino));
+      }
     }
     wrap = 0.2;
   #elif TYPE == 6
@@ -916,6 +924,13 @@ export class Props {
     }
     await Promise.all(pide); return o;
   }
+  // Cierros del frente de cuadra sin casa de una zona (cierros.js, frente). Sin archivo, no se agrega nada.
+  async _frentes(key) {
+    const lee = (f) => fetch(new URL(`../data/cierres_cuadra/${f}`, import.meta.url)).then((r) => (r.ok ? r : null)).catch(() => null);
+    const hay = await (this.indiceFrentes ||= lee('indice.json').then(async (r) => new Set(r ? await r.json() : [])));
+    const r = hay.has(key) && await lee(key + '.bin');
+    return r ? new DataView(await r.arrayBuffer()) : null;
+  }
   // Donde hay local a la calle no va cierro: la casa que recibe su letrero (la más cercana a menos de 9 m, como en
   // signs.js) queda con la fachada libre. Manda la foto: si ahí se vio un cierro (cierro con dato), se deja.
   _abreLocales(c, locales) {
@@ -941,7 +956,7 @@ export class Props {
       if (job.lotes && !job.locales) break; // aún llegan sus locales
       if (job.lotes) { if (this._cierra(job, t0 + budget)) this.jobs.splice(cual, 1); continue; }
       if (this._step(job, this.amount < 1 ? 250 : 2000)) { // en teléfono, bloques chicos: 2000 elementos son decenas de ms y se pasaban del plazo
-        if (job.casas.length && this.streets) { const q = { key: job.key, data: job.data, put: job.put, casas: job.casas, lotes: new Map(), c: 0, cuadras: null, locales: null }; this.jobs.push(q); this._locales(job.data.x0, job.data.z0).then((l) => { q.locales = l; }); } this.jobs.splice(cual, 1); this.zoneCells.set(job.key, job.put); this._invalidate(job.data.x0, job.data.z0); this.zoneVersion++;
+        if (job.casas.length && this.streets) { const q = { key: job.key, data: job.data, put: job.put, casas: job.casas, lotes: new Map(), c: 0, cuadras: null, locales: null }; this.jobs.push(q); Promise.all([this._locales(job.data.x0, job.data.z0), this._frentes(job.key)]).then(([l, f]) => { q.frentes = f; q.locales = l; }); } this.jobs.splice(cual, 1); this.zoneCells.set(job.key, job.put); this._invalidate(job.data.x0, job.data.z0); this.zoneVersion++;
       }
     }
   }
@@ -1079,6 +1094,7 @@ export class Props {
       if (job.cerca && d >= 260) { job.cerca = false; this._invalidate(job.data.x0, job.data.z0, [3, 8]); }
     }
     if (job.cuadras.length) return false;
+    for (const b = job.frentes; b && (job.f || 0) * 10 < b.byteLength; job.f = (job.f || 0) + 1) { if (performance.now() > fin) return false; frente(b, job.f || 0, job.data.x0, job.data.z0, (x, z, giro, largo, v) => pon(x, z, giro, largo, v, false)); }
     this._invalidate(job.data.x0, job.data.z0, [3, 8]); return true;
   }
   // Recorrido vitrina (data/arboles_reglas.json): [tipo, variante] o null si vale la regla general de arriba.

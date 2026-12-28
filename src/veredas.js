@@ -7,6 +7,14 @@ import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 
 const T = 256, ARMAR = 550, SOLTAR = 800, ALTO = 0.15, SOLERA = 0.16, G = 16, PASO = 2, BAJAR = 1700, DESNIVEL = 0.2; // m
 // La vereda va al nivel de la calzada, pero en ladera baja con el terreno: si no, quedaba un muro de más de un metro.
+// En la región, pegado a la solera hay pavimento en 38 de cada 100 lados (133 lados leídos en fotos de calle, sin diferencia
+// entre avenida y barrio); el resto es tierra o pasto. Los datos no dicen cuál es cuál: se sortea por lado y tramo de 90 m,
+// siempre igual. La cantidad es medida, el lugar no.
+const PAVIMENTO = 0.35;
+const pavimentada = ([x, z, nx, nz]) => {
+  let h = Math.imul(Math.floor(x / 90), 73856093) ^ Math.imul(Math.floor(z / 90), 19349663) ^ Math.imul(Math.round(Math.atan2(nz, nx) / Math.PI * 4 + 8) % 8, 83492791);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h = Math.imul(h ^ (h >>> 12), 0x297a2d39); return ((h ^ (h >>> 15)) >>> 0) / 4294967296 < PAVIMENTO;
+};
 const junto = (borde, suelo) => Math.max(suelo, Math.min(borde, suelo + DESNIVEL));
 const VERT = /* glsl */ `
 ${COMMON_VERT}
@@ -46,9 +54,9 @@ void main() {
     float mata = ruido(vXZ * 1.7), seco = smoothstep(0.35, 0.75, ruido(vXZ * 0.37) + 0.3 * (mata - 0.5));
     alb = mix(mix(vec3(0.030, 0.055, 0.015), vec3(0.062, 0.090, 0.028), mata), vec3(0.115, 0.100, 0.048), seco * 0.55) * (1.0 + 0.9 * grano);
     alb = mix(alb, vec3(0.115, 0.090, 0.060), smoothstep(0.72, 0.88, ruido(vXZ * 0.53 + 17.0)) * 0.7);
-  } else { // tierra con pasto ralo
-    alb = vec3(0.125, 0.098, 0.066) * (1.0 + 0.7 * grano + 0.2 * mancha);
-    alb = mix(alb, vec3(0.062, 0.075, 0.028) * (1.0 + grano), smoothstep(0.62, 0.8, ruido(vXZ * 2.9) * 0.6 + ruido(vXZ * 0.45) * 0.4));
+  } else { // tierra apisonada con pasto ralo, casi todo seco (color medido con sol en fotos de calle)
+    alb = vec3(0.126, 0.104, 0.078) * (1.0 + 0.7 * grano + 0.2 * mancha);
+    alb = mix(alb, mix(vec3(0.108, 0.098, 0.050), vec3(0.062, 0.075, 0.028), smoothstep(0.55, 0.8, ruido(vXZ * 0.19 + 41.0))) * (1.0 + grano), 0.8 * smoothstep(0.62, 0.8, ruido(vXZ * 2.9) * 0.6 + ruido(vXZ * 0.45) * 0.4));
   }
   float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraSuelo(vRel);
   vec3 N = normalize(vN);
@@ -97,11 +105,12 @@ export class Veredas {
     // Cada paño une dos cortes seguidos: [x, z, nx, nz, franja, vereda, resto, marcas] × 2.
     const v = new DataView(datos), n = v.getUint32(0, true); let p = 4;
     for (let r = 0; r < n; r++) {
-      const m = v.getUint16(p, true); p += 2; let antes = null;
+      const m = v.getUint16(p, true); p += 2; let antes = null, pav = null;
       for (let i = 0; i < m; i++, p += 14) {
         const a = (v.getUint16(p + 8, true) / 65536) * Math.PI * 2;
         const e = [v.getUint32(p, true) / 100, v.getUint32(p + 4, true) / 100, Math.cos(a), Math.sin(a), v.getUint8(p + 10) / 10, v.getUint8(p + 11) / 10, v.getUint8(p + 12) / 10, v.getUint8(p + 13)];
-        if (antes) { const q = [antes, e]; q.zona = zona; this._pon(q); }
+        if (pav === null) pav = !(e[7] & 2) && pavimentada(e); // el bandejón queda como está
+        if (antes) { const q = [antes, e]; q.zona = zona; q.pav = pav; this._pon(q); }
         antes = e;
       }
     }
@@ -180,12 +189,12 @@ export class Veredas {
     const cara = (a, b, c, d, n, t) => { tri([a, b, c], n, t); tri([a, c, d], n, t); };
     const up = [0, 1, 0];
     while (O.n < O.l.length) {
-      const [a, b] = O.l[O.n++];
+      const [a, b] = O.l[O.n], pav = O.l[O.n++].pav;
       const wa = a[4] + a[5] + a[6], wb = b[4] + b[5] + b[6]; if (Math.max(wa, wb) <= 0) continue;
       if (this.omite && this.omite((a[0] + b[0]) / 2 + a[2] * 2, (a[1] + b[1]) / 2 + a[3] * 2)) continue; // ese tramo lo dibuja otro módulo (plaza Ñuñoa)
       // límites de cada banda en los dos cortes: solera, franja, vereda, resto
       const la = [0, Math.min(SOLERA, wa), Math.min(wa, Math.max(SOLERA, a[4])), Math.min(wa, a[4] + a[5]), wa], lb = [0, Math.min(SOLERA, wb), Math.min(wb, Math.max(SOLERA, b[4])), Math.min(wb, b[4] + b[5]), wb];
-      const verde = (a[7] & 1) ? 2 : 3, bandas = [0, verde, 1, verde];
+      const verde = (a[7] & 1) ? 2 : 3, bandas = [0, pav ? 1 : verde, 1, verde];
       // El terreno de al lado ondula: se corta cada ~2 m a lo largo y a lo ancho para seguirlo, y casi no baja de la solera (ver junto).
       const nl = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / PASO));
       const corte = (f) => {

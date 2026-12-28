@@ -200,6 +200,12 @@ export class Overlay {
     return segs;
   }
 
+  // ¿Hay un cruce peatonal a menos de `r` metros?
+  cercaDePaso(x, z, r) {
+    for (const { x0, z0, p } of this.pasos) if (x > x0 - r && x < x0 + CELL + r && z > z0 - r && z < z0 + CELL + r) for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - x) < r && Math.abs(p[i + 1] - z) < r && Math.hypot(p[i] - x, p[i + 1] - z) < r) return true;
+    return false;
+  }
+
   // Cruces peatonales: 12 bytes cada uno (x, z en decímetros; rumbo; semiancho; tipo), ordenados por celda de 2 km.
   setPasos(buffer) {
     const D = new DataView(buffer), N = buffer.byteLength / 12, quad = new THREE.BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 0, 1, 0, 1, 1, 0]), 3), index = new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 1, 3, 2]), 1);
@@ -211,7 +217,7 @@ export class Overlay {
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', quad); g.setIndex(index); g.setAttribute('iPaso', new THREE.InstancedBufferAttribute(p, 4)); g.setAttribute('iTipo', new THREE.InstancedBufferAttribute(t, 1)); g.instanceCount = j - i;
       const m = new THREE.Mesh(g, this.pasoMat); m.frustumCulled = false; m.renderOrder = 1; // después de las líneas, y solo sobre el rojo: el resto de los canales queda como estaba
       m.onBeforeRender = (r) => r.getContext().colorMask(true, false, false, false); m.onAfterRender = (r) => r.getContext().colorMask(true, true, true, true);
-      this.scene.add(m); this.pasos.push({ mesh: m, x0: cx * CELL, z0: cz * CELL }); i = j;
+      this.scene.add(m); this.pasos.push({ mesh: m, x0: cx * CELL, z0: cz * CELL, p }); i = j;
     }
     this.centers[0][0] = this.centers[4][0] = NaN; // que se vuelvan a dibujar las dos capas donde se notan
   }

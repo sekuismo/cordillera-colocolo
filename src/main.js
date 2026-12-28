@@ -70,7 +70,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26fn';
+const VERSION = '2026-12-26fo';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -223,7 +223,7 @@ vec3 CustomToneMapping(vec3 color) {
     props.matas = (ti, ix, iz, lado) => { const a = matas && (ti === 3 || ti === 9) ? matas(ti, ix, iz, lado) : [], b = ti === 9 ? [] : borde.matas(ti, ix, iz, lado); return b.length ? [...a, ...b] : a; };
     props.omiteCierro = (x, z, visto) => (!visto && borde.omite(x, z)) || (!!omite && omite(x, z));
   }
-  const vida = new Vida({ hf, manifest, env: env.uniforms, urban, props, shadows, skyline: data.skyline, urbanData: data.urban, infra, paisaje, liviano: quality.tier !== 'hi' }); // gente, micros y autos en las calles
+  const vida = new Vida({ hf, manifest, pasos: (x, z, r) => overlay.cercaDePaso(x, z, r), env: env.uniforms, urban, props, shadows, skyline: data.skyline, urbanData: data.urban, infra, paisaje, liviano: quality.tier !== 'hi' }); // gente, micros y autos en las calles
   vida.extras.push((x, z, y) => hitos.choca(x, z, y));
   // Nadie dentro de los cauces (data/aguas.json): los de muros con su banqueta y, en los esteros, el ancho del agua.
   if (infra) vida.extras.push((x, z) => infra.cauce(x, z), (x, z) => { const r = props.river?.near(x, z); return r && r.d < r.hw + 0.3 && !(infra.deckAt(x, z) > -Infinity) && !props.streets.nearest(x, z, 4) ? [x + r.hw * 2, z] : [x, z]; });

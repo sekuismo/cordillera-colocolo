@@ -22,11 +22,14 @@ const VISTO = [
   [19000, 45300, 3200, 25, 4, 5],   // Ñuñoa
   [20500, 61500, 5500, 11, 0, 9],   // Puente Alto
 ];
-const TODO = [0, 0, 0, 82, 20, 33], TABLAS = 0.04;
+const TODO = [0, 0, 0, 55, 11, 26], TABLAS = 0.04; // el resto, con lo leído en 126 frentes de casas al azar de toda la región (28-12-2026)
+// La mayoría de las rejas no deja ver: llevan plancha, lamas o malla detrás de los barrotes. Solo donde el cierro no se vio en foto.
+const TAPADA = 0.7, TAPADA_BAJO = 0.3, TABLAS_TODO = 0.13, SETOS = 0.07;
 export const alto = (v) => (v >= 9.5 ? 1.65 : v >= 9 ? 1.05 : Math.floor(v) === 7 ? 1.12 : v >= 1 && v < 2 ? 2.15 : 1.95) + 0.1 * ((v % 1) * 3.7 % 1); // m, igual que en el dibujo; 7 es cerco de alambre bajo y 9, pirca, baja o alta (borde.js)
 function mezcla(x, z, u) {
-  if (u < TABLAS) return TABLA;
-  const m = VISTO.find((q) => Math.hypot(x - q[0], z - q[1]) < q[2]) || TODO, k = (u - TABLAS) / (1 - TABLAS) * (m[3] + m[4] + m[5]);
+  const m = VISTO.find((q) => Math.hypot(x - q[0], z - q[1]) < q[2]) || TODO, t = m === TODO ? TABLAS_TODO : TABLAS, s = m === TODO ? SETOS : 0;
+  if (u < t) return TABLA; if (u < t + s) return SETO;
+  const k = (u - t - s) / (1 - t - s) * (m[3] + m[4] + m[5]);
   return k < m[3] ? REJA : k < m[3] + m[4] ? MURO_REJA : MURO;
 }
 
@@ -99,11 +102,15 @@ export function cuadra({ t, lado, casas }, calles, pon) {
     const h = dueno[i]; if (!h) { i++; continue; } mirado = !!cierroVisto(h.x / 4, h.z / 4);
     let j = i; while (j < n && dueno[j] === h) j++;
     const r = (k) => azar(h.x, h.z, k), e = r(42) < 0.55 ? deCuadra : r(43), visto = h.cierre && h.cierre !== 'seto' && tonoCierro(h.x / 4, h.z / 4), m = j - i;
-    const v = h.cierre === 'pirca' ? 0.5 + r(44) * 0.49 : visto > 1 ? 0.998 + (visto * 100 - 100.5) * 0.0005 : visto ? (Math.floor(r(44) * 7) + visto) / 7.31 : r(44) * 0.998; // props.js saca el color de fract(v * 7.31)
+    let v = h.cierre === 'pirca' ? 0.5 + r(44) * 0.49 : visto > 1 ? 0.998 + (visto * 100 - 100.5) * 0.0005 : visto ? (Math.floor(r(44) * 7) + visto) / 7.31 : r(44) * 0.998; // props.js saca el color de fract(v * 7.31)
     const estilo = ESTILO[h.cierre] ?? (h.tapa ? MURO : mezcla(t.x0, t.z0, e));
+    if ((estilo === REJA || estilo === MURO_REJA) && v < 0.998) { // la segunda mitad de cada 1/500 de la semilla dice que va tapada (props.js y sombras.js)
+      const tapada = !h.cierre && (r(47) < 0.55 ? azar(Math.round(t.x0 / 90), Math.round(t.z0 / 90), 48) : r(49)) < (estilo === REJA ? TAPADA : TAPADA_BAJO);
+      v = (Math.min(498, Math.round(v * 500 - 0.25)) + (tapada ? 0.75 : 0.25)) / 500;
+    }
     // El portón va hacia un costado del frente, con la puerta de calle al lado; una casa tapada o un paño suelto no llevan.
     const conPorton = m >= 3 && !h.tapa, porton = conPorton ? i + (r(45) < 0.5 ? 0 : m - 1) : -1, puerta = conPorton ? (porton === i ? i + 1 : j - 2) : -1;
-    const p = r(46), dePorton = estilo === REJA || estilo === MURO_REJA ? (p < 0.7 ? PORTON_REJA : PORTON_PLANCHA) : estilo === MURO ? (p < 0.6 ? PORTON_PLANCHA : PORTON_TABLA) : PORTON_TABLA;
+    const p = r(46), dePorton = estilo === REJA || estilo === MURO_REJA || estilo === SETO ? (p < 0.7 ? PORTON_REJA : PORTON_PLANCHA) : estilo === MURO ? (p < 0.6 ? PORTON_PLANCHA : PORTON_TABLA) : PORTON_TABLA;
     for (let k = i; k < j;) {
       if (k === porton) { portones.push((k + 0.5) * M); pon(X((k + 0.5) * M), Z((k + 0.5) * M), giro, M, dePorton + v); k++; continue; }
       if (k === puerta && h.hueco > 1.3) { // un vano de 1 m: la hoja queda abierta hacia adentro y se puede pasar
@@ -119,6 +126,15 @@ export function cuadra({ t, lado, casas }, calles, pon) {
     i = j;
   }
   return portones;
+}
+
+// Frente de cuadra sin casa (sitio eriazo, colegio, industria, patio trasero): data/cierres_cuadra/<zona>.bin, hecho por
+// tools/cierres/genera.py, que se salta plazas, parques, canchas, esquinas, pasajes y campo. Diez bytes por tramo: las dos
+// puntas en octavos de metro desde (x0 - 2048, z0 - 2048), el dibujo y el tono. n: el tramo que toca.
+export function frente(b, n, x0, z0, pon) {
+  const o = n * 10, P = (k) => b.getUint16(o + k, true) / 8 - 2048, ax = x0 + P(0), az = z0 + P(2), dx = x0 + P(4) - ax, dz = z0 + P(6) - az;
+  const largo = Math.hypot(dx, dz), m = Math.max(1, Math.round(largo / MODULO)), giro = Math.atan2(-dz, dx), semilla = b.getUint8(o + 8) + b.getUint8(o + 9) / 256 * 0.998;
+  for (let k = 0; k < m; k += 2) { const q = Math.min(m, k + 2), u = (k + q) / 2 / m; pon(ax + dx * u, az + dz * u, giro, (q - k) * largo / m, semilla); }
 }
 
 // c: paños de una celda ya puesta, de a seis números (x, y, z, giro, largo, semilla), como los guarda props.js.

@@ -8,6 +8,7 @@
 // Se apaga con ?vida=0, en Ajustes o con vida.pon(false).
 import * as THREE from 'three';
 import { ATMOS_GLSL } from './shaders.js';
+import { Estacionados } from './estacionados.js';
 
 const LADO = 64, C = 0.5, N = LADO / C, B = 2, NB = N + 2 * B; // cuadro (m), celda (m), celdas por lado y margen para el retiro
 const RADIO = 125, MAXG = 180, CERCA = 32, LEJOS = 92;  // m a la redonda con gente; personas a la vez; m con el modelo detallado; desde dónde puede aparecer alguien a la vista
@@ -26,9 +27,9 @@ const ZONAS = [
   { n: 'florida', r: [-70.6070, -33.5130, -70.5920, -33.5260], d: [1 / 240, 1 / 80], noche: 0.35, datos: true },
   { n: 'puente_alto', r: [-70.5830, -33.6040, -70.5690, -33.6150], d: [1 / 180, 1 / 60], noche: 0.35, datos: true },
 ];
-const azar = (s) => { let h = s | 0; return () => { h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+export const azar = (s) => { let h = s | 0; return () => { h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 // El color se pide como se ve; la curva final del juego aclara y satura, así que aquí se oscurece (igual que los muros de urban.js).
-const color = (hex) => { let v = 0; for (const i of [0, 2, 4]) { const c = ((parseInt(hex.slice(i, i + 2), 16) / 255 + 0.055) / 1.055) ** 2.4; v = v * 256 + Math.round(255 * Math.sqrt(0.42 * c + 0.14 * c * c * c)); } return v; };
+export const color = (hex) => { let v = 0; for (const i of [0, 2, 4]) { const c = ((parseInt(hex.slice(i, i + 2), 16) / 255 + 0.055) / 1.055) ** 2.4; v = v * 256 + Math.round(255 * Math.sqrt(0.42 * c + 0.14 * c * c * c)); } return v; };
 const TELA = ['2B3442', '1F2124', '6E7276', 'E4E1D8', 'B9B2A2', '7A2F2F', '2F4A3A', '3E5F86', 'C9A24A', '8A5A3C', 'D7CFC0', '4B3B52', 'A8483A', '88A0AE', '23303A', 'C98F93', 'F0EEE8', '5B6A3E'].map(color);
 const BAJO = ['26324A', '1D1F22', '3A4A66', '6B6355', '8C8470', '33363A', '4C5A70', '241F1C', '55504A'].map(color);
 const PELO = ['17120F', '241A14', '2E2018', '3B2A1D', '5A4632', '8F8B86', '120F0E'].map(color);
@@ -182,7 +183,7 @@ void main() {
 }`;
 
 // Un búfer entrelazado por tanda (todos los campos de cada instancia seguidos): se rellena en cada cuadro y se sube de una vez.
-class Tanda {
+export class Tanda {
   constructor(geo, mat, max, campos) {
     this.n = 0; this.s = campos.reduce((m, [, k]) => m + k, 0); this.a = new Float32Array(max * this.s); this.b = new THREE.InstancedInterleavedBuffer(this.a, this.s, 1); this.b.setUsage(THREE.DynamicDrawUsage);
     let o = 0; for (const [k, n] of campos) { geo.setAttribute(k, new THREE.InterleavedBufferAttribute(this.b, n, o)); o += n; }
@@ -202,9 +203,9 @@ const CLASE = [ // auto y micro: eje delantero desde el centro, distancia entre 
   { eje: 1.30, D: 2.62, l: 2.14, a: 0.88, h: 1.46 }, { eje: 3.35, D: 6.0, l: 6.08, a: 1.275, h: 3.3 },
 ];
 const LARGO = [[-0.9, 0, 0.9], [-0.97, -0.33, 0.33, 0.97]]; // puntos a lo largo de cada uno con que se mira el choque
-const PINTURA = ['E6E6E3', 'C9CCCE', '8D9195', '4A4E53', '1C1E21', 'E6E6E3', 'B9BCBE', '7E1F22', '1F3A5C', '5B6B73', 'A79F8E', '26282B'].map(color), TAXI = [color('17181A'), color('E9B21C')];
+export const PINTURA = ['E6E6E3', 'C9CCCE', '8D9195', '4A4E53', '1C1E21', 'E6E6E3', 'B9BCBE', '7E1F22', '1F3A5C', '5B6B73', 'A79F8E', '26282B'].map(color), TAXI = [color('17181A'), color('E9B21C')];
 
-class Carroceria {
+export class Carroceria {
   constructor() { this.p = []; this.n = []; this.m = []; this.i = []; }
   cara(P, mat) { const [a, b, c] = P, u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n), o = this.p.length / 3; for (const q of P) { this.p.push(...q); this.n.push(n[0] / l, n[1] / l, n[2] / l); this.m.push(mat); } for (let k = 1; k + 1 < P.length; k++) this.i.push(o, o + k, o + k + 1); }
   // Cuerpo por anillos rectangulares [alto, medio ancho, atrás, adelante]; mats: material de cada faja; tapa: el de arriba.
@@ -217,10 +218,10 @@ class Carroceria {
   geo() { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('aM', new THREE.Float32BufferAttribute(this.m, 1)); g.setIndex(this.i); return g; }
 }
 // Materiales: 0 carrocería, 1 cabina con vidrios, 2 techo, 3 rueda.
-const auto = () => { const c = new Carroceria(); c.anillos([[0.24, 0.80, -2.02, 2.0], [0.50, 0.88, -2.14, 2.12], [0.80, 0.86, -2.12, 2.06], [0.92, 0.79, -2.02, 1.15]], [0, 0, 0], 0); c.anillos([[0.90, 0.78, -1.78, 0.98], [1.40, 0.61, -1.32, 0.18], [1.46, 0.52, -1.2, 0.08]], [1, 2], 2); for (const x of [-0.89, 0.89]) for (const z of [-1.32, 1.3]) c.rueda(x, z, 0.32, 0.2); return c.geo(); };
+export const auto = () => { const c = new Carroceria(); c.anillos([[0.24, 0.80, -2.02, 2.0], [0.50, 0.88, -2.14, 2.12], [0.80, 0.86, -2.12, 2.06], [0.92, 0.79, -2.02, 1.15]], [0, 0, 0], 0); c.anillos([[0.90, 0.78, -1.78, 0.98], [1.40, 0.61, -1.32, 0.18], [1.46, 0.52, -1.2, 0.08]], [1, 2], 2); for (const x of [-0.89, 0.89]) for (const z of [-1.32, 1.3]) c.rueda(x, z, 0.32, 0.2); return c.geo(); };
 const micro = () => { const c = new Carroceria(); c.anillos([[0.30, 1.22, -5.95, 5.9], [0.42, 1.275, -6.08, 6.06], [1.25, 1.275, -6.08, 6.08], [2.92, 1.25, -6.05, 5.92], [3.08, 1.12, -5.9, 5.7]], [0, 0, 0, 0], 2); c.anillos([[3.0, 0.92, -3.9, 2.6], [3.27, 0.84, -3.7, 2.2]], [2], 2); for (const x of [-1.285, 1.285]) for (const z of [-2.65, 3.35]) c.rueda(x, z, 0.48, 0.3); return c.geo(); };
 
-const V_VERT = /* glsl */ `
+export const V_VERT = /* glsl */ `
 ${VERT_COMUN}
 attribute float aM;
 attribute vec4 iP; // centro relativo a la cámara (en el suelo) y rumbo
@@ -235,11 +236,15 @@ void main() {
   vA = tinta(iC.x); vB = tinta(iC.y); vM = aM; vE = iV;
   gl_Position = iV.y <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : hondo(projectionMatrix * viewMatrix * vec4(vRel + cameraPosition, 1.0), 0.997); vZ = 1.0 + gl_Position.w * 0.997;
 }`;
-const V_FRAG = /* glsl */ `
+export const V_FRAG = /* glsl */ `
 ${ATMOS_GLSL}
 ${LUZ}
 ${TRAMA}
 uniform float uNoche, uLogF;
+#ifndef CAB_A
+#define CAB_A 0.98, 0.18
+#define CAB_B -1.78, -1.32
+#endif
 varying vec3 vRel, vN, vL, vA, vB; varying vec4 vE; varying float vM, vZ;
 float en(float x, float a, float b) { float w = fwidth(x) * 0.7 + 1e-4; return smoothstep(a - w, a + w, x) * (1.0 - smoothstep(b - w, b + w, x)); }
 void main() {
@@ -266,7 +271,7 @@ void main() {
   #else
     lado = step(abs(N.y), 0.75);
     if (vM > 1.5) col = vB;
-    else if (vM > 0.5) { float q = (y - 0.90) / 0.5, za = mix(0.98, 0.18, q), zb = mix(-1.78, -1.32, q), la = mix(0.78, 0.61, q); col = vB; vidrio = en(y, 0.94, 1.36); if (ax > la - 0.03) vidrio *= en(z, zb + 0.16, za - 0.10) * en(abs(z + 0.42), 0.045, 9.0); else vidrio *= en(ax, -1.0, la - 0.07); col = mix(col, vec3(0.012), vidrio); }
+    else if (vM > 0.5) { float q = (y - 0.90) / 0.5, za = mix(CAB_A, q), zb = mix(CAB_B, q), la = mix(0.78, 0.61, q); col = vB; vidrio = en(y, 0.94, 1.36); if (ax > la - 0.03) vidrio *= en(z, zb + 0.16, za - 0.10) * en(abs(z + 0.42), 0.045, 9.0); else vidrio *= en(ax, -1.0, la - 0.07); col = mix(col, vec3(0.012), vidrio); }
     else {
       float punta = step(1.95, abs(z)); col *= 1.0 - 0.75 * (1.0 - smoothstep(0.24, 0.34, y));
       col = mix(col, vec3(0.012), step(length(vec2(min(abs(z - 1.3), abs(z + 1.32)), y - 0.32)), 0.385) * step(0.7, ax));
@@ -316,7 +321,7 @@ class Rodado {
   _estaciona(f) {
     const u = [Math.sin(f.a), Math.cos(f.a)], b = this._borde(f.x, f.z, u, 4); if (!b) return null;
     const borde = f.lado > 0 ? b[1] : b[0]; if (borde < 1.9) return null;
-    const cerca = this.red.filter((e) => !this._quieta(e) && Math.hypot(e.mx - f.x, e.mz - f.z) < e.L / 2 + 12);
+    const cerca = (this.red || []).filter((e) => !this._quieta(e) && Math.hypot(e.mx - f.x, e.mz - f.z) < e.L / 2 + 12);
     for (const fuera of [0.95, 0.65, 0.35]) { // si no cabe entero en la calzada, con dos ruedas en la vereda
       const q = f.lado * (borde - fuera), x = f.x - u[1] * q, z = f.z + u[0] * q;
       if (this._estorbo(x, z, 1.1) || this._tapado(x, z, 1.0)) continue;
@@ -533,7 +538,7 @@ function pilas(paisaje, x0, z0, x1, z1) {
 const empuja = (extras, x, z, y) => extras.some((f) => { const q = f(x, z, y); return Math.abs(q[0] - x) > 1e-3 || Math.abs(q[1] - z) > 1e-3; });
 
 export class Vida {
-  constructor({ hf, manifest, env, urban, props, shadows, skyline, urbanData, infra, paisaje, liviano }) {
+  constructor({ hf, manifest, env, urban, props, shadows, skyline, urbanData, infra, paisaje, liviano, pasos }) {
     this.parte = liviano ? 0.55 : 1; this.maxg = Math.round(MAXG * this.parte); // en el teléfono, menos gente y vehículos
     Object.assign(this, { hf, urban, props, shadows, paisaje }); const m = manifest;
     this.extras = []; this.piso = null; // otros que chocan, (x, z, y) -> [x, z]: la iglesia de San José, las cuadras hechas en Blender
@@ -549,6 +554,8 @@ export class Vida {
     this.group.add(this.finas.mesh, this.gruesas.mesh, this.sombras.mesh); this.sombras.mesh.renderOrder = 2;
     this.sombras.pon = function (x, y, z, giro, largo, ancho, alto, pres, sol, pend) { const a = this.a; let i = this.n++ * 10; a[i++] = x; a[i++] = y; a[i++] = z; a[i++] = giro; a[i++] = largo; a[i++] = ancho; a[i++] = alto; a[i++] = pres; a[i++] = sol; a[i] = pend; };
     this.autos = new Rodado({ hf, env, urban, props, infra, sol: (x, y, z) => this._sol(x, y, z), parte: this.parte, paisaje, extras: this.extras }); this.group.add(this.autos.group);
+    // Estacionados en el resto de la región (estacionados.js); los de las zonas con datos siguen siendo los de arriba.
+    this.calle = new Estacionados({ autos: this.autos, hf, env, urban, props, infra, sombra: this.sombras.mesh.material, zonas: this.zonas, liviano, pasos, uNoche: this.autos.uNoche }); this.group.add(this.calle.group);
     this._ver = this.autos.ver = new THREE.Vector3(); this._ajuste();
   }
   // Interruptor: ?vida=0 manda; si no, lo último que eligió la persona en Ajustes.
@@ -560,7 +567,7 @@ export class Vida {
     const c = l.querySelector('input'); c.checked = this.activa; c.addEventListener('change', () => { this.pon(c.checked); try { localStorage.setItem('cordillera:vida', c.checked ? '1' : '0'); } catch { /* sin almacenamiento */ } });
   }
   pon(on) { this.activa = on; this.group.visible = on; if (!on) this._vacia(); }
-  _vacia() { this.ax = this.az = NaN; this.cuadros.clear(); this.ult = null; this.quieto = ''; this.gente.length = 0; this.obra = null; this.autos.vacia(); }
+  _vacia() { this.ax = this.az = NaN; this.cuadros.clear(); this.ult = null; this.quieto = ''; this.gente.length = 0; this.obra = null; this.autos.vacia(); this.calle.vacia(); }
 
   // Los datos de una comuna: se piden al acercarse; sin archivo, esa comuna queda como estaba.
   _pide(q) {
@@ -732,6 +739,7 @@ export class Vida {
     const pista = cy - jugador.y < 600 && this.autos.elige(cx, cz);
     if (cerca) { this._cuadros(cx, cz, dt); this._camina(dt, cx, cy, cz, jugador); } else if (this.cuadros.size) { this.ax = NaN; this.cuadros.clear(); this.ult = null; this.quieto = ''; this.obra = null; this.gente.length = 0; }
     if (pista) this.autos.update(dt, camera, jugador, this.uNoche.value); else if (this.autos.lista.length) this.autos.vacia();
+    this.autos.uNoche.value = this.uNoche.value; this.calle.update(dt, camera, jugador);
     if (!cerca && !pista && !this.sombras.n && !this.gruesas.n && !this.finas.n) return;
     this._dibuja(camera);
   }
@@ -821,6 +829,6 @@ export class Vida {
   choca(x, z, y, r = 0.2) {
     if (!this.activa) return [x, z];
     for (const g of this.gente) { const dx = x - g.x, dz = z - g.z, R = 0.2 * g.ancho + r; if (dx > R || dx < -R || dz > R || dz < -R || g.pres < 0.5 || y > g.y + 1.7 * g.alto || y < g.y - 1) continue; const d = Math.hypot(dx, dz); if (d < R && d > 1e-4) { x = g.x + (dx / d) * R; z = g.z + (dz / d) * R; } }
-    return this.autos.choca(x, z, y, r);
+    const v = this.autos.choca(x, z, y, r); return this.calle.choca(v[0], v[1], y, r);
   }
 }
