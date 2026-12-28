@@ -82,7 +82,8 @@
   {
    "file": "streets_res.bin",
    "tiers": [
-    "hi"
+    "hi",
+    "lo"
    ]
   }
  ],

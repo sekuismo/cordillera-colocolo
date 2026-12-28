@@ -42,12 +42,13 @@ export function pickQuality(maxTexture) {
     maxPixelRatio: mobile ? 1.5 : 2,
     maxLabels: mobile ? 22 : 40,
     props: hi ? 1 : 0.5,
+    calles: hi || params.get('calles') !== '0', // ?calles=0: liviana sin las calles residenciales, como hasta el 27-12-2026
   };
 }
 
 export async function loadAll(manifest, quality, onProgress) {
   const base = new URL('../data/', import.meta.url);
-  const streets = (manifest.streets || []).filter((s) => s.tiers.includes(quality.tier)).map((s) => s.file);
+  const streets = (manifest.streets || []).filter((s) => s.tiers.includes(quality.tier) && (quality.calles || s.file !== 'streets_res.bin')).map((s) => s.file);
   const tier = manifest.tiers[quality.tier], coreImgFile = quality.xl && tier.imgXL ? tier.imgXL.file : tier.img;
   const files = [tier.dem, coreImgFile, manifest.ctx.dem, manifest.ctx.img, manifest.lines, ...streets];
   const total = files.reduce((s, f) => s + (manifest.bytes[f] || 0), 0), loaded = {};
