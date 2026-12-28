@@ -1,0 +1,749 @@
+{
+ "id": "alessandri_2a",
+ "nombre": "José Pedro Alessandri entre Irarrázaval y Grecia según fotos, parte a",
+ "fuente": "Contornos OpenStreetMap (ODbL); fotos Mapillary CC BY-SA 4.0, ver créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.1812,
+   0.1746,
+   0.162
+  ],
+  "m": [
+   0.2623,
+   0.2016,
+   0.1384
+  ],
+  "ma": [
+   0.3325,
+   0.2705,
+   0.2016
+  ],
+  "mr": [
+   0.1221,
+   0.0976,
+   0.0723
+  ],
+  "ml": [
+   0.314,
+   0.2918,
+   0.2384
+  ],
+  "mp": [
+   0.1683,
+   0.1329,
+   0.0976
+  ],
+  "mz": [
+   0.0685,
+   0.117,
+   0.1812
+  ],
+  "mv": [
+   0.0369,
+   0.0482,
+   0.0545
+  ],
+  "mb": [
+   0.2874,
+   0.2747,
+   0.2462
+  ],
+  "mc1": [
+   0.2016,
+   0.0482,
+   0.0343
+  ],
+  "mc2": [
+   0.162,
+   0.2705,
+   0.3325
+  ],
+  "mcol": [
+   0.552,
+   0.5395,
+   0.5029
+  ],
+  "mre": [
+   0.2542,
+   0.2232,
+   0.1746
+  ],
+  "a": [
+   0.4233,
+   0.305,
+   0.0931
+  ],
+  "av": [
+   0.0423,
+   0.0423,
+   0.0369
+  ],
+  "am": [
+   0.107,
+   0.0844,
+   0.0395
+  ],
+  "ap": [
+   0.0545,
+   0.0423,
+   0.0319
+  ],
+  "ate": [
+   0.305,
+   0.2623,
+   0.1746
+  ],
+  "atx": [
+   0.491,
+   0.4342,
+   0.305
+  ],
+  "l": [
+   0.2307,
+   0.1441,
+   0.1221
+  ],
+  "lb": [
+   0.162,
+   0.1022,
+   0.0844
+  ],
+  "lo": [
+   0.1221,
+   0.117,
+   0.0762
+  ],
+  "lv": [
+   0.0482,
+   0.0578,
+   0.0648
+  ],
+  "lm": [
+   0.305,
+   0.2874,
+   0.2542
+  ],
+  "b": [
+   0.552,
+   0.5395,
+   0.5029
+  ],
+  "bg": [
+   0.2086,
+   0.2016,
+   0.1878
+  ],
+  "bv": [
+   0.0513,
+   0.0762,
+   0.0887
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "pv648120",
+   "numero": 648120,
+   "osm": 126094098,
+   "contorno": [
+    [
+     18718,
+     46023
+    ],
+    [
+     18727,
+     46015
+    ],
+    [
+     18837,
+     46017
+    ],
+    [
+     18837,
+     46043
+    ],
+    [
+     18870,
+     46043
+    ],
+    [
+     18872,
+     46110
+    ],
+    [
+     18819,
+     46110
+    ],
+    [
+     18819,
+     46122
+    ],
+    [
+     18728,
+     46119
+    ],
+    [
+     18728,
+     46111
+    ],
+    [
+     18711,
+     46110
+    ],
+    [
+     18717,
+     46048
+    ]
+   ],
+   "pisos": 4,
+   "alto_piso": 5.25,
+   "muro": "m",
+   "ventana": "mv",
+   "zocalo": {
+    "alto": 6.2,
+    "tipo": "vitrina",
+    "color": "mb",
+    "vidrio": "mv",
+    "vidrio_hasta": 4.4,
+    "modulo": 8.0,
+    "margen": 1.0,
+    "filas": 1
+   },
+   "fachada": {
+    "tipo": "ciega",
+    "fajas": [
+     [
+      6.2,
+      6.9,
+      "ml"
+     ],
+     [
+      9.0,
+      9.12,
+      "mr"
+     ],
+     [
+      10.8,
+      10.92,
+      "mr"
+     ],
+     [
+      12.6,
+      12.72,
+      "mr"
+     ],
+     [
+      15.2,
+      16.8,
+      "ma"
+     ],
+     [
+      16.8,
+      16.92,
+      "mr"
+     ],
+     [
+      16.92,
+      18.4,
+      "ma"
+     ],
+     [
+      18.4,
+      18.52,
+      "mr"
+     ],
+     [
+      18.52,
+      20.2,
+      "ma"
+     ]
+    ]
+   },
+   "lados": [
+    {
+     "lados": [
+      9,
+      10,
+      11
+     ],
+     "zocalo": {
+      "alto": 6.2,
+      "tipo": "muro",
+      "color": "ml"
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 0.6,
+    "color": "mre"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      18824,
+      46016.46
+     ],
+     "rumbo": 90,
+     "largo": 0.7,
+     "ancho": 0.6,
+     "alto": -5.8,
+     "y0": 6.9,
+     "color": "mp"
+    },
+    {
+     "c": [
+      18812,
+      46016.25
+     ],
+     "rumbo": 90,
+     "largo": 0.7,
+     "ancho": 0.6,
+     "alto": -5.8,
+     "y0": 6.9,
+     "color": "mp"
+    },
+    {
+     "c": [
+      18796,
+      46015.95
+     ],
+     "rumbo": 90,
+     "largo": 0.7,
+     "ancho": 0.6,
+     "alto": -5.8,
+     "y0": 6.9,
+     "color": "mp"
+    },
+    {
+     "c": [
+      18789,
+      46015.83
+     ],
+     "rumbo": 90,
+     "largo": 0.7,
+     "ancho": 0.6,
+     "alto": -5.8,
+     "y0": 6.9,
+     "color": "mp"
+    },
+    {
+     "c": [
+      18775,
+      46015.57
+     ],
+     "rumbo": 90,
+     "largo": 0.7,
+     "ancho": 0.6,
+     "alto": -5.8,
+     "y0": 6.9,
+     "color": "mp"
+    },
+    {
+     "c": [
+      18769,
+      46015.46
+     ],
+     "rumbo": 90,
+     "largo": 0.7,
+     "ancho": 0.6,
+     "alto": -5.8,
+     "y0": 6.9,
+     "color": "mp"
+    },
+    {
+     "c": [
+      18757,
+      46015.25
+     ],
+     "rumbo": 90,
+     "largo": 0.7,
+     "ancho": 0.6,
+     "alto": -5.8,
+     "y0": 6.9,
+     "color": "mp"
+    },
+    {
+     "c": [
+      18744,
+      46015.01
+     ],
+     "rumbo": 90,
+     "largo": 0.7,
+     "ancho": 0.6,
+     "alto": -5.8,
+     "y0": 6.9,
+     "color": "mp"
+    },
+    {
+     "c": [
+      18731,
+      46014.77
+     ],
+     "rumbo": 90,
+     "largo": 0.7,
+     "ancho": 0.6,
+     "alto": -5.8,
+     "y0": 6.9,
+     "color": "mp"
+    },
+    {
+     "c": [
+      18804,
+      46016.28
+     ],
+     "rumbo": 90,
+     "largo": 14.5,
+     "ancho": 0.25,
+     "alto": -6.0,
+     "y0": 6.9,
+     "color": "mc1"
+    },
+    {
+     "c": [
+      18762.7,
+      46015.52
+     ],
+     "rumbo": 90,
+     "largo": 11.5,
+     "ancho": 0.25,
+     "alto": -6.0,
+     "y0": 6.9,
+     "color": "mc2"
+    },
+    {
+     "c": [
+      18831,
+      46016.77
+     ],
+     "rumbo": 90,
+     "largo": 6,
+     "ancho": 0.25,
+     "alto": -0.5,
+     "y0": 9,
+     "color": "mz"
+    },
+    {
+     "c": [
+      18743,
+      46015.17
+     ],
+     "rumbo": 90,
+     "largo": 15,
+     "ancho": 0.25,
+     "alto": -0.8,
+     "y0": 15.6,
+     "color": "mz"
+    },
+    {
+     "c": [
+      18722.0,
+      46018.8
+     ],
+     "rumbo": 48,
+     "largo": 0.9,
+     "ancho": 0.9,
+     "alto": -14.8,
+     "y0": 0,
+     "color": "mcol"
+    }
+   ],
+   "cierro": {
+    "tipo": "reja",
+    "tono": 1.03
+   },
+   "estimado": "Centro comercial de unos 21 m: paños ocre grisáceos con ranuras horizontales, franja superior más clara, pilastras y cornisa baja hacia Grecia, dos gigantografías como paños de color sin texto, vidrio azul en las puntas y planta baja gris. Logos no copiados; caras sur y oriente y techo estimados.",
+   "pisos_nota": "4 pisos SII; altura medida en foto."
+  },
+  {
+   "fila": "pv614307",
+   "numero": 614307,
+   "osm": 54928717,
+   "contorno": [
+    [
+     18671.7,
+     45218.5
+    ],
+    [
+     18702.3,
+     45222.1
+    ],
+    [
+     18704.0,
+     45196.3
+    ],
+    [
+     18713.9,
+     45197.0
+    ],
+    [
+     18712.1,
+     45228.0
+    ],
+    [
+     18710.9,
+     45230.5
+    ],
+    [
+     18708.3,
+     45231.9
+    ],
+    [
+     18706.5,
+     45232.0
+    ],
+    [
+     18670.7,
+     45227.3
+    ]
+   ],
+   "pisos": 3,
+   "alto_piso": 3.4,
+   "muro": "a",
+   "ventana": "av",
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.6,
+    "ancho": 0.78,
+    "antepecho": 1.15,
+    "dintel": 0.6,
+    "marco": "am"
+   },
+   "lados": [
+    {
+     "lados": [
+      3,
+      4,
+      5,
+      6
+     ],
+     "tipo": "corrida",
+     "modulo": 1.8,
+     "antepecho": 1.15,
+     "dintel": 0.55,
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.35,
+      "losa": "a",
+      "baranda": "a"
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 0.5,
+    "color": "a"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      18695.0,
+      45224.3
+     ],
+     "rumbo": 97,
+     "largo": 19,
+     "ancho": 6,
+     "alto": 2.8,
+     "color": "ap"
+    },
+    {
+     "c": [
+      18695.0,
+      45224.3
+     ],
+     "rumbo": 97,
+     "largo": 20,
+     "ancho": 7,
+     "alto": 3.05,
+     "y0": 13.0,
+     "color": "ate"
+    },
+    {
+     "c": [
+      18677.5,
+      45223.0
+     ],
+     "rumbo": 97,
+     "largo": 11,
+     "ancho": 6,
+     "alto": 2.55,
+     "y0": 12.55,
+     "color": "atx"
+    },
+    {
+     "c": [
+      18709.3,
+      45226.5
+     ],
+     "rumbo": 7,
+     "largo": 6,
+     "ancho": 6,
+     "alto": 3.4,
+     "color": "a"
+    }
+   ],
+   "cierro": {
+    "tipo": "madera",
+    "tono": 1.04
+   },
+   "estimado": "Colegio amarillo de 3 pisos más un altillo oscuro con alero en la azotea, ventanas oscuras en hileras, antepechos curvos salientes hacia Alessandri, remate curvo en la esquina y cierro café rojizo. Sin letreros; caras norte y poniente y techo estimados.",
+   "pisos_nota": "4 pisos SII: 3 amarillos y el altillo."
+  },
+  {
+   "fila": "pv619897",
+   "numero": 619897,
+   "osm": 51966291,
+   "contorno": [
+    [
+     18745.0,
+     45346.8
+    ],
+    [
+     18753.5,
+     45347.1
+    ],
+    [
+     18753.2,
+     45353.5
+    ],
+    [
+     18771.9,
+     45354.6
+    ],
+    [
+     18771.2,
+     45363.8
+    ],
+    [
+     18758.0,
+     45362.9
+    ],
+    [
+     18744.0,
+     45361.9
+    ]
+   ],
+   "pisos": 4,
+   "alto_piso": 2.75,
+   "muro": "l",
+   "ventana": "lv",
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.8,
+    "ancho": 0.62,
+    "antepecho": 0.95,
+    "dintel": 0.45,
+    "marco": "lm"
+   },
+   "lados": [
+    {
+     "lados": [
+      5,
+      6
+     ],
+     "balcon": {
+      "tipo": "saliente",
+      "vuelo": 0.55,
+      "losa": "lb",
+      "baranda": "lb"
+     }
+    },
+    {
+     "lados": [
+      4
+     ],
+     "tipo": "corrida",
+     "modulo": 1.5,
+     "antepecho": 1.05,
+     "dintel": 0.4,
+     "losa": "lo",
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.35,
+      "losa": "lo",
+      "baranda": "lo"
+     }
+    }
+   ],
+   "remate": {
+    "parapeto": 0.55,
+    "color": "lb"
+   },
+   "cierro": {
+    "tipo": "reja",
+    "tono": 1.03
+   },
+   "estimado": "Bloque de 4 pisos de ladrillo café rosado con balcones salientes y ventanas anchas; el paño sur oriente con fajas verde oliva por piso; reja negra al frente. Cara norte, patios y techo estimados.",
+   "pisos_nota": "4 pisos OSM y foto."
+  },
+  {
+   "fila": "pv611621",
+   "numero": 611621,
+   "osm": 719039422,
+   "contorno": [
+    [
+     18680.5,
+     45135.1
+    ],
+    [
+     18679.8,
+     45147.9
+    ],
+    [
+     18715.4,
+     45149.7
+    ],
+    [
+     18716.0,
+     45136.9
+    ]
+   ],
+   "pisos": 6,
+   "alto_piso": 3.2,
+   "muro": "b",
+   "ventana": "bv",
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 4.4,
+    "ancho": 0.76,
+    "antepecho": 0.35,
+    "dintel": 0.4,
+    "marco": "bg",
+    "losa": "b",
+    "pilares": {
+     "paso": 4.5,
+     "ancho": 0.3,
+     "vuelo": 0.25,
+     "color": "b",
+     "desde": 0
+    }
+   },
+   "lados": [
+    {
+     "lados": [
+      2
+     ],
+     "modulo": 4.3,
+     "ancho": 0.72,
+     "franjas": [
+      [
+       0.3333,
+       0.6667,
+       "bg"
+      ]
+     ],
+     "losa": null,
+     "pilares": null
+    }
+   ],
+   "remate": {
+    "parapeto": 0.7,
+    "color": "b"
+   },
+   "cierro": {
+    "tipo": "reja",
+    "tono": 1.03
+   },
+   "estimado": "Edificio de 6 pisos blanco con retícula de pilares y losas, ventanales oscuros de piso a techo, paño gris al centro de la fachada a Alessandri y reja negra. Caras sur y poniente y techo estimados.",
+   "pisos_nota": "6 pisos SII, OSM y foto."
+  }
+ ]
+}

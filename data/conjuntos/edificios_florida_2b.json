@@ -1,0 +1,487 @@
+{
+ "id": "edificios_florida_2b",
+ "nombre": "Torres de Armando Moock y Coipué y comercios de Macul según fotos",
+ "fuente": "Contornos OpenStreetMap (ODbL) y catastro; fotos Mapillary CC BY-SA 4.0, ver créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.1384,
+   0.1329,
+   0.1221
+  ],
+  "blanco": [
+   0.7305,
+   0.7011,
+   0.6445
+  ],
+  "hueso": [
+   0.6584,
+   0.624,
+   0.552
+  ],
+  "carbon": [
+   0.0802,
+   0.0802,
+   0.0953
+  ],
+  "ocre": [
+   0.5647,
+   0.314,
+   0.1746
+  ],
+  "piedra": [
+   0.3864,
+   0.3325,
+   0.2831
+  ],
+  "rosacafe": [
+   0.2874,
+   0.1746,
+   0.15
+  ],
+  "grisc": [
+   0.2664,
+   0.227,
+   0.2159
+  ],
+  "amarillo": [
+   0.6308,
+   0.4564,
+   0.0648
+  ],
+  "rojo": [
+   0.2542,
+   0.0423,
+   0.0452
+  ],
+  "vid": [
+   0.0343,
+   0.0482,
+   0.0648
+  ],
+  "gris": [
+   0.305,
+   0.305,
+   0.2961
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "fl18",
+   "numero": 757679,
+   "contorno": [
+    [
+     18442.01,
+     48510.41
+    ],
+    [
+     18443.13,
+     48479.93
+    ],
+    [
+     18464.62,
+     48480.72
+    ],
+    [
+     18463.49,
+     48511.2
+    ]
+   ],
+   "pisos": 18,
+   "alto_piso": 2.9,
+   "muro": "blanco",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 2.9,
+    "tipo": "muro",
+    "color": "blanco",
+    "vidrio": "vid"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.4,
+    "ancho": 0.78,
+    "antepecho": 0.9,
+    "dintel": 0.5
+   },
+   "remate": {
+    "parapeto": 0.9,
+    "color": "blanco"
+   },
+   "estimado": "Torre blanca de 18 pisos con ventanas en hilera y franja oscura vertical al poniente. Otras caras estimadas.",
+   "pisos_nota": "18 pisos en el catastro.",
+   "lados": [
+    {
+     "hacia": 270,
+     "tol": 35,
+     "panos": [
+      [
+       0.42,
+       0.6,
+       "carbon"
+      ]
+     ]
+    }
+   ],
+   "losa": "blanco"
+  },
+  {
+   "fila": "fl19",
+   "numero": 765578,
+   "contorno": [
+    [
+     18495.34,
+     48682.28
+    ],
+    [
+     18496.18,
+     48659.3
+    ],
+    [
+     18524.66,
+     48660.34
+    ],
+    [
+     18523.82,
+     48683.33
+    ]
+   ],
+   "pisos": 18,
+   "alto_piso": 2.9,
+   "muro": "hueso",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 2.9,
+    "tipo": "muro",
+    "color": "hueso",
+    "vidrio": "vid"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.6,
+    "ancho": 0.55,
+    "antepecho": 0.95,
+    "dintel": 0.45
+   },
+   "remate": {
+    "parapeto": 0.9,
+    "color": "hueso"
+   },
+   "estimado": "Torre hueso de 18 pisos con ventanas y balcones al oriente. Otras caras estimadas.",
+   "pisos_nota": "18 pisos en el catastro.",
+   "lados": [
+    {
+     "hacia": 90,
+     "tol": 35,
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 2,
+      "vuelo": 0.6,
+      "losa": "hueso",
+      "baranda": "gris"
+     }
+    }
+   ]
+  },
+  {
+   "fila": "fl20",
+   "numero": 771965,
+   "contorno": [
+    [
+     18654.44,
+     48821.48
+    ],
+    [
+     18641.96,
+     48820.86
+    ],
+    [
+     18643.43,
+     48790.9
+    ],
+    [
+     18655.92,
+     48791.51
+    ]
+   ],
+   "pisos": 15,
+   "alto_piso": 2.9,
+   "muro": "ocre",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 2.9,
+    "tipo": "muro",
+    "color": "ocre",
+    "vidrio": "vid"
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.6,
+    "ancho": 0.55,
+    "antepecho": 0.95,
+    "dintel": 0.45
+   },
+   "remate": {
+    "parapeto": 0.9,
+    "color": "ocre"
+   },
+   "estimado": "Torre de 15 pisos ocre con la cara norte blanca de balcones corridos. Otras caras estimadas.",
+   "pisos_nota": "15 pisos en el catastro.",
+   "lados": [
+    {
+     "hacia": 0,
+     "tol": 35,
+     "panos": [
+      [
+       0.0,
+       1.0,
+       "blanco"
+      ]
+     ],
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.7,
+      "losa": "blanco",
+      "baranda": "blanco"
+     }
+    }
+   ]
+  },
+  {
+   "fila": "fl22",
+   "numero": 779681,
+   "contorno": [
+    [
+     18517.14,
+     48993.13
+    ],
+    [
+     18517.87,
+     48963.64
+    ],
+    [
+     18542.86,
+     48964.25
+    ],
+    [
+     18542.13,
+     48993.74
+    ]
+   ],
+   "pisos": 4,
+   "alto_piso": 3.2,
+   "muro": "rosacafe",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 3.2,
+    "tipo": "vitrina",
+    "color": "rosacafe",
+    "vidrio": "vid",
+    "vidrio_desde": 0.3,
+    "vidrio_hasta": 2.7,
+    "modulo": 3.6,
+    "margen": 0.3,
+    "filas": 1
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 3.0,
+    "ancho": 0.92,
+    "antepecho": 1.1,
+    "dintel": 0.7
+   },
+   "remate": {
+    "parapeto": 0.9,
+    "color": "rosacafe"
+   },
+   "estimado": "Bloque comercial de 4 pisos café rosado con ventanas corridas y locales abajo. Caras sin foto estimadas.",
+   "pisos_nota": "4 pisos en el catastro y en la foto."
+  },
+  {
+   "fila": "fl23",
+   "numero": 772106,
+   "contorno": [
+    [
+     18496.83,
+     48805.72
+    ],
+    [
+     18552.32,
+     48805.03
+    ],
+    [
+     18552.42,
+     48813.03
+    ],
+    [
+     18496.93,
+     48813.72
+    ]
+   ],
+   "pisos": 5,
+   "alto_piso": 3.0,
+   "muro": "grisc",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 3.0,
+    "tipo": "vitrina",
+    "color": "grisc",
+    "vidrio": "vid",
+    "vidrio_desde": 0.3,
+    "vidrio_hasta": 2.6,
+    "modulo": 3.6,
+    "margen": 0.3,
+    "filas": 1
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 2.8,
+    "ancho": 0.55,
+    "antepecho": 0.95,
+    "dintel": 0.45
+   },
+   "remate": {
+    "parapeto": 0.9,
+    "color": "grisc"
+   },
+   "estimado": "Bloque angosto de 5 pisos gris café con balcones chicos y locales abajo. El tramo bajo de la foto va igual que el resto.",
+   "pisos_nota": "5 pisos en el catastro; la foto muestra 4 y 5.",
+   "lados": [
+    {
+     "hacia": 180,
+     "tol": 35,
+     "balcon": {
+      "tipo": "saliente",
+      "donde": "centro",
+      "n": 5,
+      "vuelo": 0.5,
+      "losa": "grisc",
+      "baranda": "carbon"
+     }
+    }
+   ]
+  },
+  {
+   "fila": "fl24",
+   "numero": 757396,
+   "contorno": [
+    [
+     18521.74,
+     48499.49
+    ],
+    [
+     18522.27,
+     48478.0
+    ],
+    [
+     18568.26,
+     48479.13
+    ],
+    [
+     18567.73,
+     48500.62
+    ]
+   ],
+   "pisos": 4,
+   "alto_piso": 4.0,
+   "muro": "blanco",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 11.0,
+    "tipo": "vitrina",
+    "color": "blanco",
+    "vidrio": "vid",
+    "vidrio_desde": 0.3,
+    "vidrio_hasta": 10.0,
+    "modulo": 4.6,
+    "margen": 0.3,
+    "filas": 1
+   },
+   "fachada": {
+    "tipo": "ciega"
+   },
+   "remate": {
+    "parapeto": 0.9,
+    "color": "blanco"
+   },
+   "estimado": "Catedral blanca con pórtico vidriado alto, frontón liso y aguja. Forma de la aguja simplificada; sin el letrero; caras sin foto estimadas.",
+   "pisos_nota": "SII dice 1 (nave de gran altura); la foto muestra unos 16 m.",
+   "cuerpos": [
+    {
+     "c": [
+      18559.26,
+      48489.31
+     ],
+     "largo": 11,
+     "ancho": 11,
+     "alto": 3.5,
+     "color": "blanco",
+     "rumbo": 90
+    },
+    {
+     "c": [
+      18559.26,
+      48489.31
+     ],
+     "largo": 5,
+     "ancho": 5,
+     "alto": 5.0,
+     "punta": 9.0,
+     "color": "blanco",
+     "rumbo": 90
+    }
+   ]
+  },
+  {
+   "fila": "fl25",
+   "numero": 782834,
+   "contorno": [
+    [
+     18544.44,
+     49057.02
+    ],
+    [
+     18520.45,
+     49056.73
+    ],
+    [
+     18520.56,
+     49047.73
+    ],
+    [
+     18544.55,
+     49048.02
+    ]
+   ],
+   "pisos": 3,
+   "alto_piso": 3.3,
+   "muro": "blanco",
+   "ventana": "vid",
+   "zocalo": {
+    "alto": 6.6,
+    "tipo": "vitrina",
+    "color": "amarillo",
+    "vidrio": "vid",
+    "vidrio_desde": 0.3,
+    "vidrio_hasta": 2.9,
+    "modulo": 3.2,
+    "margen": 0.3,
+    "filas": 1
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.0,
+    "ancho": 0.6,
+    "antepecho": 1.0,
+    "dintel": 0.8
+   },
+   "remate": {
+    "parapeto": 0.7,
+    "color": "rojo"
+   },
+   "estimado": "Local de 3 pisos con primer piso de vitrinas, franja amarilla alta y remate rojo. Sin letrero.",
+   "pisos_nota": "3 pisos en el catastro y en la foto."
+  }
+ ]
+}
