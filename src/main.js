@@ -62,12 +62,14 @@ import { Epoca } from './epoca.js';
 import { Vida } from './vida.js';
 import { Npcs } from './npcs.js';
 import { ESRI_KEY } from './config.js';
+import { cargarBorde } from './borde.js';
+import { sinFalsas } from './no_construccion.js';
 
 const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26er';
+const VERSION = '2026-12-26es';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -101,15 +103,16 @@ vec3 CustomToneMapping(vec3 color) {
   const quality = pickQuality(renderer.capabilities.maxTextureSize); quality.antialias = antialias;
 
   const manifest = await (await fetch(new URL('../data/manifest.json', import.meta.url))).json();
-  const extra = Promise.all([cargarEspecies(manifest), cargarMateriales(), cargarVerde(quality.props < 1), cargarCerros()]);
+  const extra = Promise.all([cargarEspecies(manifest), cargarMateriales(), cargarVerde(quality.props < 1), cargarCerros(), cargarBorde()]);
   const recortesP = fetch(new URL('../data/recortes.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).catch((e) => { console.warn('recortes', e); return []; }); // sin el archivo, las cajas quedan como vienen
   const data = await loadAll(manifest, quality, (p) => { $('#bar i').style.width = (p * 100).toFixed(1) + '%'; $('#status').textContent = `Cargando relieve e imagen satelital… ${(p * 100) | 0}%`; });
   const recortes = indiceRecortes(await recortesP);
   const particiones = indiceParticiones(await fetch(new URL('../data/particiones.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).catch((e) => { console.warn('particiones', e); return []; }));
-  const [especies, materiales, verde, obras] = await extra; // qué especie es cada árbol y de qué son las casas, donde hay dato
+  const [especies, materiales, verde, obras, borde] = await extra; // qué especie es cada árbol y de qué son las casas, donde hay dato
   $('#status').textContent = 'Levantando la cordillera…';
   await new Promise((r) => setTimeout(r, 40)); // deja pintar el estado antes del trabajo pesado (sin rAF: no corre con la pestaña oculta)
 
+  if (borde) borde.suelo(data.land, manifest.core); // antes de subir la cobertura de suelo a la GPU
   const noise = makeNoise();
   const hf = new Heightfield(manifest, data.core, data.ctx, noise);
   const urbanFlat = data.urban ? data.urban.map(({ rect: [x0, z0, x1, z1] }) => ({ x0, z0, x1, z1, drop: DROP })) : null;
@@ -192,7 +195,7 @@ vec3 CustomToneMapping(vec3 color) {
   if (zones && conjuntos) { const poner = zones.onBin; zones.onBin = (key, d) => poner(key, conjuntos.filtra(d)); } // sin casas genéricas en las huellas del conjunto
   const epoca = zones && new URLSearchParams(location.search).get('epoca') !== '0' ? Epoca.carga(manifest) : null; // época y material de cada casa (SII, src/epoca.js); ?epoca=0 lo apaga
   if (epoca) { const poner = zones.onBin; zones.onBin = (key, d) => epoca.then((e) => { props.epoca = e; return e && e.zona(key); }).then(() => { if (zones.bins.get(key) === d) poner(key, d); }); }
-  if (zones) { const poner = zones.onBin; zones.onBin = (key, d) => poner(key, aplicarParticiones(key, aplicarRecortes(key, d, recortes), particiones)); } // antes de los demás filtros; preBin ya corrigió los pisos
+  if (zones) { const poner = zones.onBin; zones.onBin = (key, d) => poner(key, aplicarParticiones(key, aplicarRecortes(key, sinFalsas(d), recortes), particiones)); } // antes de los demás filtros; preBin ya corrigió los pisos
   const scene = new THREE.Scene();
   const speedfx = new SpeedFX(env.uniforms, $('#rush'), quality.props, env.pu.uPx);
   scene.add(terrain.group, props.group, city.mesh, env.sky, env.precip, speedfx.group);
@@ -210,6 +213,11 @@ vec3 CustomToneMapping(vec3 color) {
   const cerros = obras && new Cerros({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, obras });
   if (cerros) { scene.add(cerros.group); signs.ocupado = cerros.ocupado; props.matas = (ti, ix, iz, lado) => cerros.matas(ti, ix, iz, lado); } // los letreros con poste no quedan dentro de lo que hay en la cumbre
   if (cuadra) { scene.add(cuadra.group); signs.omite = hitos.omite = props.omiteCierro = (x, z) => cuadra.tapa(x, z); } // carteles, faroles y pórtico que la cuadra ya trae
+  if (borde) { // pircas, setos y plantas junto al camino a San José
+    borde.props = props; const matas = props.matas, omite = props.omiteCierro;
+    props.matas = (ti, ix, iz, lado) => { const a = matas && (ti === 3 || ti === 9) ? matas(ti, ix, iz, lado) : [], b = ti === 9 ? [] : borde.matas(ti, ix, iz, lado); return b.length ? [...a, ...b] : a; };
+    props.omiteCierro = (x, z, visto) => (!visto && borde.omite(x, z)) || (!!omite && omite(x, z));
+  }
   const vida = new Vida({ hf, manifest, env: env.uniforms, urban, props, shadows, skyline: data.skyline, urbanData: data.urban, infra, paisaje, liviano: quality.tier !== 'hi' }); // gente, micros y autos en las calles
   vida.extras.push((x, z, y) => hitos.choca(x, z, y));
   // Nadie dentro de los cauces (data/aguas.json): los de muros con su banqueta y, en los esteros, el ancho del agua.

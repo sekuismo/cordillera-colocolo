@@ -465,7 +465,7 @@ void main() {
       if (mat < 0) roof = mix(roof, vRoof.rgb * 0.62, vRoof.a * 0.85);
     }
     col = vUv.x > 0.5 ? roof * (0.85 + 0.3 * speck) * rib : wc;
-  #elif TYPE == 8    // cierro del antejardín (cierros.js): 0 reja, 1 muro, 2 tablas; portones: 3 de reja, 4 de plancha, 5 de tablas; 6 muro bajo con reja; 7 alambre bajo
+  #elif TYPE == 8    // cierro del antejardín (cierros.js): 0 reja, 1 muro, 2 tablas; portones: 3 de reja, 4 de plancha, 5 de tablas; 6 muro bajo con reja; 7 alambre bajo; 8 cerco vivo; 9 pirca, baja o alta (v sobre 0,5)
     float al = vUv.x, hg = vUv.y, nuevo = floor((v - 0.998) * 2000.0), tono = nuevo < -0.5 ? fract(v * 7.31) : nuevo < 0.5 ? 0.8 : 0.4, // nuevo: 0 a 3, tonos vistos en foto que el sorteo no alcanza (cierros.js)
       alto = (kind > 6.5 ? 1.12 : kind > 0.5 && kind < 1.5 ? 2.15 : 1.95) + 0.1 * fract(v * 3.7);
     float pil = step(abs(fract(al / 2.6 + 0.5) - 0.5) * 2.6, 0.13), fino = 1.0 - smoothstep(14.0, 45.0, dcam);
@@ -480,7 +480,13 @@ void main() {
     if (nuevo > -0.5) madera = visto * (0.7 + 0.6 * fract(sin(floor(al * 7.0) * 91.7 + v * 13.0) * 43758.5)) * (0.85 + 0.3 * speck);
     float px = max(length(vec2(dFdx(al), dFdy(al))), 1e-5), py = max(length(vec2(dFdx(hg), dFdy(hg))), 1e-5); // metros de paño por píxel
     float zoc = kind > 5.5 && kind < 6.5 ? 1.05 : 0.0, calado = 0.0; // 1: aquí solo hay barrotes
-    if (kind > 7.5) { if (hg > 1.95 + 0.1 * fract(v * 3.7) - 0.16 * vnoise(wp * 5.0)) discard; col = vec3(0.042, 0.058, 0.034) * (0.55 + 0.5 * vnoise(wp * 9.0) + 0.4 * fino * vnoise(wp * 31.0)); } // 8: cerco vivo
+    if (kind > 8.5) { // 9: pirca, piedras de unos 20 a 30 cm sin mortero, con el canto de arriba disparejo
+      vec2 g = vec2(al / 0.27, hg / 0.17), c = floor(g), f = g - c; float d1 = 9.0, d2 = 9.0, id = 0.0;
+      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 q = c + vec2(i, j), h = fract(sin(vec2(dot(q, vec2(127.1, 311.7)), dot(q, vec2(269.5, 183.3))) + floor(v * 97.0)) * 43758.5453); float d = length(vec2(i, j) + 0.15 + 0.7 * h - f); if (d < d1) { d2 = d1; d1 = d; id = h.x; } else if (d < d2) d2 = d; }
+      if (hg > (v > 0.5 ? 1.58 : 0.98) + 0.16 * vnoise(wp * 2.7) + 0.06 * id) discard;
+      float junta = mix(1.0, smoothstep(0.0, 0.16, d2 - d1), fino);
+      col = mix(vec3(0.120, 0.106, 0.090), vec3(0.265, 0.245, 0.215), id) * (0.7 + 0.45 * speck) * (0.38 + 0.62 * junta) * (0.7 + 0.3 * smoothstep(0.0, 0.3, hg));
+    } else if (kind > 7.5) { if (hg > 1.95 + 0.1 * fract(v * 3.7) - 0.16 * vnoise(wp * 5.0)) discard; col = vec3(0.042, 0.058, 0.034) * (0.55 + 0.5 * vnoise(wp * 9.0) + 0.4 * fino * vnoise(wp * 31.0)); } // 8: cerco vivo
     else if (kind > 6.5 && kind < 7.5) {
       if (hg > alto + 0.08 * pil) discard;
       if (pil > 0.5) col = madera;
@@ -850,7 +856,7 @@ export class Props {
 
   _patio(x, z) { // suelo de manzana (data.js, patioUrbano)
     const l = this.land, i = Math.floor((x / this.m.core.sizeX) * l.w), j = Math.floor((z / this.m.core.sizeZ) * l.h);
-    return !!l.patio && i >= 0 && j >= 0 && i < l.w && j < l.h && l.patio[j * l.w + i] > 0;
+    return !!l.patio && i >= 0 && j >= 0 && i < l.w && j < l.h && l.patio[j * l.w + i] > 200; // 128 es el pasto junto al camino (borde.js)
   }
 
   // Grilla de densidad urbana (100 m) a partir de las localidades OSM.
@@ -1022,7 +1028,7 @@ export class Props {
       job.cuadras = [...job.lotes.values()].map((g) => [d(g), g]).sort((a, b) => b[0] - a[0]); job.cerca = job.cuadras.some((q) => q[0] < 260);
       return false;
     }
-    const C = this.types[8].cell, m = this.real[8], pon = (x, z, giro, largo, v) => { if (this.omiteCierro && [0, -0.45, 0.45].some((f) => this.omiteCierro(x + Math.cos(giro) * largo * f, z - Math.sin(giro) * largo * f))) return; const k = Math.floor(x / C) * 65536 + Math.floor(z / C); let l = m.get(k); if (!l) { m.set(k, (l = [])); job.put.push(8, k); } l.push(x, z, giro, largo, v); };
+    const C = this.types[8].cell, m = this.real[8], pon = (x, z, giro, largo, v, visto) => { if (this.omiteCierro && [0, -0.45, 0.45].some((f) => this.omiteCierro(x + Math.cos(giro) * largo * f, z - Math.sin(giro) * largo * f, visto))) return; const k = Math.floor(x / C) * 65536 + Math.floor(z / C); let l = m.get(k); if (!l) { m.set(k, (l = [])); job.put.push(8, k); } l.push(x, z, giro, largo, v); };
     const ciudad = (x, z) => { const q = this._cls(x, z); return q === 5 || q === 12 || this._urbanAt(x, z, false) > 0.4; };
     const hay = (x, z, radio) => [3, 6, 9].some((ti) => { // ¿hay un árbol medido a menos de radio metros?
       const D = this.types[ti].cell, i = Math.floor(x / D), j = Math.floor(z / D);
@@ -1454,7 +1460,7 @@ export class Props {
       if (dx * dx + dz * dz > (R + 0.5) * (R + 0.5)) continue;
       const key = (cx + dx) * 65536 + (cz + dz);
       let c = t.cache.get(key);
-      if (!c) { c = this._cell(t, ti, cx + dx, cz + dz); const m = this.matas && (ti === 3 || ti === 9) ? this.matas(ti, cx + dx, cz + dz, t.cell) : null; if (m && m.length) c = Float32Array.from([...c, ...m]); /* arbustos de la cumbre (cumbre.js) */ if (ti === 5 && c.length) c.pie = this._pies(c); }
+      if (!c) { c = this._cell(t, ti, cx + dx, cz + dz); const m = this.matas && (ti === 3 || ti === 6 || ti === 8 || ti === 9) ? this.matas(ti, cx + dx, cz + dz, t.cell) : null; if (m && m.length) c = Float32Array.from([...c, ...m]); /* arbustos de la cumbre (cumbre.js) y borde del camino (borde.js) */ if (ti === 5 && c.length) c.pie = this._pies(c); }
       keep.set(key, c);
       if (ti === 6 && !this._alamoOn) {
         for (let i = 5; i < c.length; i += 6) { const k = Math.floor(c[i]); if (k === 0 || k === 4) { this._activaAlamoCerca(); break; } }

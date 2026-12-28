@@ -378,7 +378,14 @@ void main() {
   // Dentro de las manzanas de Santiago no hay tierra de cerro: patios de cemento o baldosa, pasto y algo de tierra de
   // jardín, por retazos del tamaño de un lote. La mezcla por sector es supuesta: más verde en Providencia y Ñuñoa, más
   // cemento hacia Puente Alto. De lejos pesa menos, para que la foto del suelo siga dando la trama de la ciudad.
-  float patio = suelo.g * (1.0 - smoothstep(0.008, 0.02, s2));
+  // Junto al camino a San José, donde las fotos muestran plantas (borde.js): pasto con manchas de tierra, no la tierra clara de la imagen de verano.
+  float vera = step(0.3, suelo.g) * step(suelo.g, 0.7) * (1.0 - smoothstep(400.0, 1600.0, dist));
+  if (vera > 0.0) {
+    float mancha = smoothstep(-0.35, 0.25, t2.w + t3.w * 0.7 + t1.w * 0.3);
+    vec3 hierba = mix(vec3(0.105, 0.088, 0.060), mix(vec3(0.052, 0.076, 0.030), vec3(0.088, 0.104, 0.044), smoothstep(-0.3, 0.4, t3.w + t4.w * 0.4)), 0.25 + 0.75 * mancha);
+    alb = mix(alb, hierba * (1.0 + cvar * 0.2 + (t4.w * 0.22 + t5.w * 0.26) * close), vera * 0.88 * (1.0 - 0.6 * smoothstep(0.25, 0.6, s2)));
+  }
+  float patio = step(0.75, suelo.g) * (1.0 - smoothstep(0.008, 0.02, s2));
   if (patio > 0.0) {
     vec2 lc = floor(vec2(xz.x * 0.995 - xz.y * 0.1, xz.y * 0.995 + xz.x * 0.1) / vec2(9.0, 13.0));
     float h = parcelHash(lc), verde = mix(mix(0.46, 0.32, smoothstep(47000.0, 50000.0, xz.y)), 0.20, smoothstep(56000.0, 59000.0, xz.y));

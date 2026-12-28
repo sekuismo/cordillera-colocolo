@@ -9,8 +9,8 @@ import { cierroVisto } from './cierros_vistos.js';
 export const MODULO = 2.6, RETIRO = 2.6; // m: módulo entre pilares; de la calzada a la línea de propiedad, pasada la berma (carve.js). Con veredas, mover() la lleva al fondo
 const UNE = 14, PUNTA = 1.6, LIBRE = 0.7, FONDO = 15, LEJOS = 26; // m: hueco entre casas que se cierra; vuelta en la punta; antejardín mínimo y máximo; máximo si el cierro se vio en foto
 // Dibujo de cada paño (props.js, TYPE 8): va en la parte entera de la semilla.
-const REJA = 0, MURO = 1, TABLA = 2, PORTON_REJA = 3, PORTON_PLANCHA = 4, PORTON_TABLA = 5, MURO_REJA = 6, ALAMBRE = 7, SETO = 8;
-const ESTILO = { reja: REJA, pandereta: MURO, muro: MURO, muro_reja: MURO_REJA, madera: TABLA, alambre: ALAMBRE, seto: SETO }; // relevados a mano (pueblos.js), vistos en foto y zonas rurales
+const REJA = 0, MURO = 1, TABLA = 2, PORTON_REJA = 3, PORTON_PLANCHA = 4, PORTON_TABLA = 5, MURO_REJA = 6, ALAMBRE = 7, SETO = 8, PIRCA = 9;
+const ESTILO = { reja: REJA, pandereta: MURO, muro: MURO, muro_reja: MURO_REJA, madera: TABLA, alambre: ALAMBRE, seto: SETO, pirca: PIRCA }; // relevados a mano (pueblos.js), vistos en foto y zonas rurales
 const azar = (a, b, k) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(k + 1, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 // Lo observado en fotos libres de 20 cuadras (investigacion/fuentes_visuales/observado.csv, 135 cierros a la vista), por comuna:
@@ -23,7 +23,7 @@ const VISTO = [
   [20500, 61500, 5500, 11, 0, 9],   // Puente Alto
 ];
 const TODO = [0, 0, 0, 82, 20, 33], TABLAS = 0.04;
-export const alto = (v) => (Math.floor(v) === 7 ? 1.12 : v >= 1 && v < 2 ? 2.15 : 1.95) + 0.1 * ((v % 1) * 3.7 % 1); // m, igual que en el dibujo; 7 es cerco de alambre bajo
+export const alto = (v) => (v >= 9.5 ? 1.65 : v >= 9 ? 1.05 : Math.floor(v) === 7 ? 1.12 : v >= 1 && v < 2 ? 2.15 : 1.95) + 0.1 * ((v % 1) * 3.7 % 1); // m, igual que en el dibujo; 7 es cerco de alambre bajo y 9, pirca, baja o alta (borde.js)
 function mezcla(x, z, u) {
   if (u < TABLAS) return TABLA;
   const m = VISTO.find((q) => Math.hypot(x - q[0], z - q[1]) < q[2]) || TODO, k = (u - TABLAS) / (1 - TABLAS) * (m[3] + m[4] + m[5]);
@@ -70,7 +70,7 @@ function anota(lotes, calles, x, z, rot, L, W, cierre, tapa, FONDO) {
 // Arma un lado de un tramo: pon(x, z, giro, largo, semilla) por cada paño. calles: StreetIndex. Devuelve dónde quedaron los
 // portones, en metros a lo largo del tramo.
 export function cuadra({ t, lado, casas }, calles, pon) {
-  casas.sort((p, q) => p.a - q.a);
+  casas.sort((p, q) => p.a - q.a); let mirado = false; const pone = pon; pon = (...a) => pone(...a, mirado); // mirado: el cierro de esa casa se vio en foto
   const n = Math.max(1, Math.round(t.len / MODULO)), M = t.len / n, d = lado * (t.hw + RETIRO), giro = Math.atan2(-t.tz, t.tx);
   const X = (u, w = 0) => t.x0 + t.tx * u - t.tz * (d + lado * w), Z = (u, w = 0) => t.z0 + t.tz * u + t.tx * (d + lado * w);
   const cruces = calles.cruces(t, d, 1.0), corta = (x, z) => cruces.some((q) => { const e = Math.max(0, Math.min(q.len, (x - q.x0) * q.tx + (z - q.z0) * q.tz)); return Math.hypot(x - q.x0 - q.tx * e, z - q.z0 - q.tz * e) < q.hw + 1.0; });
@@ -96,10 +96,10 @@ export function cuadra({ t, lado, casas }, calles, pon) {
   }
   const deCuadra = azar(Math.round(t.x0 / 90), Math.round(t.z0 / 90), 41); // en una misma población los cierros se parecen
   for (let i = 0; i < n;) {
-    const h = dueno[i]; if (!h) { i++; continue; }
+    const h = dueno[i]; if (!h) { i++; continue; } mirado = !!cierroVisto(h.x / 4, h.z / 4);
     let j = i; while (j < n && dueno[j] === h) j++;
     const r = (k) => azar(h.x, h.z, k), e = r(42) < 0.55 ? deCuadra : r(43), visto = h.cierre && h.cierre !== 'seto' && tonoCierro(h.x / 4, h.z / 4), m = j - i;
-    const v = visto > 1 ? 0.998 + (visto * 100 - 100.5) * 0.0005 : visto ? (Math.floor(r(44) * 7) + visto) / 7.31 : r(44) * 0.998; // props.js saca el color de fract(v * 7.31)
+    const v = h.cierre === 'pirca' ? 0.5 + r(44) * 0.49 : visto > 1 ? 0.998 + (visto * 100 - 100.5) * 0.0005 : visto ? (Math.floor(r(44) * 7) + visto) / 7.31 : r(44) * 0.998; // props.js saca el color de fract(v * 7.31)
     const estilo = ESTILO[h.cierre] ?? (h.tapa ? MURO : mezcla(t.x0, t.z0, e));
     // El portón va hacia un costado del frente, con la puerta de calle al lado; una casa tapada o un paño suelto no llevan.
     const conPorton = m >= 3 && !h.tapa, porton = conPorton ? i + (r(45) < 0.5 ? 0 : m - 1) : -1, puerta = conPorton ? (porton === i ? i + 1 : j - 2) : -1;
