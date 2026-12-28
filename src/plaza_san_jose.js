@@ -97,7 +97,7 @@ void main() {
     float raya = smoothstep(0.25 - a, 0.25 + a, abs(fract(d) - 0.5));
     alb = mix(alb, vec3(0.42, 0.42, 0.40), cebra * (1.0 - raya) * step(abs(d), 3.0));
   }
-  float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r;
+  float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraDe(vRel);
   vec3 N = normalize(vN);
   vec3 c = alb * (uSunColor * max(dot(N, uSunDir), 0.0) * shade + uAmbient * (0.55 + 0.45 * N.y));
   c = applyFog(c, cameraPosition.y, vRel, dist);

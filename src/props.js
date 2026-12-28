@@ -571,7 +571,14 @@ void main() {
   float ndl = clamp((dot(N, uSunDir) + wrap) / (1.0 + wrap), 0.0, 1.0) * sol;
   // Luz ambiente: cielo (menos azul de lo que es, o los muros blancos se ven celestes) más el rebote cálido del suelo asoleado.
   vec3 amb = mix(uAmbient, vec3(dot(uAmbient, vec3(0.333))), 0.4) * (0.55 + 0.45 * N.y);
-  vec3 c = col * (uSunColor * ndl * vShade + amb + vGround * uSunColor * (0.5 - 0.5 * N.y) * max(uSunDir.y, 0.0) * 0.35 * vShade);
+  #if TYPE == 3 || TYPE == 6 || TYPE == 9 // la copa ya se oscurece sola por dentro: su propia sombra pesa la mitad
+  float caeSombra = vUv.x > 0.5 ? mix(0.55, 1.0, sombraDe(vRel + vec3(0.0, 0.4, 0.0))) : sombraDe(vRel);
+  #elif TYPE == 5 || TYPE == 8
+  float caeSombra = sombraDe(vRel + N * 0.7);
+  #else
+  float caeSombra = sombraDe(vRel);
+  #endif
+  vec3 c = col * (uSunColor * ndl * vShade * caeSombra + amb + vGround * uSunColor * (0.5 - 0.5 * N.y) * max(uSunDir.y, 0.0) * 0.35 * vShade);
   c = applyFog(c, uCamY, vRel, dcam);
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>

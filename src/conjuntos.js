@@ -53,7 +53,7 @@ void main() {
 const LUZ = /* glsl */ `
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec3 alumbra(vec3 col, vec3 N, float dist, float lit) {
-  float ndl = max(dot(N, uSunDir), 0.0);
+  float ndl = max(dot(N, uSunDir), 0.0) * sombraDe(vRel + N * 0.7);
   vec3 amb = mix(uAmbient, vec3(dot(uAmbient, vec3(0.333))), 0.45) * (0.6 + 0.4 * N.y);
   vec3 c = col * (uSunColor * ndl + amb + uSunColor * vec3(1.0, 0.92, 0.8) * 0.11 * max(uSunDir.y, 0.0) * (1.0 - 0.5 * N.y));
   c += vec3(1.0, 0.72, 0.38) * lit * uNight * 0.9;

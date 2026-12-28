@@ -92,7 +92,7 @@ void main() {
     alb = mix(alb, vec3(0.55, 0.51, 0.45), faja);
   }
   alb *= 1.0 + 0.16 * mancha + 0.12 * grano;
-  float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r; vec3 N = normalize(vN);
+  float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraDe(vRel); vec3 N = normalize(vN);
   vec3 c = alb * (uSunColor * max(dot(N, uSunDir), 0.0) * shade + uAmbient * (0.55 + 0.45 * N.y));
   gl_FragColor = vec4(applyFog(c, cameraPosition.y, vRel, dist), 1.0);
   #include <tonemapping_fragment>

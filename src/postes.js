@@ -63,7 +63,7 @@ uniform sampler2D uShadow;
 varying vec3 vRel, vN; varying vec2 vXZ; varying float vT;
 ${NOCHE}
 void main() {
-  float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r, dist = length(vRel);
+  float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraDe(vRel), dist = length(vRel);
   vec3 N = normalize(vN), base = vT > 5.5 ? vec3(0.55) : vT > 3.5 ? vec3(0.30, 0.31, 0.32) : vT > 2.5 ? vec3(0.24, 0.26, 0.26) : vec3(0.56, 0.53, 0.47);
   vec3 c = base * (uSunColor * max(dot(N, uSunDir), 0.0) * shade + uAmbient * (0.6 + 0.4 * N.y));
   if (vT > 5.5) c += vec3(1.0, 0.90, 0.74) * 2.5 * noche();

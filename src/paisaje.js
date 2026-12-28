@@ -48,7 +48,7 @@ vec3 trama(vec3 col) {
   return mix(azul, vec3(0.20, 0.34, 0.54), smoothstep(0.2, 0.8, f.y));
 }
 void main() {
-  float sombra = textureLod(uShadow, vXZ / uCoreSize, 0.0).r;
+  float sombra = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraDe(vRel);
   vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
   vec3 cielo = uAmbient * (0.72 + 0.28 * N.y);
   vec3 suelo = vec3(0.24, 0.21, 0.18) * (uSunColor * max(uSunDir.y, 0.0) * sombra + uAmbient) * (0.5 - 0.35 * N.y);

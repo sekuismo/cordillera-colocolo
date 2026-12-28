@@ -92,6 +92,7 @@ void main() {
     float tope = textureLod(uSombra, suv, 0.0).r; sombra = smoothstep(-0.8, 0.8, vW.y - tope);
     float med = textureLod(uSombra, suv, 4.0).g; abierto = 1.0 - 0.58 * clamp((med - vW.y) / 24.0, 0.0, 1.0);
   }
+  sombra *= sombraDe(vRel + N * 0.6); // árboles y casas (sombras.js); los edificios del centro van en la de arriba
   if (tipo < 1.5) {          // calzada
     col = vec3(0.062, 0.062, 0.066) * (1.0 + 0.30 * mancha + 0.10 * n1.x);
     col = mix(col, vec3(0.040), smoothstep(0.35, 0.6, n0.w) * 0.35);

@@ -146,7 +146,7 @@ varying float vSol, vPres;
 void main() {
   trama(vPres);
   float d = length(vRel);
-  gl_FragColor = vec4(applyFog(alumbra(vCol, normalize(vN), vSol) + vec3(1.0, 0.70, 0.38) * (vCol * 0.55 + 0.004) * uNoche * (0.75 + 0.25 * normalize(vN).y), cameraPosition.y, vRel, d), 1.0);
+  gl_FragColor = vec4(applyFog(alumbra(vCol, normalize(vN), vSol * sombraDe(vRel)) + vec3(1.0, 0.70, 0.38) * (vCol * 0.55 + 0.004) * uNoche * (0.75 + 0.25 * normalize(vN).y), cameraPosition.y, vRel, d), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -174,7 +174,7 @@ void main() {
   gl_FragDepth = log2(max(1e-6, vZ)) * uLogF * 0.5; // por píxel: en caras largas y cercanas, interpolar entre vértices deja delante lo de atrás
   float L2 = dot(vF, vF), t = L2 > 1e-4 ? clamp(dot(vQ, vF) / L2, 0.0, 1.0) : 0.0, b = 0.05 + 0.10 * t * min(vS.z, 1.8);
   vec2 q = abs(vQ - vF * t) - vS.xy * (1.0 - 0.25 * t), c = abs(vQ) - vS.xy; // barrido de la planta a lo largo de la sombra
-  float tendida = (1.0 - smoothstep(-b, b, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0))) * vSol * smoothstep(0.03, 0.12, uSunDir.y) * 0.62;
+  float tendida = (1.0 - smoothstep(-b, b, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0))) * vSol * sombraDe(vRel) * smoothstep(0.03, 0.12, uSunDir.y) * 0.62;
   float toca = (1.0 - smoothstep(-0.12, 0.12, length(max(c, 0.0)) + min(max(c.x, c.y), 0.0))) * 0.45;
   float a = max(tendida, toca) * vS.w * airTransmit(cameraPosition.y, vRel, length(vRel)).g;
   if (a < 0.01) discard;
@@ -275,7 +275,7 @@ void main() {
     }
   #endif
   if (vM > 2.5) { vidrio = 0.0; luz = vec3(0.0); float r = length(vec2(min(abs(z - EJE_A), abs(z + EJE_B)), y - RADIO_R)); col = mix(vec3(0.16), vec3(0.012), smoothstep(0.58, 0.64, r / RADIO_R)); }
-  vec3 c = alumbra(col, N, vE.z) + vec3(1.0, 0.70, 0.38) * col * uNoche * 0.35; float fr = pow(1.0 - max(dot(-V, N), 0.0), 4.0); vec3 R = reflect(V, N);
+  vec3 c = alumbra(col, N, vE.z * sombraDe(vRel + N * 0.2)) + vec3(1.0, 0.70, 0.38) * col * uNoche * 0.35; float fr = pow(1.0 - max(dot(-V, N), 0.0), 4.0); vec3 R = reflect(V, N);
   vec3 cielo = mix(uAmbient * 0.22, skyColor(R), smoothstep(-0.05, 0.35, R.y)) * (0.35 + 0.65 * vE.z);
   c += cielo * (vidrio * (0.10 + 0.6 * fr) + (vM < 2.5 ? (1.0 - vidrio) * (0.025 + 0.22 * fr) : 0.0)) + luz;
   gl_FragColor = vec4(applyFog(c, cameraPosition.y, vRel, d), 1.0);

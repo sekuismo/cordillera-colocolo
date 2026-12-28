@@ -84,7 +84,7 @@ Es solo frontend estático, sin build: módulos ES + [three.js](https://threejs.
 python tools/serve.py 8123
 ```
 
-y abrir http://localhost:8123. Parámetro opcional `?q=hi` o `?q=lo` para forzar la calidad.
+y abrir http://localhost:8123. Parámetro opcional `?q=hi` o `?q=lo` para forzar la calidad. Las sombras de casas, árboles y muros (`src/sombras.js`) vienen prendidas en calidad alta; `?sombras=1` las prende en la liviana y `?sombras=0` las apaga.
 
 ## Medir rendimiento
 

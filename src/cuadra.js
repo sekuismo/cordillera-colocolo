@@ -32,7 +32,7 @@ varying vec2 vU, vXZ;
 varying float vW;
 void main() {
   gl_FragDepth = log2(vW) * uLogF * 0.5; // por píxel: con la profundidad por vértice, un letrero largo pelea con su muro
-  float dist = length(vRel), shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r; vec3 V = vRel / dist, N = normalize(vN), col = vCol;
+  float dist = length(vRel), shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraDe(vRel); vec3 V = vRel / dist, N = normalize(vN), col = vCol;
   if (!gl_FrontFacing) N = -N;
   #ifdef CON_MAPA
     vec4 t = texture2D(uMapa, vU);

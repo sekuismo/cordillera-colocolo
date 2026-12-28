@@ -39,7 +39,7 @@ varying vec4 vInfo;
 varying vec2 vXZ;
 void main() {
   // La sombra del relieve se lee por píxel: estas mallas tienen muchos vértices y casi ningún píxel.
-  float vShade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r;
+  float vShade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraDe(vRel);
   vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
   float dist = length(vRel), kind = vInfo.z;
   vec3 col = vCol;

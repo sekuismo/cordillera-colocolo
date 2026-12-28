@@ -37,7 +37,7 @@ float junta(vec2 p, vec2 paso, float ancho, float px) { vec2 q = abs(fract(p / p
 void main() {
   float dist = length(vRel), tipo = floor(vT.x + 0.5);
   gl_FragDepth = log2(vW - (tipo == 1.0 ? min(0.35, vW * 0.012) : 0.0)) * uLogF * 0.5;
-  float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r, px = max(length(fwidth(vL)), 0.002), brillo = 0.0; vec3 V = vRel / dist, N = normalize(vN), col = vCol, emite = vec3(0.0);
+  float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraDe(vRel), px = max(length(fwidth(vL)), 0.002), brillo = 0.0; vec3 V = vRel / dist, N = normalize(vN), col = vCol, emite = vec3(0.0);
   if (!gl_FrontFacing) N = -N;
   if (tipo == 1.0) { // suelo: el plano dice qué es prado, tierra, jardinera y dónde termina la plaza
     vec4 S = (texture2D(uPlano, (vL - vec2(${X0}.0, ${Z0}.0)) / vec2(${AN}.0, ${LA}.0)) - 0.5) * 2.0; if (S.g > 0.0) discard;

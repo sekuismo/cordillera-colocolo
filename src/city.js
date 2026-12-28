@@ -63,7 +63,7 @@ void main() {
   }
   // Nieve en los techos: misma regla que las casas (props.js).
   col = mix(col, vec3(0.62, 0.66, 0.72), 0.85 * smoothstep(uSnowLine - 40.0, uSnowLine + 220.0, vRel.y + uCamY) * smoothstep(0.5, 0.8, N.y));
-  float ndl = max(dot(N, uSunDir), 0.0) * sol;
+  float ndl = max(dot(N, uSunDir), 0.0) * sol * sombraDe(vRel + N * 0.8);
   // Las caras sin sol directo reciben luz del cielo (azulada) más el rebote cálido del suelo iluminado.
   vec3 amb = mix(uAmbient, vec3(dot(uAmbient, vec3(0.333))), 0.45) * (0.6 + 0.4 * N.y);
   vec3 c = col * (uSunColor * ndl + amb + uSunColor * vec3(1.0, 0.92, 0.8) * 0.11 * max(uSunDir.y, 0.0) * (1.0 - 0.5 * N.y));

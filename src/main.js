@@ -44,6 +44,7 @@ import { Signs } from './signs.js';
 import { Comercios } from './comercios.js';
 import { Roadside } from './roadside.js';
 import { Veredas } from './veredas.js';
+import { Sombras } from './sombras.js';
 import { PlazaSanJose } from './plaza_san_jose.js';
 import { PlazaCultura } from './plaza_cultura.js';
 import { PlazaPuentePiso } from './plaza_puente_piso.js';
@@ -69,7 +70,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26fi';
+const VERSION = '2026-12-26fj';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -89,6 +90,7 @@ async function boot() {
   const antialias = pickAntialias();
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias, powerPreference: 'high-performance' }); }
   catch { throw new Error('tu navegador o dispositivo no soporta WebGL2.'); }
+  renderer.capabilities.maxTextures = renderer.getContext().getParameter(35661); // el tope de 16 es por etapa y three.js lo aplica a la suma: el terreno usa 14 al pintar y 3 en los vértices (35661: tope de la suma)
   // AgX en vez de ACES: ACES tiñe de morado el cielo y satura los cerros hacia el naranjo. Encima va un "look"
   // propio (algo de saturación y contraste, en espacio de pantalla) porque AgX solo deja el paisaje lavado.
   THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `
@@ -199,6 +201,8 @@ vec3 CustomToneMapping(vec3 color) {
   const scene = new THREE.Scene();
   const speedfx = new SpeedFX(env.uniforms, $('#rush'), quality.props, env.pu.uPx);
   scene.add(terrain.group, props.group, city.mesh, env.sky, env.precip, speedfx.group);
+  const qs = new URLSearchParams(location.search).get('sombras'); // sombras de casas, árboles y muros (sombras.js); ?sombras=0 las apaga y ?sombras=1 las prende en calidad liviana, donde falta medirlas en un teléfono de verdad
+  const sombras = (qs ? qs !== '0' : quality.tier === 'hi') && Sombras.puede(renderer) ? new Sombras({ env: env.uniforms, props, city, conjuntos, n: quality.tier === 'hi' ? 1024 : 512, lado: quality.tier === 'hi' ? 512 : 320 }) : null;
   if (conjuntos) { scene.add(conjuntos.group); signs.muro = (x, z) => conjuntos.muro(x, z); }
   if (infra) scene.add(infra.group);
   const rio = infra && infra.cadenas.length ? new Rio({ hf, env: env.uniforms, infra, noise: tex.noise, shadowTex: shadows.tex, manifest }) : null; // agua del Mapocho y del canal
@@ -550,7 +554,7 @@ vec3 CustomToneMapping(vec3 color) {
     armas.update(camera, env.elevation); plazaNunoa.update(camera, env.elevation);
     if (started) { roadside.update(camera); hitos.update(player.x, player.z); refugios.update(player.x, player.z); plaza.update(player.x, player.z); cultura.update(player.x, player.z); puentePiso.update(player.x, player.z); cerros?.update(camera); }
     props.nearU.value = fp ? 2.3 : Math.hypot(camera.position.x - player.x, camera.position.y - player.y, camera.position.z - player.z) * 0.92;
-    props.update(camera, player.speed); props.lejos?.update(camera);
+    props.update(camera, player.speed); props.lejos?.update(camera); sombras?.update(renderer, camera);
     let q = null;
     if (tq && queries.length < 6) { q = gl.createQuery(); gl.beginQuery(tq.TIME_ELAPSED_EXT, q); }
     renderer.render(scene, camera);
@@ -630,7 +634,7 @@ vec3 CustomToneMapping(vec3 color) {
     }
   })();
   window.__juego = { plazaNunoa, armas, cuadra, vida, npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, comercios, roadside, hitos, refugios, speedfx, zones, carve, carveState, infra, paisaje, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
-  window.__juego.conjuntos = conjuntos;
+  window.__juego.conjuntos = conjuntos; window.__juego.sombras = sombras;
 
   $('#intro').classList.add('ready'); $('#bar').hidden = true; $('#status').textContent = '';
   window.__juego.letreros = letreros;

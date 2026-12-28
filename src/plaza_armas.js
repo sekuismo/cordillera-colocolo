@@ -54,7 +54,7 @@ float ruido(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * 
 float junta(vec2 p, vec2 paso, float ancho, float px) { vec2 q = abs(fract(p / paso) - 0.5) * paso; float d = min(paso.x * 0.5 - q.x, paso.y * 0.5 - q.y); return (1.0 - smoothstep(ancho, ancho + px, d)) * clamp(paso.y / (px * 3.0) - 0.4, 0.0, 1.0); }
 void main() {
   gl_FragDepth = log2(vW) * uLogF * 0.5;
-  float dist = length(vRel), shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r, tipo = floor(vT.x + 0.5), px = max(length(fwidth(vL)), 0.002), brillo = 0.0; vec3 V = vRel / dist, N = normalize(vN), col = vCol, emite = vec3(0.0);
+  float dist = length(vRel), shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraDe(vRel), tipo = floor(vT.x + 0.5), px = max(length(fwidth(vL)), 0.002), brillo = 0.0; vec3 V = vRel / dist, N = normalize(vN), col = vCol, emite = vec3(0.0);
   if (!gl_FrontFacing) N = -N;
   if (tipo == 1.0) { // suelo: el plano de distancias dice qué es prado y dónde termina la plaza
     vec2 S = (texture2D(uPlano, vL / ${LADO}.0 + 0.5).rg - 0.5) * 8.0; if (S.g > 0.0) discard;

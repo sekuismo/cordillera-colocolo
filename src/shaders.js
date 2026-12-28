@@ -16,6 +16,30 @@ export const ATMOS_GLSL = /* glsl */ `
 uniform vec3 uSunDir, uSunColor, uSkyZenith, uSkyHorizon, uAmbient, uFogColor;
 uniform float uFogDensity, uTime, uSnowLine, uStorm, uGreen;
 uniform vec3 uLeaf;
+uniform sampler2D uSomb; // sombras de casas y árboles (sombras.js). r: hasta qué altura llega la sombra; g: alto de lo que hay encima
+uniform vec4 uSombR;     // esquina x, z; 1 / lado; altura cero. z = 0: apagadas
+
+// x: 1 al sol, 0 a la sombra; y: luz que se cuela entre las hojas. rel: el punto desde la cámara.
+// Compara con los 9 texeles de alrededor (pesos de parábola): el borde sale suave y sin escalones.
+vec2 sombraYHojas(vec3 rel) {
+  if (uSombR.z == 0.0) return vec2(1.0, 0.0);
+  vec3 w = cameraPosition + rel; vec2 q = (w.xz - uSombR.xy) * uSombR.z, e = abs(q - 0.5);
+  float orilla = smoothstep(0.40, 0.49, max(e.x, e.y)); if (orilla >= 1.0) return vec2(1.0, 0.0);
+  float y = w.y - uSombR.w + 0.05; vec2 p = q * vec2(textureSize(uSomb, 0)); ivec2 c = ivec2(floor(p)); p -= vec2(c) + 0.5;
+  vec3 a = vec3(0.5 * (0.5 - p.x) * (0.5 - p.x), 0.75 - p.x * p.x, 0.5 * (0.5 + p.x) * (0.5 + p.x)), b = vec3(0.5 * (0.5 - p.y) * (0.5 - p.y), 0.75 - p.y * p.y, 0.5 * (0.5 + p.y) * (0.5 + p.y));
+  vec2 s = vec2(0.0);
+  for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) { vec4 m = texelFetch(uSomb, c + ivec2(i - 1, j - 1), 0); s += a[i] * b[j] * vec2(smoothstep(-0.25, 0.15, y - m.r), m.b); }
+  return vec2(mix(s.x, 1.0, orilla), s.y);
+}
+float sombraDe(vec3 rel) { return sombraYHojas(rel).x; } // en un muro conviene correr el punto medio metro hacia afuera
+float sombraSuelo(vec3 rel) { vec2 s = sombraYHojas(rel); return s.x + (1.0 - s.x) * s.y; }
+// Cuánto cielo ve el suelo: baja junto a muros y bajo las copas.
+float cieloDe(vec3 rel) {
+  if (uSombR.z == 0.0) return 1.0;
+  vec2 q = (cameraPosition.xz + rel.xz - uSombR.xy) * uSombR.z, e = abs(q - 0.5);
+  float a = textureLod(uSomb, q, 3.0).g * 0.6 + textureLod(uSomb, q, 5.0).g * 0.4;
+  return 1.0 - 0.45 * (1.0 - exp(-a * 0.35)) * (1.0 - smoothstep(0.40, 0.49, max(e.x, e.y)));
+}
 
 vec3 skyColor(vec3 d) {
   float t = pow(clamp(d.y, 0.0, 1.0), 0.45);
@@ -472,8 +496,10 @@ void main() {
   vec2 dc = vRel.xz - uCatPos.xz + uSunDir.xz * 0.18 * uCatR;
   float blob = exp(-dot(dc, dc) / (0.13 * uCatR * uCatR)) * step(abs(vRel.y - uCatPos.y), 1.5);
   float shade = w > 0.0 ? mix(1.0, textureLod(uShadow, uvC, 0.0).r, w) : 1.0;
+  float bajo = sombraSuelo(vRel); shade *= bajo;
   float gloss = pow(max(dot(reflect(V, N), uSunDir), 0.0), 40.0) * (ice * 0.35 + snow * 0.12) * shade; // el hielo brilla
-  vec3 light = uSunColor * (ndl + gloss) * shade * (1.0 - 0.6 * blob) + uAmbient * (0.55 + 0.45 * N.y) * (1.0 - 0.35 * blob);
+  vec3 aire = mix(uAmbient, vec3(dot(uAmbient, vec3(0.333))) * 1.3, 0.75 * (1.0 - bajo)); // bajo un árbol o junto a un muro llega también el rebote cálido de lo que está al sol: la sombra es gris, no azul
+  vec3 light = uSunColor * (ndl + gloss) * shade * (1.0 - 0.6 * blob) + aire * (0.55 + 0.45 * N.y) * (1.0 - 0.35 * blob) * cieloDe(vRel);
   vec3 col = alb * light;
 
   if (water > 0.004) {

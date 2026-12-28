@@ -62,6 +62,7 @@ export class Environment {
       uSunDir: v3(), uSunColor: v3(), uSkyZenith: v3(), uSkyHorizon: v3(), uAmbient: v3(), uFogColor: v3(),
       uFogDensity: { value: 2.4e-5 }, uTime: { value: 0 }, uLogF: { value: 2 / Math.log2(FAR + 1) },
       uSnowLine: { value: 4300 }, uStorm: { value: 0 }, uGreen: { value: 0 }, uLimo: { value: new THREE.Vector2(1, 1) }, uLeaf: { value: new THREE.Vector3(1, 0, 0) },
+      uSomb: { value: null }, uSombR: { value: new THREE.Vector4() }, // sombras.js
     };
     this.sky = new THREE.Mesh(
       new THREE.SphereGeometry(1, 32, 16),

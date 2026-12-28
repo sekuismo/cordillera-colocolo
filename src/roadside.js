@@ -58,7 +58,7 @@ uniform sampler2D uShadow;
 varying vec3 vRel, vN, vCol;
 varying vec2 vXZ;
 void main() {
-  float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r, dist = length(vRel);
+  float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraDe(vRel), dist = length(vRel);
   vec3 N = normalize(vN);
   vec3 c = vCol * (uSunColor * max(dot(N, uSunDir), 0.0) * shade + uAmbient * (0.6 + 0.4 * N.y));
   c = applyFog(c, cameraPosition.y, vRel, dist);

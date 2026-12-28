@@ -50,10 +50,10 @@ void main() {
     alb = vec3(0.125, 0.098, 0.066) * (1.0 + 0.7 * grano + 0.2 * mancha);
     alb = mix(alb, vec3(0.062, 0.075, 0.028) * (1.0 + grano), smoothstep(0.62, 0.8, ruido(vXZ * 2.9) * 0.6 + ruido(vXZ * 0.45) * 0.4));
   }
-  float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r;
+  float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraSuelo(vRel);
   vec3 N = normalize(vN);
   vec3 amb = vTipo < 0.5 ? mix(uAmbient, vec3(dot(uAmbient, vec3(0.33))), 0.8) * 1.15 : uAmbient * (0.55 + 0.45 * N.y); // la cara de la solera, sin el azul del cielo
-  vec3 c = alb * (uSunColor * max(dot(N, uSunDir), 0.0) * shade + amb);
+  vec3 c = alb * (uSunColor * max(dot(N, uSunDir), 0.0) * shade + amb * cieloDe(vRel));
   c = applyFog(c, cameraPosition.y, vRel, dist);
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
