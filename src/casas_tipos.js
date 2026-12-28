@@ -70,6 +70,7 @@ const vec3 EP_M6[21] = vec3[21](vec3(0.753, 0.701, 0.665), vec3(0.509, 0.296, 0.
 const vec3 EP_M7[27] = vec3[27](vec3(0.509, 0.392, 0.262), vec3(0.509, 0.434, 0.300), vec3(0.753, 0.701, 0.665), vec3(0.198, 0.072, 0.065), vec3(0.753, 0.701, 0.665), vec3(0.515, 0.485, 0.397), vec3(0.753, 0.701, 0.665), vec3(0.130, 0.080, 0.050), vec3(0.509, 0.209, 0.178), vec3(0.753, 0.701, 0.665), vec3(0.753, 0.701, 0.665), vec3(0.515, 0.485, 0.397), vec3(0.509, 0.209, 0.178), vec3(0.753, 0.701, 0.665), vec3(0.515, 0.485, 0.397), vec3(0.509, 0.209, 0.178), vec3(0.753, 0.701, 0.665), vec3(0.509, 0.434, 0.300), vec3(0.319, 0.527, 0.644), vec3(0.198, 0.072, 0.065), vec3(0.198, 0.072, 0.065), vec3(0.753, 0.701, 0.665), vec3(0.509, 0.392, 0.262), vec3(0.753, 0.701, 0.665), vec3(0.198, 0.072, 0.065), vec3(0.119, 0.238, 0.381), vec3(0.753, 0.701, 0.665));
 const vec3 EP_M9[15] = vec3[15](vec3(0.509, 0.434, 0.300), vec3(0.753, 0.701, 0.665), vec3(0.509, 0.392, 0.262), vec3(0.198, 0.072, 0.065), vec3(0.509, 0.392, 0.262), vec3(0.753, 0.701, 0.665), vec3(0.515, 0.485, 0.397), vec3(0.753, 0.701, 0.665), vec3(0.061, 0.059, 0.054), vec3(0.509, 0.434, 0.300), vec3(0.753, 0.701, 0.665), vec3(0.198, 0.072, 0.065), vec3(0.753, 0.701, 0.665), vec3(0.392, 0.456, 0.328), vec3(0.509, 0.209, 0.178));
 const vec3 EP_TC[15] = vec3[15](vec3(0.318, 0.249, 0.196), vec3(0.439, 0.216, 0.167), vec3(0.363, 0.246, 0.098), vec3(0.205, 0.153, 0.156), vec3(0.153, 0.050, 0.038), vec3(0.258, 0.205, 0.156), vec3(0.125, 0.058, 0.040), vec3(0.300, 0.205, 0.168), vec3(0.191, 0.102, 0.091), vec3(0.227, 0.261, 0.346), vec3(0.362, 0.236, 0.196), vec3(0.235, 0.089, 0.065), vec3(0.125, 0.091, 0.065), vec3(0.165, 0.133, 0.086), vec3(0.328, 0.216, 0.168));
+vec3 gMuro; // el muro liso de la casa, para su hastial
 vec3 casaTipo(int t, float a, float up, float tw, float fl, float v, float aw, float speck, bool visto, bool conTecho, vec3 base, inout vec3 roof, bool ep, int cl) { // cl: 1, 2 y 4 son las clases 6, 7 y 9 de epoca.js; 0 el resto
   float P = ep && t == 1 ? 3.9 : 3.0; // m por piso; el adobe de fachada continua (clase 5 de epoca.js) tiene el piso más alto
   float y = up * P, piso = floor(min(up, fl - 0.001)), yy = y - piso * P, ay = fwidth(y) * 0.8 + 1e-3, ax = aw * 0.8;
@@ -92,6 +93,7 @@ vec3 casaTipo(int t, float a, float up, float tw, float fl, float v, float aw, f
       : s < 0.97 ? vec3(0.617, 0.591, 0.527) : vec3(0.332, 0.296, 0.254);
     float n = azarC(floor(a / 1.3) + floor(y / 0.9) * 17.0 + v * 31.0) * 0.4 + speck * 0.6, lum = dot(muro, vec3(0.3, 0.59, 0.11));
     muro = mix(muro, vec3(lum), 0.05 + 0.12 * n) * (0.9 + 0.17 * n); // gastado por el sol
+    gMuro = muro; // sin las hiladas: en el hastial la altura no corre y saldrían rayas verticales
     float fy = y / 0.095, fila = floor(fy), uu = a / 0.29 + 0.5 * mod(fila, 2.0);
     float j = max(1.0 - smoothstep(0.0, 0.07 + ay / 0.095, min(fract(fy), 1.0 - fract(fy))), 1.0 - smoothstep(0.0, 0.035 + ax / 0.29, min(fract(uu), 1.0 - fract(uu)))) * cerca;
     if (vista) muro = mix(muro * mix(1.0, 0.86 + 0.28 * azarC(floor(uu) + fila * 31.0), cerca), vec3(0.3, 0.29, 0.26), j * 0.75); // hilada de ladrillo
@@ -134,6 +136,7 @@ vec3 casaTipo(int t, float a, float up, float tw, float fl, float v, float aw, f
   // La villa de dos pisos a menudo lleva el primero de ladrillo y el segundo pintado
   if (t == 3 && cl == 0 && !visto && fl > 1.5 && s2 > 0.55 && piso < 0.5) muro = vec3(0.36, 0.16, 0.09) * (1.0 - 0.25 * cerca * step(fract(y / 0.09), 0.16));
 
+  if (!(ep && t == 2)) gMuro = muro;
   vec3 wc = muro * (0.88 + 0.12 * tw) * (0.94 + 0.12 * speck);
   if (t == 1) { // zócalo alto pintado, cornisa y antetecho liso
     float zh = ep ? 0.9 : 1.25; wc = mix(wc, pie, 1.0 - smoothstep(zh - ay, zh + ay, y));

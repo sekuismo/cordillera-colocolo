@@ -63,7 +63,7 @@ export async function montar({ repo, capa = null, busqueda = '', silencio = true
     zones.bins.set = (k, d) => { bruto = d.bld.length / 6; return quita(k, d); };
     try { await zones._loadBin({ key }); } catch (e) { error = e.message; }
     delete zones.bins.set;
-    for (let v = 0; v < 6 && !props.jobs.length; v++) await new Promise((r) => setTimeout(r, v)); // la época llega con una promesa
+    for (let v = 0; v < 60 && !props.jobs.length; v++) await new Promise((r) => setTimeout(r, Math.min(v, 30))); // la época llega con una promesa
     const casas = []; let vio = false;
     while (props.jobs.length) {
       const q = props.jobs.find((e) => e.lotes);

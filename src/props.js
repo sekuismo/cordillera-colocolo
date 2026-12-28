@@ -158,6 +158,9 @@ void main() {
     p.xz *= mix(1.0, 0.6, crown * deciduo * (1.0 - uLeaf.x)); // sin hojas queda solo el ramaje
     p *= iSV.x * fade * shape;
   #elif TYPE == 5
+    // Hastial (el triángulo de cada extremo): es muro, no techo. Va a plomo con él y el techo queda de alero.
+    float hastial = step(0.5, uv.x) * step(0.5, abs(normal.x)) * (iSV.x < 0.0 && mod(-iSV.x, 1000.0) < 80.0 ? 1.0 : 0.0); // solo de menos de 8 m: uno ancho y bajo pintado de muro parece techo de otro color
+    if (hastial > 0.5) p.x = sign(p.x) * 3.5;
     if (iSV.x < 0.0) { // edificio real (zones.js): el rectángulo de su huella, con sus pisos (o un estimado)
       float q = -iSV.x, L = floor(q / 1000.0) * 0.1, Wd = (q - floor(q / 1000.0) * 1000.0) * 0.1;
       // Ninguna casa mide lo mismo que la del lado: la altura del muro y la pendiente del techo varían de una a otra.
@@ -258,7 +261,7 @@ void main() {
   #endif
   vRel = wp - uCamRel; vUv = uv; vVar = iSV.y;
   #if TYPE == 5
-    vUv.y = altura;
+    vUv.y = altura; if (hastial > 0.5) vUv.x = 2.0; // hastial
   #endif
   #if TYPE == 8
     vUv = fl; // metros a lo largo y altura
@@ -467,6 +470,11 @@ void main() {
       if (mat < 0) roof = mix(roof, vRoof.rgb * 0.62, vRoof.a * 0.85);
     }
     col = vUv.x > 0.5 ? roof * (0.85 + 0.3 * speck) * rib : wc;
+    if (vUv.x > 1.5) { // hastial: del color del muro o de tablas (en 41 vistos en fotos, la mitad de los de un piso y 1 de 4 de dos)
+      col = (tipoC > 0 ? gMuro : wall) * (0.94 + 0.12 * speck);
+      if (fract(v * 67.31) < (fl > 1.5 ? 0.25 : 0.5))
+        col = (fract(v * 23.17) < 0.7 ? vec3(0.20, 0.11, 0.06) : vec3(0.30, 0.26, 0.20)) * (0.85 + 0.3 * speck) * (1.0 - 0.45 * (1.0 - smoothstep(0.02, 0.1, aw)) * step(fract(vAlong / 0.24), 0.12));
+    }
   #elif TYPE == 8    // cierro del antejardín (cierros.js): 0 reja, 1 muro, 2 tablas; portones: 3 de reja, 4 de plancha, 5 de tablas; 6 muro bajo con reja; 7 alambre bajo; 8 cerco vivo; 9 pirca, baja o alta (v sobre 0,5)
     float al = vUv.x, hg = vUv.y, nuevo = floor((v - 0.998) * 2000.0), tono = nuevo < -0.5 ? fract(v * 7.31) : nuevo < 0.5 ? 0.8 : 0.4, // nuevo: 0 a 3, tonos vistos en foto que el sorteo no alcanza (cierros.js)
       alto = (kind > 6.5 ? 1.12 : kind > 0.5 && kind < 1.5 ? 2.15 : 1.95) + 0.1 * fract(v * 3.7);
