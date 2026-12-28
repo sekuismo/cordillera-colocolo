@@ -4,6 +4,8 @@ Un juego de exploración en el navegador: eres un **gato colocolo** (*Leopardus 
 
 **Jugar:** https://sekuismo.github.io/cordillera-colocolo/
 
+**Cómo va:** porcentaje copiado, qué falta y qué hemos aprendido, en [AVANCE.md](AVANCE.md).
+
 Desarrollado por **Esteban Muñoz**.
 
 - Relieve real (DEM de 30 m) de un área de 111 × 139 km: Santiago, Sierra de Ramón, Farellones y El Plomo, todo el Cajón del Maipo, los volcanes San José, Tupungato y Maipo, y unos 20 km de Mendoza.
