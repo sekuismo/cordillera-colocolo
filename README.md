@@ -1,6 +1,6 @@
-# Cordillera
+# Santiago Salvaje
 
-Un juego de exploración en el navegador: eres un **gato colocolo** (*Leopardus colocola*), un **puma** (*Puma concolor*) o un **cóndor andino** (*Vultur gryphus*) y recorres, a escala real y en 3D, la cordillera de Santiago y el Cajón del Maipo, desde la ciudad hasta pasado el límite con Argentina.
+Un juego de exploración en el navegador: eres un **gato colocolo** (*Leopardus colocola*), un **puma** (*Puma concolor*) o un **cóndor andino** (*Vultur gryphus*) y recorres, a escala real y en 3D, todo Santiago, su cordillera y el Cajón del Maipo, desde la ciudad hasta pasado el límite con Argentina.
 
 **Jugar:** https://sekuismo.github.io/cordillera-colocolo/
 

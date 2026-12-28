@@ -1,4 +1,4 @@
-# Avance de Cordillera Colo Colo
+# Avance de Santiago Salvaje
 
 Al 27 de diciembre de 2026, versión `2026-12-26ff`. [Abrir el juego](https://sekuismo.github.io/cordillera-colocolo/).
 
