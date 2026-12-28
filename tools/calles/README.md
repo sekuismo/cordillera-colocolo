@@ -20,6 +20,9 @@ python -I pintura.py salida/data salida/viejo.json osm/vias.parquet salida/data/
 git -C <repo> show 0d9b555:data/infra.json > infra_antes.json
 python -I puentes.py infra_antes.json salida/data salida/data/infra.json
 #    copiar salida/data/{lines,streets_ter,streets_res}.bin, pistas.json e infra.json a <repo>/data
+# 2b. solo cambiar anchos (28-12-2026): conserva cada línea de hoy, porque aguas, pistas, superficie y rasante van por índice
+python -I -B ancho_foto.py <repo> osm/vias.parquet salida/data nuevos      # copiar nuevos/*.bin a <repo>/data
+node tools/calles/cruces.mjs <repo> cruces_osm.json data/cruces.bin && node tools/build_terraplenes.mjs hi lo
 # 3. veredas, por comunas
 MANZANAS=manzanas.parquet VIAS=osm/vias.parquet TESELAS=<repo>/data/teselas/indice.json \
   python -I generar_veredas.py <repo> veredas MAIPU "LA CISTERNA"
@@ -29,3 +32,5 @@ MANZANAS=manzanas.parquet VIAS=osm/vias.parquet TESELAS=<repo>/data/teselas/indi
 `data/infra.json` cambia también por otros trabajos: antes de reemplazarlo, comparar con el del repo.
 
 Toda la región (28-12-2026): `generar_veredas.py` por grupos de comunas en paralelo y `funde_veredas.py <salida> <carpeta> <carpeta>...` para unirlos sin repetir bordes. 119 zonas, 26 MB; el juego suelta las lejanas.
+
+Anchos (28-12-2026): las calles de barrio y colectoras de hasta dos pistas llevan el ancho entre soleras medido en 334 lugares con foto de 360° de Mapillary (6,5 y 7,0 m de mediana). El ancho de cada calle por separado no es dato, salvo donde OSM trae `width`.

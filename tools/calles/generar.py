@@ -138,6 +138,10 @@ for h in {w['h'] for w in ways}:
     for ow in (False, True):
         TIPICO[h, ow] = JUEGO.get(h, (1 if ow else 2) * 3.5)
 
+# Calles de barrio y colectoras de hasta dos pistas: ancho entre soleras medido en 334 lugares con foto de 360° de Mapillary (34 comunas, 28-12-2026).
+# Las vías con `width` en OSM son más anchas que el resto: su mediana (8,5 m) y el valor supuesto (5,5 m) erraban 1,5 m; esto, 0,6 m.
+ANCHO_FOTO = {'residential': 6.5, 'tertiary': 7.0}
+
 # Ancho mínimo absoluto de una pista normal a 50 km/h: REDEVU (MINVU), tabla 5.02.202 (4) A. Solo donde OSM declara las pistas.
 PISTA_MIN = 2.75
 # Camino de cerro sin fuente de ancho: queda como está en el juego.
@@ -146,6 +150,7 @@ SIN_FUENTE = {'Avenida Pedro Bannen', 'Cerro San Cristóbal'}
 def estimar(w, ocultar):
     if w['width'] and not (ocultar and w['test']): return w['width'], 'medido', 'width'
     extra = 1.5 * w['ciclo']
+    if w['h'] in ANCHO_FOTO and (w['lanes'] or 2) <= 2: return ANCHO_FOTO[w['h']] + extra, 'deducido', 'foto'
     if w['lanes']:
         g = GRUPO(w['h']); v = PISTAS.get((g, w['lanes'], w['oneway']))
         if v is not None and v < w['lanes'] * PISTA_MIN:
