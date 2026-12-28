@@ -385,13 +385,14 @@ void main() {
       if (vCard.z > 0.0) {
         vec2 q = vCard.xy;
         float n = vnoise(vec3(q * 5.6, vCard.w * 37.0)), n2 = vnoise(vec3(q * 15.0, vCard.w * 91.0));
-        float borde = dot(q, q) + (n - 0.5) * 1.5 + (n2 - 0.5) * 0.7 * (1.0 - lejos);
+        float fino = 1.0 - smoothstep(14.0, 55.0, dcam), n3 = fino > 0.0 ? vnoise(vec3(q * 31.0, vCard.w * 53.0)) : 0.5; // de cerca, hojas sueltas y no manchones
+        float borde = dot(q, q) + (n - 0.5) * 1.5 + (n2 - 0.5) * 0.7 * (1.0 - lejos) + (n3 - 0.5) * 1.1 * fino;
         if (borde > 0.82 + 0.08 * lejos) discard;
-        if (n2 < mix(huecos, 0.0, lejos)) discard; // el espino es ralo
-        tono = (0.74 + 0.5 * fract(vCard.w * 7.13)) * (0.82 + 0.36 * n2) * (0.9 + 0.2 * (q.y + 1.0) * 0.5);
+        if (n2 + (n3 - 0.5) * 0.55 * fino < mix(huecos, 0.0, lejos)) discard; // el espino es ralo
+        tono = (0.74 + 0.5 * fract(vCard.w * 7.13)) * (0.82 + 0.36 * n2) * (0.9 + 0.2 * (q.y + 1.0) * 0.5) * (1.0 + (n3 - 0.5) * 0.9 * fino);
       } else if (vCard.w < 0.0) {
         if ((kind > 4.5 ? uCopa[int(kind)].w : step(3.5, kind)) * (1.0 - uLeaf.x) > 0.02 + 0.96 * dither) discard; // sin hojas, sin corazón: queda el ramaje
-        tono = 0.55; // corazón de la copa, en sombra
+        tono = 0.76; // corazón de la copa, en sombra
       } else { // malla liviana: orilla deshilachada
         float n = vnoise(wp * 2.3);
         if (abs(dot(N, vRel)) / dcam < (n - 0.3) * 0.9) discard;
@@ -577,6 +578,12 @@ void main() {
   float caeSombra = sombraDe(vRel + N * 0.7);
   #else
   float caeSombra = sombraDe(vRel);
+  #endif
+  #if TYPE == 3 || TYPE == 6
+  if (vUv.x > 0.5) { // la hoja deja pasar luz: por debajo la copa no es negra. Medido contra la vegetación de 200 fotos de calle de la región
+    col = mix(col, vec3(dot(col, vec3(0.3, 0.6, 0.1))), 0.3);
+    amb = mix(uAmbient, vec3(dot(uAmbient, vec3(0.333))), 0.4) * 0.8 + uSunColor * vec3(1.0, 1.06, 0.8) * 0.125 * vShade * caeSombra * sol;
+  }
   #endif
   vec3 c = col * (uSunColor * ndl * vShade * caeSombra + amb + vGround * uSunColor * (0.5 - 0.5 * N.y) * max(uSunDir.y, 0.0) * 0.35 * vShade);
   c = applyFog(c, uCamY, vRel, dcam);
