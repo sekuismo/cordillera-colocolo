@@ -36,7 +36,7 @@ export async function montar({ repo, capa = null, busqueda = '', silencio = true
     terminate() {}
   };
   globalThis.createImageBitmap = async () => ({ width: 4, height: 4, close() {} });
-  const quality = { tier: 'hi', xl: false, props: 1, overlayRes: 256 };
+  const quality = { tier: 'hi', xl: false, props: 1, overlayRes: 256, calles: true };
   // main.js se ejecuta por tramos, con su texto tal cual. Solo son de mentira las piezas que dibujan y no tocan las casas.
   const nada = class { constructor() { this.group = {}; this.mesh = {}; this.tex = null; } sumar() {} soltar() {} };
   const lineas = fs.readFileSync(real(path.join(repo, 'src/main.js')), 'utf8').split('\n').map((l) => l.replace(/\r$/, ''));

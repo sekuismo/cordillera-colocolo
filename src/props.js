@@ -14,6 +14,7 @@ import { PAREDES, COMUNES } from './pueblos.js';
 import { casaDe, pegadas, TECHO_GLSL, CASAS_GLSL } from './casas_tipos.js';
 import { tonoVisto } from './muro_color.js';
 import { fichaDe } from './casas_fichas.js';
+import { MARCA, CARAS, antetecho, esLocal, LOCAL_VERT, LOCAL_GLSL } from './frentes_local.js';
 import { anotar, cuadra, frente, jardin, choque, barre } from './cierros.js';
 import { cierroVisto } from './cierros_vistos.js';
 import { zonaRural, cierreRural } from './zonas_rurales.js';
@@ -79,6 +80,7 @@ uniform vec3 uLeaf; // x: hoja en los caducos (0 = invierno), y: color de otoño
 uniform sampler2D uCoreAlb, uShadow;
 #if TYPE == 5
 ${TECHO_GLSL}
+${LOCAL_VERT}
 #endif
 #if TYPE == 3
 uniform vec4 uCopa[16]; // x, y: ancho abajo y arriba; z: aplanado vertical; w: caduca (tabla de especies, desde la 5)
@@ -159,7 +161,9 @@ void main() {
     p *= iSV.x * fade * shape;
   #elif TYPE == 5
     // Hastial (el triángulo de cada extremo): es muro, no techo. Va a plomo con él y el techo queda de alero.
-    float hastial = step(0.5, uv.x) * step(0.5, abs(normal.x)) * (iSV.x < 0.0 && mod(-iSV.x, 1000.0) < 80.0 ? 1.0 : 0.0); // solo de menos de 8 m: uno ancho y bajo pintado de muro parece techo de otro color
+    float kc = iSV.x < 0.0 ? floor(floor(max(0.0, floor(0.02 - iPR.w / 6.2831853)) / 200.0 + 0.001) - 9.5) : -1.0; // tipo de casa (casas_tipos.js); desde 19, fachada de local (frentes_local.js)
+    bool deLocal = kc > 18.5;
+    float hastial = (deLocal ? 0.0 : 1.0) * step(0.5, uv.x) * step(0.5, abs(normal.x)) * (iSV.x < 0.0 && mod(-iSV.x, 1000.0) < 80.0 ? 1.0 : 0.0); // solo de menos de 8 m: uno ancho y bajo pintado de muro parece techo de otro color
     if (hastial > 0.5) p.x = sign(p.x) * 3.5;
     if (iSV.x < 0.0) { // edificio real (zones.js): el rectángulo de su huella, con sus pisos (o un estimado)
       float q = -iSV.x, L = floor(q / 1000.0) * 0.1, Wd = (q - floor(q / 1000.0) * 1000.0) * 0.1;
@@ -167,9 +171,12 @@ void main() {
       float floors = iSV.y < 0.95 ? mix(0.68, 0.84, iSV.y / 0.94) : max(1.0, floor(iSV.y)), H = floors * 2.9 + 0.3 + (floors < 2.5 ? (fract(iSV.y * 7.31) - 0.35) * 0.9 : 0.0);
       // Casas con techo a dos aguas; galpones y naves, con poca pendiente; de 3 pisos para arriba, techo plano.
       float roofK = floors > 2.5 ? 0.04 : Wd < 13.0 ? min(1.2, Wd / 5.4) * (0.7 + 0.55 * fract(iSV.y * 3.17)) : min(2.2, Wd * 0.07);
-      float kc = floor(floor(max(0.0, floor(0.02 - iPR.w / 6.2831853)) / 200.0 + 0.001) - 9.5); // tipo de casa (casas_tipos.js)
       roofK = techoTipo(kc < 0.0 ? 0 : kc > 14.5 ? (iSV.y >= 2.0 ? 3 : 5) : kc > 13.5 ? 5 : kc > 12.5 ? 1 : kc > 11.5 ? 2 : int(mod(kc, 6.0)) + 1, Wd, roofK); if (kc > 12.5 && kc < 13.5) H *= 1.3; // 12: la casa pareada de epoca.js
-      p.y = uv.x > 0.5 ? H + (p.y - 2.7) * roofK : p.y / 2.7 * H;
+      if (deLocal) { // muro a plomo hasta el antetecho y techo plano, sin alero
+        float alto = H + 0.65 + 0.5 * fract(iSV.y * 5.7);
+        if (uv.x > 0.5) { p.x = sign(p.x) * 3.5; p.z = clamp(p.z, -2.7, 2.7); }
+        p.y = uv.x > 0.5 ? alto + 0.03 + (p.y - 2.7) * 0.08 : position.y > 1.0 ? alto : p.y / 2.7 * H;
+      } else p.y = uv.x > 0.5 ? H + (p.y - 2.7) * roofK : p.y / 2.7 * H;
       p *= fade * vec3(L / 7.0, 1.0, Wd / 5.4);
       vAlong = abs(normal.x) > 0.5 ? p.z : p.x; // metros a lo largo del muro: para repartir las ventanas
     } else {
@@ -222,6 +229,7 @@ void main() {
     if (vMat > 1999.5) { // desde las 2000 vueltas, tipo de casa (1 a 6, y 8 más si su tono se vio en una foto)
       float k = floor((vMat + 0.5) / 200.0); vMat -= 200.0 * k; k -= 10.0; vTipo = k < 5.5 ? k + 1.0 : k < 11.5 ? k + 3.0 : k < 12.5 ? 18.0 : k < 13.5 ? 17.0 : k < 14.5 ? 21.0 : 32.0 + 8.0 * (k - 15.0) + (iSV.y >= 2.0 ? 3.0 : 5.0); // 18, 17, 21: tipos 2, 1 y 5 con la marca de epoca.js; desde 32, sus clases 6 en adelante
     }
+    if (vTipo > 63.5) { float q = -iSV.x, L = floor(q / 1000.0); vPano = caraLocal(mod(floor((vTipo - 32.0) / 8.0 + 0.01) - 4.0, 11.0), normal) ? (abs(normal.x) > 0.5 ? q - L * 1000.0 : L) * 0.1 : 0.0; } // largo de la cara que da a la calle
     if (vMat > 199.5) { // cada 200 vueltas, un tipo de fachada
       float q = -iSV.x, L = floor(q / 1000.0) * 0.1, W = (q - floor(q / 1000.0) * 1000.0) * 0.1, tp = floor(vMat / 200.0); vMat -= 200.0 * tp; tp -= 1.0;
       float lado = step(0.5, abs(normal.x)), largo = mix(L, W, lado), n = max(1.0, floor(largo / MODULO_PANO[int(tp)] + 0.5));
@@ -325,6 +333,7 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 ${TIPOS_GLSL}
 const vec3 PAL[${PAREDES.length}] = vec3[${PAREDES.length}](${PAREDES.map((p) => `vec3(${p.map((c) => c.toFixed(3)).join(', ')})`).join(', ')});
 ${CASAS_GLSL}
+${LOCAL_GLSL}
 #endif
 void main() {
   // La cámara en tercera persona se mete a cada rato dentro de un arbusto o una copa: lo que queda a menos de
@@ -467,8 +476,11 @@ void main() {
       float luces = 0.0; wc = wall * (0.94 + 0.12 * speck);
       fachadaTipo(vec2(vPano, up * 3.1 + 1.5), vCod, vRel / dcam, normalize(vN), wc, N, sol, luces);
     }
-    int codigo = int(vTipo + 0.5), tipoC = codigo - (codigo / 8) * 8;
-    if (tipoC > 0) { // uno de los seis tipos de casas_tipos.js; el zócalo de piedra de las laderas se mantiene
+    int codigo = int(vTipo + 0.5), tipoC = codigo - (codigo / 8) * 8; float aPie = fwidth(vPie.x);
+    if (codigo > 63) { // local a la calle (frentes_local.js)
+      if (!(vPie.y > 0.5 && vPie.x < 0.0)) wc = fachadaLocal(vAlong, vPie.x - 0.5, vPano, tw, fl, v, aw, aPie, (ey - 1e-4) / (1.2 * fl), speck, codigo > 151 && mat >= 0, wall);
+      if (mat < 0) roof = mix(fract(v * 29.77) < 0.6 ? vec3(0.27, 0.28, 0.28) : vec3(0.20, 0.19, 0.18), vRoof.rgb * 0.62, vRoof.a * 0.85);
+    } else if (tipoC > 0) { // uno de los seis tipos de casas_tipos.js; el zócalo de piedra de las laderas se mantiene
       vec3 pared = casaTipo(tipoC, vAlong, up, tw, fl, v, aw, speck, codigo >= 8 && codigo < 16, mat >= 0, wall, roof, codigo >= 16 && codigo < 32, codigo >= 32 ? codigo / 8 - 3 : 0);
       if (!(vPie.y > 0.5 && vPie.x < 0.0)) wc = pared;
       if (mat < 0) roof = mix(roof, vRoof.rgb * 0.62, vRoof.a * 0.85);
@@ -1041,18 +1053,18 @@ export class Props {
       // Tipo de casa (casas_tipos.js): por comuna, tamaño y si está pegada a otra. Los edificios relevados quedan como se vieron.
       if (!job.pegada) job.pegada = pegadas(B);
       const casa = rv ? { tipo: 0, pisos: floors } : casaDe(sx, sz, { area: areaSemilla, pisos: floors, pegada: partido ? false : job.pegada(n), sinDato: !B[n + 5], u: hash2(Math.round(sx * 4), Math.round(sz * 4), 71), w: hash2(Math.round(sx * 4), Math.round(sz * 4), 72) });
-      const areaEpoca = partido ? areaSemilla : area;
+      const areaEpoca = partido ? areaSemilla : area, ficha = fichaDe(sx, sz);
       // Pisos del SII (epoca.js): mandan sobre el sorteo, sin cambiar el tipo ni el color. No en casas relevadas, rurales o con tono visto.
       const ps = !rv && !(zr && zr.casa) && this.epoca && casa.pisos <= 2 && areaEpoca >= 16 && areaEpoca <= 420 && tonoVisto(sx, sz) < 0 ? this.epoca.pisos(...(origen ? [origen[0], origen[1]] : [sx, sz])) : 0;
       if (ps) casa.pisos = ps;
       const te = !rv && !(zr && zr.casa) && this.epoca && areaEpoca >= 16 && areaEpoca <= 420 ? this.epoca.tipoDe(sx, sz, casa.pisos, this.streets, sl, sw, B[n + 4], origen) : null; // una partición conserva la época y el tipo de su caja original
       if (te && !(te[1] > 14 && tonoVisto(sx, sz) >= 0)) { casa.tipo = te[0]; casa.epoca = te[1]; } // clases 6 en adelante: una casa con tono visto queda como estaba
+      const cara = !rv && !ficha && !partido && !(zr && zr.casa) && this.frentes && casa.pisos <= 2 ? this.frentes.cara(x, z) : -1; if (cara >= 0) { casa.tipo = casa.pisos > 1 ? 3 : 5; casa.epoca = MARCA + cara + (tonoVisto(sx, sz) >= 0 ? CARAS : 0); } // casa con local a la calle
       floors = casa.pisos;
-      const ficha = fichaDe(sx, sz);
       const seed = rv && rv.tono >= 0 ? (rv.tono + 0.15 + r * 0.7) / 16 : (r * COMUNES) / 16;
       // El material va sumado al giro como vueltas completas: no cambia ni la forma ni el tamaño de ninguna casa.
       const mt = this.materiales && this.materiales.en(sx, sz, { area: areaSemilla, pisos: floors, tono: rv ? rv.tono : -1 });
-      const kc = casa.tipo ? 200 * (casa.epoca && tonoVisto(sx, sz) < 0 ? 10 + casa.epoca : 9 + casa.tipo + (tonoVisto(sx, sz) >= 0 ? 6 : 0)) : 0; // 22: clase 1 y 2 de epoca.js
+      const kc = casa.tipo ? 200 * (casa.epoca && (cara >= 0 || tonoVisto(sx, sz) < 0) ? 10 + casa.epoca : 9 + casa.tipo + (tonoVisto(sx, sz) >= 0 ? 6 : 0)) : 0; // 22: clase 1 y 2 de epoca.js
       const vueltas = (mt ? 1 + codigoMuro(mt.tono < 0 ? Math.floor(seed * 16) : mt.tono, mt.color) : 0) + kc;
       const co = this.corre ? this.corre.en(job.key, origen ? origen[0] : x, origen ? origen[1] : z) : CERO, px = x + co[0], pz = z + co[1]; // la huella viene corrida (corre.js): se dibuja en su lugar y se busca por su centro original
       const li = this.canal ? this.canal.libra(px, pz, -B[n + 4], L / 2, W / 2) : CERO; if (!li) continue; // encima de un cauce entre muros no hay casas
@@ -1069,7 +1081,7 @@ export class Props {
         }
       }
       // Cierro del antejardín: se arma después, por cuadra, cuando ya están las casas de la zona (ver _cierra).
-      const cierre = (partido && origen[4] > 1 ? 'ninguno' : null) || (rv && rv.cierre) || cierreRural(x, z) || cierroVisto(x, z) || (casa.epoca === 13 ? 'ninguno' : null); // el adobe de fachada continua no tiene antejardín ni reja
+      const cierre = (partido && origen[4] > 1 ? 'ninguno' : null) || (rv && rv.cierre) || cierreRural(x, z) || cierroVisto(x, z) || (casa.epoca === 13 ? 'ninguno' : null) || (cara >= 0 ? (hash2(Math.round((px + li[0]) * 4), Math.round((pz + li[1]) * 4), 57) < 0.16 ? 'reja' : 'ninguno') : null); // el local, como en _abreLocales; el adobe de fachada continua no tiene antejardín ni reja
       job.casas.push(px + li[0], pz + li[1], -B[n + 4], L, W, cierre, !cierre && (floors > 4 || area > 2500)); job.centros.push(x + li[0], z + li[1]);
     }
     if (bEnd >= B.length) for (const q of data.cierros || []) { job.casas.push(...q, false); job.centros.push(q[0], q[1]); } // edificios con ficha y cierro visto en foto
@@ -1469,7 +1481,7 @@ export class Props {
         const q = -l[k + 3], L = Math.floor(q / 1000) * 0.1, W = (q - Math.floor(q / 1000) * 1000) * 0.1, rot = l[k + 2] % (2 * Math.PI), co = Math.cos(rot), si = Math.sin(rot);
         const ox = x - l[k], oz = z - l[k + 1], lx = co * ox - si * oz, lz = si * ox + co * oz;
         const d = Math.hypot(Math.max(Math.abs(lx) - L / 2, 0), Math.max(Math.abs(lz) - W / 2, 0));
-        if (d < bd) { bd = d; best = { x: l[k], z: l[k + 1], rot, L, W, floors: Math.floor(l[k + 4]), semilla: l[k + 4] }; }
+        if (d < bd) { bd = d; best = { x: l[k], z: l[k + 1], rot, L, W, floors: Math.floor(l[k + 4]), semilla: l[k + 4], alza: esLocal(l[k + 2]) ? antetecho(l[k + 4]) : 0 }; }
       }
     }
     return best;

@@ -204,7 +204,7 @@ export class Signs {
   // Letrero de un local en su casa, del tamaño que se ve en las fotos: sobre la puerta, y si no cabe bajo el alero, por delante de él.
   _local(b, s, nx, nz, fondo, largo, porLargo, choca) {
     const T = talla(s.x, s.z), H = b.floors * 2.9 + 0.3 + (b.floors < 2.5 ? (((b.semilla * 7.31) % 1) - 0.35) * 0.9 : 0), pie = this.hf.height(b.x, b.z, true) - 0.5, tx = nz, tz = -nx;
-    const techo = pie + H, tope = b.floors > 1 ? pie + ((1.27 + 0.1 * ((b.semilla % 1) * 9.1 % 1)) * H) / b.floors - 0.05 : techo + 1.1; // bajo las ventanas del segundo piso (las cuentas del sombreador), o hasta un metro sobre el alero
+    const techo = pie + H + (b.alza || 0), tope = b.alza ? (b.floors > 1 ? pie + 4.35 : techo - 0.12) : b.floors > 1 ? pie + ((1.27 + 0.1 * ((b.semilla % 1) * 9.1 % 1)) * H) / b.floors - 0.05 : techo + 1.1; // bajo las ventanas del segundo piso (las cuentas del sombreador), o hasta un metro sobre el alero
     const mx = b.x + nx * fondo / 2, mz = b.z + nz * fondo / 2, t0 = (s.x - mx) * tx + (s.z - mz) * tz;
     for (const k of [1, 0.75, 0.55, 0.4]) {
       const w = Math.min(T.w, largo - 0.3) * k; if (w < 1.2) return null;
@@ -213,7 +213,7 @@ export class Signs {
         const t = c + ((i + 1) >> 1) * (i & 1 ? -0.3 : 0.3); if (Math.abs(t) > lim + 0.01) continue;
         const g = Math.max(...[-0.5, 0, 0.5].map((e) => this.hf.height(mx + tx * (t + e * w) + nx * 0.5, mz + tz * (t + e * w) + nz * 0.5, true)));
         let h = Math.min(T.h, w / 1.5), y0 = g + 2.35 + 0.4 * T.u; if (y0 + h > tope) y0 = Math.max(g + 2.25, tope - h); if (y0 + h > tope) h = tope - y0; if (h < 0.5) return null;
-        const sale = b.floors < 2 && y0 + h > techo - 0.06 ? fondo / 2 * (porLargo ? 0.0857 : 0.1111) + 0.14 : 0.16; // el vuelo del alero en props.js
+        const sale = !b.alza && b.floors < 2 && y0 + h > techo - 0.06 ? fondo / 2 * (porLargo ? 0.0857 : 0.1111) + 0.14 : 0.16; // el vuelo del alero en props.js
         const x = mx + nx * sale + tx * t, z = mz + nz * sale + tz * t, yaw = Math.atan2(nx, nz);
         if (!choca(x, y0 + h / 2, z, yaw, w, h)) return { x, y: y0 + h / 2, z, yaw, w, h, sale };
       }

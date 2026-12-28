@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { HITOS } from './city.js';
+import { antetecho, esLocal, vanosDe } from './frentes_local.js';
 
 const REACH = 170, MAX = 1200, LOCALES = 110, G = 64;
 // Por tipo: rótulo, color del letrero, color de la vitrina, palabra que delata que el nombre ya lo dice, toldo y banderín.
@@ -286,10 +287,11 @@ export class Comercios {
           const w = { d, ax, az, dx, dz, nx, nz, L, t, sinCalle: !road, suelo: (px, pz) => this.hf.height(px, pz, true) };
           if (b.casa) { // las mismas cuentas que el shader de las casas: alto, pisos y dónde cae cada ventana
             const v = Math.fround(b.v), pisos = Math.max(1, Math.floor(v)), f = v - Math.floor(v), H = pisos * 2.9 + 0.3 + (pisos < 2.5 ? ((v * 7.31) % 1 - 0.35) * 0.9 : 0), base = this.hf.height(b.x, b.z, true) - 0.5, s0 = 0.33 + 0.1 * ((f * 9.1) % 1);
-            const techo = base + H, ventana = pisos > 1 ? base + ((1 + s0 - 0.06) * H) / pisos : techo - 0.06; // hasta donde empiezan las de arriba
+            const local = esLocal(b.rot), techo = base + H + (local ? antetecho(v) : 0), ventana = local ? base + (pisos > 1 ? 4.4 : Math.min(H, 3.6)) : pisos > 1 ? base + ((1 + s0 - 0.06) * H) / pisos : techo - 0.06; // hasta donde empiezan las de arriba
             // Los vanos van cada 3,4 m de la coordenada propia de la casa: un frente de tramos enteros no parte ninguna ventana.
             const cero = (((L / 2 - sg * 3.4 * 3 * f) % 3.4) + 3.4) % 3.4, mod = [];
-            for (let a = cero - 3.4; a < L; a += 3.4) { const p = Math.max(0.05, a), q = Math.min(L - 0.05, a + 3.4); if (q - p > 1.9) mod.push([p, q]); }
+            if (local) for (let n = vanosDe(L), a = 0; a < n; a++) mod.push([Math.max(0.05, a * L / n), Math.min(L - 0.05, (a + 1) * L / n)]); // los vanos de su fachada
+            else for (let a = cero - 3.4; a < L; a += 3.4) { const p = Math.max(0.05, a), q = Math.min(L - 0.05, a + 3.4); if (q - p > 1.9) mod.push([p, q]); }
             if (!mod.length) mod.push([0.05, Math.min(L - 0.05, 3.4)]);
             Object.assign(w, { clase: 'casa', modulos: mod, tope: (g) => Math.min(ventana - g, 3.5), alto: (g) => techo - g });
           } else { // torres: la primera fila de ventanas empieza a 4,2 m de su base, que está 1,5 m bajo el suelo
