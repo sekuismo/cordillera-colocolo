@@ -1,0 +1,409 @@
+{
+ "id": "providencia_9a",
+ "nombre": "Providencia y La Concepcion segun fotos, grupo 9a",
+ "fuente": "Contornos OpenStreetMap (ODbL); fotos Mapillary CC BY-SA 4.0, ver créditos",
+ "variacion_ventanas": 0,
+ "colores": {
+  "techo": [
+   0.1812,
+   0.1746,
+   0.162
+  ],
+  "h": [
+   0.1529,
+   0.1046,
+   0.0887
+  ],
+  "hl": [
+   0.4452,
+   0.4233,
+   0.3813
+  ],
+  "hv": [
+   0.0513,
+   0.0723,
+   0.0931
+  ],
+  "hz": [
+   0.107,
+   0.0802,
+   0.0685
+  ],
+  "hcr": [
+   0.2307,
+   0.2384,
+   0.2384
+  ],
+  "hp": [
+   0.552,
+   0.5271,
+   0.491
+  ],
+  "i": [
+   0.3712,
+   0.2232,
+   0.1812
+  ],
+  "il": [
+   0.305,
+   0.1746,
+   0.1441
+  ],
+  "iv": [
+   0.0612,
+   0.0844,
+   0.1022
+  ],
+  "iz": [
+   0.117,
+   0.0976,
+   0.0844
+  ],
+  "ivz": [
+   0.0319,
+   0.0395,
+   0.0452
+  ],
+  "im": [
+   0.2542,
+   0.2307,
+   0.1946
+  ],
+  "iv2": [
+   0.117,
+   0.15,
+   0.1746
+  ],
+  "j": [
+   0.491,
+   0.5149,
+   0.5271
+  ],
+  "jm": [
+   0.1384,
+   0.1946,
+   0.2623
+  ],
+  "jv": [
+   0.0423,
+   0.0844,
+   0.162
+  ],
+  "jz": [
+   0.3419,
+   0.3419,
+   0.3231
+  ],
+  "jcr": [
+   0.2086,
+   0.2307,
+   0.2462
+  ]
+ },
+ "fichas": [
+  {
+   "fila": "pv475740",
+   "numero": 475740,
+   "osm": 589547545,
+   "contorno": [
+    [
+     16895.2,
+     41855.9
+    ],
+    [
+     16906.6,
+     41846.8
+    ],
+    [
+     16899.1,
+     41837.5
+    ],
+    [
+     16896.6,
+     41834.4
+    ],
+    [
+     16888.8,
+     41824.6
+    ],
+    [
+     16877.5,
+     41833.7
+    ]
+   ],
+   "pisos": 16,
+   "alto_piso": 3.0,
+   "muro": "h",
+   "ventana": "hv",
+   "zocalo": {
+    "alto": 4.5,
+    "tipo": "cortina",
+    "color": "hz",
+    "cortina": "hcr",
+    "vidrio_hasta": 3.3,
+    "modulo": 4.6,
+    "margen": 0.4,
+    "pilastras": "hp",
+    "vuelo_pilastra": 0.3,
+    "hundido": 0.3
+   },
+   "fachada": {
+    "tipo": "sueltas",
+    "modulo": 3.0,
+    "ancho": 0.45,
+    "antepecho": 0.9,
+    "dintel": 0.4
+   },
+   "lados": [
+    {
+     "tipo": "corrida",
+     "modulo": 2.8,
+     "antepecho": 0.35,
+     "dintel": 0.2,
+     "balcon": {
+      "tipo": "corrido",
+      "vuelo": 0.9,
+      "losa": "hl",
+      "baranda": "hl"
+     },
+     "lados": [
+      1,
+      3,
+      5
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 1.1,
+    "color": "hl"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      16892.0,
+      41840.0
+     ],
+     "rumbo": 51,
+     "largo": 8,
+     "ancho": 7,
+     "alto": 2.8,
+     "color": "hl"
+    }
+   ],
+   "estimado": "Torre de 16 pisos de ladrillo café oscuro con balcones corridos de hormigón claro, franja central de ladrillo con ventanas y primer piso con columnas blancas y cortinas. Color estimado (solo sombra); cara posterior y techo estimados; sin letreros.",
+   "pisos_nota": "16 pisos SII y OSM."
+  },
+  {
+   "fila": "pv477088",
+   "numero": 477088,
+   "osm": 45331836,
+   "contorno": [
+    [
+     16880.2,
+     41878.8
+    ],
+    [
+     16890.9,
+     41893.8
+    ],
+    [
+     16912.0,
+     41878.8
+    ],
+    [
+     16901.4,
+     41863.9
+    ]
+   ],
+   "pisos": 9,
+   "alto_piso": 3.1,
+   "muro": "i",
+   "ventana": "iv",
+   "zocalo": {
+    "alto": 4.7,
+    "tipo": "vitrina",
+    "color": "iz",
+    "vidrio": "ivz",
+    "vidrio_hasta": 2.9,
+    "modulo": 3.2,
+    "margen": 0.25,
+    "marquesina": 0.7,
+    "marquesina_y": 4.4,
+    "marquesina_color": "im",
+    "hundido": 0.4
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 1.5,
+    "antepecho": 1.15,
+    "dintel": 0.35,
+    "mezcla": [
+     "iv",
+     "iv",
+     "iv2"
+    ],
+    "pilares": {
+     "paso": 6.4,
+     "ancho": 0.9,
+     "vuelo": 0.38,
+     "color": "i",
+     "desde": 4.7
+    },
+    "balcon": {
+     "tipo": "corrido",
+     "vuelo": 0.35,
+     "losa": "il",
+     "baranda": "il"
+    }
+   },
+   "remate": {
+    "parapeto": 0.9,
+    "color": "il"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      16896.0,
+      41878.0
+     ],
+     "rumbo": 55,
+     "largo": 11,
+     "ancho": 9,
+     "alto": 3.0,
+     "color": "i"
+    }
+   ],
+   "estimado": "Edificio de 9 pisos de ladrillo rosado con antepechos corridos salientes, ventanas horizontales y locales bajo una marquesina de hormigón. El letrero publicitario de la azotea no se copia. Color estimado (cielo cubierto); caras posteriores y techo estimados.",
+   "pisos_nota": "9 pisos SII y OSM."
+  },
+  {
+   "fila": "pv458925",
+   "numero": 458925,
+   "osm": 1114741911,
+   "contorno": [
+    [
+     16959.4,
+     41394.7
+    ],
+    [
+     16964.9,
+     41390.1
+    ],
+    [
+     16970.4,
+     41396.0
+    ],
+    [
+     16984.4,
+     41384.9
+    ],
+    [
+     16978.7,
+     41377.0
+    ],
+    [
+     16981.7,
+     41374.6
+    ],
+    [
+     16974.6,
+     41364.1
+    ],
+    [
+     16940.6,
+     41373.4
+    ]
+   ],
+   "pisos": 12,
+   "alto_piso": 3.4,
+   "muro": "jm",
+   "ventana": "jv",
+   "zocalo": {
+    "alto": 6.8,
+    "tipo": "cortina",
+    "color": "jz",
+    "cortina": "jcr",
+    "vidrio_hasta": 6.0,
+    "modulo": 3.5,
+    "margen": 0.2,
+    "filas": 2,
+    "perfil": "jz",
+    "pilastras": "jz",
+    "vuelo_pilastra": 0.2,
+    "hundido": 0.3
+   },
+   "fachada": {
+    "tipo": "corrida",
+    "modulo": 1.6,
+    "antepecho": 0.12,
+    "dintel": 0.05
+   },
+   "lados": [
+    {
+     "lados": [
+      3,
+      5,
+      6
+     ],
+     "tipo": "corrida",
+     "modulo": 1.75,
+     "antepecho": 0.2,
+     "dintel": 0.05,
+     "pilares": {
+      "paso": 3.5,
+      "ancho": 0.3,
+      "vuelo": 0.22,
+      "color": "j",
+      "desde": 10.2
+     },
+     "fajas": [
+      [
+       10.0,
+       10.4,
+       "j"
+      ],
+      [
+       16.8,
+       17.2,
+       "j"
+      ],
+      [
+       23.6,
+       24.0,
+       "j"
+      ],
+      [
+       30.4,
+       30.799999999999997,
+       "j"
+      ],
+      [
+       37.2,
+       37.6,
+       "j"
+      ]
+     ]
+    }
+   ],
+   "remate": {
+    "parapeto": 1.3,
+    "color": "j"
+   },
+   "cuerpos": [
+    {
+     "c": [
+      16962.0,
+      41378.0
+     ],
+     "rumbo": 75,
+     "largo": 10,
+     "ancho": 9,
+     "alto": 2.4,
+     "color": "jz"
+    }
+   ],
+   "estimado": "Torre de oficinas de vidrio azul con retícula clara de paños de doble altura, piso retirado y basamento gris de dos niveles. Niveles estimados en foto; caras posteriores y techo estimados; el lienzo de arriendo no se copia.",
+   "pisos_nota": "12 niveles en foto (torre entera visible, retícula de doble altura). El registro dice 4 (Google 2.5D, sin SII): parece anterior a la obra."
+  }
+ ]
+}
