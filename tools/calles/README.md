@@ -27,3 +27,5 @@ MANZANAS=manzanas.parquet VIAS=osm/vias.parquet TESELAS=<repo>/data/teselas/indi
 ```
 
 `data/infra.json` cambia también por otros trabajos: antes de reemplazarlo, comparar con el del repo.
+
+Toda la región (28-12-2026): `generar_veredas.py` por grupos de comunas en paralelo y `funde_veredas.py <salida> <carpeta> <carpeta>...` para unirlos sin repetir bordes. 119 zonas, 26 MB; el juego suelta las lejanas.

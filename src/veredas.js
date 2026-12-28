@@ -75,17 +75,25 @@ export class Veredas {
     }
     return false;
   }
+  // Lo mismo, contado: [no han llegado, ya vienen en camino].
+  cuantas(x0, z0, lado) {
+    const S = this.lado; let faltan = 0, vienen = 0;
+    for (let i = Math.floor(x0 / S); i <= Math.floor((x0 + lado) / S); i++) for (let j = Math.floor(z0 / S); j <= Math.floor((z0 + lado) / S); j++) {
+      const k = i + '_' + j, z = this.zonas.get(k); if (this.hay.has(k) && !(z || {}).lista) { faltan++; if (z) vienen++; }
+    }
+    return [faltan, vienen];
+  }
   _pide(x, z) {
     const S = this.lado;
     for (let i = Math.floor((x - BAJAR) / S); i <= Math.floor((x + BAJAR) / S); i++) for (let j = Math.floor((z - BAJAR) / S); j <= Math.floor((z + BAJAR) / S); j++) {
       const k = i + '_' + j; if (!this.hay.has(k) || this.zonas.has(k)) continue;
       const zona = { lista: false }; this.zonas.set(k, zona);
       fetch(new URL(k + '.bin', this.base)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
-        .then((datos) => { this._lee(datos); zona.lista = true; if (this.alCargar) this.alCargar(i * S, j * S, S); })
+        .then((datos) => { this._lee(datos, k); zona.lista = true; if (this.alCargar) this.alCargar(i * S, j * S, S); })
         .catch((e) => console.warn('veredas', k, e));
     }
   }
-  _lee(datos) {
+  _lee(datos, zona) {
     // Cada paño une dos cortes seguidos: [x, z, nx, nz, franja, vereda, resto, marcas] × 2.
     const v = new DataView(datos), n = v.getUint32(0, true); let p = 4;
     for (let r = 0; r < n; r++) {
@@ -93,7 +101,7 @@ export class Veredas {
       for (let i = 0; i < m; i++, p += 14) {
         const a = (v.getUint16(p + 8, true) / 65536) * Math.PI * 2;
         const e = [v.getUint32(p, true) / 100, v.getUint32(p + 4, true) / 100, Math.cos(a), Math.sin(a), v.getUint8(p + 10) / 10, v.getUint8(p + 11) / 10, v.getUint8(p + 12) / 10, v.getUint8(p + 13)];
-        if (antes) this._pon([antes, e]);
+        if (antes) { const q = [antes, e]; q.zona = zona; this._pon(q); }
         antes = e;
       }
     }
@@ -132,9 +140,24 @@ export class Veredas {
     return [x + p.nx * d, z + p.nz * d];
   }
 
+  // Suelta una zona que quedó lejos (una por cuadro); si se vuelve, se baja de nuevo. Sin esto la memoria solo crece.
+  _suelta(cx, cz) {
+    const S = this.lado;
+    for (const [k, zona] of this.zonas) {
+      const [i, j] = k.split('_').map(Number);
+      if (!zona.lista || Math.max(i * S - cx, cx - (i + 1) * S, j * S - cz, cz - (j + 1) * S) < BAJAR + 1000) continue;
+      for (const mapa of [this.baldosas, this.rejilla]) for (const [h, l] of mapa) {
+        const quedan = l.filter((q) => q.zona !== k);
+        if (!quedan.length) mapa.delete(h); else if (quedan.length < l.length) mapa.set(h, quedan);
+      }
+      this.zonas.delete(k); return;
+    }
+  }
+
   update(camera) {
     const cx = camera.position.x, cz = camera.position.z, t0 = performance.now();
     this._pide(cx, cz);
+    this._suelta(cx, cz);
     for (const [k, m] of this.mallas) if (Math.hypot(m.x - cx, m.z - cz) > SOLTAR) { if (m.malla) { this.group.remove(m.malla); m.malla.geometry.dispose(); } this.mallas.delete(k); }
     // sigue con la baldosa que se está armando
     if (this.obra) { if (this._armar(this.obra, t0 + 2)) this.obra = null; return; }

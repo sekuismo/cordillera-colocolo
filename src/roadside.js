@@ -99,11 +99,11 @@ export class Roadside {
     const orden = []; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) orden.push([Math.hypot((i + 0.5) * CELL - cx, (j + 0.5) * CELL - cz), i, j]);
     for (const [, i, j] of orden.sort((a, b) => a[0] - b[0])) { // primero la celda donde está el jugador
       const key = i + ',' + j, antes = this.cells.get(key);
-      if (antes && !(antes.espera && !this._faltanCasas(antes.x0, antes.z0) && !this._faltanVeredas(antes.x0, antes.z0))) continue;
+      if (antes && !this._rehacer(antes)) continue;
       const src = this.src.get(key);
       if (!src) { this.cells.set(key, { x0: i * CELL, z0: j * CELL, objects: [] }); continue; }
       const g = src.mesh.geometry;
-      this.job = { key, x0: i * CELL, z0: j * CELL, seg: g.attributes.iSeg.array, wc: g.attributes.iWC.array, pis: g.attributes.iPis.array, n: g.instanceCount, i: 0, pos: [], nrm: [], col: [], rails: 0, poles: 0, casas: !this._faltanCasas(i * CELL, j * CELL), espera: this._faltanCasas(i * CELL, j * CELL) || this._faltanVeredas(i * CELL, j * CELL) };
+      this.job = { key, x0: i * CELL, z0: j * CELL, seg: g.attributes.iSeg.array, wc: g.attributes.iWC.array, pis: g.attributes.iPis.array, n: g.instanceCount, i: 0, pos: [], nrm: [], col: [], rails: 0, poles: 0, casas: !this._faltanCasas(i * CELL, j * CELL), sinVeredas: this._faltanVeredas(i * CELL, j * CELL)[0] };
       return;
     }
   }
@@ -189,11 +189,17 @@ export class Roadside {
       for (let j = Math.floor((z0 - 250) / S); j <= Math.floor((z0 + CELL + 250) / S); j++) if (this.zonas.has(i + '_' + j) && !p.zoneCells.has(i + '_' + j)) return true;
     return false;
   }
-  _faltanVeredas(x0, z0) { return !!this.veredas && this.veredas.faltan(x0 - 250, z0 - 250, CELL + 500); }
+  // Zonas con veredas que tocan la celda: [las que no han llegado, las que ya vienen]. Las lejanas ni siquiera se piden: no se las espera.
+  _faltanVeredas(x0, z0) { return this.veredas ? this.veredas.cuantas(x0 - 250, z0 - 250, CELL + 500) : [0, 0]; }
+  // Una celda se arma de nuevo cuando llegaron las casas o las veredas que le faltaban (sus postes dependen de ellas).
+  _rehacer(c) {
+    if (!c.espera || this._faltanCasas(c.x0, c.z0)) return false;
+    const [faltan, vienen] = this._faltanVeredas(c.x0, c.z0); return !vienen && (!c.casas || faltan < c.sinVeredas);
+  }
   _finish(J) {
     const viejo = this.cells.get(J.key); // una celda rehecha con las casas ya cargadas reemplaza a la anterior
     if (viejo) { for (const o of viejo.objects) { this.group.remove(o); o.geometry.dispose(); } this.stats.rails -= viejo.rails; this.stats.poles -= viejo.poles; }
-    const c = { x0: J.x0, z0: J.z0, objects: [], rails: J.rails, poles: J.poles, espera: J.espera && (J.poles > 0 || !!J.pendiente) };
+    const c = { x0: J.x0, z0: J.z0, objects: [], rails: J.rails, poles: J.poles, casas: J.casas, sinVeredas: J.sinVeredas, espera: (!J.casas || J.sinVeredas > 0) && (J.poles > 0 || !!J.pendiente) };
     const place = (o) => { o.position.set(J.x0, 0, J.z0); o.updateMatrixWorld(); o.matrixAutoUpdate = false; o.frustumCulled = false; this.group.add(o); c.objects.push(o); };
     if (J.pos.length) {
       const g = new THREE.BufferGeometry();
