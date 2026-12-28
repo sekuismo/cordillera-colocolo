@@ -73,6 +73,34 @@ void main() {
   gl_FragColor.r *= 0.8 + 0.2 * mid;
   gl_FragColor.g = max(gl_FragColor.g * 0.6, clamp((vHalf + 1.5 - d) / uTexel + 0.5, 0.0, 1.0) * vAlpha * vPav * (0.6 + 0.4 * inside));
 }`;
+// Pasos de cebra y cruces con semáforo (data/cruces.bin, tools/calles/cruces.mjs): un cuadro por cruce, encima de las líneas. Borra el eje
+// que pasaba por ahí y pinta barras de 50 cm, o dos líneas con su línea de detención donde hay semáforo. Solo toca el canal rojo.
+const PASO_VERT = /* glsl */ `
+attribute vec4 iPaso; // x, z, rumbo, semiancho
+attribute float iTipo; // +1: semáforo; +2: un sentido, a favor del rumbo; +4: un sentido, en contra
+uniform vec3 uRect;
+varying vec2 vP; flat varying vec3 vI; // vP: metros a la derecha del eje y a lo largo; vI: semiancho, tipo y semilla
+void main() {
+  vec2 t = vec2(cos(iPaso.z), sin(iPaso.z)), n = vec2(-t.y, t.x); float w = iPaso.w - 0.2;
+  vP = vec2((position.x * 2.0 - 1.0) * w, position.y * 4.6); vI = vec3(w, iTipo, fract(sin(dot(iPaso.xy, vec2(12.9898, 78.233))) * 43758.5453));
+  gl_Position = vec4((iPaso.xy + n * vP.x + t * vP.y - uRect.xy) / uRect.z, 0.0, 1.0);
+}`;
+const PASO_FRAG = /* glsl */ `
+uniform float uTexel; varying vec2 vP; flat varying vec3 vI;
+float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1)) + vI.z * 17.0) * 43758.5453); }
+float r(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
+void main() {
+  float sem = mod(vI.y, 2.0), aFavor = step(1.5, mod(vI.y, 4.0)), contra = step(3.5, vI.y), g = uTexel * 1.4, v = abs(vP.y), L = vI.x < 4.0 ? 1.5 : 2.0; // medio largo del paso
+  float barra = min((0.25 - abs(mod(vP.x + 1000.0, 1.0) - 0.5)) / g, (L - v) / g) + 0.5;
+  float lineas = (0.15 - abs(v - L)) / g + 0.5;
+  // Línea de detención, antes del paso para quien llega: por la derecha si la calle es de doble sentido.
+  float lado = aFavor > 0.5 ? step(vP.y, 0.0) : contra > 0.5 ? step(0.0, vP.y) : step(0.15, -vP.y * vP.x) * step(0.15, abs(vP.x));
+  float alto = ((0.2 - abs(v - L - 1.4)) / g + 0.5) * lado;
+  float m = sem > 0.5 ? max(lineas, alto) : barra;
+  if (m < 0.01 && v > L + 0.3) discard; // fuera del paso queda el eje
+  float gasto = mix(0.5, 1.0, vI.z) + 0.5 * (r(vP * 1.7) - 0.5) + 0.35 * (r(vP * 6.0) - 0.5); // pintura gastada, unas más que otras
+  gl_FragColor = vec4(0.8 + 0.2 * clamp(m, 0.0, 1.0) * clamp(gasto, 0.3, 1.0), 0.0, 0.0, 0.0);
+}`;
 // Polígonos de agua. position.y lleva el valor del canal azul: 1 para un lago, 0,75 para un polígono de río.
 const FILL_VERT = /* glsl */ `
 uniform vec3 uRect;
@@ -98,7 +126,8 @@ export class Overlay {
     const blend = { blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthTest: false, depthWrite: false, side: THREE.DoubleSide };
     this.lineMat = new THREE.ShaderMaterial({ uniforms: { uRect: this.uRect, uTexel: this.uTexel }, vertexShader: LINE_VERT, fragmentShader: LINE_FRAG, ...blend });
     this.fillMat = new THREE.ShaderMaterial({ uniforms: { uRect: this.uRect }, vertexShader: FILL_VERT, fragmentShader: FILL_FRAG, ...blend });
-    this.cells = [];
+    this.pasoMat = new THREE.ShaderMaterial({ uniforms: { uRect: this.uRect, uTexel: this.uTexel }, vertexShader: PASO_VERT, fragmentShader: PASO_FRAG, blending: THREE.NoBlending, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+    this.cells = []; this.pasos = [];
     this.ready = false; this.hasStreets = false;
   }
 
@@ -171,6 +200,22 @@ export class Overlay {
     return segs;
   }
 
+  // Cruces peatonales: 12 bytes cada uno (x, z en decímetros; rumbo; semiancho; tipo), ordenados por celda de 2 km.
+  setPasos(buffer) {
+    const D = new DataView(buffer), N = buffer.byteLength / 12, quad = new THREE.BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 0, 1, 0, 1, 1, 0]), 3), index = new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 1, 3, 2]), 1);
+    const celda = (i) => [Math.floor(D.getInt32(i * 12, true) / 10 / CELL), Math.floor(D.getInt32(i * 12 + 4, true) / 10 / CELL)];
+    for (let i = 0; i < N;) {
+      const [cx, cz] = celda(i); let j = i + 1; for (; j < N; j++) { const [a, b] = celda(j); if (a !== cx || b !== cz) break; }
+      const p = new Float32Array((j - i) * 4), t = new Float32Array(j - i);
+      for (let k = i; k < j; k++) { const o = k * 12, q = (k - i) * 4; p[q] = D.getInt32(o, true) / 10; p[q + 1] = D.getInt32(o + 4, true) / 10; p[q + 2] = D.getInt16(o + 8, true) / 10000; p[q + 3] = D.getUint8(o + 10) / 10; t[k - i] = D.getUint8(o + 11); }
+      const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', quad); g.setIndex(index); g.setAttribute('iPaso', new THREE.InstancedBufferAttribute(p, 4)); g.setAttribute('iTipo', new THREE.InstancedBufferAttribute(t, 1)); g.instanceCount = j - i;
+      const m = new THREE.Mesh(g, this.pasoMat); m.frustumCulled = false; m.renderOrder = 1; // después de las líneas, y solo sobre el rojo: el resto de los canales queda como estaba
+      m.onBeforeRender = (r) => r.getContext().colorMask(true, false, false, false); m.onAfterRender = (r) => r.getContext().colorMask(true, true, true, true);
+      this.scene.add(m); this.pasos.push({ mesh: m, x0: cx * CELL, z0: cz * CELL }); i = j;
+    }
+    this.centers[0][0] = this.centers[4][0] = NaN; // que se vuelvan a dibujar las dos capas donde se notan
+  }
+
   // Re-rasteriza una cascada solo cuando la cámara se aleja 1/4 de su tamaño del centro actual.
   update(renderer, cam) {
     for (let i = 0; i < SIZES.length; i++) {
@@ -181,6 +226,7 @@ export class Overlay {
         const half = size / 2, pad = MAX_SEG + 60;
         for (const cell of this.cells)
           cell.mesh.visible = cell.x0 < cx + half + pad && cell.x0 + CELL > cx - half - pad && cell.z0 < cz + half + pad && cell.z0 + CELL > cz - half - pad;
+        for (const p of this.pasos) p.mesh.visible = size < 1000 && p.x0 < cx + half + 20 && p.x0 + CELL > cx - half - 20 && p.z0 < cz + half + 20 && p.z0 + CELL > cz - half - 20;
         this.uRect.value.set(cx, cz, half); this.uTexel.value = size / this.res;
         const prevTarget = renderer.getRenderTarget(), prevAlpha = renderer.getClearAlpha();
         const rt = this.targets[i % 4]; // la 0 y la 4, en su mitad
