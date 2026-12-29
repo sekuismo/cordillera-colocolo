@@ -170,7 +170,8 @@ export function solidos(o, S, H) {
     case 'P': {
       const u = Math.cos(o.a), v = Math.sin(o.a);
       if (o.c) for (const s of [-1, 1]) poli(rectangulo(o.x + u * s * (o.w / 2 + 0.45), o.z + v * s * (o.w / 2 + 0.45), o.a, 0.45, 0.45), 4);
-      tapa(rectangulo(o.x, o.z, o.a, o.w / 2 + 1, 5)); break;
+      tapa(rectangulo(o.x, o.z, o.a, o.w / 2 + 1, 5));
+      H.push({ p: rectangulo(o.x, o.z, o.a, o.w / 2 + 2, 14), abre: true }); break; // frente a la portada no cruza ningún cierro
     }
     case 'C': for (const [t, x, z, a, L, W] of o.i) {
       if (t === 0 || t === 4) { const p = rectangulo(x, z, a, L / 2, W / 2); poli(p, t === 0 ? 3 : 2.5); tapa(p); }
@@ -266,12 +267,13 @@ export class Campo {
     props.abreCierro = (x, z, giro, largo) => {
       if (abre && abre(x, z, giro, largo)) return true;
       const ax = Math.cos(giro) * largo * 0.45, az = -Math.sin(giro) * largo * 0.45;
-      return this.tapaArbol(x, z) || this.tapaArbol(x + ax, z + az) || this.tapaArbol(x - ax, z - az);
+      return this._cruza(x, z) || this._cruza(x + ax, z + az) || this._cruza(x - ax, z - az);
     };
   }
   _en(x, z) { return this.formas.get(Math.floor(x / CHICA) * 65536 + Math.floor(z / CHICA)); }
   tapaArbol(x, z) { const l = this._en(x, z); if (l) for (const f of l) if (f.arbol && enPoli(f.p, x, z)) return true; return false; }
-  ocupado(x, z) { const l = this._en(x, z); if (l) for (const f of l) if (enPoli(f.p, x, z)) return true; return false; }
+  _cruza(x, z) { const l = this._en(x, z); if (l) for (const f of l) if ((f.arbol || f.abre) && enPoli(f.p, x, z)) return true; return false; }
+  ocupado(x, z) { const l = this._en(x, z); if (l) for (const f of l) if (!f.abre && enPoli(f.p, x, z)) return true; return false; }
 
   // ---------- cada cuadro ----------
   update(camera) {
