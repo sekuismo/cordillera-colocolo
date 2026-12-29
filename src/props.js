@@ -827,6 +827,12 @@ const VEREDA = [['platano', 0.22], ['liquidambar', 0.37], ['acacio', 0.54], ['pa
 const hash2 = (ix, iz, k) => { let h = Math.imul(ix, 374761393) ^ Math.imul(iz, 668265263) ^ Math.imul(k + 1, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // Giro de un árbol de copa redonda con el ancho de la copa sumado como vueltas completas: 12 % más por vuelta (ver TYPE 3).
 const giroAncho = (r, n) => 0.01 + r * 6.26 + n * 2 * Math.PI;
+// Desplazamientos (dx, dz) del cuadrado de radio R, del centro hacia afuera.
+function anillos(R) {
+  const o = [];
+  for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) o.push([dx, dz]);
+  return Int16Array.from(o.sort((a, b) => a[0] * a[0] + a[1] * a[1] - b[0] * b[0] - b[1] * b[1]).flat());
+}
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // ¿Cae (x, z) en alguna caja [x0, z0, x1, z1] o franja { puntos, ancho } de la zona?
@@ -1610,13 +1616,15 @@ export class Props {
 
   update(camera, speed) {
     const cam = camera.position; this.camX = cam.x; this.camZ = cam.z;
+    const inicio = performance.now();
     if (this.jobs && this.jobs.length) this._work(this.amount < 1 ? 5 : 4); // ms: cada trozo corta a la hora, así que no pasa de unos 6
+    const fin = Math.min(performance.now() + 3, inicio + 5); // celdas nuevas: 3 ms, menos si el armado ya gastó lo suyo
     this.types.forEach((t, ti) => {
       const cx = Math.floor(cam.x / t.cell), cz = Math.floor(cam.z / t.cell);
       if (cx !== t.cx || cz !== t.cz) {
         // A velocidad Turbo/Híper el pasto y las rocas chicas no alcanzan a verse: no vale la pena regenerarlos.
         if (speed > 45 && ti < 2 && Math.abs(cx - t.cx) + Math.abs(cz - t.cz) < 6) { /* espera a frenar */ }
-        else this._rebuild(t, ti, cx, cz);
+        else if (this._prepara(t, ti, cx, cz, fin)) this._rebuild(t, ti, cx, cz);
       }
       t.uniforms.uCamRel.value.set(cam.x - t.ax, cam.y, cam.z - t.az);
       t.uniforms.uCamY.value = cam.y;
@@ -1627,6 +1635,23 @@ export class Props {
     for (let i = 0; i < c.length; i += 6) pie[i / 6] = Math.max(0, zocalo(alto, c[i], c[i + 1], c[i + 2], c[i + 3], c[i + 4], c[i + 5]));
     return pie;
   }
+  _nueva(t, ti, ix, iz) { // una celda que no está en la caché
+    let c = this._cell(t, ti, ix, iz); const m = this.matas && (ti === 3 || ti === 6 || ti === 8 || ti === 9) ? this.matas(ti, ix, iz, t.cell) : null; if (m && m.length) c = Float32Array.from([...c, ...m]); /* arbustos de la cumbre (cumbre.js) y borde del camino (borde.js) */ if (ti === 5 && c.length) { c.pie = this._pies(c); c.tipo = this._tipos(c); } if (ti === 8 && c.length) c.vivo = marcaMuros(c, this.real && this.real[5], ix, iz, this.types[5].cell, this.vistos); t.cache.set(ix * 65536 + iz, c);
+    return c;
+  }
+  // Las celdas que faltan para dibujar de nuevo, de a pocas y las cercanas primero: rehacerlas todas en un cuadro tomaba
+  // decenas de ms. true cuando están todas. Las de menos de 30 m (choques) van siempre al tiro, y al partir o al saltar lejos,
+  // todo de una vez, como antes.
+  _prepara(t, ti, cx, cz, fin) {
+    if (t.ax === undefined || Math.abs((cx + 0.5) * t.cell - t.ax) + Math.abs((cz + 0.5) * t.cell - t.az) > 3 * t.cell) return true;
+    const R = Math.ceil(t.range / t.cell), tope = (R + 0.5) * (R + 0.5), cerca = Math.ceil(30 / t.cell), orden = (t.orden ||= anillos(R));
+    for (let n = 0; n < orden.length; n += 2) {
+      const dx = orden[n], dz = orden[n + 1]; if (dx * dx + dz * dz > tope || t.cache.has((cx + dx) * 65536 + cz + dz)) continue;
+      this._nueva(t, ti, cx + dx, cz + dz);
+      if (Math.max(Math.abs(dx), Math.abs(dz)) > cerca && performance.now() > fin) return false;
+    }
+    return true;
+  }
   _rebuild(t, ti, cx, cz) {
     t.cx = cx; t.cz = cz;
     const R = Math.ceil(t.range / t.cell), ax = (cx + 0.5) * t.cell, az = (cz + 0.5) * t.cell;
@@ -1635,8 +1660,7 @@ export class Props {
     for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
       if (dx * dx + dz * dz > (R + 0.5) * (R + 0.5)) continue;
       const key = (cx + dx) * 65536 + (cz + dz);
-      let c = cache.get(key); celdas++;
-      if (!c) { c = this._cell(t, ti, cx + dx, cz + dz); const m = this.matas && (ti === 3 || ti === 6 || ti === 8 || ti === 9) ? this.matas(ti, cx + dx, cz + dz, t.cell) : null; if (m && m.length) c = Float32Array.from([...c, ...m]); /* arbustos de la cumbre (cumbre.js) y borde del camino (borde.js) */ if (ti === 5 && c.length) { c.pie = this._pies(c); c.tipo = this._tipos(c); } if (ti === 8 && c.length) c.vivo = marcaMuros(c, this.real && this.real[5], cx + dx, cz + dz, this.types[5].cell, this.vistos); cache.set(key, c); }
+      const c = cache.get(key) || this._nueva(t, ti, cx + dx, cz + dz); celdas++;
       if (ti === 6 && !this._alamoOn) {
         for (let i = 5; i < c.length; i += 6) { const k = Math.floor(c[i]); if (k === 0 || k === 4) { this._activaAlamoCerca(); break; } }
       }

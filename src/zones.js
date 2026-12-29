@@ -27,6 +27,9 @@ export class Zones {
     this.pending = 0; this.queue = []; this.loading = new Set(); this.stats = { img: 0, bin: 0, bytes: 0 };
   }
 
+  // Sigue en otra tarea, si la zona sigue siendo la misma: los filtros de main.js, seguidos, no caben en un cuadro.
+  luego(key, fn) { const viva = this.bins.get(key); setTimeout(() => { if (this.bins.get(key) === viva) fn(); }, 0); }
+
   // Pide lo que falta alrededor de (x, z): imagen en el bloque de 4×4 zonas centrado en el jugador, datos en 3×3.
   update(renderer, x, z) {
     this.renderer = renderer;

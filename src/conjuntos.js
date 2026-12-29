@@ -3,6 +3,7 @@
 // El número de módulos sale del largo de cada huella. Colores planos y pocas caras, sin fotos pegadas.
 // De lejos, cada edificio es una caja con los mismos colores pintados por piso.
 // Para sumar otra villa: su JSON en data/conjuntos y su nombre en data/conjuntos/indice.json; no se toca el código.
+import { compacta } from './dist.js';
 import { anotaCierro } from './cierros_vistos.js';
 import { anotaTono } from './cierros_color.js';
 import * as THREE from 'three';
@@ -797,8 +798,8 @@ export class Conjuntos {
   }
   baja(id) {
     const rec = this.porId.get(id); if (!rec) return Promise.resolve();
+    if (this._promesas.has(id)) return this._promesas.get(id); // antes que rec.data: puede estar a medio armar
     if (rec.data) return Promise.resolve();
-    if (this._promesas.has(id)) return this._promesas.get(id);
     const p = (async () => {
       rec.estado = 'cargando';
       const r = await fetch(this.url(rec.meta.archivo)).catch(() => null);
@@ -808,19 +809,35 @@ export class Conjuntos {
       if (zs.length && !zs.some((z) => this._zonasVivas.has(z))) { rec.estado = 'idle'; return; } // la zona se soltó mientras bajaba
       rec.data = v; rec.estado = 'listo';
       if (!this.villas.includes(v)) this.villas.push(v);
-      this._ph(rec, false);
-      if (v.casas) this._preparaCasas(v, rec);
-      else if (v.fichas) this._fichas(v, rec);
-      else this._preparaEdificios(v, rec);
+      // Casas y fichas se arman de a pocos milisegundos (una villa entera tomaba cientos); hasta el final no se muestra nada.
+      const arma = v.casas ? this._preparaCasas(v, rec) : v.fichas ? this._fichas(v, rec) : null;
+      if (arma) { rec.armando = true; if (!(await this._porPartes(arma, rec, v))) return; } else this._preparaEdificios(v, rec);
       if (v.quita_viejas) this._ponQuita(v);
-      this._refrescaSolidos();
+      rec.armando = false; this._ph(rec, false);
+      for (const e of rec.eds) this.cerca[e.i] = 2; // que update reparta sus mallas, ya completas
+      if (this._ciudad && this._baseSolidos) {
+        const turno = this._turno = (this._turno || 0) + 1, paso = Solidos.porPartes(this.bloques.slice(), this._baseSolidos);
+        let q, fin = performance.now() + 4;
+        while (!(q = paso.next()).done) if (performance.now() > fin) { await new Promise((ok) => setTimeout(ok, 0)); fin = performance.now() + 4; }
+        if (turno === this._turno) Object.assign(this._ciudad.solidos, q.value); // si otro cambio partió después, manda el suyo
+      }
       this._cx = 1e9; // que update reparta de nuevo cerca y lejos aunque la cámara no se mueva
     })().catch((e) => { // un conjunto malo no arrastra a su zona: se suelta entero y vuelven sus casas comunes
       console.error(`[conjuntos] ${id} no se pudo armar:`, e);
       if (rec.data) this._soltar(rec); else rec.estado = 'idle';
-    }).finally(() => this._promesas.delete(id));
+    }).finally(() => { if (this._promesas.get(id) === p) this._promesas.delete(id); });
     this._promesas.set(id, p);
     return p;
+  }
+  // Sigue el generador que arma una villa, devolviendo el turno cada 4 ms. false si mientras tanto la villa se soltó.
+  async _porPartes(paso, rec, v) {
+    let fin = performance.now() + 4;
+    while (!paso.next().done) if (performance.now() > fin) {
+      await new Promise((ok) => setTimeout(ok, 0));
+      if (rec.data !== v) return false;
+      fin = performance.now() + 4;
+    }
+    return true;
   }
   zonaFuera(key) {
     this._zonasVivas.delete(key);
@@ -844,7 +861,7 @@ export class Conjuntos {
     if (rec.matCasa) { rec.matCasa.dispose(); rec.matCasa = null; }
     if (rec.matEd) { rec.matEd.dispose(); rec.matEd = null; }
     if (rec.matL) { rec.matL.dispose(); rec.matL = null; }
-    rec.mallas = []; rec.lejos = []; rec.chunks = new Map();
+    rec.mallas = []; rec.lejos = []; rec.chunks = new Map(); rec.armando = false; this._promesas.delete(rec.meta.id);
     const quitar = new Set(rec.eds);
     this.ed = this.ed.filter((e) => !quitar.has(e));
     const qb = new Set(rec.bloques);
@@ -870,6 +887,7 @@ export class Conjuntos {
   }
   _refrescaSolidos() {
     if (!this._ciudad || !this._baseSolidos) return;
+    this._turno = (this._turno || 0) + 1;
     Object.assign(this._ciudad.solidos, new Solidos(this.bloques, this._baseSolidos));
   }
   _ancla(rec, c) {
@@ -900,7 +918,7 @@ export class Conjuntos {
     const g = FAMILIAS[fam](T, pintado);
     this._geo.set(k, g); return g;
   }
-  _preparaCasas(v, rec) {
+  *_preparaCasas(v, rec) {
     const C = v.colores, cerca = v.cerca_m || 150, nombres = Object.keys(v.tipos), hf = this.hf, CELDA = 250, ox = rec.ox, oz = rec.oz;
     const azar = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b + 1, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
     const M4 = (e, t, y, s, ex, es, sx = 1) => {
@@ -909,7 +927,9 @@ export class Conjuntos {
       return m.multiply(new THREE.Matrix4().makeScale(sx * ex, 1, es));
     };
     const mueve = this.corre?.[rec.meta.id];
+    let n_ = 0;
     for (const [i0, [x0, z0, L, F, r, n, a10, ti, num, ei10 = 0, ed10 = 0, al10 = 0, , ci10 = 0, cd10 = 0]] of v.casas.entries()) {
+      if (n_++ % 4 === 3) yield;
       // La tira se dibuja y choca corrida; las huellas comunes que reemplaza se siguen buscando en su lugar original (fx, fz).
       const x = x0 + (mueve ? mueve[i0 * 2] / 25 : 0), z = z0 + (mueve ? mueve[i0 * 2 + 1] / 25 : 0);
       const T = v.tipos[nombres[ti]], ux = Math.cos(r / 1000), uz = Math.sin(r / 1000), l = L / 2, f = F / 2, ante = a10 / 10, H = (T.pisos ?? 2) * T.alto_piso, ei = ei10 / 10, ed2 = ed10 / 10;
@@ -1003,8 +1023,8 @@ export class Conjuntos {
         const b = { x: x + ux * t - uz * sm, z: z + uz * t + ux * sm, nt: ns, ns: [-ux, -uz], S: 0.06, vuelo: 0, izq: 0, der: 0, T: [[-largoE / 2, ed.y0 + 2], [largoE / 2, ed.y0 + 2]] };
         this.bloques.push(b); rec.bloques.push(b);
       }
-      if (!ch.queued) { ch.queued = true; this._cola.push({ tipo: 'lejos', rec, ch, v }); }
     }
+    for (const ch of rec.chunks.values()) if (!ch.queued) { ch.queued = true; this._cola.push({ tipo: 'lejos', rec, ch, v }); } // con todas sus casas anotadas
   }
   _armaChunk(rec, ch, v, lejos) {
     if (lejos ? ch.lejos : ch.detalle) return;
@@ -1088,9 +1108,10 @@ export class Conjuntos {
     this.group.add(mesh);
     const item = { mesh, eds, geoPropia: true, matPropia: false }; this.lejos.push(item); rec.lejos.push(item);
   }
-  _fichas(v, rec) {
-    const hf = this.hf, mat = this._matDe(v, rec, false), ox = rec.ox, oz = rec.oz, lisa = new Pieza(), partes = [];
+  *_fichas(v, rec) {
+    const hf = this.hf, mat = this._matDe(v, rec, false), ox = rec.ox, oz = rec.oz, lisa = new Pieza(), partes = [], mallas = [], ims = [];
     for (const F of v.fichas) {
+      yield;
       const P = F.contorno, N = P.length; let y0 = Infinity, cx = 0, cz = 0;
       for (const [x, z] of P) { y0 = Math.min(y0, hf.height(x, z)); cx += x / N; cz += z / N; }
       y0 -= 0.15;
@@ -1103,8 +1124,8 @@ export class Conjuntos {
       partes.push([ed, lisa.luz.length, pl.luz.length]); for (const k of ['pos', 'nrm', 'col', 'luz', 'pat']) for (const q of pl[k]) lisa[k].push(q);
       mesh.position.set(ox, 0, oz);
       mesh.setMatrixAt(0, new THREE.Matrix4()); mesh.name = `${v.id}:${F.numero}`;
-      this.group.add(mesh); this.trisFichas = (this.trisFichas || 0) + g.attributes.position.count / 3;
-      const im = { mesh, lista: [[ed, new THREE.Matrix4()]], geoPropia: true }; this.mallas.push(im); rec.mallas.push(im);
+      mallas.push(mesh); this.trisFichas = (this.trisFichas || 0) + g.attributes.position.count / 3;
+      ims.push({ mesh, lista: [[ed, new THREE.Matrix4()]], geoPropia: true });
       const k = Math.max(1, Math.round((t1 - t0) / 3)), w = (t1 - t0) / k;
       for (let j = 0; j < k; j++) {
         const a = t0 + j * w, b = a + w; let lo = Infinity, hi = -Infinity;
@@ -1125,6 +1146,8 @@ export class Conjuntos {
         this.bloques.push(bl); rec.bloques.push(bl);
       }
     }
+    for (const m of mallas) this.group.add(m); // todas juntas, ya armadas
+    this.mallas.push(...ims); rec.mallas.push(...ims);
     // Todas las versiones de lejos del conjunto van en una malla; su índice lleva solo las que están lejos.
     const gl = lisa.geometria(), ix = new THREE.BufferAttribute(new (lisa.luz.length > 65535 ? Uint32Array : Uint16Array)(lisa.luz.length), 1); gl.setIndex(ix);
     const ml = new THREE.InstancedMesh(gl, mat, 1); ml.setMatrixAt(0, new THREE.Matrix4()); ml.position.set(ox, 0, oz); ml.name = `${v.id}:lisas`; ml.visible = false;
@@ -1149,7 +1172,7 @@ export class Conjuntos {
   filtra(d) {
     const toca = this.indice.some((m) => m.x0 == null || (m.x1 > d.x0 - 100 && m.x0 < d.x0 + 4196 && m.z1 > d.z0 - 100 && m.z0 < d.z0 + 4196));
     if (!toca && !this.ed.some((e) => e.x > d.x0 - 100 && e.x < d.x0 + 4196 && e.z > d.z0 - 100 && e.z < d.z0 + 4196)) return d;
-    const saca = (A, n, m, fuera = () => false, queda = () => false) => { if (!A) return A; const o = []; for (let k = 0; k < A.length; k += n) if (queda(A, k) || (!this.en(A[k], A[k + 1], m) && !fuera(A[k], A[k + 1]))) for (let i = 0; i < n; i++) o.push(A[k + i]); return o.length === A.length ? A : new Float32Array(o); };
+    const saca = (A, n, m, fuera = () => false, queda = () => false) => { if (!A) return A; const o = compacta(A, n, (x, z, k) => queda(A, k) || (!this.en(x, z, m) && !fuera(x, z))); return o.length === A.length ? A : o; };
     const despeje = this.villas.flatMap((v) => v.sin_arboles || []);
     const cierros = this._cierrosFichas(d);
     return { ...d, cierros, bld: saca(d.bld, 6, 1, undefined, (A, k) => A[k + 5] >= 5 && this.en(A[k], A[k + 1], 1, true)), // la huella alta no se dibuja, pero sin ella la vereda queda sin árboles (hileras.js)
@@ -1188,7 +1211,7 @@ export class Conjuntos {
       if (q.tipo === 'lejos' && q.rec.chunks.get(q.ch.id) === q.ch) this._armaChunk(q.rec, q.ch, q.v, true);
     }
     for (const rec of this.porId.values()) {
-      if (!rec.data || !rec.data.casas || performance.now() - t0 >= 4) continue;
+      if (!rec.data || !rec.data.casas || rec.armando || performance.now() - t0 >= 4) continue;
       for (const ch of rec.chunks.values()) {
         const d = this._distChunk(ch);
         if (d < 900 && !ch.lejos) this._armaChunk(rec, ch, rec.data, true);

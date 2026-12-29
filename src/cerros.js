@@ -3,6 +3,7 @@
 // funicular apoyado en su viaducto). El suelo, con terrazas y peñones a 1 m, sale de data/cerros.bin y lo mezcla carve.js;
 // los trazados (data/cerros.json) vienen de OpenStreetMap vía tools/build_cerros.py. Los edificios se arman a mano con
 // su planta de OSM y las proporciones de las fotos. Todo va en una malla por cerro, que se arma al acercarse.
+import { compacta } from './dist.js';
 import * as THREE from 'three';
 import { SOLID_VERT, SOLID_FRAG } from './roadside.js';
 import { Solidos } from './centros_ski.js';
@@ -40,7 +41,7 @@ function filtra(D, d) {
     if (F && x > 15190 && x < 15460 && z > 41740 && z < 42180) for (let i = 1; i < F.length; i++) { const a = F[i - 1], b = F[i], ex = b[0] - a[0], ez = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez))); if (Math.hypot(x - a[0] - ex * t, z - a[1] - ez * t) < m) return false; }
     return true;
   };
-  const pasa = (a, n, m) => { const r = []; for (let k = 0; k < a.length; k += n) if (libre(a[k], a[k + 1], m)) for (let i = 0; i < n; i++) r.push(a[k + i]); return new Float32Array(r); };
+  const pasa = (a, n, m) => compacta(a, n, (x, z) => libre(x, z, m));
   return { ...d, bld: pasa(d.bld, 6, 9), trees: pasa(d.trees, 4, 4.2) };
 }
 

@@ -1,3 +1,4 @@
+import { primeros } from './dist.js';
 // Ajustes aditivos de huellas: solo cambian la caja con zona, centro y medidas exactas.
 export function indiceRecortes(filas) {
   const zonas = new Map();
@@ -21,8 +22,9 @@ export function origenesRecortes(zonas) {
 }
 export function aplicarRecortes(zona, d, zonas) {
   const mapa = zonas.get(zona); if (!mapa) return d;
-  const b = d.bld;
+  const b = d.bld, xs = primeros(mapa.keys());
   for (let i = 0; i < b.length; i += 6) {
+    if (!xs.has(b[i])) continue;
     const q = mapa.get([b[i], b[i + 1], b[i + 2], b[i + 3]].join(','));
     if (q) { b[i] = q[0]; b[i + 1] = q[1]; b[i + 2] = q[2]; b[i + 3] = q[3]; }
   }
