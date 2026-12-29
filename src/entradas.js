@@ -29,17 +29,19 @@ export async function entradas(zona) {
   return {
     corta(x, z0, giro, largo, visto) {
       const ux = Math.cos(giro), uz = -Math.sin(giro), h = largo / 2, i = Math.floor(x / G), j = Math.floor(z0 / G); let trozos = null;
-      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const e of celdas.get(llave(i + a, j + b)) || []) {
+      let de, hasta;
+      const recorta = (p, v, tope) => { // sin armar arreglos: se corta millones de veces
+        if (Math.abs(v) < 1e-6) { if (Math.abs(p) >= tope) hasta = -Infinity; return; }
+        const s = (-tope - p) / v, t = (tope - p) / v; de = Math.max(de, Math.min(s, t)); hasta = Math.min(hasta, Math.max(s, t));
+      };
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = celdas.get(llave(i + a, j + b)); if (l) for (const e of l) {
         // tramo del paño, en metros desde su centro, que cae dentro del rectángulo de la pasada
-        const qx = x - e.x, qz = z0 - e.z; let de = -h, hasta = h;
-        for (const [p, v, tope] of [[qx * e.dx + qz * e.dz, ux * e.dx + uz * e.dz, LARGO], [qz * e.dx - qx * e.dz, uz * e.dx - ux * e.dz, e.hw]]) {
-          if (Math.abs(v) < 1e-6) { if (Math.abs(p) >= tope) hasta = -Infinity; continue; }
-          const s = (-tope - p) / v, t = (tope - p) / v; de = Math.max(de, Math.min(s, t)); hasta = Math.min(hasta, Math.max(s, t));
-        }
+        const qx = x - e.x, qz = z0 - e.z; de = -h; hasta = h;
+        recorta(qx * e.dx + qz * e.dz, ux * e.dx + uz * e.dz, LARGO); recorta(qz * e.dx - qx * e.dz, uz * e.dx - ux * e.dz, e.hw);
         if (hasta - de <= 0.02) continue;
         if (visto) { vistas.add(e); continue; }
         hechas.add(e); trozos = (trozos || [[-h, h]]).flatMap(([p, q]) => (hasta <= p || de >= q ? [[p, q]] : [[p, de], [hasta, q]].filter(([m, n]) => n - m >= 0.35)));
-      }
+      } }
       return trozos && trozos.map(([p, q]) => [x + ux * (p + q) / 2, z0 + uz * (p + q) / 2, q - p]);
     },
     // Dos hojas que cruzan la vía; cerrado, una queda entreabierta para poder pasar. Solo donde de verdad se cortó un cierro.

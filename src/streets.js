@@ -3,6 +3,7 @@
 // No duplica datos: lee los mismos búferes de segmentos que usa la capa vectorial (overlay.js) y arma,
 // solo para las zonas que se visitan, una subgrilla de 64 m por cada celda de 2 km.
 import { CELL } from './overlay.js';
+import { menosDe } from './dist.js';
 
 const SUB = 64, MAX_CACHE = 24;
 
@@ -47,7 +48,7 @@ export class StreetIndex {
         for (const i of list) {
           const x0 = g.seg[i * 4], z0 = g.seg[i * 4 + 1], ex = g.seg[i * 4 + 2] - x0, ez = g.seg[i * 4 + 3] - z0, len2 = ex * ex + ez * ez || 1e-6;
           const t = Math.max(0, Math.min(1, ((x - x0) * ex + (z - z0) * ez) / len2));
-          if (Math.hypot(x - x0 - ex * t, z - z0 - ez * t) < g.wc[i * 2] + margen) return true;
+          if (menosDe(x - x0 - ex * t, z - z0 - ez * t, g.wc[i * 2] + margen)) return true;
         }
       }
     }
@@ -104,10 +105,14 @@ export class StreetIndex {
     for (let u = 0; ; u += 60) { const w = Math.min(u, t.len); this.tramos(ax + t.tx * w, az + t.tz * w, 45, vistos, sello); if (w === t.len) break; }
     for (const q of vistos) {
       if (q.k === t.k) continue;
+      // Descarte: si las dos puntas de q quedan del mismo lado de la paralela, más lejos que el margen (o más allá de sus extremos), no hay cruce.
+      const lim = q.hw + margen + 0.81, rx = q.x0 - ax, rz = q.z0 - az, sx = rx + q.tx * q.len, sz = rz + q.tz * q.len;
+      const p0 = rz * t.tx - rx * t.tz, p1 = sz * t.tx - sx * t.tz; if ((p0 > lim && p1 > lim) || (p0 < -lim && p1 < -lim)) continue;
+      const u0 = rx * t.tx + rz * t.tz, u1 = sx * t.tx + sz * t.tz; if ((u0 < -lim && u1 < -lim) || (u0 > t.len + lim && u1 > t.len + lim)) continue;
       let cerca = false; // cada metro y medio alcanza: la calle más angosta mide tres
       for (let u = 0; !cerca; u += 1.5) {
         const w = Math.min(u, t.len), px = ax + t.tx * w - q.x0, pz = az + t.tz * w - q.z0, e = Math.max(0, Math.min(q.len, px * q.tx + pz * q.tz));
-        cerca = Math.hypot(px - q.tx * e, pz - q.tz * e) < q.hw + margen + 0.8; if (w === t.len) break;
+        cerca = menosDe(px - q.tx * e, pz - q.tz * e, q.hw + margen + 0.8); if (w === t.len) break;
       }
       if (cerca) res.push(q);
     }

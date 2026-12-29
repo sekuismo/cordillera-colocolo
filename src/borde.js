@@ -1,6 +1,7 @@
 // Borde del camino de Puente Alto a San José de Maipo (data/borde_maipo.json): pircas, setos, matas y árboles que se ven desde
 // la calzada en fotos libres de Mapillary (CC BY-SA). Vistos: qué hay y de qué lado, cada 100 m. Supuesto: dónde cae cada planta,
 // su porte y su especie. Donde no hay foto o se ve campo abierto no se agrega nada.
+import { menosDe } from './dist.js';
 const TALLO = 1.62, SUELO = 128; // la mata es una copa con el tronco bajo tierra; valor del suelo con pasto en land.patio (255 es patio de ciudad)
 const FONDO = [3, 14, 26]; // m tras la línea de propiedad: el pasto llega más o menos hasta las casas
 
@@ -51,10 +52,10 @@ class Borde {
   // ¿Aquí la foto muestra pirca, seto o plantas? Ahí no va un cierro sorteado. Los vistos en foto se dibujan igual (props.js).
   omite(x, z) {
     const L = this.d.linea, a = Math.floor(x / 16), b = Math.floor(z / 16);
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const k of this.linea.get((a + i) * 65536 + b + j) || []) {
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = this.linea.get((a + i) * 65536 + b + j); if (l) for (const k of l) {
       const x0 = L[k] / 10, z0 = L[k + 1] / 10, ex = L[k + 2] / 10 - x0, ez = L[k + 3] / 10 - z0, t = Math.max(0, Math.min(1, ((x - x0) * ex + (z - z0) * ez) / (ex * ex + ez * ez || 1)));
-      if (Math.hypot(x - x0 - ex * t, z - z0 - ez * t) < 1.6) return true;
-    }
+      if (menosDe(x - x0 - ex * t, z - z0 - ez * t, 1.6)) return true;
+    } }
     return false;
   }
 }

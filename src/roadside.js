@@ -138,7 +138,7 @@ export class Roadside {
       // --- postes con luminaria y cables en las calles y avenidas de la ciudad (postes.js); no en autopistas. Sin las casas
       // cargadas no se sabe dónde caben: esa celda se rehace, con sus postes, cuando llegan.
       // (+4096, calle de ciudad, también lleva; solo las calzadas agregadas, +2048, quedan sin postes)
-      if (Math.floor(f / 2048) % 2 === 0 && hw <= 12 && this.cls(x0 + dx / 2, z0 + dz / 2) === 5 && !this.postes.autopista(x0 + dx / 2, z0 + dz / 2, tx, tz)) {
+      if (Math.floor(f / 2048) % 2 === 0 && hw <= 12 && (this.cls(x0 + dx / 2, z0 + dz / 2) === 5 || this._campo(J, x0 + dx / 2, z0 + dz / 2, hw)) && !this.postes.autopista(x0 + dx / 2, z0 + dz / 2, tx, tz)) {
         if (!J.casas) J.pendiente = true; else if (!this.postes.tramo(J, x0, z0, dx, dz, len, hw, t0 + ms)) { J.i--; return false; }
       }
       if (teniaBorde || (hw >= 3.2 && !sinDefensas)) {
@@ -155,6 +155,12 @@ export class Roadside {
       if (performance.now() - t0 > ms) return false;
     }
     return true;
+  }
+  // Calle de campo que también lleva tendido (supuesto): calzada de 6 m o más con alguna casa a menos de 80 m.
+  _campo(J, x, z, hw) {
+    const P = this.props; if (hw < 3 || !P || !P.buildingNear) return false;
+    if (!J.casas) { J.pendiente = true; return false; }
+    return !!P.buildingNear(x, z, 80, 120);
   }
   // Con qué comprobar el sitio de un poste: las calzadas (streets), las casas (props) y los edificios altos (skyline).
   calles(streets, props, skyline) {

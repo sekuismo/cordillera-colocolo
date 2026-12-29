@@ -5,7 +5,10 @@
 // de 512 m que se apagan fuera de la vista.
 // Como en las fotos: arriba la media tensión (solo en algunas calles), al medio la baja tensión, abajo el atado negro de
 // telecomunicaciones; acometidas a las casas, rollos colgando y cruces en las esquinas. Donde hay muchas torres juntas el
-// tendido va soterrado y quedan solo faroles metálicos.
+// tendido va soterrado y quedan solo faroles metálicos; lo mismo al lado de autopistas y vías troncales (en las fotos no hay
+// cables ahí). Los hilos que van juntos son un solo haz: una cinta que dibuja cada hilo en el sombreador, sin triángulos de más.
+// Supuestos, sorteados con semilla fija por posición: cuántos hilos lleva cada manzana (en 18 fotos con tendido: 7 muy
+// cargado, 6 medio y 5 liviano; liviano donde hay 4 torres o más cerca), su flecha y sus acometidas.
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { CELL } from './overlay.js';
@@ -14,6 +17,8 @@ const PASO = 36, ANTES = 3, AVANCE = 4, OTRO_LADO = 44, VANO = 62, JUNTO = 14; /
 const TROZO = 512, VE_POSTE = 900, VE_CABLE = 430, VE_HALO = 1500;
 const ALTO = 11.4, BAJO = 8.9, BRAZO_Y = 8.05; // m: poste de avenida (con cruceta), de calle, y arranque del brazo
 const AVENIDA = 7, ALZA = 1.3; // m de medio ancho desde el que la calle lleva además farol de avenida, y cuánto más alto es
+const VANO_CAMPO = 100; // m: vano máximo en calles de campo
+const AUTO = 30; // m a la redonda de una autopista o troncal sin cables
 const TORRES_R = 200, TORRES_N = 11, ESQUINA = 30; // m y número de torres (5 pisos o más) alrededor desde el que va soterrado; alcance del cruce en esquinas
 const TRAFO = 1, ROLLO = 2, FAROL = 4, GRANDE = 8; // marcas del poste (iB.w)
 const azar = (x, z, n) => { let h = (Math.imul(Math.round(x * 4), 73856093) ^ Math.imul(Math.round(z * 4), 19349663) ^ Math.imul(n, 83492791)) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h >>> 8) / 16777216; };
@@ -108,24 +113,40 @@ void main() {
   vec3 paso = applyFog(vec3(1.0), cameraPosition.y, vRel, d) - applyFog(vec3(0.0), cameraPosition.y, vRel, d);
   gl_FragColor = vec4(vec3(1.0, 0.90, 0.74) * a * clamp(paso, 0.0, 1.0), 1.0);
 }`;
-// Un cable: cinta que mira a la cámara, con su grosor real y nunca menos de un píxel (entonces, más transparente).
+// Un cable o un haz: cinta que mira a la cámara. iR: radio, flecha, número de hilos y alto del haz (m). Un hilo solo tiene su
+// grosor real y nunca menos de un píxel (entonces, más transparente); en un haz cada hilo se dibuja en el fragmento.
 const CABLE_VERT = /* glsl */ `
 ${COMMON_VERT}
 uniform float uAlto;
-attribute vec3 iP, iQ; attribute vec2 iR; // los dos extremos; radio y flecha
-varying vec3 vRel; varying float vA, vS;
+attribute vec3 iP, iQ; attribute vec4 iR; // los dos extremos
+varying vec3 vRel; varying float vA, vS, vT, vY, vPx; varying vec4 vR;
 void main() {
-  float t = position.x; vS = position.y; vec3 e = iQ - iP, q = iP + e * t; q.y -= iR.y * 4.0 * t * (1.0 - t); e.y -= iR.y * 4.0 * (1.0 - 2.0 * t);
+  float t = position.x; vS = position.y; vT = t; vec3 e = iQ - iP, q = iP + e * t; q.y -= iR.y * 4.0 * t * (1.0 - t); e.y -= iR.y * 4.0 * (1.0 - 2.0 * t);
   vec3 wp = (modelMatrix * vec4(q, 1.0)).xyz; vRel = wp - cameraPosition;
-  float px = length(vRel) / (projectionMatrix[1][1] * uAlto), w = max(iR.x, 1.3 * px); vA = clamp(1.6 * iR.x / px, 0.55, 1.0);
-  wp += normalize(cross(e, vRel) + vec3(0.0, 1e-5, 0.0)) * position.y * w;
+  float px = length(vRel) / (projectionMatrix[1][1] * uAlto), haz = step(1.5, iR.z); vA = clamp(1.6 * iR.x / px, 0.55, 1.0);
+  float w = haz > 0.5 ? 0.5 * iR.w + max(iR.x * 1.3, px) + px : max(iR.x, 1.3 * px);
+  vec3 lado = normalize(cross(e, vRel) + vec3(0.0, 1e-5, 0.0)); if (haz > 0.5 && lado.y < 0.0) lado = -lado;
+  vY = position.y * w; vPx = px; vR = vec4(iR.x, fract(dot(iP + iQ, vec3(0.1731, 0.3179, 0.2417))), iR.z, iR.w);
+  wp += lado * vY;
   gl_Position = logDepth(projectionMatrix * viewMatrix * vec4(wp, 1.0));
 }`;
 const CABLE_FRAG = /* glsl */ `
 ${ATMOS_GLSL}
-varying vec3 vRel; varying float vA, vS;
+varying vec3 vRel; varying float vA, vS, vT, vY, vPx; varying vec4 vR;
 void main() {
-  float d = length(vRel), a = vA * (1.0 - smoothstep(180.0, 420.0, d)) * (1.0 - smoothstep(0.55, 1.0, abs(vS)));
+  float d = length(vRel), a = vA * (1.0 - smoothstep(180.0, 420.0, d));
+  if (vR.z < 1.5) a *= 1.0 - smoothstep(0.55, 1.0, abs(vS));
+  else {
+    float c = 0.0, panza = 4.0 * vT * (1.0 - vT), w = max(vR.x, 0.95 * vPx);
+    for (int k = 0; k < 8; k++) {
+      if (float(k) >= vR.z) break;
+      float h = fract(vR.y * 43.7 + float(k) * 0.618), g = fract(vR.y * 17.3 + float(k) * 0.414);
+      // cada hilo con su altura, su propia panza y una leve ondulación: en las fotos no van paralelos
+      float y = ((float(k) + 0.5 + (h - 0.5) * 0.9) / vR.z - 0.5) * vR.w + (g - 0.5) * 0.45 * vR.w * panza + 0.035 * sin(6.283 * (vT * (1.0 + 2.0 * h) + g)) * panza;
+      c = max(c, clamp((w * (0.75 + 0.5 * g) - abs(vY - y)) / vPx + 0.5, 0.0, 1.0));
+    }
+    a *= c;
+  }
   if (a < 0.02) discard;
   gl_FragColor = vec4(applyFog(0.035 * uAmbient, cameraPosition.y, vRel, d), a);
   #include <tonemapping_fragment>
@@ -154,16 +175,25 @@ export class Postes {
   anotaVias(lineas) {
     for (const l of lineas) for (let i = 2, x = l[0], z = l[1]; i < l.length; i += 2) {
       const s = [x, z, (x += l[i]), (z += l[i + 1])];
-      for (let a = Math.floor((Math.min(s[0], x) - 20) / 64); a <= Math.floor((Math.max(s[0], x) + 20) / 64); a++) for (let b = Math.floor((Math.min(s[1], z) - 20) / 64); b <= Math.floor((Math.max(s[1], z) + 20) / 64); b++) {
+      for (let a = Math.floor((Math.min(s[0], x) - AUTO) / 64); a <= Math.floor((Math.max(s[0], x) + AUTO) / 64); a++) for (let b = Math.floor((Math.min(s[1], z) - AUTO) / 64); b <= Math.floor((Math.max(s[1], z) + AUTO) / 64); b++) {
         const k = a * 65536 + b, c = this.vias.get(k); if (c) c.push(s); else this.vias.set(k, [s]);
       }
     }
+    for (const [k, c] of this.vias) this.vias.set(k, c.slice()); // al tamaño justo
   }
   // ¿Este tramo es de una autopista? Cerca de su trazado y en el mismo sentido (las calles que la cruzan sí llevan postes).
   autopista(x, z, tx, tz) {
     for (const [ax, az, bx, bz] of this.vias.get(Math.floor(x / 64) * 65536 + Math.floor(z / 64)) || []) {
       const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
       if (Math.hypot(x - ax - dx * t, z - az - dz * t) < 6 && Math.abs(tx * dx + tz * dz) > 0.9 * Math.sqrt(l2)) return true;
+    }
+    return false;
+  }
+  // ¿A menos de AUTO metros de una autopista o troncal, en cualquier sentido?
+  juntoAuto(x, z) {
+    for (const [ax, az, bx, bz] of this.vias.get(Math.floor(x / 64) * 65536 + Math.floor(z / 64)) || []) {
+      const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+      if (Math.hypot(x - ax - dx * t, z - az - dz * t) < AUTO) return true;
     }
     return false;
   }
@@ -219,11 +249,11 @@ export class Postes {
       for (const o of sitios) {
         const px = x + nx * s * (hw + o), pz = z + nz * s * (hw + o);
         if (!L._libre(px, pz)) continue;
-        const soterrado = this.soterrado(px, pz), ancha = hw >= 3.4;
+        const soterrado = this.juntoAuto(px, pz) || this.soterrado(px, pz), ancha = hw >= 3.4;
         // media tensión: en las avenidas y en una parte de las calles (por manzanas de 256 m)
         const mt = !soterrado && ancha && (hw >= 5 || azar(Math.floor(px / 256), Math.floor(pz / 256), 1) < 0.55);
         const marcas = soterrado ? FAROL | (hw >= AVENIDA ? GRANDE : 0) : (mt && azar(px, pz, 2) < 0.14 ? TRAFO : 0) | (azar(px, pz, 3) < 0.13 ? ROLLO : 0);
-        const p = { x: px, z: pz, y: L.hf.height(px, pz, true), ax: -nx * s, az: -nz * s, H: mt ? ALTO : BAJO, brazo: ancha ? 2.3 : 1.5, marcas, tx, tz, nuevo: true };
+        const p = { x: px, z: pz, y: L.hf.height(px, pz, true), ax: -nx * s, az: -nz * s, H: mt ? ALTO : BAJO, brazo: ancha ? 2.3 : 1.5, marcas, tx, tz, nuevo: true, campo: this.lado.cls(px, pz) !== 5, torres: this.soterrado(px, pz, 4) };
         const k = Math.floor(px / 32) * 65536 + Math.floor(pz / 32), l = E.mapa.get(k); if (l) l.push(p); else E.mapa.set(k, [p]);
         E.lista.push(p); c.lado = s; J.poles++;
         return p;
@@ -232,11 +262,11 @@ export class Postes {
     return null;
   }
   // ¿Sector de torres? Ahí (centro, Sanhattan, Providencia) los cables van bajo tierra.
-  soterrado(x, z) {
+  soterrado(x, z, tope = TORRES_N) {
     const T = this.lado.torres; if (!T) return false;
     let n = 0; const vistas = new Set();
     for (let i = Math.floor((x - TORRES_R) / 64); i <= Math.floor((x + TORRES_R) / 64); i++) for (let j = Math.floor((z - TORRES_R) / 64); j <= Math.floor((z + TORRES_R) / 64); j++)
-      for (const t of T.get(i * 65536 + j) || []) if (!vistas.has(t)) { vistas.add(t); if (Math.hypot(t[0] - x, t[1] - z) < TORRES_R && ++n >= TORRES_N) return true; }
+      for (const t of T.get(i * 65536 + j) || []) if (!vistas.has(t)) { vistas.add(t); if (Math.hypot(t[0] - x, t[1] - z) < TORRES_R && ++n >= tope) return true; }
     return false;
   }
   // Lo que se agrega a un poste recién puesto: el farol del frente en las avenidas, el cruce con la calle que se junta y las acometidas.
@@ -255,42 +285,46 @@ export class Postes {
     if (q) this.tiende(J, p, q, true);
     const P = L.props; if (!P || !P.buildingNear) return;
     // acometidas: del poste al frente de la casa más cercana, hacia el frente y hacia su lado, un poco más adelante o atrás
-    for (const [sentido, desde, hasta, corre] of [[1, 2 * hw + 1.5, 2 * hw + 13, -7], [1, 2 * hw + 1.5, 2 * hw + 13, 7], [-1, 0.5, 11, azar(p.x, p.z, 4) * 12 - 6]]) {
+    for (const [sentido, desde, hasta, corre] of [[1, 2 * hw + 1.5, 2 * hw + 13, -7], [1, 2 * hw + 1.5, 2 * hw + 13, 7], [-1, 0.5, 11, azar(p.x, p.z, 4) * 12 - 6], [1, 2 * hw + 1.5, 2 * hw + 13, azar(p.x, p.z, 8) * 22 - 11]]) {
       for (let d = desde; d < hasta; d += 1.6) {
         const ex = p.x + p.ax * d * sentido + tx * corre, ez = p.z + p.az * d * sentido + tz * corre;
         if (!P.buildingNear(ex, ez, 0.6, 24)) continue;
-        E.cables.push(p.x - J.x0, p.y + 7.2, p.z - J.z0, ex - J.x0, L.hf.height(ex, ez, true) + 2.9, ez - J.z0, 0.008, 0.12 + 0.2 * azar(ex, ez, 5));
+        E.cables.push(p.x - J.x0, p.y + 7.2, p.z - J.z0, ex - J.x0, L.hf.height(ex, ez, true) + 2.9, ez - J.z0, 0.008, 0.12 + 0.3 * azar(ex, ez, 5), 2, 0.22);
         break;
       }
     }
   }
   // Los cables entre dos postes: media tensión (si ambos la tienen), baja tensión y los atados de comunicaciones.
   tiende(J, a, b, cruce) {
-    const E = J.ps, d = Math.hypot(a.x - b.x, a.z - b.z); if (a === b || d > VANO || d < 3 || (a.marcas | b.marcas) & FAROL) return;
+    const E = J.ps, d = Math.hypot(a.x - b.x, a.z - b.z); if (a === b || d > (a.campo && b.campo ? VANO_CAMPO : VANO) || d < 3 || (a.marcas | b.marcas) & FAROL) return;
     const ka = Math.round(a.x * 4) + ',' + Math.round(a.z * 4), kb = Math.round(b.x * 4) + ',' + Math.round(b.z * 4), k = ka < kb ? ka + '|' + kb : kb + '|' + ka;
     if (E.pares.has(k)) return; E.pares.add(k);
     const P = this.lado.props;
     if (P && P.buildingNear) for (const t of [0.25, 0.5, 0.75]) { const e = P.buildingNear(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, 0.3, 30); if (e && e.floors > 2) return; } // no atraviesa edificios
-    const f = 0.34 * (d / PASO) ** 2, mismo = a.ax * b.ax + a.az * b.az < 0 ? -1 : 1, v = azar(a.x + b.x, a.z + b.z, 6);
-    const hilo = (h, z, r, q, H = 0) => E.cables.push(a.x + a.ax * z - J.x0, a.y + H * a.H + h, a.z + a.az * z - J.z0, b.x + b.ax * z * mismo - J.x0, b.y + H * b.H + h, b.z + b.az * z * mismo - J.z0, r, f * q);
-    // atados de telecomunicaciones: uno grueso, otro a veces más bajo y algún cable suelto colgando más
-    hilo(6.0, 0.16, 0.032 + 0.022 * v, 1.3); hilo(5.6, -0.16, 0.022, 1.8 + v);
-    if (v > 0.45) hilo(5.3, 0.18, 0.012, 2.6);
-    if (v < 0.35) hilo(6.35, -0.18, 0.016, 1.1);
-    if (cruce) { hilo(7.4, 0.1, 0.011, 1); return; }
-    hilo(7.75, 0.14, 0.011, 0.8); hilo(7.45, 0.14, 0.011, 0.95); hilo(7.15, 0.14, 0.012, 1.1);
-    if (a.H > 10 && b.H > 10) for (const z of [-0.85, 0, 0.85]) hilo(-0.03, z, 0.009, 0.8, 1);
+    const f = 0.34 * (Math.min(d, VANO) / PASO) ** 2, mismo = a.ax * b.ax + a.az * b.az < 0 ? -1 : 1, v = azar(a.x + b.x, a.z + b.z, 6);
+    const hilo = (h, z, r, q, n = 1, alto = 0, H = 0) => E.cables.push(a.x + a.ax * z - J.x0, a.y + H * a.H + h, a.z + a.az * z - J.z0, b.x + b.ax * z * mismo - J.x0, b.y + H * b.H + h, b.z + b.az * z * mismo - J.z0, r, f * q, n, alto);
+    // cuánto tendido hay en la manzana (128 m): 2 muy cargado, 1 medio, 0 liviano
+    const u = azar(Math.floor(a.x / 128), Math.floor(a.z / 128), 9), carga = a.torres || b.torres ? 0 : u < 0.39 ? 2 : u < 0.72 ? 1 : 0;
+    // telecomunicaciones: el manojo grueso, los hilos que lo acompañan y a veces otro manojo más abajo o más arriba
+    hilo(6.0, 0.16, 0.034 + 0.024 * v + 0.012 * carga, 1.3);
+    hilo(5.75, -0.16, 0.013, 1.7 + v, [3, 6, 8][carga], [0.45, 0.85, 1.25][carga]);
+    if (carga === 2) hilo(5.25, 0.18, 0.02, 2.4 + v, 4, 0.5);
+    else if (v > 0.6) hilo(5.3, 0.18, 0.012, 2.6);
+    if (cruce) { hilo(7.35, 0.1, 0.01, 1, 3, 0.55); return; }
+    // baja tensión: tres a cinco conductores, uno sobre otro
+    hilo(7.45, 0.14, 0.01, 0.9, 3 + carga, [0.6, 0.8, 1.0][carga]);
+    if (a.H > 10 && b.H > 10) for (const z of [-0.85, 0, 0.85]) hilo(-0.03, z, 0.009, 0.8, 1, 0, 1);
   }
   // Reparte lo de la celda en trozos y entrega sus mallas.
   termina(J, place) {
     const E = J.ps; if (!E) return null; this.cierra(J);
     const trozos = new Map(), t = (x, z) => { const k = Math.floor(x / TROZO) + ',' + Math.floor(z / TROZO); let q = trozos.get(k); if (!q) trozos.set(k, (q = { a: [], b: [], c: [] })); return q; };
     for (const p of E.lista) { const q = t(p.x - J.x0, p.z - J.z0); q.a.push(p.x - J.x0, p.y, p.z - J.z0, p.H); q.b.push(p.ax, p.az, p.brazo, p.marcas); }
-    const C = E.cables; for (let i = 0; i < C.length; i += 8) { const q = t((C[i] + C[i + 3]) / 2, (C[i + 2] + C[i + 5]) / 2); for (let k = 0; k < 8; k++) q.c.push(C[i + k]); }
+    const C = E.cables; for (let i = 0; i < C.length; i += 10) { const q = t((C[i] + C[i + 3]) / 2, (C[i + 2] + C[i + 5]) / 2); for (let k = 0; k < 10; k++) q.c.push(C[i + k]); }
     const malla = (at, n, xyz, paso, mat, ve, clase) => {
       const g = new THREE.InstancedBufferGeometry(), caja = new THREE.Box3(), v = new THREE.Vector3(); for (const k in at) g.setAttribute(k, at[k]); g.instanceCount = n;
       g.addEventListener('dispose', () => { for (const k of ['position', 'normal', 'aT']) if (g.attributes[k]) g.deleteAttribute(k); }); // la plantilla es de todos los trozos: no se suelta con uno
-      for (let i = 0; i < xyz.length; i += paso) { caja.expandByPoint(v.set(xyz[i], xyz[i + 1], xyz[i + 2])); if (paso === 8) caja.expandByPoint(v.set(xyz[i + 3], xyz[i + 4], xyz[i + 5])); }
+      for (let i = 0; i < xyz.length; i += paso) { caja.expandByPoint(v.set(xyz[i], xyz[i + 1], xyz[i + 2])); if (paso === 10) caja.expandByPoint(v.set(xyz[i + 3], xyz[i + 4], xyz[i + 5])); }
       g.boundingSphere = caja.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 16;
       const o = new THREE.Mesh(g, mat); o.visible = false; o.userData = { ve, clase, x: J.x0 + g.boundingSphere.center.x, z: J.z0 + g.boundingSphere.center.z, r: g.boundingSphere.radius }; place(o); o.frustumCulled = true;
     };
@@ -300,8 +334,8 @@ export class Postes {
         malla({ ...this.tpl, iA, iB }, n, a, 4, this.matPoste, VE_POSTE, 'poste'); malla({ position: this.quad, iA, iB }, n, a, 4, this.matHalo, VE_HALO, 'halo');
       }
       if (c.length) {
-        const ib = new THREE.InstancedInterleavedBuffer(new Float32Array(c), 8), at = (n, o) => new THREE.InterleavedBufferAttribute(ib, n, o);
-        malla({ position: this.cinta, iP: at(3, 0), iQ: at(3, 3), iR: at(2, 6) }, c.length / 8, c, 8, this.matCable, VE_CABLE, 'cable');
+        const ib = new THREE.InstancedInterleavedBuffer(new Float32Array(c), 10), at = (n, o) => new THREE.InterleavedBufferAttribute(ib, n, o);
+        malla({ position: this.cinta, iP: at(3, 0), iQ: at(3, 3), iR: at(4, 6) }, c.length / 10, c, 10, this.matCable, VE_CABLE, 'cable');
       }
     }
     return E.mapa;

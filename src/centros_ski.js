@@ -113,12 +113,15 @@ export function dibujarCentro(B, e, { X, Z, ax, az, suelo }) {
 // bajo el techo ya no hay muro, y desde 1,3 m más abajo se sube a él. El alero no ataja al que pasa por debajo.
 const NADA = [];
 export class Solidos {
-  constructor(bloques) {
-    this.b = bloques;
+  // `base`: otro Solidos ya armado, que va primero; su grilla se copia en vez de rehacerla (no se le toca ninguna lista).
+  constructor(bloques, base = null) {
+    this.b = base ? [...base.b, ...bloques] : bloques;
     for (const b of bloques) { b.t0 = b.T[0][0]; b.t1 = b.T[b.T.length - 1][0]; b.R = Math.hypot(Math.max(-b.t0, b.t1), b.S) + 3; }
-    this.celdas = new Map(); // cada bloque, en todas las celdas de 64 m que toca: son miles y se consulta en cada cuadro
+    this.celdas = new Map(base?.celdas); const mias = base && new Set(); // cada bloque, en todas las celdas de 64 m que toca: son miles y se consulta en cada cuadro
     for (const b of bloques) for (let i = Math.floor((b.x - b.R) / 64); i <= Math.floor((b.x + b.R) / 64); i++) for (let j = Math.floor((b.z - b.R) / 64); j <= Math.floor((b.z + b.R) / 64); j++) {
-      const k = i * 65536 + j, l = this.celdas.get(k); if (l) l.push(b); else this.celdas.set(k, [b]);
+      const k = i * 65536 + j; let l = this.celdas.get(k);
+      if (mias && !mias.has(k)) { mias.add(k); this.celdas.set(k, (l = l ? l.slice() : [])); } else if (!l) this.celdas.set(k, (l = []));
+      l.push(b);
     }
   }
   _cerca(x, z) { return this.celdas.get(Math.floor(x / 64) * 65536 + Math.floor(z / 64)) || NADA; }

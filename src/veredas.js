@@ -130,6 +130,7 @@ export class Veredas {
         antes = e;
       }
     }
+    for (const mapa of [this.baldosas, this.rejilla]) for (const [h, l] of mapa) mapa.set(h, l.slice()); // al tamaño justo: ocupan la mitad
   }
   _pon(q) {
     const [a, b] = q, k = Math.floor(a[0] / T) + ',' + Math.floor(a[1] / T);

@@ -5,10 +5,25 @@
 // Fuera de las cuatro comunas (tipo 0) las casas se ven como antes.
 import { COMUNAS } from './fachadas_datos.js';
 
-const dentro = (x, z, o) => { let c = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const [ax, az] = o[i], [bx, bz] = o[j]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) c = !c; } return c; };
 // 0 Providencia · 1 Ñuñoa · 2 La Florida · 3 Puente Alto (límites de OSM) · -1 otra
+const DE_GRUPO = [0, 1, -1, -1, 2, 3]; // los grupos de fachadas_datos.js
+// Los lados de cada polígono, repartidos en franjas de 128 m de z: se pregunta por cada casa y solo cuentan los lados que cruzan su z.
+const FRANJAS = COMUNAS.map(([, o]) => {
+  const g = new Map();
+  for (let i = 0, j = o.length - 1; i < o.length; j = i++) {
+    const ax = o[i][0], az = o[i][1], bx = o[j][0], bz = o[j][1];
+    for (let k = Math.floor(Math.min(az, bz) / 128); k <= Math.floor(Math.max(az, bz) / 128); k++) { const l = g.get(k); if (l) l.push(ax, az, bx, bz); else g.set(k, [ax, az, bx, bz]); }
+  }
+  return g;
+});
 export function comunaDe(x, z) {
-  const c = COMUNAS.find(([, o]) => dentro(x, z, o)); return c ? [0, 1, -1, -1, 2, 3][c[0]] ?? -1 : -1; // los grupos de fachadas_datos.js
+  const k = Math.floor(z / 128);
+  for (let n = 0; n < FRANJAS.length; n++) {
+    const l = FRANJAS[n].get(k); if (!l) continue;
+    let c = false; for (let i = 0; i < l.length; i += 4) { const ax = l[i], az = l[i + 1], bx = l[i + 2], bz = l[i + 3]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) c = !c; }
+    if (c) return DE_GRUPO[COMUNAS[n][0]] ?? -1;
+  }
+  return -1;
 }
 
 // Peso de cada tipo (1 a 6), por comuna: [pegada, suelta]
@@ -23,12 +38,19 @@ const PESOS = [
 export function pegadas(B) {
   const C = 40, g = new Map();
   for (let n = 0; n < B.length; n += 6) { const k = Math.floor(B[n] / C) * 65536 + Math.floor(B[n + 1] / C); let l = g.get(k); if (!l) g.set(k, (l = [])); l.push(n); }
+  // Por huella, una sola vez: seno y coseno del giro, medio largo y medio ancho (con 0,2 m) y el cuadrado del radio que los encierra.
+  const N = B.length / 6, F = new Float64Array(N * 5);
+  for (let n = 0, q = 0; n < B.length; n += 6, q += 5) { const hx = B[n + 2] / 2 + 0.2, hz = B[n + 3] / 2 + 0.2; F[q] = Math.cos(-B[n + 4]); F[q + 1] = Math.sin(-B[n + 4]); F[q + 2] = hx; F[q + 3] = hz; F[q + 4] = (hx * hx + hz * hz) * 1.000001; }
   const toca = (x, z, yo) => {
     const i = Math.floor(x / C), j = Math.floor(z / C);
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const n of g.get((i + a) * 65536 + j + b) || []) {
-      if (n === yo) continue;
-      const dx = x - B[n], dz = z - B[n + 1], co = Math.cos(-B[n + 4]), si = Math.sin(-B[n + 4]);
-      if (Math.abs(co * dx - si * dz) < B[n + 2] / 2 + 0.2 && Math.abs(si * dx + co * dz) < B[n + 3] / 2 + 0.2) return true;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+      const l = g.get((i + a) * 65536 + j + b); if (!l) continue;
+      for (let k = 0; k < l.length; k++) {
+        const n = l[k]; if (n === yo) continue;
+        const dx = x - B[n], dz = z - B[n + 1], q = (n / 6) * 5; if (dx * dx + dz * dz > F[q + 4]) continue; // más lejos que su diagonal: no puede tocar
+        const co = F[q], si = F[q + 1];
+        if (Math.abs(co * dx - si * dz) < F[q + 2] && Math.abs(si * dx + co * dz) < F[q + 3]) return true;
+      }
     }
     return false;
   };
