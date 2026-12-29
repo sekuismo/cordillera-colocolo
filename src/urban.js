@@ -576,13 +576,14 @@ export class Urban {
   // agregan los árboles que OpenStreetMap tiene ubicados uno por uno.
   filtraZona(d) {
     if (d.x0 > this.x1 || d.z0 > this.z1 || d.x0 + 4096 < this.x0 || d.z0 + 4096 < this.z0) return d;
-    const B = [], T = [], g = new Set(), key = (x, z) => Math.floor(x / 5) * 65536 + Math.floor(z / 5);
-    for (let k = 0; k < d.bld.length; k += 6) if (!this.dentro(d.bld[k], d.bld[k + 1])) for (let i = 0; i < 6; i++) B.push(d.bld[k + i]);
+    const B = new Float32Array(d.bld.length), T = new Float32Array(d.trees.length + this.arboles.length * 4), g = new Set(), key = (x, z) => Math.floor(x / 5) * 65536 + Math.floor(z / 5); // tipados: sin listas que llenen el recolector
+    let m = 0, n = 0;
+    for (let k = 0; k < d.bld.length; k += 6) if (!this.dentro(d.bld[k], d.bld[k + 1])) for (let i = 0; i < 6; i++) B[m++] = d.bld[k + i];
     for (const [x, z] of this.arboles) if (x >= d.x0 && z >= d.z0 && x < d.x0 + 4096 && z < d.z0 + 4096 && this.libre(x, z, 0)) {
-      const r = Math.abs(Math.sin(x * 12.9 + z * 78.2) * 43758.5) % 1; T.push(x, z, 6 + r * 5, 2.4 + r); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) g.add(key(x + i * 5, z + j * 5));
+      const r = Math.abs(Math.sin(x * 12.9 + z * 78.2) * 43758.5) % 1; T[n++] = x; T[n++] = z; T[n++] = 6 + r * 5; T[n++] = 2.4 + r; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) g.add(key(x + i * 5, z + j * 5));
     }
-    for (let k = 0; k < d.trees.length; k += 4) { const x = d.trees[k], z = d.trees[k + 1]; if (!this.dentro(x, z) || (this.libre(x, z, 0.9) && !g.has(key(x, z)))) T.push(x, z, d.trees[k + 2], d.trees[k + 3]); }
-    return { ...d, bld: new Float32Array(B), trees: new Float32Array(T) };
+    for (let k = 0; k < d.trees.length; k += 4) { const x = d.trees[k], z = d.trees[k + 1]; if (!this.dentro(x, z) || (this.libre(x, z, 0.9) && !g.has(key(x, z)))) { T[n++] = x; T[n++] = z; T[n++] = d.trees[k + 2]; T[n++] = d.trees[k + 3]; } }
+    return { ...d, bld: B.slice(0, m), trees: T.slice(0, n) };
   }
   setSat(s) { this.sat.uSat.value = s.tex; this.sat.uSatA.value = s.A; this.sat.uSatB.value = s.B; }
 
