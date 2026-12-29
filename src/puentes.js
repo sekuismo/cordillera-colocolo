@@ -7,6 +7,7 @@
 
 export const GALIBO = 5.1;                     // m libres bajo el tablero (margen sobre los 5 pedidos)
 const GALIBO_MIN = 4.65;                      // donde 5,1 no caben
+const ORILLA = 2.2;                           // m que los pilares dejan libres a cada lado del agua (ahí van los muros)
 const T_VEH = 1.1, T_PEA = 0.35;               // alto del tablero con sus vigas
 const HW_PEA = 1.1, BORDE_VEH = 0.4;           // pasarela de 2,2 m; barrera de los vehiculares
 const PIE = 0.14;                              // la punta del tablero sobre el suelo, como en los demás puentes
@@ -34,7 +35,7 @@ export class Elevados {
       for (let k = 0; k < c.types.length; k++) {
         if (c.tapado && c.tapado[k]) continue; // bajo tierra no cuenta
         for (let i = c.offsets[k]; i < c.offsets[k + 1] - 1; i++) {
-          const s = [c.coords[i * 2], c.coords[i * 2 + 1], c.coords[i * 2 + 2], c.coords[i * 2 + 3]], n = Math.max(1, Math.ceil(Math.hypot(s[2] - s[0], s[3] - s[1]) / 64));
+          const s = [c.coords[i * 2], c.coords[i * 2 + 1], c.coords[i * 2 + 2], c.coords[i * 2 + 3], c.types[k] / 20], n = Math.max(1, Math.ceil(Math.hypot(s[2] - s[0], s[3] - s[1]) / 64));
           let antes;
           for (let j = 0; j <= n; j++) {
             const key = Math.floor((s[0] + ((s[2] - s[0]) * j) / n) / 128) * 8192 + Math.floor((s[1] + ((s[3] - s[1]) * j) / n) / 128);
@@ -89,10 +90,17 @@ export class Elevados {
       const ax = p[k], az = p[k + 1], bx = p[k + 2], bz = p[k + 3], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 64));
       for (let j = 0; j <= n; j++) for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
         const key = (Math.floor((ax + ((bx - ax) * j) / n) / 128) + dx) * 8192 + Math.floor((az + ((bz - az) * j) / n) / 128) + dz;
-        for (const s of this.agua.get(key) || []) if (corte(ax, az, bx, bz, ...s)) return (b.agua = true);
+        for (const s of this.agua.get(key) || []) if (corte(ax, az, bx, bz, s[0], s[1], s[2], s[3])) return (b.agua = true);
       }
     }
     return (b.agua = false);
+  }
+
+  // ¿A menos de `margen` m de la orilla de un río o canal?
+  enAgua(x, z, margen) {
+    const cx = Math.floor(x / 128), cz = Math.floor(z / 128);
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const s of this.agua.get((cx + dx) * 8192 + cz + dz) || []) if (dSeg(x, z, s[0], s[1], s[2], s[3]) < s[4] + margen) return true;
+    return false;
   }
 
   // Tramos de calzada cerca del segmento.
@@ -643,6 +651,7 @@ export class Elevados {
       return { x: a.x + (c.x - a.x) * t, z: a.z + (c.z - a.z) * t, y: a.y + (c.y - a.y) * t, tx: (c.x - a.x) / d, tz: (c.z - a.z) / d };
     };
     const libre = (x, z, q, la, an) => {
+      if (this.enAgua(x, z, Math.hypot(la, an) + ORILLA)) return false; // ni en el agua ni en los muros de la orilla
       for (const t of this.calles.tramos(x, z, 24)) {
         const ex = t.x0 + t.tx * t.len, ez = t.z0 + t.tz * t.len;
         if (Math.abs(t.tx * q.tx + t.tz * q.tz) > 0.94 && dSeg(q.x, q.z, t.x0, t.z0, ex, ez) < 1.5) continue; // lo pintado bajo el propio puente

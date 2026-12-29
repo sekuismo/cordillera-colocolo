@@ -559,6 +559,7 @@ export class Infra {
         if (Math.min(ha, hc) < 2.2 && Math.max(ha, hc) > -0.7) for (const side of [1, -1]) {
           const A = pt(a, side, -0.45, ow - 0.05), C = pt(c, side, -0.45, ow - 0.05);
           if (this._enOtro(b, (A[0] + C[0]) / 2, (A[2] + C[2]) / 2, (a.y + c.y) / 2)) continue;
+          if (this.elevados.enAgua((A[0] + C[0]) / 2, (A[2] + C[2]) / 2, 1.8)) continue; // el cauce y sus muros quedan libres
           M.quad([A[0], suelo(A) - 0.5, A[2]], [C[0], suelo(C) - 0.5, C[2]], C, A, CONCRETE);
         }
       }
