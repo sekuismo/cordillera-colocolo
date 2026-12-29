@@ -81,6 +81,17 @@ function cerca(x, z, a, c) {
   return [Math.hypot(x - a.x - ex * t, z - a.z - ez * t), t];
 }
 
+// Caja [x0, z0, x1, z1] de cada grupo de 16 pilas de un perfil, contando su tamaño.
+function cajasDe(P) {
+  if (P.cajasP && P.cajasP.de === P.pilas) return P.cajasP;
+  const L = P.pilas, C = new Float64Array(Math.ceil(L.length / 16) * 4); C.de = L;
+  for (let g = 0; g < C.length / 4; g++) {
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (let i = g * 16; i < Math.min(L.length, g * 16 + 16); i++) { const p = L[i], m = Math.hypot(p.l, p.a) / 2 + 0.01; x0 = Math.min(x0, p.x - m); z0 = Math.min(z0, p.z - m); x1 = Math.max(x1, p.x + m); z1 = Math.max(z1, p.z + m); }
+    C.set([x0, z0, x1, z1], g * 4);
+  }
+  return (P.cajasP = C);
+}
 // Caja [x0, z0, x1, z1] de cada grupo de 16 tramos.
 function cajas(st) {
   const n = st.length - 1, C = new Float64Array(Math.ceil(n / 16) * 4);
@@ -270,8 +281,10 @@ export class Paisaje {
     let hit = null;
     const sobre = this._sobre(x, z), junto = this.nivel.cerca(x, z);
     for (const t of junto.length ? [...sobre, ...junto] : sobre) {
-      for (const p of t.P.pilas) {
-        const u = (x - p.x) * p.tx + (z - p.z) * p.tz, w = (z - p.z) * p.tx - (x - p.x) * p.tz, eu = p.l / 2 + r - Math.abs(u), ew = p.a / 2 + r - Math.abs(w);
+      const L = t.P.pilas, C = L.length > 16 ? cajasDe(t.P) : null; // van en orden a lo largo: de a 16 con su caja, y el grupo que no alcanza a tocar se salta
+      for (let n = 0; n < L.length; n++) {
+        if (C && n % 16 === 0) { const g = n / 4; if (x < C[g] - r || z < C[g + 1] - r || x > C[g + 2] + r || z > C[g + 3] + r) { n += 15; continue; } }
+        const p = L[n], u = (x - p.x) * p.tx + (z - p.z) * p.tz, w = (z - p.z) * p.tx - (x - p.x) * p.tz, eu = p.l / 2 + r - Math.abs(u), ew = p.a / 2 + r - Math.abs(w);
         if (eu <= 0 || ew <= 0 || y > p.top || y < p.y0 - 2) continue;
         const nx = eu < ew ? p.tx * Math.sign(u || 1) : -p.tz * Math.sign(w || 1), nz = eu < ew ? p.tz * Math.sign(u || 1) : p.tx * Math.sign(w || 1), e = Math.min(eu, ew);
         x += nx * e; z += nz * e; hit = { x, z, nx, nz };
