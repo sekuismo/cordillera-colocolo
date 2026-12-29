@@ -122,7 +122,8 @@ if (perfil || memoria) {
 }
 
 const res = { aparece: aparece.s, firma: aparece.firma, freno, calidad };
-// Primero los tiempos (sin muestreo de memoria, que también cuesta) y después la memoria, con otro tramo de camino.
+// En cada tramo, primero los tiempos (sin muestreo de memoria, que también cuesta) y después la memoria, con otro tramo de
+// camino. Lo de quieto se mide antes de caminar, con todo ya armado.
 async function tiempos(hacer) {
   await b.startTracing(page, { categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline'] });
   await hacer();
@@ -145,9 +146,7 @@ async function bytes(hacer) {
   let tot = 0; const corre = (x) => { tot += x.selfSize; x.children.forEach(corre); }; corre(h.head);
   return +(tot / ((await page.evaluate(() => window.__cuadros)) - c0) / 1024).toFixed(1); // KB
 }
-for (const [nombre, hacer] of Object.entries(tramos)) res[nombre] = await tiempos(hacer);
-res.quieto.bytes = await bytes(tramos.quieto);
-res.camina.bytes = await bytes(tramos.camina);
+for (const [nombre, hacer] of Object.entries(tramos)) { res[nombre] = await tiempos(hacer); res[nombre].bytes = await bytes(hacer); }
 res.errores = errores;
 fs.writeFileSync(salida, JSON.stringify(res));
 console.log(cual, JSON.stringify(res));
