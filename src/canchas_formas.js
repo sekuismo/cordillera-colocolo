@@ -114,6 +114,7 @@ export function* cancha(M, o, hf, liviano) {
     for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.2832, b = ((i + 1) / 8) * 6.2832; barra([X(k + Math.cos(a) * 0.23, v + Math.sin(a) * 0.23), c + 3.05, Z(k + Math.cos(a) * 0.23, v + Math.sin(a) * 0.23)], [X(k + Math.cos(b) * 0.23, v + Math.sin(b) * 0.23), c + 3.05, Z(k + Math.cos(b) * 0.23, v + Math.sin(b) * 0.23)], 0.03, [0.7, 0.16, 0.01]); }
   };
   const red = (u, v, ancho, h0, h1) => { // red transversal
+    ancho = Math.min(ancho, Math.min(paso, o.W) - 1.4); // siempre queda paso por las puntas
     const a = v - ancho / 2, b = v + ancho / 2;
     barra(P(u, a, -0.05), P(u, a, h1 + 0.05), 0.08, GRIS); barra(P(u, b, -0.05), P(u, b, h1 + 0.05), 0.08, GRIS);
     const k = Math.ceil(ancho / 2.5); // por tramos, siguiendo el suelo
@@ -255,7 +256,7 @@ export function solidos(o, sale) {
         for (const s of [-1, 1]) for (const e of [-1, 1]) palo((s * fl) / 2, (e * g) / 2, 2.4, 0.07);
       }
       if (o.juego === F.MULTI || o.juego === F.BASQUET) for (const s of [-1, 1]) palo((s * fl) / 2 + s * 0.45, 0, 3.2, 0.08);
-      if (o.juego === F.TENIS || o.juego === F.PADEL) for (let i = 0; i < n; i++) { const v = (i + 0.5 - n / 2) * paso, w = o.juego === F.TENIS ? fw / 2 + 0.45 : fw / 2; seg(0, v - w, 0, v + w, 0.9); }
+      if (o.juego === F.TENIS || o.juego === F.PADEL) for (let i = 0; i < n; i++) { const v = (i + 0.5 - n / 2) * paso, w = Math.min(o.juego === F.TENIS ? fw / 2 + 0.45 : fw / 2, Math.min(paso, o.W) / 2 - 0.7); seg(0, v - w, 0, v + w, 0.9); }
     }
     if (o.postes) [[-1, -1], [1, 1], [-1, 1], [1, -1]].forEach(([a, b], i) => { if ((o.postes >> i) & 1) palo(a * (o.L / 2 - 0.35), b * (o.W / 2 - 0.35), 12, 0.09); });
   } else if (o.clase === F.PIEZA) {
