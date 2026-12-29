@@ -78,7 +78,7 @@ const arma = () => pag.evaluate(() => {
   B.obra = null; B.cache.clear(); B.sello = ''; B.juego = ''; B.cx = 1e9; B.cuando = 0;
   for (let k = 0; k < 4000; k++) { const a = performance.now(); B.update(J.camera); t.push(performance.now() - a); if (!B.obra && k > 1) break; }
   t.sort((a, b) => a - b);
-  return { cuadros: t.length, p95: +t[Math.floor(t.length * 0.95)].toFixed(2), peor: +t[t.length - 1].toFixed(1) };
+  return { todos: t.map((v) => +v.toFixed(2)), cuadros: t.length, p95: +t[Math.floor(t.length * 0.95)].toFixed(2), peor: +t[t.length - 1].toFixed(1) };
 });
 
 const medidas = [];

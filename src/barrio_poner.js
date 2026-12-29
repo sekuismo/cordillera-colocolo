@@ -259,7 +259,7 @@ export function local(M, E, s, f, domingo) {
   // toldo, liso o a rayas, donde el local no trae el suyo
   if (!f.toldo && tope >= 2.35 && calzada > 1.2 && [1, 2, 3, 5, 6, 7, 12].includes(s.r) && k(8) < 0.42) {
     M.h0 = 0; M.h1 = 24; M.sesgo = 1; M.lejos = 90;
-    const col = [C.rojo, C.verde, C.azul, C.naranja, C.amarillo, C.negro][Math.floor(k(9) * 6)], sale = Math.min(0.85, calzada - 0.3), y1 = g + tope - 0.02, y0 = y1 - 0.34, rayas = k(10) < 0.5;
+    const col = [C.rojo, C.verde, C.azul, C.naranja, C.amarillo, C.morado][Math.floor(k(9) * 6)], sale = Math.min(0.85, calzada - 0.3), y1 = g + tope - 0.02, y0 = y1 - 0.34, rayas = k(10) < 0.5;
     if (y0 - 0.14 >= g + 1.95) {
       const tile = rayas ? 'rayas' : 'liso', r = rayas ? Math.min(1, w / 3) : 1;
       M.quad([F.p(-W + 0.05, y0, sale), F.p(W - 0.05, y0, sale), F.p(W - 0.05, y1, 0.14), F.p(-W + 0.05, y1, 0.14)], tile, col, r);
