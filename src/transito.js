@@ -34,7 +34,7 @@ export class Transito {
     this.hora = hora || (() => (env ? env.hour : 12));
     this.motor = []; this.flota = []; this.obstaculos = []; this.juntas = new Map(); this.vistos = null; this.senales = new Map(); this.pares = new Map();
     this.pasos = []; this.cabezas = []; this.lamparas = 0; this.cuando = -9; this.bocinazo = 0; this.peatones = []; this.usados = new Map(); this.bicis = [];
-    this.stats = { detenciones: 0, bocinas: 0, cruzando: 0, sacados: 0, retenidos: 0 };
+    this.llegada = 3; this.salto = 0; this.ux = this.uz = NaN; this.stats = { detenciones: 0, bocinas: 0, cruzando: 0, sacados: 0, retenidos: 0 };
     this.formas = uniforms ? new Extras(uniforms, R.uNoche) : null; if (this.formas) vida.group.add(...this.formas.meshes);
     R._rueda = (dt, cx, cy, cz, J) => this.rueda(dt, cx, cy, cz, J);
     R._nace = (e, c, s, m, r) => this.nace(e, c, s, m, r);
@@ -46,7 +46,8 @@ export class Transito {
     if (viva) { const conduce = viva.conduce.bind(viva); viva.conduce = (g, dt, J) => (g.cruza ? this.cruzaPeaton(g, dt) : conduce(g, dt, J)); }
     // Lo que ya andaba (puesto por el tránsito de antes) se saca: aún no se ve, se carga al partir.
     for (let i = R.lista.length - 1; i >= 0; i--) if (!R.lista[i].fijo) { R.lista[i] = R.lista[R.lista.length - 1]; R.lista.pop(); }
-    R.t = 0; R.quieto = ''; for (const e of R.red || []) e.act = false;
+    R.t = 0; R.quieto = ''; // (la primera llegada)
+     for (const e of R.red || []) e.act = false;
   }
   sinMotos(todos) { const o = this.flota; o.length = 0; for (let i = 0; i < todos.length; i++) if (!todos[i].moto) o.push(todos[i]); return o; }
 
@@ -179,7 +180,8 @@ export class Transito {
     const via = this.pista(e, c); if (!via || via.L < 6 || via.malo || s > via.L - 1) return false;
     const h = this.hora(), g = { m, moto: false, e, c, a: via, via: NADA, s, x_: null, b: null, be: null, bc: 0, sig: null, giro: 0, v: e.v * 0.5, k: 1, pres: 0, sol: 1, solq: 1, debe: 0, cada: 0, mira: 0, wx: 0, wz: 0, freno: 0, espera: 0, parado: 0, retro: 0, retroT: 0, margen: 0, d: 0, n: R.nace_++, largo: 1, alto: 1, prisa: 0.82 + r() * 0.3, c0: 0, c1: 0, parada: -1, para: 0, orden: 0, lat: 0, latq: 0, defrente: 0, paso: false, paro: false, fin: false, mod: undefined, fl: 1, andado: 0, extra: -1, ojos: 0, motivo: 0, mem: new Float32Array(MUESTRAS * 2), np: 0, x0: 0, z0: 0, px: 0, pz: 0, py: 0, rx: 0, rz: 0, x: 0, z: 0, y: 0, yq: 0, iq: 0, inc: 0, fx: 0, fz: 0, l: 0, a_: 0, quieto: 0, qx: 0, qz: 0, pito: 0 };
     R._pto(via, s, g); const x = g.px, z = g.pz, y = g.py;
-    const cx = this.cx, cz = this.cz; if (R.t > 1.5 && Math.hypot(x - cx, z - cz) < CERCA + 8) return false; // de golpe solo al llegar a un lugar
+    // cerca solo nace a la espalda de la cámara; delante, únicamente en los primeros segundos de llegar a un lugar (nadie alcanzó a mirar)
+    const cx = this.cx ?? R.jx, cz = this.cz ?? R.jz; if (R.t > this.llegada) { const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz); if (d < CERCA + 8 && (d < 25 || dx * R.ver.x + dz * R.ver.z > -0.15 * d)) return false; }
     if (Math.hypot(x - R.jx, z - R.jz) < 12) return false;
     const q = azar(Math.imul(e.i + 1, 7919) ^ Math.imul(g.n + 1, 104729)), u = q();
     if (!m) { // la mezcla de Santiago según la hora y el lugar. SUPUESTO: las proporciones
@@ -190,13 +192,14 @@ export class Transito {
       else if (escolar && u < reparto + 0.09) { g.mod = ID.furgon; g.extra = ESCOLAR; [g.c0, g.c1] = [color('EDEDEA'), color('EDEDEA')]; g.prisa = 0.8; }
       else { g.mod = elige(R.centro && R.centro(x, z) ? 'centro' : 'mueve', q()); if (g.mod === ID.camion && (noche || h < 6)) g.mod = ID.sedan; [g.c0, g.c1] = pinta(g.mod, q(), q(), color); g.largo = 0.97 + 0.06 * q(); g.alto = 0.97 + 0.06 * q(); }
     } else { const t = q(); g.mod = t < 0.46 ? ID.micro : t < 0.72 ? ID.microe : t < 0.86 ? ID.articulada : ID.micro; [g.c0, g.c1] = pinta(g.mod, q(), q(), color); }
+    if (R.t <= this.llegada) g.pres = 1;
     const k = K(g); g.l = g.moto ? M_MOTO.l : FICHA[g.mod].l * g.largo; g.a_ = g.moto ? M_MOTO.a : FICHA[g.mod].a; g.fl = g.l / k.l;
     R._pto(via, Math.min(via.L, s + 1), g); let ux = g.px - x, uz = g.pz - z; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
     g.fx = ux; g.fz = uz; g.x = x - ux * k.eje; g.z = z - uz * k.eje;
     { const j = this.junta(e); if (j && j.n > 1 && s + g.l > this.linea(e, via) - 9) return false; } // no nace encima de la línea
     for (const o of R.lista) { const dx = o.x - g.x, dz = o.z - g.z, lim = g.l + (o.fijo ? 2.4 : o.l) + 4; if (dx > lim || dx < -lim || dz > lim || dz < -lim) continue; if (o.fijo ? this.tocan(g, g.x, g.z, ux, uz, o, 0.1) : Math.hypot(dx, dz) < lim) return false; }
     g.px = x; g.pz = z; g.y = g.yq = y; g.rx = x - ux * k.D; g.rz = z - uz * k.D; g.qx = g.x; g.qz = g.z;
-    this.planea(g); if (!g.b && R.t > 1.5) return false; this.paradero(g); R.cuenta[m]++; R.lista.push(g); return true;
+    this.planea(g); if (!g.b && R.t > this.llegada) return false; this.paradero(g); R.cuenta[m]++; R.lista.push(g); return true;
   }
   paradero(g) {
     g.parada = -1; if (!g.m || g.c !== this.R._via(g.e).carriles.length - 1) return;
@@ -209,6 +212,15 @@ export class Transito {
     const al = g.l + holgura, aa = g.a_ + holgura, c = Math.abs(fx * o.fx + fz * o.fz), s = Math.abs(fx * o.fz - fz * o.fx);
     if (Math.abs(dx * fx + dz * fz) > al + ol * c + oa * s || Math.abs(dx * fz - dz * fx) > aa + ol * s + oa * c) return false;
     return !(Math.abs(dx * o.fx + dz * o.fz) > ol + al * c + aa * s || Math.abs(dx * o.fz - dz * o.fx) > oa + al * s + aa * c);
+  }
+
+  // ¿La postura nueva de g se mete en o? Rozarse solo vale si antes ya se rozaban; meterse, solo para salir.
+  choca2(g, o, x0, z0, fx, fz) {
+    if (!this.tocan(g, g.x, g.z, g.fx, g.fz, o, 0.12)) return false;
+    const antes = this.tocan(g, x0, z0, fx, fz, o, 0.03);
+    if (this.tocan(g, g.x, g.z, g.fx, g.fz, o, -0.02) && !this.tocan(g, x0, z0, fx, fz, o, -0.02)) return true; // girando tampoco se mete
+    if (this.tocan(g, g.x, g.z, g.fx, g.fz, o, 0.03)) return !antes || (g.x - o.x) ** 2 + (g.z - o.z) ** 2 < (x0 - o.x) ** 2 + (z0 - o.z) ** 2;
+    return !antes && !this.tocan(g, x0, z0, fx, fz, o, 0.12);
   }
 
   // ---------- puede entrar al cruce ----------
@@ -253,6 +265,11 @@ export class Transito {
   // ---------- cada cuadro ----------
   rueda(dt0, cx, cy, cz, J) {
     const R = this.R, L = R.lista, f = R.ver, dt = Math.min(dt0, 0.1), t = R.t, G = this.motor; this.cx = cx; this.cz = cz;
+    // salto de la cámara (viaje por el mapa): lo que andaba queda lejos y el lugar nuevo se puebla de una vez
+    if ((cx - this.ux) ** 2 + (cz - this.uz) ** 2 > 60 * 60) { for (let i = L.length - 1; i >= 0; i--) if (!L[i].fijo) { L[i] = L[L.length - 1]; L.pop(); } this.llegada = t + 3; this.salto = t; this.cuando = -9; this.bicis.length = 0; this.biciT = -9; for (const e of R.red) e.act = false; R.quieto = ''; }
+    this.ux = cx; this.uz = cz;
+    // la red de calles llega por la red del navegador: mientras falte, sigue siendo "recién llegado" (a lo más 15 s)
+    const V = this.vida.region; if (t <= this.llegada && t < this.salto + 15 && V && (V.cola.length || V.obra || R.obras.length || (V.hay && [...V.zonas.values()].some((q) => !q.lista)))) this.llegada = t + 2;
     if (t < this.cuando || t - this.cuando > 2) { this.cuando = t; this.senas(cx, cz); }
     this.cruces();
     G.length = 0; for (let i = 0; i < L.length; i++) if (!L[i].fijo) G.push(L[i]);
@@ -322,6 +339,7 @@ export class Transito {
     for (let i = 0; i < G.length; i++) {
       const o = G[i]; if (o === g) continue; const ox = o.x - g.x, oz = o.z - g.z; if (ox > R2 || ox < -R2 || oz > R2 || oz < -R2) continue;
       if (ox * g.fx + oz * g.fz < -g.l) continue;
+      if (g.quieto > 30 && o.quieto > 30 && g.n < o.n) continue; // trancados los dos hace rato: el más antiguo avanza hasta donde de verdad quepa (lo cuida el paso 5)
       const cos = o.fx * g.fx + o.fz * g.fz, lim = (g.a_ + o.a_ + (cos < -0.5 ? 0.05 : 0.22)) ** 2, m = Math.max(0, o.l - o.a_);
       for (let q = 0; q < np; q++) {
         const dx = P[q * 2] - o.x, dz = P[q * 2 + 1] - o.z, u = Math.max(-m, Math.min(m, dx * o.fx + dz * o.fz));
@@ -357,16 +375,18 @@ export class Transito {
       this.pose(g, k);
       for (let i = 0; i < G.length; i++) {
         const o = G[i]; if (o === g) continue; const ox = o.x - g.x, oz = o.z - g.z, lim = g.l + o.l + 0.5; if (ox > lim || ox < -lim || oz > lim || oz < -lim) continue;
-        if (this.tocan(g, g.x, g.z, g.fx, g.fz, o, 0.04) && !this.tocan(g, x0, z0, fx, fz, o, -0.02)) { g.s = s0; g.px = px; g.pz = pz; g.rx = rx; g.rz = rz; g.x = x0; g.z = z0; g.fx = fx; g.fz = fz; g.v = 0; g.ojos = o; g.topo = o; this.stats.retenidos++; break; }
+        // se frena si queda pisando a otro, salvo que ya lo rozara y con este paso se aleje
+        if (this.choca2(g, o, x0, z0, fx, fz)) { g.s = s0; g.px = px; g.pz = pz; g.rx = rx; g.rz = rz; g.x = x0; g.z = z0; g.fx = fx; g.fz = fz; g.v = 0; g.ojos = o; g.topo = o; this.stats.retenidos++; break; }
       }
     }
     // el que tiene el paso y queda trancado por uno que espera le pide que retroceda un poco, como en la calle
     const tapa = g.v < 0.1 && g.ojos;
-    if (tapa && !tapa.paso && tapa.s < tapa.a.L && tapa.a.L - tapa.s < 16 && tapa.fx * g.fx + tapa.fz * g.fz < 0.6 && g.espera > 1.5) tapa.retro = 3;
+    if (tapa && !tapa.paso && tapa.s < tapa.a.L && tapa.a.L - tapa.s < 16 && (g.paso || tapa.fx * g.fx + tapa.fz * g.fz < 0.6) && g.espera > 1.5) tapa.retro = 3;
+    if (tapa && g.quieto > 40 && tapa.quieto > 40 && g.n < tapa.n) tapa.retro = 3; // y si ni así, el otro retrocede
     if (g.retro > 0 && g.v < 0.05 && g.s > 2) {
       const d = Math.min(g.retro, dt * 1.4), s1 = g.s, ax = g.px, az = g.pz, bx = g.rx, bz = g.rz, cx = g.x, cz = g.z, ux = g.fx, uz = g.fz;
       g.s -= d; g.retro -= d; g.margen = Math.min(6, g.margen + d); this.pose(g, k);
-      for (let i = 0; i < G.length; i++) { const o = G[i]; if (o === g || Math.abs(o.x - g.x) > 20 || Math.abs(o.z - g.z) > 20) continue; if (this.tocan(g, g.x, g.z, g.fx, g.fz, o, 0.04) && !this.tocan(g, cx, cz, ux, uz, o, -0.02)) { g.s = s1; g.px = ax; g.pz = az; g.rx = bx; g.rz = bz; g.x = cx; g.z = cz; g.fx = ux; g.fz = uz; if (o.s < o.a.L && !o.paso) o.retro = 2; break; } }
+      for (let i = 0; i < G.length; i++) { const o = G[i]; if (o === g || Math.abs(o.x - g.x) > 20 || Math.abs(o.z - g.z) > 20) continue; if (this.choca2(g, o, cx, cz, ux, uz)) { g.s = s1; g.px = ax; g.pz = az; g.rx = bx; g.rz = bz; g.x = cx; g.z = cz; g.fx = ux; g.fz = uz; if (o.s < o.a.L && !o.paso) o.retro = 2; break; } }
     } else if (g.v > 0.5) g.retro = 0;
     g.wx = (g.x - x0) / dt; g.wz = (g.z - z0) / dt; g.andado += g.v * dt;
     if (Math.abs(g.x - g.qx) + Math.abs(g.z - g.qz) > 1) { g.qx = g.x; g.qz = g.z; g.quieto = 0; } else g.quieto += dt;
@@ -488,7 +508,7 @@ export class Transito {
         const c = B.celdas.get(i * 65536 + j); if (!c) continue;
         for (const it of c.l) {
           if (it.t < 13 || it.t > 16) continue; // tachones, hito, topellantas y segregador
-          const d = Math.hypot(it.x - cx, it.z - cz); if (d > 150 || (t > 1.5 && d < CERCA + 8) || mezcla(it.x, it.z) > 0.08 || l.some((b) => Math.hypot(b.x - it.x, b.z - it.z) < 25)) continue;
+          const d = Math.hypot(it.x - cx, it.z - cz); if (d > 150 || (t > this.llegada && d < CERCA + 8) || mezcla(it.x, it.z) > 0.08 || l.some((b) => Math.hypot(b.x - it.x, b.z - it.z) < 25)) continue;
           const s = S.nearest(it.x, it.z, 16); if (!s) continue; const n = Math.hypot(s.px, s.pz) || 1, lx = s.px / n, lz = s.pz / n;
           let ux = -lz, uz = lx; // con la calle a la izquierda, como quien va por la derecha
           l.push({ x: it.x + lx * 0.7, z: it.z + lz * 0.7, y: this.R._y(it.x, it.z, ux, uz), fx: ux, fz: uz, lx, lz, v: 0, max: 3.2 + mezcla(it.z, it.x) * 1.8, pres: t < 1.5 ? 1 : 0, andado: 0, sol: 1, busca: 0, c: Math.floor(mezcla(it.x + 1, it.z) * 4), vuelta: 0 });

@@ -15,7 +15,7 @@ export const CRUCES = [
   ['San Miguel: Gran Avenida', -33.4975, -70.6515], ['Apoquindo con Tobalaba', -33.4180, -70.6010], ['Independencia', -33.4150, -70.6660],
 ];
 const args = process.argv.slice(2), num = (k, d) => { const i = args.indexOf(k); return i >= 0 ? +args[i + 1] : d; };
-const MIN = num('--min', 10), HORA = num('--hora', 8), ANTES = args.includes('--antes'), VER = args.includes('--ver');
+const MIN = num('--min', 10), HORA = num('--hora', 8), ANTES = args.includes('--antes'), ANIMAL = args.includes('--animal'), VER = args.includes('--ver');
 
 export async function monta(busqueda = '?gente=0') {
   delete globalThis.document;
@@ -77,7 +77,12 @@ async function uno(n) {
   const mic = new Set(), est = new Map(), pares = new Set(), f = vida._ver, pasaron = new Set();
   const aLaVista = (g) => { const x = g.x - cx, z = g.z - cz, d = Math.hypot(x, z); return d < 80 && x * f.x + z * f.z > 0.35 * d; };
   let total = 0, mem0 = 0, suma = 0;
+  // --animal: cada 20 s el animal se para 8 s en medio de la pista de uno que viene, a 20 m.
+  const lejosX = lejos.x, lejosZ = lejos.z; let antesJ = new Map(); r.pisados = 0; r.plantado = 0;
   for (let i = 0; i < pasos; i++) {
+    if (ANIMAL && i % 600 === 0) { const q = R.lista.find((g) => !g.fijo && !g.moto && g.v > 4 && Math.hypot(g.x - cx, g.z - cz) < 70 && g.s + 24 < g.a.L); if (q) { lejos.x = q.x + q.fx * 20; lejos.z = q.z + q.fz * 20; lejos.y = q.y; r.plantado++; antesJ = new Map(); for (const g of R.lista) if (!g.fijo && Math.hypot(g.x - lejos.x, g.z - lejos.z) < (g.l ?? 2) + 9 && g !== q) antesJ.set(g, 1); } }
+    if (ANIMAL && i % 600 === 240) { lejos.x = lejosX; lejos.z = lejosZ; lejos.y = 0; }
+    if (ANIMAL) for (const g of R.lista) if (!g.fijo) { const dx = lejos.x - g.x, dz = lejos.z - g.z, a = dx * g.fx + dz * g.fz, l = Math.abs(dx * g.fz - dz * g.fx), dentro = Math.abs(a) < (g.l ?? 2) && l < (g.a_ ?? 0.9) && Math.abs(lejos.y - g.y) < 2; if (dentro && g.v > 1 && !antesJ.get(g)) { antesJ.set(g, 1); r.pisados++; if (VER) console.log('pisa', g.n, g.v.toFixed(1), g.motivo, g.moto, g.m, g.giro, g.s.toFixed(0), g.a.L.toFixed(0), i % 600); } }
     if (i === 900 && global.gc) { global.gc(); mem0 = process.memoryUsage().heapUsed; }
     const frente = new Map();
     if (T) for (const g of R.lista) if (!g.fijo) frente.set(g, [g.a, g.s + g.l - (g.moto ? 0.66 : g.m ? 3.35 : 1.3), g.e]);
@@ -86,9 +91,9 @@ async function uno(n) {
     const G = R.lista.filter((g) => !g.fijo); suma += G.length; if (G.length > r.max) r.max = G.length;
     if (i === 0) for (const g of G) est.set(g, { x: g.x, z: g.z, t: R.t, malo: false });
     const vivos = new Set(G);
-    for (const [g] of est) if (!vivos.has(g)) { if (i > 60 && g.pres > 0.05 && aLaVista(g)) r.desaparece++; est.delete(g); }
+    for (const [g] of est) if (!vivos.has(g)) { if (i > 120 && g.pres > 0.05 && aLaVista(g)) r.desaparece++; est.delete(g); }
     for (const g of G) {
-      let e = est.get(g); if (!e) { e = { x: g.x, z: g.z, t: R.t, malo: false }; est.set(g, e); if (i > 60 && aLaVista(g)) r.aparece++; }
+      let e = est.get(g); if (!e) { g.nac = R.t.toFixed(1); e = { x: g.x, z: g.z, t: R.t, malo: false }; est.set(g, e); if (i > 120 && aLaVista(g)) r.aparece++; }
       if (Math.hypot(g.x - e.x, g.z - e.z) > 1) { e.x = g.x; e.z = g.z; e.t = R.t; e.trab = false; } else if (R.t - e.t > 90 && !e.trab) { e.trab = true; r.trabados++; if (VER) { let o = g, v = [], k = 0; while (o && k++ < 8) { v.push([o.n, o.motivo, o.paso ? 'P' : '-', o.s.toFixed(0) + '/' + o.a.L.toFixed(0), o.b ? 'b' : 'nob', o.v.toFixed(1), o.x.toFixed(0), o.z.toFixed(0), o.fx.toFixed(1), o.fz.toFixed(1), 'topo', o.topo?.n, 'retro', o.retro.toFixed(1), o.n, 'e', o.esp, o.espera.toFixed(0), o.m, o.lat.toFixed(1)].join(' ')); o = o.topo || o.ojos; if (v.length > 1 && o && o.n === g.n) break; } console.log('CADENA', v.join(' > ')); }
       if (VER) console.log('trabado', g.n, g.motivo, g.x.toFixed(1), g.z.toFixed(1), g.s?.toFixed(1), g.a?.L.toFixed(1), !!g.b, g.paso); if (T && g.b && !g.paso) { const j = T.junta(g.e); const q = T.motor.find((o) => o !== g && o.paso && o.a !== g.a && T.cruzan(g, o)); console.log('  junta', j?.sem, j?.n, j?.pare, 'linea', T.linea(g.e, g.a).toFixed(1), 'libre', T.libre(g, true), T.libre(g, false), 'choca con', q && [q.n, q.v.toFixed(1), q.motivo, q.x.toFixed(0), q.z.toFixed(0), q.ojos?.n, q.quieto.toFixed(0)], 'b.L', g.b.L.toFixed(1), 'en salida', T.motor.filter((o) => o.e === g.be && o.c === g.bc).map((o) => [o.n, o.s.toFixed(1), o.v.toFixed(1), o.motivo])); } }
       if (Math.hypot(g.x - cx, g.z - cz) < 30) pasaron.add(g.n);
@@ -102,7 +107,8 @@ async function uno(n) {
       const todos = R.lista;
       for (const g of G) for (const o of todos) {
         if (o === g || (!o.fijo && o.n <= g.n)) continue; const dx = o.x - g.x, dz = o.z - g.z; if (dx > 20 || dx < -20 || dz > 20 || dz < -20) continue;
-        if (solapa(g, o)) { const k = g.n + '-' + (o.fijo ? 'q' + o.x.toFixed(0) : o.n); if (!pares.has(k)) { pares.add(k); r.choques++; if (VER && r.choques < 8) console.log('choque', k, o.fijo ? 'estacionado' : '', g.x.toFixed(1), g.z.toFixed(1), g.v.toFixed(1), g.moto, o.moto); } }
+        if (solapa(g, o)) { const k = g.n + '-' + (o.fijo ? 'q' + o.x.toFixed(0) : o.n); if (!pares.has(k)) { pares.add(k); r.choques++; if (VER && r.choques < 8) console.log('DET', [g, o].map((q) => [q.n, q.moto, q.m, 'd', Math.hypot(q.x - cx, q.z - cz).toFixed(0), 't', R.t.toFixed(1), 'v', q.v?.toFixed(2), 'l', q.l?.toFixed(2), 'a', q.a_, 'pos', q.x.toFixed(2), q.z.toFixed(2), 'f', q.fx?.toFixed(2), q.fz?.toFixed(2), 's', q.s?.toFixed(1), q.a?.L?.toFixed(1), 'lat', q.lat?.toFixed(2), 'mot', q.motivo, 'retro', q.retro?.toFixed(1), 'nac', q.nac].join(' ')).join(' || '));
+          if (VER && r.choques < 8) console.log('choque', k, o.fijo ? 'estacionado' : '', g.x.toFixed(1), g.z.toFixed(1), g.v.toFixed(1), g.moto, o.moto); } }
       }
     }
   }
