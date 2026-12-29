@@ -134,13 +134,12 @@ vec3 CustomToneMapping(vec3 color) {
   const quality = pickQuality(renderer.capabilities.maxTextureSize); quality.antialias = antialias; turno.liviano(quality.tier !== 'hi');
 
   const manifest = await (await fetch(new URL('../data/manifest.json', import.meta.url))).json();
-  const extra = Promise.all([cargarEspecies(manifest), cargarMateriales(), cargarCerros(), cargarBorde()]);
-  let verde = null; const verdeP = alBoton.then(() => cargarVerde(quality.props < 1)).then((v) => { verde = v; }); // árboles de cerro: solo se suman al armar zonas, que los esperan
+  const extra = Promise.all([cargarEspecies(manifest), cargarMateriales(), cargarVerde(quality.props < 1), cargarCerros(), cargarBorde()]);
   const recortesP = fetch(new URL('../data/recortes.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).catch((e) => { console.warn('recortes', e); return []; }); // sin el archivo, las cajas quedan como vienen
   const data = await loadAll(manifest, quality, (p) => { $('#bar i').style.width = (p * 100).toFixed(1) + '%'; $('#status').textContent = `Cargando relieve e imagen satelital… ${(p * 100) | 0}%`; });
   const recortes = indiceRecortes(await recortesP);
   const particiones = indiceParticiones(await fetch(new URL('../data/particiones.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).catch((e) => { console.warn('particiones', e); return []; }));
-  const [especies, materiales, obras, borde] = await extra; // qué especie es cada árbol y de qué son las casas, donde hay dato
+  const [especies, materiales, verde, obras, borde] = await extra; // qué especie es cada árbol y de qué son las casas, donde hay dato
   $('#status').textContent = 'Levantando la cordillera…';
   await new Promise((r) => setTimeout(r, 40)); // deja pintar el estado antes del trabajo pesado (sin rAF: no corre con la pestaña oculta)
 
@@ -209,7 +208,7 @@ vec3 CustomToneMapping(vec3 color) {
     };
     zones.onBin = (key, d) => sigue(key, d, 0);
     zones.onDrop = (key, d) => { props.dropZone(key, d); lejos.soltar(key); };
-    { const poner = zones.onBin; zones.onBin = (key, d) => { const viva = zones.bins.get(key); verdeP.then(() => { if (zones.bins.get(key) === viva) poner(key, d); }); }; }
+    { const poner = zones.onBin; zones.onBin = (key, d) => { const viva = zones.bins.get(key); verde.listo.then(() => { if (zones.bins.get(key) === viva) poner(key, d); }); }; }
   }
   if (data.lines.river) props.river = new RiverIndex(data.lines.river);
   if (data.lines.canal) props.canal = new RiverIndex(data.lines.canal);
