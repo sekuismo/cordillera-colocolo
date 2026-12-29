@@ -21,7 +21,7 @@ export const COPA_VERT = /* glsl */ `
       } else if (marcas > 7.5) p.y = min(p.y, alto * (0.7 + 0.05 * fract(aC.w * 23.0))); // mocha
       if (deLaForma < -0.5) p.y -= min(length(p.xz) * 0.3, max(0.0, p.y - 1.6)) * (0.4 + fract(aC.w * 5.0)); // ramas colgantes
       if (!columna && !mata && (kind > 2.5 || marcas > 15.5) && alto > 3.9) { // por debajo pasa una persona
-        float libre = min(2.1 + (deLaForma < -0.5 ? 1.0 : 0.7) * aC.z * iSV.x * (0.5 + 0.5 * anchura) + 0.45 * fract(aC.w * 13.0), 0.66 * alto);
+        float libre = min(2.05 + (deLaForma < -0.5 ? 1.5 : 1.3) * aC.z * iSV.x * (0.5 + 0.5 * anchura) + 0.35 * fract(aC.w * 13.0), 0.72 * alto);
         p.y = max(p.y, libre);
       }
     }
