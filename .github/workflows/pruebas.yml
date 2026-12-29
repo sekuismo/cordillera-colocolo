@@ -3,13 +3,14 @@
 name: pruebas
 on:
   push:
-    branches: [main]
+    branches: [main, claude/project-thread-6vnfhc]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: pruebas-${{ github.ref }}
   cancel-in-progress: true
+# Chromium usa las bibliotecas que la máquina ubuntu-24.04 ya trae: instalarlas con apt a veces deja el trabajo pegado.
 defaults:
   run:
     working-directory: tools
@@ -31,7 +32,6 @@ jobs:
         with: { path: ~/.cache/ms-playwright, key: 'chromium-${{ runner.os }}-${{ hashFiles(''tools/package-lock.json'') }}' }
       - run: npx playwright install chromium
         if: steps.chromium.outputs.cache-hit != 'true'
-      - run: npx playwright install-deps chromium
       - run: npm run test:nodo
 
   huella:
@@ -69,5 +69,4 @@ jobs:
         with: { path: ~/.cache/ms-playwright, key: 'chromium-${{ runner.os }}-${{ hashFiles(''tools/package-lock.json'') }}' }
       - run: npx playwright install chromium
         if: steps.chromium.outputs.cache-hit != 'true'
-      - run: npx playwright install-deps chromium
       - run: npm run test:juego -- --shard=${{ matrix.parte }}/8
