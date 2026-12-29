@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { registerHooks } from 'node:module';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 
 export const URBANO = [13117, 42594, 14322, 43814]; // el centro lo dibuja urban.js: ahí no se pone nada
 const G = 32; // m: celda de la rejilla
@@ -98,7 +98,7 @@ export async function obstaculos(repo, huella) {
   registerHooks({ resolve: (s, c, n) => (s === 'three' ? { url: pathToFileURL(path.join(repo, 'vendor/three.module.min.js')).href, shortCircuit: true } : n(s, c)) });
   const real = globalThis.fetch;
   globalThis.location = { search: '', href: 'http://localhost/' };
-  globalThis.fetch = async (u) => { const f = new URL(String(u).split('?')[0]).pathname; return fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response(null, { status: 404 }); };
+  globalThis.fetch = async (u) => { const f = fileURLToPath(String(u).split('?')[0]); return fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response(null, { status: 404 }); };
   const { Conjuntos } = await import(pathToFileURL(path.join(repo, 'src/conjuntos.js')).href);
   const villas = await Conjuntos.carga({ hf: { height: () => 0 }, env: {} });
   for (const m of villas.indice) await villas.baja(m.id);
