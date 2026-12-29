@@ -323,6 +323,7 @@ vec3 CustomToneMapping(vec3 color) {
       alCargar: (x0, z0, lado) => { if (props.zoneCells) props.rehaceZona(x0, z0, lado); } }) : null));
   if (veredas) { veredas.omite = (x, z) => plazaNunoa.sinVereda(x, z); scene.add(veredas.group); props.veredas = veredas; if (props.zoneCells) props.accesos = new Accesos({ veredas, props, urban }); }
   roadside.calles(props.streets, props, data.skyline); // para que los postes no caigan en la calzada ni en un edificio
+  if (infra) { const tapa = (x, z, alto) => infra.tapa(x, z, alto); roadside.tapa = tapa; letreros.tapa = tapa; if (objetos) objetos.tapa = tapa; } // nada atraviesa los tableros de los pasos sobre nivel
   roadside.veredas = veredas;
   if (infra) { labels.add(infra.labels); }
   player.deck = (x, z) => Math.max(infra ? infra.deckAt(x, z) : -Infinity, urban ? urban.techo(x, z) : -Infinity);

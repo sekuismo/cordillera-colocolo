@@ -179,6 +179,7 @@ export class ObjetosCalle {
     this.malla.position.set(x, 0, z); this.malla.updateMatrixWorld();
     for (const [, l, q] of cerca) {
       const ox = l[q], oz = l[q + 1], tipo = l[q + 2], giro = l[q + 3], p = l[q + 4];
+      if (tipo !== LOMO && this.tapa && this.tapa(ox, oz, tipo === GRIFO ? 1.5 : tipo === VALLA ? 12 : 6)) continue; // no atraviesan pasos sobre nivel
       const v = (Math.floor(Math.abs(Math.sin(ox * 12.9898 + oz * 78.233)) * 43758.5453) % 8);
       const M = tipo === LOMO ? this._lomo(ox, oz, giro, p / 10) : molde(tipo, p, tipo === VALLA ? v & 3 : tipo === GRIFO ? (v ? 0 : 1) : v & 1);
       if (n + M.length / 10 > this.max) break;
