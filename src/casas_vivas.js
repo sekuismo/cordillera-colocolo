@@ -6,7 +6,7 @@ import { rutaZona, sumaPoniente } from './poniente.js';
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
 import { DE_FICHA } from './casas_fichas.js';
-import { pendiente } from './casas_2.js';
+import { pendiente, APAGADO as SIN_CASAS2 } from './casas_2.js';
 
 const PASO = 14, PLAZO = 1.2;              // m caminados para rehacer; ms por cuadro
 const CERCA = 120, LEJOS = 250;            // m: antenas, platos y chimeneas; cobertizos y planchas
@@ -270,7 +270,7 @@ export class CasasVivas {
   // Celda del juego ya armada, o armada igual que en el juego y guardada aparte.
   *_celda(ti, ix, iz) {
     const t = this.props.types[ti], k = ix * 65536 + iz, c = t.cache.get(k) || this.propias.get(ti + ':' + k); if (c) return c;
-    const n = this.props._realCell(ti, ix, iz); if (ti === 5 && n.length) n.tipo = this.props._tipos?.(n); this.propias.set(ti + ':' + k, n); yield; return n;
+    const n = this.props._realCell(ti, ix, iz); if (!SIN_CASAS2 && ti === 5 && n.length) n.tipo = this.props._tipos?.(n); this.propias.set(ti + ':' + k, n); yield; return n;
   }
   // Lo que rodea a una celda de casas: casas vecinas, paños de cierro, troncos y locales.
   *_alrededor(ix, iz) {
