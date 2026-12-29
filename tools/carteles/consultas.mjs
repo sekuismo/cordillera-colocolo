@@ -39,6 +39,11 @@ export async function abre(mundo) {
   const { Veredas } = await imp('src/veredas.js'), indice = JSON.parse(fs.readFileSync(path.join(RAIZ, 'data/veredas/indice.json'), 'utf8'));
   const W = new Veredas({ base: null, indice, hf: J.hf, env: {}, shadowTex: null, manifest: J.manifest });
   const vol = { arbol: [], cierro: [] };
+  const abierto = (x, z, giro, largo) => { // como equipamiento.abre: bajo un edificio, junto a su reja o frente a su puerta
+    const ax = Math.cos(giro) * largo * 0.45, az = -Math.sin(giro) * largo * 0.45;
+    return [[x, z], [x + ax, z + az], [x - ax, z - az]].some(([px, pz]) => M.edificio(px, pz, 0.6) || rejas.en(px, pz).some((s) => aTramo(px, pz, ...s) < 1.2)
+      || eq.en(px, pz).some((o) => { const d = o.puerta, v = (px - d.x) * d.nx + (pz - d.z) * d.nz; return o.main && v > -0.5 && v < 14 && Math.abs((px - d.x) * d.nz - (pz - d.z) * d.nx) < d.w / 2 + 0.2; }));
+  };
   const casas = new Rejilla(32), cierros = new Rejilla(32), arboles = new Rejilla(16), bloques = new Rejilla(64);
   const f64 = (f) => new Float64Array(ab(fs.readFileSync(path.join(mundo, f))));
   const bloque = (b) => { const R = Math.hypot(Math.max(-b[4], b[5]), b[6]) + 3; bloques.pon(b, b[0] - R, b[1] - R, b[0] + R, b[1] + R); };
@@ -58,11 +63,18 @@ export async function abre(mundo) {
       for (const [ti, p] of l) {
         const [x, z] = W.rejilla.size ? W.mover(ti, p[0], p[1]) : p;
         if (ti === 3) arboles.pon([x, z], x - 3, z - 3, x + 3, z + 3);
-        else { const h = p[3] / 2, ax = x - Math.cos(p[2]) * h, az = z + Math.sin(p[2]) * h, bx = x + Math.cos(p[2]) * h, bz = z - Math.sin(p[2]) * h; cierros.pon([ax, az, bx, bz], Math.min(ax, bx) - 2, Math.min(az, bz) - 2, Math.max(ax, bx) + 2, Math.max(az, bz) + 2); }
+        else if (!abierto(x, z, p[2], p[3])) { const h = p[3] / 2, ax = x - Math.cos(p[2]) * h, az = z + Math.sin(p[2]) * h, bx = x + Math.cos(p[2]) * h, bz = z - Math.sin(p[2]) * h; cierros.pon([ax, az, bx, bz], Math.min(ax, bx) - 2, Math.min(az, bz) - 2, Math.max(ax, bx) + 2, Math.max(az, bz) + 2); }
       }
     }
     vol.arbol = vol.cierro = null;
   }
+  const Wp = new Veredas({ base: null, indice, hf: J.hf, env: {}, shadowTex: null, manifest: J.manifest }), leidas = new Set();
+  M.enVereda = async (x, z) => {
+    for (let i = Math.floor((x - 40) / indice.zona); i <= Math.floor((x + 40) / indice.zona); i++) for (let j = Math.floor((z - 40) / indice.zona); j <= Math.floor((z + 40) / indice.zona); j++) {
+      const k = i + '_' + j; if (!leidas.has(k) && indice.zonas.includes(k)) await Wp._lee(ab(gz('data/veredas/' + k + '.bin')), k); leidas.add(k);
+    }
+    return !!Wp.en(x, z);
+  };
   M.casa = (x, z, r = 0) => casas.en(x, z).some(([cx, cz, co, si, lx, lz]) => { const ox = x - cx, oz = z - cz; return Math.abs(co * ox - si * oz) < lx + r && Math.abs(si * ox + co * oz) < lz + r; });
   M.bloque = (x, z, r = 0) => bloques.en(x, z).some(([bx, bz, tx, tz, t0, t1, S]) => { const ox = x - bx, oz = z - bz, t = ox * tx + oz * tz; return t > t0 - r && t < t1 + r && Math.abs(oz * tx - ox * tz) < S + r; });
   M.cierro = (x, z, m) => cierros.en(x, z).some((s) => aTramo(x, z, ...s) < m);
@@ -84,7 +96,7 @@ export async function abre(mundo) {
   }
   otros.push(['vía', (x, z) => vias.en(x, z).some((s) => aTramo(x, z, ...s) < 3.5)]);
   if (J.cuadra) otros.push(['cuadra hecha a mano', (x, z) => J.cuadra.tapa(x, z)]);
-  if (J.infra) otros.push(['puente', (x, z) => J.infra.deckAt(x, z) > -Infinity]);
+  if (J.infra) otros.push(['puente', (x, z) => [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].some(([a, b]) => J.infra.deckAt(x + a, z + b) > -Infinity)]);
 
   // ¿Qué impide plantar un poste aquí? Cadena vacía: nada.
   M.estorba = (x, z, r = 0.15) => {

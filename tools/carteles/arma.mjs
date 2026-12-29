@@ -148,6 +148,7 @@ const U = universo(M);
 R.inst = { total: U.length, ya: 0, puestas: 0, sin: 0, porTipo: {} };
 const enMuro = (x, z, nx, nz, w) => { // ¿cabe una placa de ancho w en este plano, sin nada delante?
   for (const f of [-0.45, 0, 0.45]) { const qx = x + nz * w * f + nx * 0.35, qz = z - nx * w * f + nz * 0.35; if (S.pisa(qx, qz, 0) || M.arbol(qx, qz, 0.7) || M.bloque(qx, qz, 0) || M.casa(qx, qz, 0) || M.edificio(qx, qz, 0)) return false; }
+  for (const f of [-0.4, 0, 0.4]) for (const d of [0.5, 1.2, 2, 3]) if (M.cierro(x + nz * w * f + nx * d, z - nx * w * f + nz * d, 0.3)) return false; // ni detrás de otro cierro
   return libreDeCartel(x, z, w / 2 + 1);
 };
 function porton(o) { // como equipamiento_formas.js: el punto de la reja más cercano a la línea que sale de la puerta
@@ -174,7 +175,9 @@ function* enReja(o, w) {
 function* enFachada(o, w, encima) {
   const P = M.lados(o.P), e = P[Math.min(o.f, P.length - 1)], [ax, az, bx, bz, nx, nz, L] = e, mx = (ax + bx) / 2, mz = (az + bz) / 2, tx = (bx - ax) / L, tz = (bz - az) / L;
   const h = w / (w > 1.6 ? 4 : 2);
-  if (encima && L > w + 0.3 && o.H >= 3.2 + h) yield { x: mx + nx * 0.14, z: mz + nz * 0.14, nx, nz, y: 3.2 + h / 2 }; // sobre el alero, si el muro alcanza
+  // sobre la puerta: con alero (colegios, municipales, universidades) va en su borde de afuera, para que no lo tape
+  const vuelo = o.cls === 0 ? 1.2 : o.cls === 7 || (o.cls === 6 && o.tp !== 1) ? 1.5 : 0, pie = vuelo ? 3.13 : o.cls === 1 ? 2.8 : 3.1;
+  if (encima && L > w + 0.3 && o.H >= pie + h - (vuelo ? 0.6 : 0.1)) yield { x: mx + nx * (vuelo + 0.14), z: mz + nz * (vuelo + 0.14), nx, nz, y: pie + h / 2 };
   const puerta = Math.min(o.cls === 0 ? Math.min(3, L - 0.6) : 2.6, L * 0.55) / 2 + 0.3;
   for (const s of [-1, 1]) for (let t = puerta + w / 2; t <= L / 2 - w / 2 - 0.1; t += 0.6) yield { x: mx + tx * s * t + nx * 0.13, z: mz + tz * s * t + nz * 0.13, nx, nz, y: 1.55 };
   for (const [ax2, az2, bx2, bz2, nx2, nz2, L2] of P) if (L2 > w + 0.3 && nx2 * nx + nz2 * nz > -0.3) for (const f of [0.5, 0.25, 0.75]) { const x = ax2 + (bx2 - ax2) * f, z = az2 + (bz2 - az2) * f; if (Math.min(f, 1 - f) * L2 > w / 2) yield { x: x + nx2 * 0.13, z: z + nz2 * 0.13, nx: nx2, nz: nz2, y: 1.9 }; }
@@ -241,6 +244,8 @@ for (const o of M.equip) {
         const x = w.x - dz * l, z = w.z + dx * l;
         // el panel va atravesado, de 4 m: tiene que caber entero
         if ([-2.3, -1.1, 0, 1.1, 2.3].some((t) => M.estorba(x - dz * t, z + dx * t, 0.8) || M.arbol(x - dz * t, z + dx * t, 3) || M.cierro(x - dz * t, z + dx * t, 0.6)) || !libreDeCartel(x, z, 12)) continue;
+        let vereda = false; for (const t of [-2.2, -1.4, 0, 1.4, 2.2]) vereda ||= await M.enVereda(x - dz * t, z + dx * t);
+        if (vereda) continue; // nunca sobre la vereda
         pone({ x, z, t: F.CAMINERO, e: Math.floor(azar(e.x, e.z, 33) * 6), w: 4, y: 4.2, yaw: rumboDe(dx, dz) }); hechos.add(cel); listo = true;
       }
       if (listo) break;
