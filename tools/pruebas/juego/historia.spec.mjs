@@ -24,7 +24,7 @@ test('juega la primera misión, pierde, reintenta y vuelve al modo libre', async
   await page.keyboard.press('KeyT'); expect(await page.evaluate(() => window.__juego.player.animal.id), 'en la historia no se cambia de animal').toBe('enbici');
   await va('tranza'); await espera(habla, 'el encargo'); await calla();
   await va('casa'); await espera(accion, 'dejar la bici'); await page.locator('#h-accion').click();
-  await va('sube'); await espera(() => window.__juego.historia.bus, 'viene la micro'); await calla();
+  await va('sube'); await espera(() => !!window.__juego.historia.bus, 'viene la micro'); await calla();
   await espera(accion, 'subirse a la micro'); await page.locator('#h-accion').click();
   await page.locator('#h-salta').click(); await espera(() => window.__juego.historia.fueViaje && !window.__juego.historia.viaje, 'llega la micro');
   await va('colegio'); await espera(() => window.__juego.historia.quieto && window.__juego.historia.lineas, 'la entrada del colegio'); await calla();

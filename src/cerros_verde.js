@@ -7,17 +7,25 @@
 //    donde la malla de cerca se achica. Se leen de props.real, ya con su especie y escala: cada tarjeta tiene en metros
 //    el ancho, el alto y el color de la malla que reemplaza. Más allá de 2 km se ralean, sin agrandarse.
 import { primeros } from './dist.js';
+import { pideDato } from './desempaca.js';
+import { alBoton } from './boton.js';
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { turno } from './turno.js';
+import { MAXC } from './arbolado.js';
 
 const ZONA = 4096, LADO = 2048, FIN = 4500, PLENO = 2000, POR_CUADRO = 2500;
 
 // Opcional: si el archivo no está o viene de otra versión, el juego sigue con los árboles de siempre.
-export async function cargarVerde(liviano) {
+// Devuelve altiro: el archivo se pide cuando ya está el botón y main.js no arma ninguna zona antes de `listo`.
+export function cargarVerde(liviano) {
+  let v = null;
+  return { listo: alBoton.then(() => lee(liviano)).then((r) => { v = r; }), sumar: (key, d) => (v ? v.sumar(key, d) : d) };
+}
+async function lee(liviano) {
   try {
-    const r = await fetch(new URL('../data/cerros_verde.bin', import.meta.url)); if (!r.ok) return null;
-    const b = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    const datos = await pideDato('cerros_verde.bin'); if (!datos) return null;
+    const b = new Uint8Array(datos);
     const dv = new DataView(b.buffer), n = dv.getUint32(0, true), cab = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n)));
     if (cab.v !== 2) return null;
     const zonas = new Map(); let o = 4 + n;
@@ -46,7 +54,7 @@ attribute vec4 iV;    // orden al azar (0 a 1: los de valor alto se van primero 
 uniform float uCerca;
 uniform vec2 uCoreSize;
 uniform sampler2D uShadow;
-uniform vec4 uCopa[16], uPalma[8];
+uniform vec4 uCopa[${MAXC}], uPalma[8];
 uniform vec3 uLeaf;
 varying vec2 vQ; varying vec3 vRel; varying float vVar, vTipo, vSol, vAlto;
 void main() {
@@ -73,8 +81,8 @@ void main() {
 }`;
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
-uniform vec4 uCopa[16];
-uniform vec3 uVerdeA[16], uVerdeB[16], uOtono[16], uPalmaA[8], uPalmaB[8];
+uniform vec4 uCopa[${MAXC}];
+uniform vec3 uVerdeA[${MAXC}], uVerdeB[${MAXC}], uOtono[${MAXC}], uPalmaA[8], uPalmaB[8];
 varying vec2 vQ; varying vec3 vRel; varying float vVar, vTipo, vSol, vAlto;
 void main() {
   float a = atan(vQ.y, vQ.x), v = fract(vVar), kind = mod(floor(vVar), 32.0), x = vQ.x;

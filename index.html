@@ -218,6 +218,8 @@ button, input, label { touch-action: manipulation; } body.ampliada #c { touch-ac
 <link rel="modulepreload" href="./src/equipamiento.js">
 <link rel="modulepreload" href="./src/campo.js">
 <link rel="modulepreload" href="./src/plazas.js">
+<link rel="modulepreload" href="./src/altura_viva.js">
+<link rel="modulepreload" href="./src/hitos.js">
 <link rel="modulepreload" href="./src/rio.js">
 <link rel="modulepreload" href="./src/paisaje.js">
 <link rel="modulepreload" href="./src/carve.js">
@@ -227,6 +229,7 @@ button, input, label { touch-action: manipulation; } body.ampliada #c { touch-ac
 <link rel="modulepreload" href="./src/sat.js">
 <link rel="modulepreload" href="./src/streetnames.js">
 <link rel="modulepreload" href="./src/letreros.js">
+<link rel="modulepreload" href="./src/carteles.js">
 <link rel="modulepreload" href="./src/autopistas.js">
 <link rel="modulepreload" href="./src/progreso.js">
 <link rel="modulepreload" href="./src/recorrido.js">
@@ -261,10 +264,13 @@ button, input, label { touch-action: manipulation; } body.ampliada #c { touch-ac
 <link rel="modulepreload" href="./src/borde.js">
 <link rel="modulepreload" href="./src/no_construccion.js">
 <link rel="modulepreload" href="./src/turno.js">
+<link rel="modulepreload" href="./src/desempaca.js">
+<link rel="modulepreload" href="./src/boton.js">
 <link rel="modulepreload" href="./src/calle_viva.js">
 <link rel="modulepreload" href="./vendor/utils/BufferGeometryUtils.js">
 <link rel="modulepreload" href="./src/san_jose.js">
 <link rel="modulepreload" href="./src/dist.js">
+<link rel="modulepreload" href="./src/arbolado.js">
 <link rel="modulepreload" href="./src/muro_color.js">
 <link rel="modulepreload" href="./src/zonas_rurales.js">
 <link rel="modulepreload" href="./src/aguas.js">
@@ -276,6 +282,7 @@ button, input, label { touch-action: manipulation; } body.ampliada #c { touch-ac
 <link rel="modulepreload" href="./src/lugares.js">
 <link rel="modulepreload" href="./src/fachadas_tipos.js">
 <link rel="modulepreload" href="./src/casas_tipos.js">
+<link rel="modulepreload" href="./src/casas_2.js">
 <link rel="modulepreload" href="./src/casas_fichas.js">
 <link rel="modulepreload" href="./src/cierros.js">
 <link rel="modulepreload" href="./src/cierros_vistos.js">
@@ -287,6 +294,7 @@ button, input, label { touch-action: manipulation; } body.ampliada #c { touch-ac
 <link rel="modulepreload" href="./src/hileras.js">
 <link rel="modulepreload" href="./src/zocalos.js">
 <link rel="modulepreload" href="./src/galpones.js">
+<link rel="modulepreload" href="./src/arbolado_glsl.js">
 <link rel="modulepreload" href="./src/puentes.js">
 <link rel="modulepreload" href="./src/canchas_datos.js">
 <link rel="modulepreload" href="./src/canchas_formas.js">
@@ -302,10 +310,15 @@ button, input, label { touch-action: manipulation; } body.ampliada #c { touch-ac
 <link rel="modulepreload" href="./src/equipamiento_formas.js">
 <link rel="modulepreload" href="./src/campo_formas.js">
 <link rel="modulepreload" href="./src/plazas_datos.js">
+<link rel="modulepreload" href="./src/altura_viva_atlas.js">
+<link rel="modulepreload" href="./src/altura_viva_piezas.js">
+<link rel="modulepreload" href="./src/altura_viva_edificios.js">
 <link rel="modulepreload" href="./src/metro.js">
 <link rel="modulepreload" href="./src/metro_estaciones.js">
 <link rel="modulepreload" href="./src/metro_nivel.js">
 <link rel="modulepreload" href="./src/zona-formato.js">
+<link rel="modulepreload" href="./src/carteles_datos.js">
+<link rel="modulepreload" href="./src/carteles_pinta.js">
 <link rel="modulepreload" href="./src/secretos.js">
 <link rel="modulepreload" href="./src/letreros_estilo.js">
 <link rel="modulepreload" href="./src/letreros_vista.js">
@@ -389,6 +402,8 @@ button, input, label { touch-action: manipulation; } body.ampliada #c { touch-ac
 <link rel="modulepreload" href="./src/muros_vistos.js">
 <link rel="modulepreload" href="./src/fachadas_datos.js">
 <link rel="modulepreload" href="./src/fachadas_sii.js">
+<link rel="modulepreload" href="./src/casas_comunas.js">
+<link rel="modulepreload" href="./src/tendido.js">
 <link rel="modulepreload" href="./src/plaza_nunoa_datos.js">
 <link rel="modulepreload" href="./src/gente_mallas.js">
 <link rel="preload" href="./data/particiones.json" as="fetch" crossorigin fetchpriority="low">
@@ -544,6 +559,7 @@ button, input, label { touch-action: manipulation; } body.ampliada #c { touch-ac
     <p class="note credits"><b>Desarrollado por Esteban Muñoz.</b></p>
     <p class="note credits">Relieve: Copernicus DEM GLO-30 © DLR/Airbus, ESA. Imagen: Sentinel-2 cloudless 2016 por EOX (CC BY 4.0), contiene datos Copernicus Sentinel modificados. Cobertura de suelo: © ESA WorldCover 2021 (CC BY 4.0). Mapa: <a href="https://leafletjs.com">Leaflet</a> (BSD-2), calles y buscador de OpenStreetMap. Nombres, caminos, puentes, viaductos de Metro, teleféricos, líneas eléctricas y ríos: © colaboradores de OpenStreetMap (ODbL). Bencineras, techos abiertos, copas de agua, canchas, plazas y piscinas: © colaboradores de OpenStreetMap (ODbL). Colores de los letreros de 582 locales: leídos en fotos de Mapillary (CC BY-SA 4.0). Basureros, bancas y quioscos: lugar detectado en fotos por Mapillary (CC BY-SA 4.0) y © colaboradores de OpenStreetMap (ODbL). Pórticos, peajes, pantallas acústicas y letreros de autopista: © colaboradores de OpenStreetMap (ODbL), y lugar de los letreros según Mapillary (CC BY-SA 4.0). Letreros de calle, señales y paraderos: © colaboradores de OpenStreetMap (ODbL); los paraderos, con datos de origen de la Coordinación de Transportes de Santiago (red.cl y transantiago.cl). Numeración de las cuadras: OpenAddresses, vía Overture Maps Foundation (CC BY 4.0). Locales del recorrido: OpenStreetMap (ODbL) y Overture Maps Foundation, <i>places</i> (datos de Meta y Microsoft bajo <a href="https://cdla.dev/permissive-2-0/" target="_blank" rel="noopener">CDLA-Permissive 2.0</a>; de AllThePlaces, CC0). Árboles: Canopy Height Maps v2 (2026) y High Resolution Canopy Height Maps © Meta y WRI (CC BY 4.0), modificados. Plazas y parques de Las Condes: Municipalidad de Las Condes (CC BY 4.0). Edificios: Overture Maps Foundation (ODbL), con datos de OpenStreetMap, Microsoft y Google Open Buildings. Alturas estimadas: Google Open Buildings 2.5D Temporal (CC BY 4.0), modificadas. Pisos leídos en fotos de Mapillary © ariellopez, kaart_360, kaart_1, kaart_3, kaart_4, kaartcam, uribarri y chachafish (CC BY-SA 4.0). Materiales y techos: INE, Censo 2024 (CC BY-SA 4.0), agregado y modificado. Veredas y soleras: deducidas de © colaboradores de OpenStreetMap (ODbL) y de las manzanas del Censo (INE, CC BY-SA 4.0), modificados. Color de muro de algunos edificios: fotos de Mapillary (CC BY-SA 4.0) de ariellopez, kaart_1, kaart_3, kaart_360, kaartcam, uribarri. Imagen de alta resolución (por streaming, no se guarda): Esri World Imagery · Esri, Vantor, Earthstar Geographics y la comunidad de usuarios GIS.</p>
     <p class="note credits">Números de casa: <a href="https://www.ine.gob.cl">Instituto Nacional de Estadísticas de Chile</a>, vía AddressForAll, OpenAddresses y Overture Maps (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">CC BY-SA 4.0</a>; solo posición y número, asociados a su calle), y © colaboradores de OpenStreetMap (ODbL). Donde no hay dato, la casa va sin placa.</p>
+    <p class="note credits">Señales de tránsito: detectadas en fotos por Mapillary (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">CC BY-SA 4.0</a>); calles y sentidos de © colaboradores de OpenStreetMap (ODbL). Donde no hay fotos, algunos PARE y ceda el paso se suponen por regla.</p>
     <p class="note credits">Fachadas de edificios de tres pisos o más de Santiago: nueve tipos propios definidos a partir de fotos de ariellopez, jloaiza, kaart_1, kaart_3, kaart_360, kaart_4, kaartcam, mmoorrggaann y uribarri en Mapillary (CC BY-SA 4.0); límites comunales de © colaboradores de OpenStreetMap (ODbL).</p>
     <p class="note credits">Catedral Metropolitana: detalles modelados con referencia a la <a href="https://commons.wikimedia.org/wiki/File:2017_Santiago_de_Chile_-_Catedral_de_Santiago.jpg">fotografía de Felipe Restrepo Acosta</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
     <p class="note credits">Centro de Santiago: modelos propios hechos a partir de fotos de ariellopez, kaart_1, kaart_3 y kaart_360 en Mapillary (CC BY-SA 4.0), y de Rodrigo Fernández, Carlos Figueroa (CC BY-SA 4.0) y Marca Chile (CC BY-SA 2.0) en Wikimedia Commons.</p>

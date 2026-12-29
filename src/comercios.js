@@ -3,6 +3,7 @@
 // los nombres de OpenStreetMap ya los pone signs.js, y donde hay uno aquí no se repite el letrero ni se tapa. El muro no se
 // guarda: se calcula cada vez sobre lo que esté dibujado (urban.js, casas de props.js, torres de city.js o teselas), y el frente
 // se encaja en sus vanos para no cortar ventanas. Todo sale de un atlas fijo y una sola malla instanciada.
+import { pideDespues } from './boton.js';
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { HITOS } from './city.js';
@@ -183,7 +184,7 @@ export class Comercios {
     }
     // Se anota qué letreros con nombre puso signs.js, para no repetirlos ni taparlos.
     signs.alArmar = () => { this.nombres = signs.quien; this.nv++; };
-    fetch(new URL('../data/comercios.json', import.meta.url)).then((r) => r.json()).then(({ tipos, p }) => {
+    pideDespues(new URL('../data/comercios.json', import.meta.url)).then((r) => r.json()).then(({ tipos, p }) => {
       let n = 0; const pinta = (k, color, toldo) => { tex.image.color(n, k, color, toldo); return n++; };
       this.locales = p.map(([x, z, t, color, toldo]) => ({ x, z, k: t < 0 ? 'neutro' : tipos[t], foto: color ? pinta(tipos[t], color) : -1, tela: toldo ? pinta(tipos[t], toldo, true) : -1 }));
       tex.needsUpdate = true; this.sig = '';
@@ -394,6 +395,7 @@ export class Comercios {
         }
       }
       if (!hecho) continue;
+      let cerrado = false; // cortina abajo a toda hora
       const { w, a, b, c, W, x, z, g, gmin, tope, rotulado, otro, frente } = hecho, yaw = Math.atan2(w.nx, w.nz);
       const en = (t, y, sale, ancho, alto, rec, incl, espejo) => pone(w.ax + w.dx * t + w.nx * sale, y, w.az + w.dz * t + w.nz * sale, yaw, ancho, alto, rec, incl, espejo);
       const tramo = (p, q, y0, y1, sale, rec) => en((p + q) / 2, (y0 + y1) / 2, sale, q - p, y1 - y0, rec);
@@ -403,7 +405,7 @@ export class Comercios {
       if (frente) {
         hb = w.arco || !conLetrero ? 0 : Math.max(0.3, Math.min(0.55, tope - 2.2));
         ho = tope - hb - 0.04; // alto de los vanos
-        const porton = s.k === 'bomberos', reja = s.k === 'colegio', cerrado = !porton && !reja && !w.institucional && de(3, 100) < 12;
+        const porton = s.k === 'bomberos', reja = s.k === 'colegio'; cerrado = !porton && !reja && !w.institucional && de(3, 100) < 12;
         const muro = s.osm && s.osm.f ? s.osm.f.muro : -1, marco = muro >= 0 ? R.pintura(muro) : R.liso(MUROS + ZOCALOS + (porton ? 1 : de(7, MARCOS)));
         if (muro >= 0) tramo(a, b, bajo, g + Math.max(ho + 0.1, rotulado ? tope : Math.min(3.25, w.alto(g) - 0.05)), 0.03, R.pintura(muro)); // el frente pintado de su color, detrás del letrero
         const dw = porton ? Math.min(3.2, W - 0.2) : Math.min(reja ? 1.8 : 1.05, W - 0.16), dh = porton ? Math.min(3, ho) : Math.min(2.35, ho);
@@ -458,7 +460,7 @@ export class Comercios {
           pone(bx, y, bz, yaw + Math.PI / 2, bl, bl, s.foto >= 0 ? R.fotoIcono(s.foto) : R.icono(tipo), 0, 1); break;
         }
       }
-      lista.push({ osm: !!s.osm, k: s.k, x, z, nx: w.nx, nz: w.nz, y: g + (frente ? tope / 2 : w.rotulo), suelo: g, w: W, tope, nombrado: !conLetrero, letrero: puesto, ajeno: otro, frente, arco: !!w.arco, clase: w.clase, sinCalle: !!w.sinCalle });
+      lista.push({ cerrado, s: s.osm || s, osm: !!s.osm, k: s.k, x, z, nx: w.nx, nz: w.nz, y: g + (frente ? tope / 2 : w.rotulo), suelo: g, w: W, tope, nombrado: !conLetrero, letrero: puesto, ajeno: otro, frente, arco: !!w.arco, clase: w.clase, sinCalle: !!w.sinCalle });
     }
     for (const at of [this.iPR, this.iSC, this.iUV]) at.needsUpdate = true;
     this.mesh.geometry.instanceCount = n; this.mesh.visible = n > 0; this.puestos = lista;

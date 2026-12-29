@@ -64,10 +64,12 @@ export class Environment {
       uFogDensity: { value: 2.4e-5 }, uTime: { value: 0 }, uLogF: { value: 2 / Math.log2(FAR + 1) },
       uSnowLine: { value: 4300 }, uStorm: { value: 0 }, uGreen: { value: 0 }, uLimo: { value: new THREE.Vector2(1, 1) }, uLeaf: { value: new THREE.Vector3(1, 0, 0) },
       uSomb: { value: null }, uSombR: { value: new THREE.Vector4() }, // sombras.js
+      uSmog: { value: new THREE.Vector4() }, uMirador: { value: 0 }, // miradores.js
     };
+    this.camY = { value: 0 }; // altura de la cámara, para la capa de esmog en el cielo
     this.sky = new THREE.Mesh(
       new THREE.SphereGeometry(1, 32, 16),
-      new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, uNoise: { value: noiseTex } }, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false }),
+      new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, uNoise: { value: noiseTex }, uCamY: this.camY }, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false }),
     );
     this.sky.frustumCulled = false; this.sky.renderOrder = 100;
 
@@ -133,7 +135,7 @@ export class Environment {
   }
 
   update(camera, time, dt = 0) {
-    this.uniforms.uTime.value = time;
+    this.uniforms.uTime.value = time; this.camY.value = camera.position.y;
     this.sky.position.copy(camera.position); this.precip.position.copy(camera.position);
     if (dt > 0) {
       if (this.auto) this.year = (this.year + dt / YEAR_SECONDS) % 1;

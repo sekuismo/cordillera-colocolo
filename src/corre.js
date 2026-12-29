@@ -24,7 +24,7 @@ export class Corre {
     zones.onDrop = (key, d) => { this.zonas.delete(key); if (suelta) suelta(key, d); };
   }
   async _trae(key, d) {
-    const nb = d.bld.length / 6, id = new Float64Array(nb); if (!nb) return;
+    const nb = d.bld.length / 6, id = new Float64Array(nb); if (!nb || key[0] === '-') return; // el poniente (claves negativas) no tiene data/corre
     for (let n = 0; n < nb; n++) id[n] = clave(d, d.bld[n * 6], d.bld[n * 6 + 1]); // antes de que otro módulo toque la lista
     try {
       const url = new URL(`../data/corre/${key}.bin`, import.meta.url), copia = id.slice(), h = await enHilo(url, { tipo: 'corre', ids: copia }, [copia.buffer]);

@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><title>banco casas2</title>
+<style>body{margin:0;background:#000}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "../../vendor/three.module.min.js" } }</script>
+<script type="module">
+// Las casas con el sombreador real del juego (props.js), sin mundo: una casa de cada ficha, de uno y de dos pisos.
+// ?desde=0&n=5  qué fichas · &pisos=2 · &d=16 distancia · &alto=1.7 · &lejos=1 sin piezas · &giro=0.3 mira de lado
+import * as THREE from 'three';
+import { Environment } from '../../src/env.js';
+import { Props } from '../../src/props.js';
+import { CASAS2 } from '../../src/casas_fichas.js';
+import { codigo } from '../../src/casas_2.js';
+const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? +q.get(k) : d);
+const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true }); renderer.setSize(innerWidth, innerHeight); document.body.append(renderer.domElement);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const uno = (r, g, b) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
+const env = new Environment(uno(128, 128, 128), 0.1); env.auto = false; env.setHour(num('hora', 14));
+const props = new Props({ hf: {}, manifest: { core: { sizeX: 1000, sizeZ: 1000 } }, env: env.uniforms, coreAlb: uno(120, 110, 90), land: { w: 1, h: 1, data: [0] }, labels: { items: [], kinds: [] }, shadowTex: uno(255, 255, 255), streets: null, amount: 1, materiales: null });
+const scene = new THREE.Scene(); scene.add(env.sky);
+const suelo = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshBasicMaterial({ color: 0x8d8a80 })); suelo.rotation.x = -Math.PI / 2; suelo.material.toneMapped = false; scene.add(suelo);
+const t = props.types[5], desde = num('desde', 0), n = num('n', 4), pisos = num('pisos', 1);
+const [lejos, cerca] = [t.lods[0], t.lods[t.lods.length - 1]], malla = num('lejos', 0) ? lejos : cerca;
+if (malla !== lejos) { props.ponProfundas?.(); }
+scene.add(malla.mesh);
+let x = 0; const L = num('L', 10), W = num('W', 8);
+for (let k = 0; k < n; k++) {
+  const ficha = (desde + k) % CASAS2.length, f = CASAS2[ficha];
+  const p = pisos > 1 && !['bungalow', 'corvi'].includes(f.id) ? 2 : 1;
+  const semilla = ((k * 7 + num('s', 3)) % 10 + 0.3) / 16;
+  x = (k - (n - 1) / 2) * (L + 1.5);
+  malla.iPR.array.set([x, -0.5, 0, num('giro', 0) - 400 * 2 * Math.PI * 0], k * 4);
+  malla.iSV.array.set([-(Math.round(L * 10) * 1000 + Math.round(W * 10)), p + semilla], k * 2);
+  malla.iTipo.array[k] = codigo(k * 9 + num('s', 3) * 31, 7, ficha, 2, true) + num('visto', 0) * 16384;
+}
+for (const a of [malla.iPR, malla.iSV, malla.iTipo, malla.iPie]) { a.needsUpdate = true; a.clearUpdateRanges?.(); }
+malla.mesh.geometry.instanceCount = n; malla.mesh.visible = true;
+const cam = new THREE.PerspectiveCamera(num('fov', 55), innerWidth / innerHeight, 0.3, 600000);
+const d = num('d', 17), g = num('mira', 0);
+cam.position.set(Math.sin(g) * d, num('alto', 1.7), W / 2 + Math.cos(g) * d); cam.lookAt(0, num('ojo', 2), 0); cam.updateMatrixWorld();
+t.uniforms.uCamRel.value.copy(cam.position); t.uniforms.uRange.value = 500; env.update(cam, 1, 0);
+renderer.render(scene, cam);
+window.listo = renderer.info.programs.map((p) => p.diagnostics?.runnable ?? true).every(Boolean);
+</script>

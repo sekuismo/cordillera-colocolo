@@ -19,6 +19,9 @@ const RAIZ = new URL('./', self.location).href, INDICE = RAIZ + 'index.html';
 const LISTA = 'santiago-lista-'; // nombre de una publicación con archivos.json (no es una caché)
 const OBJETOS = 'santiago-obj'; // caché única: cada archivo bajo la huella de su contenido
 const listas = new Map(); // nombre → promesa de su lista {ruta: huella}
+// barre() puede ir a medias cuando otra pestaña adopta una versión nueva: lo que ella anota aquí no se bota.
+const adoptando = new Map(); // nombre → lista {ruta: huella}, mientras adopta() la escribe
+const barridos = new Set(); // por cada barre() en curso, las adoptadas desde que partió: Map igual al de arriba
 const claves = new Map(); // id de pestaña o worker → promesa del nombre de su caché (o null: sin caché)
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -88,13 +91,17 @@ async function adopta(version, l, pagina) {
     }
   }
   const nombre = LISTA + version + '|' + (await huella(new TextEncoder().encode(l.texto)));
-  listas.set(nombre, Promise.resolve(l.archivos));
-  await anota('lista:' + nombre, l.archivos);
-  const antes = await lee('actual');
-  // Hasta que la versión nueva termine de cargar, sin conexión se abre la anterior.
-  if (antes && antes.nombre !== nombre && !(await lee('buena'))) await anota('buena', { nombre: antes.nombre });
-  await anota('actual', { nombre, version });
-  await (await caches.open(OBJETOS)).put(objetoURL(h), copiaDe(r, buf)).catch(() => {});
+  adoptando.set(nombre, l.archivos);
+  for (const b of barridos) b.set(nombre, l.archivos);
+  try {
+    listas.set(nombre, Promise.resolve(l.archivos));
+    await anota('lista:' + nombre, l.archivos);
+    const antes = await lee('actual');
+    // Hasta que la versión nueva termine de cargar, sin conexión se abre la anterior.
+    if (antes && antes.nombre !== nombre && !(await lee('buena'))) await anota('buena', { nombre: antes.nombre });
+    await anota('actual', { nombre, version });
+    await (await caches.open(OBJETOS)).put(objetoURL(h), copiaDe(r, buf)).catch(() => {});
+  } finally { adoptando.delete(nombre); }
   return nombre;
 }
 
@@ -147,6 +154,11 @@ async function trae(url, h) {
 
 // Con la versión nueva ya cargada: rescata lo que sirva de las cachés antiguas y bota lo que nadie usa.
 async function barre(nombre) {
+  const nuevas = new Map(adoptando);
+  barridos.add(nuevas);
+  try { await barreSalvo(nombre, nuevas); } finally { barridos.delete(nuevas); }
+}
+async function barreSalvo(nombre, nuevas) {
   const vivos = new Set((await self.clients.matchAll({ includeUncontrolled: true, type: 'all' })).map((c) => c.id));
   const meta = await caches.open(META), enUso = new Set([nombre]);
   const nombreDe = (req) => decodeURIComponent(req.url.slice(metaURL('').length));
@@ -171,10 +183,11 @@ async function barre(nombre) {
     }
     await caches.delete(n);
   }
-  for (const req of await objetos.keys()) if (!usadas.has(req.url.slice(objetoURL('').length))) await objetos.delete(req);
+  const esNueva = (h) => [...nuevas.values()].some((l) => Object.values(l).includes(h));
+  for (const req of await objetos.keys()) { const h = req.url.slice(objetoURL('').length); if (!usadas.has(h) && !esNueva(h)) await objetos.delete(req); }
   for (const req of await meta.keys()) {
     const k = nombreDe(req);
-    if (k.startsWith('lista:') && !enUso.has(k.slice(6))) { listas.delete(k.slice(6)); await meta.delete(req); }
+    if (k.startsWith('lista:') && !enUso.has(k.slice(6)) && !nuevas.has(k.slice(6))) { listas.delete(k.slice(6)); await meta.delete(req); }
   }
 }
 

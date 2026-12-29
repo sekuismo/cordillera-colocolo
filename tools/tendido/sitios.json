@@ -1,0 +1,74 @@
+[
+ {
+  "nombre": "puente_alto",
+  "x": 20550.3,
+  "z": 61065.9,
+  "rumbo": 276
+ },
+ {
+  "nombre": "la_pintana",
+  "x": 15528.2,
+  "z": 59086.4,
+  "rumbo": 262
+ },
+ {
+  "nombre": "maipu",
+  "x": 4090,
+  "z": 51108.9,
+  "rumbo": 105
+ },
+ {
+  "nombre": "quinta_normal",
+  "x": 9755.3,
+  "z": 42474,
+  "rumbo": 16
+ },
+ {
+  "nombre": "nunoa",
+  "x": 18907.7,
+  "z": 45373.9,
+  "rumbo": 196
+ },
+ {
+  "nombre": "la_florida",
+  "x": 19947.1,
+  "z": 53246,
+  "rumbo": 74
+ },
+ {
+  "nombre": "recoleta",
+  "x": 14859.2,
+  "z": 40351.7,
+  "rumbo": 268
+ },
+ {
+  "nombre": "san_miguel",
+  "x": 14524.8,
+  "z": 49185.1,
+  "rumbo": 274
+ },
+ {
+  "nombre": "penalolen",
+  "x": 22512.8,
+  "z": 48304.7,
+  "rumbo": 6
+ },
+ {
+  "nombre": "cerrillos",
+  "x": 9335.5,
+  "z": 49433.2,
+  "rumbo": 50
+ },
+ {
+  "nombre": "independencia",
+  "x": 13888.1,
+  "z": 39602,
+  "rumbo": 270
+ },
+ {
+  "nombre": "macul",
+  "x": 18581.9,
+  "z": 48799.2,
+  "rumbo": 16
+ }
+]
