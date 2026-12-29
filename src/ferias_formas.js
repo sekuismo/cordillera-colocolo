@@ -114,7 +114,7 @@ function ruma(M, r, sandia, fino) { // sandías o melones en ruma en el suelo, c
   }
   if (sandia) { // la calada, para mostrar lo roja
     const y = 3 * ry * 1.6 + 0.02;
-    tri(M, [-0.2, y, -0.5], [0.2, y, -0.5], [0, y + 0.2, -0.46], C.pulpa, 1); tri(M, [-0.22, y - 0.02, -0.5], [0.22, y - 0.02, -0.5], [0, y - 0.07, -0.5], C.sandia, 1);
+    tri(M, [-0.11, y, -0.5], [0.11, y, -0.5], [0, y + 0.1, -0.47], C.pulpa, 1); tri(M, [-0.13, y - 0.01, -0.5], [0.13, y - 0.01, -0.5], [0, y - 0.04, -0.5], C.sandia, 1);
   }
 }
 const PRODUCTOS = {

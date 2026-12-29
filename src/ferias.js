@@ -96,7 +96,7 @@ export class Ferias {
     this.uniforms = uniforms;
     const solido = new THREE.ShaderMaterial({ defines: { PROFUNDO: 1 }, uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
     const texto = new THREE.ShaderMaterial({ defines: { PROFUNDO: 1 }, uniforms, vertexShader: T_VERT, fragmentShader: T_FRAG, side: THREE.DoubleSide, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    this.malla = new Trozos(this.tTodo * 3, [['position', 3, Float32Array], ['normal', 3, Int8Array, true], ['color', 4, Uint8Array, true]], solido);
+    this.malla = new Trozos(Math.round(this.tTodo * 3.6), [['position', 3, Float32Array], ['normal', 3, Int8Array, true], ['color', 4, Uint8Array, true]], solido);
     this.letras = new Trozos(liviano ? 3600 : 8400, [['position', 3, Float32Array], ['aUv', 2, Float32Array]], texto);
     this.letras.malla.renderOrder = 3;
     this.group = new THREE.Group(); this.group.name = 'ferias'; this.group.add(this.malla.malla, this.letras.malla);
@@ -173,6 +173,7 @@ export class Ferias {
     const paso = Math.floor(h * 12); // de a cinco minutos de juego: cambia la etapa de los puestos
     if (paso !== this.paso) { this.paso = paso; this.cambio = true; }
     if (this.env.season !== this.estacion) { this.estacion = this.env.season; this.cambio = true; }
+    if (this.falto && !this.obra && !this.cola.length && (this.reintento = (this.reintento || 0) + 1) > 30) { this.falto = false; this.reintento = 0; this.cambio = true; }
     if (this.cambio || Math.abs(x - this.cx) > MOVER || Math.abs(z - this.cz) > MOVER) this._revisa(x, z, h);
     else if (this.obra || this.cola.length) this._avanza(t0 + turno.pide('ferias', PLAZO, this.cola.length && this.cola[this.cola.length - 1].d < 80 ? 2 : 1));
     else return;
@@ -221,7 +222,9 @@ export class Ferias {
       b.pide = firma;
       if (firma !== b.firma) cola.push(b);
     }
-    cola.reverse(); this.cola = cola; // se saca del final: primero lo cercano
+    // Se saca del final: primero los que bajan de detalle (desocupan la malla) y después lo demás, de cerca a lejos.
+    const baja = (b) => b.lod === 0 && b.quiere === 1;
+    this.cola = cola.filter((b) => !baja(b)).reverse().concat(cola.filter(baja).reverse());
   }
   _suelta(b) {
     if (b.n) this.malla.suelta(b.o, b.n);
@@ -402,7 +405,9 @@ export class Ferias {
     let o = -1, ot = -1;
     if (this.n) { o = this.malla.pide(this.n); if (o < 0 && viejo[1]) { this.malla.suelta(viejo[0], viejo[1]); viejo[1] = 0; o = this.malla.pide(this.n); } }
     if (this.nt) ot = this.letras.pide(this.nt);
-    b.o = o; b.n = o < 0 ? 0 : this.n; b.ot = ot; b.nt = ot < 0 ? 0 : this.nt; b.lod = lod; b.firma = firma; this.hechos.add(b);
+    const falto = (this.n && o < 0) || (this.nt && ot < 0);
+    b.o = o; b.n = o < 0 ? 0 : this.n; b.ot = ot; b.nt = ot < 0 ? 0 : this.nt; b.lod = lod; b.firma = falto ? '' : firma; this.hechos.add(b);
+    if (falto) this.falto = true; // se reintenta cuando se haya soltado lo demás
     if (b.n) {
       const [P, N, C] = this.malla.at.map((a) => a.array);
       P.set(this.P.subarray(0, b.n * 3), o * 3); N.set(this.Nn.subarray(0, b.n * 3), o * 3); C.set(this.Co.subarray(0, b.n * 4), o * 4);
