@@ -60,7 +60,7 @@ async function hijo(lista) {
         const C = E.cables, r = C[k + 6], fl = C[k + 7], n = C[k + 8];
         h.push(...C.slice(k, k + 10));
         if (n < 0) T.porTipo[['manojo', 'mufa', 'caja', 'rollo_aire'][-n - 1]] = (T.porTipo[['manojo', 'mufa', 'caja', 'rollo_aire'][-n - 1]] || 0) + 1;
-        if (n === 1 && Math.abs(r - 0.011) < 1e-6) { // acometidas nuevas: ninguna pasa por dentro de otra casa
+        if (n === 1 && Math.abs(r - 0.016) < 1e-6) { // acometidas nuevas: ninguna pasa por dentro de otra casa
           T.porTipo.acometida_nueva = (T.porTipo.acometida_nueva || 0) + 1;
           for (let t = 0.05; t < 0.66; t += 0.05) {
             const x = c.x0 + C[k] + (C[k + 3] - C[k]) * t, z = c.z0 + C[k + 2] + (C[k + 5] - C[k + 2]) * t, y = C[k + 1] + (C[k + 4] - C[k + 1]) * t - fl * 4 * t * (1 - t);

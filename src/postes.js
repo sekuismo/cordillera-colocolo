@@ -306,7 +306,7 @@ export class Postes {
       for (let d = desde; d < hasta; d += 1.6) {
         const ex = p.x + p.ax * d * sentido + tx * corre, ez = p.z + p.az * d * sentido + tz * corre;
         if (!P.buildingNear(ex, ez, 0.6, 24)) continue;
-        E.cables.push(p.x - J.x0, p.y + 7.2, p.z - J.z0, ex - J.x0, L.hf.height(ex, ez, true) + 2.9, ez - J.z0, T.TENDIDO ? 0.011 : 0.008, 0.12 + 0.3 * azar(ex, ez, 5), 2, 0.22);
+        E.cables.push(p.x - J.x0, p.y + 7.2, p.z - J.z0, ex - J.x0, L.hf.height(ex, ez, true) + 2.9, ez - J.z0, T.TENDIDO ? 0.016 : 0.008, 0.12 + 0.3 * azar(ex, ez, 5), 2, 0.22);
         break;
       }
     }
@@ -332,8 +332,8 @@ export class Postes {
     }
     if (cruce) { hilo(7.35, 0.1, 0.01, 1, 3, 0.55); return; }
     // baja tensión: tres a cinco conductores, uno sobre otro
-    hilo(7.45, 0.14, T.TENDIDO ? 0.012 : 0.01, 0.9, 3 + carga, [0.6, 0.8, 1.0][carga]);
-    if (a.H > 10 && b.H > 10) for (const z of [-0.85, 0, 0.85]) hilo(-0.03, z, 0.009, 0.8, 1, 0, 1);
+    hilo(7.45, 0.14, T.TENDIDO ? 0.02 : 0.01, 0.9, 3 + carga, [0.6, 0.8, 1.0][carga]);
+    if (a.H > 10 && b.H > 10) for (const z of [-0.85, 0, 0.85]) hilo(-0.03, z, T.TENDIDO ? 0.014 : 0.009, 0.8, 1, 0, 1);
   }
   // Reparte lo de la celda en trozos y entrega sus mallas.
   *termina(J, place) { // generador (roadside._finish): cede entre trozos
