@@ -137,7 +137,12 @@ void main() {
 // --- armado de piezas: cajas sin cara de abajo y losas inclinadas (escaleras), con color y luz por vértice.
 class Pieza {
   constructor() { this.pos = []; this.nrm = []; this.col = []; this.luz = []; this.pat = []; this.dibujo = 0; }
-  quad(a, b, c, d, n, col, luz = 0) { for (const p of [a, b, c, a, c, d]) { this.pos.push(...p); this.nrm.push(...n); this.col.push(...col); this.luz.push(luz); this.pat.push(this.dibujo); } }
+  quad(a, b, c, d, n, col, luz = 0) { // los seis vértices de una vez: sin arreglos de paso, que al armar una villa eran millones
+    const d0 = this.dibujo, x = n[0], y = n[1], z = n[2], r = col[0], g = col[1], v = col[2];
+    this.pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]);
+    this.nrm.push(x, y, z, x, y, z, x, y, z, x, y, z, x, y, z, x, y, z); this.col.push(r, g, v, r, g, v, r, g, v, r, g, v, r, g, v, r, g, v);
+    this.luz.push(luz, luz, luz, luz, luz, luz); this.pat.push(d0, d0, d0, d0, d0, d0);
+  }
   // t (largo), y (alto), s (ancho). arriba: color de la cara de arriba (si no, el mismo).
   caja(t0, t1, y0, y1, s0, s1, col, { arriba = col, luz = 0, abajo = false } = {}) {
     if (t1 <= t0 || y1 <= y0 || s1 <= s0) return;
@@ -798,8 +803,8 @@ export class Conjuntos {
   }
   baja(id) {
     const rec = this.porId.get(id); if (!rec) return Promise.resolve();
-    if (rec.data) return Promise.resolve();
     if (this._promesas.has(id)) return this._promesas.get(id);
+    if (rec.data) return Promise.resolve();
     const p = (async () => {
       rec.estado = 'cargando';
       const r = await fetch(this.url(rec.meta.archivo)).catch(() => null);
@@ -807,14 +812,24 @@ export class Conjuntos {
       const v = await r.json();
       const zs = rec.meta.zonas || [];
       if (zs.length && !zs.some((z) => this._zonasVivas.has(z))) { rec.estado = 'idle'; return; } // la zona se soltó mientras bajaba
-      rec.data = v; rec.estado = 'listo';
-      if (!this.villas.includes(v)) this.villas.push(v);
-      this._ph(rec, false);
-      if (v.casas) this._preparaCasas(v, rec);
-      else if (v.fichas) this._fichas(v, rec);
-      else this._preparaEdificios(v, rec);
-      if (v.quita_viejas) this._ponQuita(v);
-      this._refrescaSolidos();
+      // De a una villa y de a pocos milisegundos (ver _arma): así el orden de casas y choques es el de armarlas enteras.
+      const turno = this._turno; let listo; this._turno = new Promise((ok) => { listo = ok; });
+      try {
+        await turno;
+        if (zs.length && !zs.some((z) => this._zonasVivas.has(z))) { rec.estado = 'idle'; return; }
+        rec.data = v; rec.estado = 'listo'; rec.armando = true;
+        if (!this.villas.includes(v)) this.villas.push(v);
+        const pasos = v.casas ? this._preparaCasas(v, rec) : v.fichas ? this._fichas(v, rec) : this._preparaEdificios(v, rec);
+        for (let fin = performance.now() + 3; !pasos.next().done;) {
+          if (performance.now() < fin) continue;
+          await new Promise((ok) => setTimeout(ok, 0));
+          if (rec.data !== v) return; // se soltó a medio armar: _soltar ya sacó lo que había
+          fin = performance.now() + 3;
+        }
+        rec.armando = false; this._ph(rec, false);
+        if (v.quita_viejas) this._ponQuita(v);
+        this._ciudad?.solidos.agrega(rec.bloques);
+      } finally { listo(); }
       this._cx = 1e9; // que update reparta de nuevo cerca y lejos aunque la cámara no se mueva
     })().catch((e) => { // un conjunto malo no arrastra a su zona: se suelta entero y vuelven sus casas comunes
       console.error(`[conjuntos] ${id} no se pudo armar:`, e);
@@ -850,12 +865,13 @@ export class Conjuntos {
     this.ed = this.ed.filter((e) => !quitar.has(e));
     const qb = new Set(rec.bloques);
     this.bloques = this.bloques.filter((b) => !qb.has(b));
+    if (!rec.armando) this._ciudad?.solidos.saca(qb); // a medio armar todavía no estaban
+    rec.armando = false;
     rec.eds = []; rec.bloques = [];
     this.villas = this.villas.filter((v) => v !== rec.data);
     rec.data = null; rec.estado = 'idle';
     this._ph(rec, true);
     this._rehazRejilla();
-    this._refrescaSolidos();
   }
   _rehazRejilla() {
     this.rejilla = new Map();
@@ -901,7 +917,7 @@ export class Conjuntos {
     const g = FAMILIAS[fam](T, pintado);
     this._geo.set(k, g); return g;
   }
-  _preparaCasas(v, rec) {
+  *_preparaCasas(v, rec) {
     const C = v.colores, cerca = v.cerca_m || 150, nombres = Object.keys(v.tipos), hf = this.hf, CELDA = 250, ox = rec.ox, oz = rec.oz;
     const azar = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b + 1, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
     const M4 = (e, t, y, s, ex, es, sx = 1) => {
@@ -1005,6 +1021,7 @@ export class Conjuntos {
         this.bloques.push(b); rec.bloques.push(b);
       }
       if (!ch.queued) { ch.queued = true; this._cola.push({ tipo: 'lejos', rec, ch, v }); }
+      yield;
     }
   }
   _armaChunk(rec, ch, v, lejos) {
@@ -1033,7 +1050,7 @@ export class Conjuntos {
     const [ix, iz] = ch.id.split('_').map(Number);
     return Math.hypot((ix + 0.5) * 250 - (this._px ?? 0), (iz + 0.5) * 250 - (this._pz ?? 0));
   }
-  _preparaEdificios(v, rec) {
+  *_preparaEdificios(v, rec) {
     const C = v.colores, cerca = v.cerca_m || 600, hf = this.hf, mat = this._matDe(v, rec, false), ox = rec.ox, oz = rec.oz;
     const M4 = (e, t, y, s, sx = 1) => {
       const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo);
@@ -1068,6 +1085,7 @@ export class Conjuntos {
         ed.alto = alto;
         const b = { x: e.x, z: e.z, nt: [ux, uz], ns: [-uz, ux], S: w, vuelo: 0, izq: 0, der: 0, T: [[-l, ed.y0 + alto], [l, ed.y0 + alto]] };
         this.bloques.push(b); rec.bloques.push(b);
+        yield;
       }
       for (const [k, lista] of Object.entries(usos)) {
         if (!lista.length) continue;
@@ -1076,6 +1094,7 @@ export class Conjuntos {
         lista.forEach(([, m], i) => mesh.setMatrixAt(i, m)); mesh.count = lista.length;
         this.group.add(mesh);
         const item = { mesh, lista }; this.mallas.push(item); rec.mallas.push(item);
+        yield;
       }
     }
     const eds = this.ed.slice(desde); if (!eds.length) return;
@@ -1089,7 +1108,7 @@ export class Conjuntos {
     this.group.add(mesh);
     const item = { mesh, eds, geoPropia: true, matPropia: false }; this.lejos.push(item); rec.lejos.push(item);
   }
-  _fichas(v, rec) {
+  *_fichas(v, rec) {
     const hf = this.hf, mat = this._matDe(v, rec, false), ox = rec.ox, oz = rec.oz, lisa = new Pieza(), partes = [];
     for (const F of v.fichas) {
       const P = F.contorno, N = P.length; let y0 = Infinity, cx = 0, cz = 0;
@@ -1100,7 +1119,9 @@ export class Conjuntos {
       const t0 = Math.min(...T), t1 = Math.max(...T), s0 = Math.min(...S), s1 = Math.max(...S), altoBase = F.pisos * F.alto_piso + (F.remate?.parapeto ?? 0.9), alto = F.alto_total ?? altoBase;
       const ed = { x: cx + nt[0] * (t0 + t1) / 2 + ns[0] * (s0 + s1) / 2, z: cz + nt[1] * (t0 + t1) / 2 + ns[1] * (s0 + s1) / 2, largo: t1 - t0, ancho: s1 - s0, rumbo: r, poly: P, y0, cerca: FICHA_CERCA, i: this.ed.length, villa: v.id, alto };
       this.ed.push(ed); rec.eds.push(ed); this.cerca.push(2); this._ponRejilla(ed);
-      const pz = ficha(F, v.colores, ox, oz, y0), pl = fichaLejos(F, v.colores, ox, oz, y0, pz), g = pz.geometria(), mesh = new THREE.InstancedMesh(g, mat, 1);
+      yield;
+      const pz = ficha(F, v.colores, ox, oz, y0); yield;
+      const pl = fichaLejos(F, v.colores, ox, oz, y0, pz), g = pz.geometria(), mesh = new THREE.InstancedMesh(g, mat, 1);
       partes.push([ed, lisa.luz.length, pl.luz.length]); for (const k of ['pos', 'nrm', 'col', 'luz', 'pat']) for (const q of pl[k]) lisa[k].push(q);
       mesh.position.set(ox, 0, oz);
       mesh.setMatrixAt(0, new THREE.Matrix4()); mesh.name = `${v.id}:${F.numero}`;
@@ -1189,7 +1210,7 @@ export class Conjuntos {
       if (q.tipo === 'lejos' && q.rec.chunks.get(q.ch.id) === q.ch) this._armaChunk(q.rec, q.ch, q.v, true);
     }
     for (const rec of this.porId.values()) {
-      if (!rec.data || !rec.data.casas || performance.now() - t0 >= 4) continue;
+      if (!rec.data || rec.armando || !rec.data.casas || performance.now() - t0 >= 4) continue;
       for (const ch of rec.chunks.values()) {
         const d = this._distChunk(ch);
         if (d < 900 && !ch.lejos) this._armaChunk(rec, ch, rec.data, true);

@@ -117,7 +117,22 @@ export class Solidos {
   constructor(bloques, base = null) {
     this.b = base ? [...base.b, ...bloques] : bloques;
     for (const b of bloques) { b.t0 = b.T[0][0]; b.t1 = b.T[b.T.length - 1][0]; b.R = Math.hypot(Math.max(-b.t0, b.t1), b.S) + 3; }
-    this.celdas = new Map(base?.celdas); const mias = base && new Set(); // cada bloque, en todas las celdas de 64 m que toca: son miles y se consulta en cada cuadro
+    this.celdas = new Map(base?.celdas); this.mias = base ? new Set() : null; // cada bloque, en todas las celdas de 64 m que toca: son miles y se consulta en cada cuadro
+    this._anota(bloques);
+  }
+  // Lo que llega o se va después, sin rehacer la grilla (rehacerla tomaba decenas de ms). Queda igual que armada de una vez.
+  agrega(bloques) {
+    for (const b of bloques) { b.t0 = b.T[0][0]; b.t1 = b.T[b.T.length - 1][0]; b.R = Math.hypot(Math.max(-b.t0, b.t1), b.S) + 3; this.b.push(b); }
+    this._anota(bloques);
+  }
+  saca(fuera) { // Set de bloques
+    if (!fuera.size) return;
+    this.b = this.b.filter((b) => !fuera.has(b));
+    const tocadas = new Set(); for (const b of fuera) for (let i = Math.floor((b.x - b.R) / 64); i <= Math.floor((b.x + b.R) / 64); i++) for (let j = Math.floor((b.z - b.R) / 64); j <= Math.floor((b.z + b.R) / 64); j++) tocadas.add(i * 65536 + j);
+    for (const k of tocadas) { const l = this.celdas.get(k); if (!l) continue; const q = l.filter((b) => !fuera.has(b)); if (q.length < l.length) { this.celdas.set(k, q); this.mias?.add(k); } }
+  }
+  _anota(bloques) {
+    const mias = this.mias;
     for (const b of bloques) for (let i = Math.floor((b.x - b.R) / 64); i <= Math.floor((b.x + b.R) / 64); i++) for (let j = Math.floor((b.z - b.R) / 64); j <= Math.floor((b.z + b.R) / 64); j++) {
       const k = i * 65536 + j; let l = this.celdas.get(k);
       if (mias && !mias.has(k)) { mias.add(k); this.celdas.set(k, (l = l ? l.slice() : [])); } else if (!l) this.celdas.set(k, (l = []));
