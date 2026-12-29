@@ -103,8 +103,8 @@ export function techo(P, r) {
     return;
   }
   if (r.clase === 'mall') {
-    clima(Math.min(26, 4 + ((area / 260) | 0)), 1500);
-    for (let i = 0, n = Math.min(10, (area / 500) | 0); i < n; i++) caja(3, 2, 0.45, gris(0.5), 1500, S.lucarna);
+    clima(Math.min(26, 4 + ((area / 260) | 0)), 1100);
+    for (let i = 0, n = Math.min(10, (area / 500) | 0); i < n; i++) caja(3, 2, 0.45, gris(0.5), 900, S.lucarna);
     for (let i = 0, n = Math.min(14, 3 + ((area / 400) | 0)); i < n; i++) { const q = sitio(0.8, 0.8); if (q) eolico(q[0], q[1], Y(q[0], q[1])); }
     return;
   }
@@ -133,7 +133,7 @@ export function techo(P, r) {
   }
   // sobre la sala de máquinas que ya había: estanque y antena
   const S0 = r.salaBox;
-  if (S0 && R() < 0.7) P.tambor(S0.x + M.co * S0.l * 0.2, S0.y, S0.z + M.si * S0.l * 0.2, Math.min(1.1, S0.w * 0.3), 1.2, gris(0.48), 1200, 0.2);
+  if (S0 && R() < 0.7) P.tambor(S0.x + M.co * S0.l * 0.2, S0.y, S0.z + M.si * S0.l * 0.2, Math.min(1.1, S0.w * 0.3), 1.2, gris(0.48), 800, 0.2);
 
   if (nueva && r.pisos >= 12 && area > 230 && R() < 0.25) { // azotea de torre nueva: piscina y quincho
     const q = sitio(6.6, 3.8);
@@ -152,7 +152,7 @@ export function techo(P, r) {
   if (r.pisos >= 18) for (const sg of [-1, 1]) { const [x, z] = a(sg * (M.w / 2 - 0.7), sg * (M.d / 2 - 0.7)); if (enPoli(x, z, r.techo)) { P.caja(x, y, z, 0.12, 0.12, 1.5, M.co, M.si, gris(0.3), 250); P.caja(x, y + 1.5, z, 0.45, 0.45, 0.4, M.co, M.si, [0.5, 0.03, 0.02], 1800, null, 2); } } // baliza
 
   if (oficina) {
-    clima(Math.min(14, 2 + ((area / 45) | 0)), 1200);
+    clima(Math.min(14, 2 + ((area / 45) | 0)), 900);
     for (let i = 0; i < 2; i++) caja(3 + R() * Math.min(8, M.w * 0.3), 0.5, 0.45, gris(0.55), 250, null, 0.15);
     if (R() < 0.15) paneles(700);
   } else if (viejo) {
@@ -165,8 +165,8 @@ export function techo(P, r) {
     for (let i = 0, n = (R() * (r.popular ? 4 : 2)) | 0; i < n; i++) antenita();
     for (let i = 0, n = (R() * 3) | 0; i < n; i++) caja(0.55, 0.55, 0.5, gris(0.3), 250); // ductos
   } else {
-    if (R() < (torre ? 0.8 : 0.45)) estanque(torre ? 1500 : 700);
-    if (torre && R() < 0.35) estanque(1500);
+    if (R() < (torre ? 0.8 : 0.45)) estanque(torre ? 900 : 700);
+    if (torre && R() < 0.35) estanque(900);
     for (let i = 0, n = 1 + ((R() * (torre ? 4 : 2)) | 0); i < n; i++) caja(0.6 + R() * 0.3, 0.6 + R() * 0.3, 0.55 + R() * 0.4, gris(0.33 + R() * 0.2), 350, S.rejilla); // extractores
     if (R() < 0.5) caja(Math.min(5, M.w * 0.35), 0.4, 0.4, gris(0.5), 250, null, 0.1); // ducto
     if (R() < 0.45) clima(1 + ((R() * 2) | 0), 700);
