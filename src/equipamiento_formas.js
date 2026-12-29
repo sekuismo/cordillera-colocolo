@@ -452,7 +452,7 @@ function* reja(M, o, hf, K) {
     }
     if (C === COLEGIO) { // travesaño con el nombre sobre el portón
       bloque(M, x, z, giro, 1.85, 0.12, y + alto, y + alto + 0.12, col, 0.3);
-      if (K.nombre && (x - K.mx) * K.nx + (z - K.mz) * K.nz > 2.4) letrero(M, K.nombre, x, y + alto + 0.12, z, fx, fz, 5.5, col, col === AMARILLO ? AZUL : BLANCO, 0.27);
+      if (K.nombre && (x - K.mx) * K.nx + (z - K.mz) * K.nz > 5) letrero(M, K.nombre, x, y + alto + 0.12, z, fx, fz, 5.5, col, col === AMARILLO ? AZUL : BLANCO, 0.27);
     }
   }
 }

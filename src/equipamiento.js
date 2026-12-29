@@ -142,6 +142,10 @@ export function leerZona(j, ix, iz) {
     // la entrada: desde el medio del frente hacia la calle
     const F = lados(P)[Math.min(f, P.length - 1)], mx = (F[0] + F[2]) / 2, mz = (F[1] + F[3]) / 2;
     o.puerta = { x: mx, z: mz, nx: F[4], nz: F[5], w: Math.min(3.2, Math.max(1.8, F[6] * 0.4)) };
+    // Se despeja el frente entero donde va la reja propia, y en los que dan abiertos a la calle (bomberos, tiendas, parroquias
+    // y mercados); en los demás, solo el ancho de la entrada.
+    const delante = (x, z) => { const v = (x - mx) * F[4] + (z - mz) * F[5]; return v > -1 && v < 15 && Math.abs((x - mx) * F[5] - (z - mz) * F[4]) < F[6] / 2; };
+    if (o.cls === 2 || o.cls === 5 || (o.cls === 1 && o.tp === 1) || (o.cls === 6 && o.tp === 2) || (o.reja || []).some((s) => delante(s[0], s[1]) || delante(s[2], s[3]) || delante((s[0] + s[2]) / 2, (s[1] + s[3]) / 2))) o.puerta.w = F[6] + 1;
     return o;
   });
   const tapadas = []; let ux = 0; for (let i = 0; i < j.q.length; i += 2) { ux += j.q[i]; tapadas.push((x0 * 16 + ux) * 1e7 + (z0 * 16 + j.q[i + 1])); }
@@ -186,7 +190,9 @@ export class Equipamiento {
       this._pon(this.piezas, Math.min(...xs) - 2, Math.min(...zs) - 2, Math.max(...xs) + 2, Math.max(...zs) + 2, { p: o.P, o });
       for (const s of o.reja || []) this._pon(this.piezas, Math.min(s[0], s[2]) - 2, Math.min(s[1], s[3]) - 2, Math.max(s[0], s[2]) + 2, Math.max(s[1], s[3]) + 2, { s, o });
       if (o.main) {
-        const d = o.puerta, x1 = d.x + d.nx * 14, z1 = d.z + d.nz * 14;
+        const d = o.puerta;
+        d.largo = 1; while (d.largo < 14 && !this.calles?.pisa(d.x + d.nx * d.largo, d.z + d.nz * d.largo, 0)) d.largo += 0.5; // el despeje llega hasta la calle, no la cruza
+        const x1 = d.x + d.nx * 14, z1 = d.z + d.nz * 14;
         this._pon(this.piezas, Math.min(d.x, x1) - 3, Math.min(d.z, z1) - 3, Math.max(d.x, x1) + 3, Math.max(d.z, z1) + 3, { d, o });
       }
       const palos = [...o.mastiles.map((q) => [q, 0.09, 7]), ...(o.spire ? [[o.spire, 0.8, 12]] : []), ...(o.antena ? [[o.antena, 0.9, 14]] : []), ...(o.totem ? [[[o.totem.x, o.totem.z], 0.3, 6]] : [])];
@@ -217,7 +223,7 @@ export class Equipamiento {
       for (const s of this._en(px, pz)) {
         if (s.s) { if (aTramo(px, pz, ...s.s) < 1.2) return true; } else if (s.d) {
           const d = s.d, v = (px - d.x) * d.nx + (pz - d.z) * d.nz;
-          if (v > -0.5 && v < 14 && Math.abs((px - d.x) * d.nz - (pz - d.z) * d.nx) < d.w / 2 + 0.2) return true;
+          if (v > -0.5 && v < d.largo && Math.abs((px - d.x) * d.nz - (pz - d.z) * d.nx) < d.w / 2 + 0.2) return true;
         }
       }
     }

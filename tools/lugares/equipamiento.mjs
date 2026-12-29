@@ -302,9 +302,10 @@ function extras(e, tp, main, F) {
   const reja = CON_REJA.has(e.cls) && !(e.cls === 'templo' && tp === 1) && !(e.cls === 'publico' && tp === 2) && !(e.cls === 'salud' && tp === 1) && e.cls !== 'bomberos';
   if (reja) {
     let r = e.lote ? rejaDelTerreno(e.lote) : [];
-    if (!r.length && F.dist >= 2.2 && F.dist < 30) { // sin recinto: delante de la fachada
+    const delante = (x, z) => { const v = (x - mx) * nx + (z - mz) * nz; return v > -1 && v < 15 && Math.abs((x - mx) * nz - (z - mz) * nx) < L / 2; };
+    if (!r.some((s) => delante((s[0] + s[2]) / 2, (s[1] + s[3]) / 2)) && F.dist >= 2.2 && F.dist < 30) { // sin reja del recinto al frente: delante de la fachada
       const d = Math.min(3, F.dist - 0.5), h = L / 2 + 1.5;
-      r = tramosLibres([mx + nx * d - ux * h, mz + nz * d - uz * h], [mx + nx * d + ux * h, mz + nz * d + uz * h]);
+      r = [...tramosLibres([mx + nx * d - ux * h, mz + nz * d - uz * h], [mx + nx * d + ux * h, mz + nz * d + uz * h]), ...r];
     }
     if (r.length) x.r = r.slice(0, 24);
   }
