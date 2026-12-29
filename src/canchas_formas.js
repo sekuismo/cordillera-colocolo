@@ -208,7 +208,7 @@ export function pieza(M, o, hf) {
     for (let i = 0; i <= n; i++) { const u = -l / 2 + (l * i) / n; barra(PS(u, 0, -0.05), PS(u, 0, 0.9), i === 0 || i === n ? 0.07 : 0.035, VERDE_F); }
   } else { // aparatos de ejercicio: tubo azul con amarillo, o verde
     const a = o.v & 8 ? VERDE_F : AZUL_F, b = o.v & 8 ? [0.55, 0.6, 0.55] : AMARILLO;
-    caja(0, 0, 0.55, 0.8, -0.05, 0.05, GRIS);
+    caja(0, 0, 0.55, 0.8, -0.05, 0.11, GRIS);
     switch (o.v & 7) {
       case 0: // caminador
         barra(P(0, -0.35, 0), P(0, -0.35, 1.5), 0.09, a); barra(P(0, 0.35, 0), P(0, 0.35, 1.5), 0.09, a); barra(P(0, -0.35, 1.5), P(0, 0.35, 1.5), 0.06, b);

@@ -204,7 +204,7 @@ export class Canchas {
     const hf = this.hf, co = Math.cos(o.a), si = Math.sin(o.a);
     const [fl, fw, nc, paso] = o.clase === F.CANCHA ? campo(o) : [o.L, o.W, 0, o.W];
     const tipo = (o.clase === F.CANCHA ? o.juego : 15) + 16 * o.suelo + 256 * nc;
-    const paso1 = Math.max(2.5, Math.min(4, o.L / 16));
+    const paso1 = Math.max(2, Math.min(3.2, o.L / 20));
     const V = []; // u, v, y
     if (o.p) { // contorno libre: triángulos partidos hasta que sean chicos
       const c = [];
@@ -222,15 +222,29 @@ export class Canchas {
     let G = null, nu = 0, nv = 0;
     if (!o.p) {
       nu = Math.max(1, Math.ceil(o.L / paso1)); nv = Math.max(1, Math.ceil(o.W / paso1));
+      // Se mide al doble de puntos, y cada vértice sube lo que haga falta para que el suelo no lo atraviese entre uno y otro.
+      const mu = nu * 2, mv = nv * 2, H = new Float32Array((mu + 1) * (mv + 1));
+      for (let i = 0; i <= mu; i++) { for (let j = 0; j <= mv; j++) H[i * (mv + 1) + j] = punto((i / mu - 0.5) * o.L, (j / mv - 0.5) * o.W); if (i % 4 === 3) yield; }
+      const h = (i, j) => H[i * (mv + 1) + j];
       G = new Float32Array((nu + 1) * (nv + 1));
-      for (let i = 0; i <= nu; i++) { for (let j = 0; j <= nv; j++) G[i * (nv + 1) + j] = punto((i / nu - 0.5) * o.L, (j / nv - 0.5) * o.W); if (i % 2) yield; }
+      for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
+        let sube = 0;
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+          const p = i * 2 + a, q = j * 2 + b;
+          if ((!a && !b) || p < 0 || q < 0 || p > mu || q > mv) continue;
+          const liso = a && b ? (h(p - a, q - b) + h(p + a < 0 || p + a > mu ? p - a : p + a, q + b < 0 || q + b > mv ? q - b : q + b)) / 2 : a ? (h(p - a, q) + h(Math.max(0, Math.min(mu, p + a)), q)) / 2 : (h(p, q - b) + h(p, Math.max(0, Math.min(mv, q + b)))) / 2;
+          const e = h(p, q) - liso; if (e > sube) sube = e;
+        }
+        G[i * (nv + 1) + j] = h(i * 2, j * 2) + Math.min(0.1, sube);
+      }
+      yield;
     }
     const n = o.p ? V.length : nu * nv * 6;
     const origen = this.ox, k = this.suelo.pide(n); if (k < 0) return;
     const [P, N, C, T, Pa] = this.suelo.at.map((q) => q.array);
     let v = k;
     const pon = (u, w, y, nx, ny, nz) => {
-      P[v * 3] = o.x + u * co - w * si - this.ox; P[v * 3 + 1] = y + 0.03; P[v * 3 + 2] = o.z + u * si + w * co - this.oz;
+      P[v * 3] = o.x + u * co - w * si - this.ox; P[v * 3 + 1] = y + 0.05; P[v * 3 + 2] = o.z + u * si + w * co - this.oz;
       N[v * 3] = nx * 127; N[v * 3 + 1] = ny * 127; N[v * 3 + 2] = nz * 127;
       C[v * 4] = u; C[v * 4 + 1] = w; C[v * 4 + 2] = fl; C[v * 4 + 3] = fw; T[v] = tipo; Pa[v] = paso; v++;
     };

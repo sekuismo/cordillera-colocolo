@@ -4,13 +4,14 @@ import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 // lo pintado va pegado al suelo y gana la profundidad por unos centímetros (más de lejos): así no parpadea contra el terreno
 const PEGADO = /* glsl */ `
   vec4 c = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  float w = c.w - (0.06 + 0.004 * c.w);
+  float w = c.w - (0.14 + 0.01 * c.w);
   gl_Position = logDepth(c);
   if (w > 0.05) gl_Position.z = logDepth(vec4(c.xyz, w)).z / w * c.w;`;
 
 const LUZ = /* glsl */ `
 uniform vec2 uCoreSize; uniform sampler2D uShadow;
 float ruidoC(vec2 p) {
+  p = mod(p, 289.0); // con coordenadas de decenas de km salía a rayas
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   vec4 h = vec4(dot(i, vec2(1.0, 57.0))) + vec4(0.0, 1.0, 57.0, 58.0); h = fract(h * 0.1031); h *= h + 33.33; h = fract(h * (h + h));
   return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
