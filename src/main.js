@@ -45,6 +45,7 @@ import { Rieles } from './rieles.js';
 import { Aeropuerto } from './aeropuerto.js';
 import { Equipamiento } from './equipamiento.js';
 import { Campo } from './campo.js';
+import { Plazas } from './plazas.js';
 import { Rio } from './rio.js';
 import { Paisaje, sinCasas } from './paisaje.js';
 import { Carve, makeBase, CLASSES as CARVE_CLASSES } from './carve.js';
@@ -93,7 +94,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26he';
+const VERSION = '2026-12-26hf';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -546,6 +547,9 @@ vec3 CustomToneMapping(vec3 color) {
     player.collide = (x, z, y) => { const c = collide(x, z, y); return campo.choca(c[0], c[1], y); };
     player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls && airWalls(x, z, y, nx, nz, r), h = campo.barre(x, z, y, c ? c.x : nx, c ? c.z : nz); return h || c; };
   }
+  // lo de adentro de plazas y parques (data/plazas/); ?plazas=0 lo apaga. Antes de jugar solo pide su índice.
+  const plazas = new URLSearchParams(location.search).get('plazas') !== '0' ? new Plazas({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
+  if (plazas) { despues.push({ g: plazas.group, padre: scene }); plazas.engancha({ player, props, veredas, canchas, estac, rieles, armas, plazaNunoa, puentePiso, cuadra }); }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
   const npcs = new Npcs({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, urban, audio });
@@ -734,6 +738,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (started) estac?.update(camera);
     if (started) ferias?.update(camera);
     if (started) campo?.update(camera);
+    if (started) plazas?.update(camera);
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);
@@ -850,6 +855,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.estac = estac;
   window.__juego.ferias = ferias;
   window.__juego.campo = campo;
+  window.__juego.plazas = plazas;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
   activaCache(pedidosWorker);
