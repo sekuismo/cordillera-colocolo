@@ -185,7 +185,7 @@ export class Transito {
     if (this.cuando < 0 && this.cx !== undefined) { this.cuando = R.t; this.senas(this.cx, this.cz); } // recién llegado: los pasos y semáforos antes que los autos
     else if (this.cx === undefined && !this.primeras) { this.primeras = true; this.senas(R.jx, R.jz); }
     this.cruces();
-    const h = this.hora(), g = { m, moto: false, e, c, a: via, via: NADA, s, x_: null, b: null, be: null, bc: 0, sig: null, giro: 0, v: e.v * 0.5, k: 1, pres: 0, sol: 1, solq: 1, debe: 0, cada: 0, mira: 0, wx: 0, wz: 0, freno: 0, espera: 0, parado: 0, retro: 0, retroT: 0, margen: 0, d: 0, n: R.nace_++, largo: 1, alto: 1, prisa: 0.82 + r() * 0.3, c0: 0, c1: 0, parada: -1, para: 0, orden: 0, lat: 0, latq: 0, defrente: 0, paso: false, paro: false, fin: false, mod: undefined, fl: 1, andado: 0, extra: -1, ojos: 0, motivo: 0, mem: new Float32Array(MUESTRAS * 2), np: 0, x0: 0, z0: 0, px: 0, pz: 0, py: 0, rx: 0, rz: 0, x: 0, z: 0, y: 0, yq: 0, iq: 0, inc: 0, fx: 0, fz: 0, l: 0, a_: 0, quieto: 0, qx: 0, qz: 0, pito: 0 };
+    const h = this.hora(), g = { m, moto: false, e, c, a: via, via: NADA, s, x_: null, b: null, be: null, bc: 0, sig: null, giro: 0, v: e.v * 0.5, k: 1, pres: 0, sol: 1, solq: 1, debe: 0, cada: 0, mira: 0, wx: 0, wz: 0, freno: 0, espera: 0, parado: 0, retro: 0, retroT: 0, margen: 0, d: 0, n: R.nace_++, largo: 1, alto: 1, prisa: 0.82 + r() * 0.3, c0: 0, c1: 0, parada: -1, para: 0, orden: 0, lat: 0, latq: 0, sl: s, sinRetro: 0, noCabe: -99, fija: -99, defrente: 0, paso: false, paro: false, fin: false, mod: undefined, fl: 1, andado: 0, extra: -1, ojos: 0, motivo: 0, mem: new Float32Array(MUESTRAS * 2), np: 0, x0: 0, z0: 0, px: 0, pz: 0, py: 0, rx: 0, rz: 0, x: 0, z: 0, y: 0, yq: 0, iq: 0, inc: 0, fx: 0, fz: 0, l: 0, a_: 0, quieto: 0, qx: 0, qz: 0, pito: 0 };
     R._pto(via, s, g); const x = g.px, z = g.pz, y = g.py;
     // cerca solo nace a la espalda de la cámara; delante, únicamente en los primeros segundos de llegar a un lugar (nadie alcanzó a mirar)
     const cx = this.cx ?? R.jx, cz = this.cz ?? R.jz; if (R.t > this.llegada) { const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz); if (d < CERCA + 8 && (d < 25 || dx * R.ver.x + dz * R.ver.z > -0.15 * d)) return false; }
@@ -204,6 +204,7 @@ export class Transito {
     R._pto(via, Math.min(via.L, s + 1), g); let ux = g.px - x, uz = g.pz - z; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
     g.fx = ux; g.fz = uz; g.x = x - ux * k.eje; g.z = z - uz * k.eje;
     { const j = this.junta(e); if (j && j.n > 1 && s + g.l > this.linea(e, via) - 9) return false; } // no nace encima de la línea
+    if (!g.moto && this.fuera(g.x, g.z)) return false; // ni con el cuerpo fuera de la calzada
     for (const o of R.lista) { const dx = o.x - g.x, dz = o.z - g.z, lim = g.l + (o.fijo ? 2.4 : o.l) + 4; if (dx > lim || dx < -lim || dz > lim || dz < -lim) continue; if (o.fijo ? this.tocan(g, g.x, g.z, ux, uz, o, 0.1) : Math.hypot(dx, dz) < lim) return false; }
     g.px = x; g.pz = z; g.y = g.yq = y; g.rx = x - ux * k.D; g.rz = z - uz * k.D; g.qx = g.x; g.qz = g.z;
     this.planea(g); if (!g.b && R.t > this.llegada) return false; this.paradero(g); R.cuenta[m]++; R.lista.push(g); return true;
@@ -234,10 +235,16 @@ export class Transito {
     return !(Math.abs(dx * o.fx + dz * o.fz) > ol + al * c + aa * s || Math.abs(dx * o.fz - dz * o.fx) > oa + al * s + aa * c);
   }
 
+  // Cuánto se pisan los dos rectángulos (m; negativo: lo que los separa).
+  hondo(g, x, z, fx, fz, o) {
+    const dx = o.x - x, dz = o.z - z, k = o.fijo ? FICHA[o.mod] : null, ol = o.fijo ? (k ? k.l : 2.14) * o.largo : o.l, oa = o.fijo ? (k ? k.a : 0.88) : o.a_, c = Math.abs(fx * o.fx + fz * o.fz), s = Math.abs(fx * o.fz - fz * o.fx);
+    return Math.min(g.l + ol * c + oa * s - Math.abs(dx * fx + dz * fz), g.a_ + ol * s + oa * c - Math.abs(dx * fz - dz * fx), ol + g.l * c + g.a_ * s - Math.abs(dx * o.fx + dz * o.fz), oa + g.l * s + g.a_ * c - Math.abs(dx * o.fz - dz * o.fx));
+  }
   // ¿La postura nueva de g se mete en o? Rozarse solo vale si antes ya se rozaban; meterse, solo para salir.
   choca2(g, o, x0, z0, fx, fz) {
     if (!this.tocan(g, g.x, g.z, g.fx, g.fz, o, 0.12)) return false;
     const antes = this.tocan(g, x0, z0, fx, fz, o, 0.03);
+    const h = this.hondo(g, g.x, g.z, g.fx, g.fz, o); if (h > 0.01 && h > this.hondo(g, x0, z0, fx, fz, o) + 1e-4) return true; // ni avanzando ni girando se mete más
     if (this.tocan(g, g.x, g.z, g.fx, g.fz, o, -0.02) && !this.tocan(g, x0, z0, fx, fz, o, -0.02)) return true; // girando tampoco se mete
     if (this.tocan(g, g.x, g.z, g.fx, g.fz, o, 0.03)) return !antes || (g.x - o.x) ** 2 + (g.z - o.z) ** 2 < (x0 - o.x) ** 2 + (z0 - o.z) ** 2;
     return !antes && !this.tocan(g, x0, z0, fx, fz, o, 0.12);
@@ -390,9 +397,10 @@ export class Transito {
     if (g.v > 0.3) g.espera = 0; else if (motivo !== 1 && motivo !== 3) g.espera += dt;
     if (g.paso && g.v < 0.1 && resta - nariz > 1 && g.espera > 4) g.paso = false; // tiene el paso y no avanza: lo suelta
     // 5. Mueve. Si la nueva postura se mete en otro, no se mueve.
+    if (t < g.sinRetro) g.retro = 0;
     if (g.retro > 0) { if (g.s > 2 && (g.retroT = (g.retroT || 0) + dt) < 4) g.v = 0; else { g.retro = 0; g.retroT = 0; } }
     g.topo = null;
-    const s0 = g.s, px = g.px, pz = g.pz, rx = g.rx, rz = g.rz, x0 = g.x, z0 = g.z, fx = g.fx, fz = g.fz;
+    const s0 = g.s, px = g.px, pz = g.pz, rx = g.rx, rz = g.rz, x0 = g.x, z0 = g.z, fx = g.fx, fz = g.fz, lat = g.lat; g.sl = s0;
     if (g.v > 0) {
       g.s += g.v * dt;
       if (!g.b && g.s > g.a.L) { g.s = g.a.L; g.v = 0; }
@@ -400,17 +408,25 @@ export class Transito {
       for (let i = 0; i < G.length; i++) {
         const o = G[i]; if (o === g) continue; const ox = o.x - g.x, oz = o.z - g.z, lim = g.l + o.l + 0.5; if (ox > lim || ox < -lim || oz > lim || oz < -lim) continue;
         // se frena si queda pisando a otro, salvo que ya lo rozara y con este paso se aleje
-        if (this.choca2(g, o, x0, z0, fx, fz)) { g.s = s0; g.px = px; g.pz = pz; g.rx = rx; g.rz = rz; g.x = x0; g.z = z0; g.fx = fx; g.fz = fz; g.v = 0; g.ojos = o; g.topo = o; this.stats.retenidos++; break; }
+        if (this.choca2(g, o, x0, z0, fx, fz)) { g.s = s0; g.px = px; g.pz = pz; g.rx = rx; g.rz = rz; g.x = x0; g.z = z0; g.fx = fx; g.fz = fz; g.lat = lat; if (fx * o.fx + fz * o.fz > 0.6 && lat !== g.latq) g.fija = t + 1.5; /* dos lado a lado que vuelven a la misma línea: sigue derecho */ g.v = 0; g.ojos = o; g.topo = o; this.stats.retenidos++; break; }
       }
     }
     // el que tiene el paso y queda trancado por uno que espera le pide que retroceda un poco, como en la calle
     const tapa = g.v < 0.1 && g.ojos;
-    if (tapa && !tapa.paso && tapa.s < tapa.a.L && tapa.a.L - tapa.s < 16 && (g.paso || tapa.fx * g.fx + tapa.fz * g.fz < 0.6) && g.espera > 1.5) tapa.retro = 3;
-    if (tapa && g.quieto > 40 && tapa.quieto > 40 && g.n < tapa.n) tapa.retro = 3; // y si ni así, el otro retrocede
+    if (tapa && !tapa.paso && tapa.s < tapa.a.L && tapa.a.L - tapa.s < 16 && (g.paso || tapa.fx * g.fx + tapa.fz * g.fz < 0.6) && (g.espera > 1.5 || g.quieto > 6)) tapa.retro = 3;
+    // y si ni así, el otro retrocede; o este, si el otro recién entró a su calle o hace poco no le cupo. Al que va adelante hacia el mismo lado no se le pide
+    if (tapa && g.quieto > 40 && (tapa.fx * g.fx + tapa.fz * g.fz < 0.6 || (tapa.x - g.x) * g.fx + (tapa.z - g.z) * g.fz < 0) && (tapa.quieto > 40 || tapa.fx * g.fx + tapa.fz * g.fz < -0.7) && (g.n < tapa.n || tapa.s <= 2)) (tapa.s > 2 && t - tapa.noCabe > 20 ? tapa : tapa.fx * g.fx + tapa.fz * g.fz < 0.6 ? g : tapa).retro = 3;
+    if (g.topo && g.lat !== g.latq) this.acomoda(g, dt, G);
     if (g.retro > 0 && g.v < 0.05 && g.s > 2) {
-      const d = Math.min(g.retro, dt * 1.4), s1 = g.s, ax = g.px, az = g.pz, bx = g.rx, bz = g.rz, cx = g.x, cz = g.z, ux = g.fx, uz = g.fz;
-      g.s -= d; g.retro -= d; g.margen = Math.min(6, g.margen + d); this.pose(g, k);
-      for (let i = 0; i < G.length; i++) { const o = G[i]; if (o === g || Math.abs(o.x - g.x) > 20 || Math.abs(o.z - g.z) > 20) continue; if (this.choca2(g, o, cx, cz, ux, uz)) { g.s = s1; g.px = ax; g.pz = az; g.rx = bx; g.rz = bz; g.x = cx; g.z = cz; g.fx = ux; g.fz = uz; if (o.s < o.a.L && !o.paso) o.retro = 2; break; } }
+      const d = Math.min(g.retro, dt * 1.4), s1 = g.s, ax = g.px, az = g.pz, bx = g.rx, bz = g.rz, cx = g.x, cz = g.z, ux = g.fx, uz = g.fz, la = g.lat; g.sl = s1;
+      g.s -= d; g.retro -= d; g.margen = Math.min(6, g.margen + d); g.rx -= g.fx * d; g.rz -= g.fz * d;
+      // el eje trasero también retrocede y vuelve al camino: si no, el auto termina girando en su sitio y tapa la calle
+      if (g.s > k.D) { const q = Math.min(1, (2 * d) / k.D), u = punto; u.k = 1; R._pto(g.a, g.s - k.D, u); g.rx += (u.px - g.fz * g.lat - g.rx) * q; g.rz += (u.pz + g.fx * g.lat - g.rz) * q; }
+      this.pose(g, k);
+      let topa = this.fuera(g.x, g.z) && !this.fuera(cx, cz); // retrocediendo tampoco se sale de la calzada
+      if (!topa) for (let i = 0; i < G.length; i++) { const o = G[i]; if (o === g || Math.abs(o.x - g.x) > 20 || Math.abs(o.z - g.z) > 20) continue; if (this.choca2(g, o, cx, cz, ux, uz) || (this.tocan(g, g.x, g.z, g.fx, g.fz, o, 0.15) && (g.x - o.x) ** 2 + (g.z - o.z) ** 2 < (cx - o.x) ** 2 + (cz - o.z) ** 2)) { topa = true; if (o.s < o.a.L && !o.paso && !(o.retro > 0)) o.retro = 2; break; } }
+      if (topa) { g.noCabe = t; if (!g.ojos) { g.retro = 0; g.sinRetro = t + 5; } g.s = s1; // no cabe y adelante está libre: sigue, en vez de pedirse retroceder uno al otro para siempre
+         g.px = ax; g.pz = az; g.rx = bx; g.rz = bz; g.x = cx; g.z = cz; g.fx = ux; g.fz = uz; g.lat = la; }
     } else if (g.v > 0.5) g.retro = 0;
     g.wx = (g.x - x0) / dt; g.wz = (g.z - z0) / dt; g.andado += g.v * dt;
     if (Math.abs(g.x - g.qx) + Math.abs(g.z - g.qz) > 1) { g.qx = g.x; g.qz = g.z; g.quieto = 0; } else g.quieto += dt;
@@ -422,12 +438,21 @@ export class Transito {
     if ((g.mira -= dt) <= 0 && (g.v > 0.05 || g.mira < -1)) { g.mira = g.d < 80 ? 0.1 : 0.35; const a = R._y(g.px, g.pz, g.fx, g.fz, g.py > g.yq + 1.3 ? g.py : g.yq), b = R._y(g.rx, g.rz, g.fx, g.fz, a); g.yq = b + ((a - b) * (k.D - k.eje)) / k.D; g.iq = Math.atan2(a - b, k.D); g.solq = R.sol(g.x, g.y + 1.2, g.z); }
     const q = 1 - Math.exp(-dt * 8); g.y += (g.yq - g.y) * q; g.inc += (g.iq - g.inc) * q; g.sol += (g.solq - g.sol) * q;
   }
+  fuera(x, z) { const U = this.urban; return !(U && U.dentro(x, z) ? U.via(x, z) : this.R.props.streets.pisa(x, z, 0.2)); }
+  // Trancado de costado: vuelve de a poco a su línea (entero, sin girar) mientras no se meta en nadie ni salga de la calzada.
+  acomoda(g, dt, G) {
+    const d = Math.max(-0.3 * dt, Math.min(0.3 * dt, g.latq - g.lat)), dx = -g.fz * d, dz = g.fx * d, x = g.x + dx, z = g.z + dz;
+    if (this.fuera(x, z)) return;
+    for (let i = 0; i < G.length; i++) { const o = G[i]; if (o === g || Math.abs(o.x - x) > 14 || Math.abs(o.z - z) > 14) continue; const h = this.hondo(g, x, z, g.fx, g.fz, o); if (h > -0.05 && h > this.hondo(g, g.x, g.z, g.fx, g.fz, o)) return; }
+    g.lat += d; g.x = x; g.z = z; g.px += dx; g.pz += dz; g.rx += dx; g.rz += dz;
+  }
   // El eje delantero sigue el camino (más el corrimiento al esquivar) y el trasero lo sigue a él.
   pose(g, k) {
     const viejo = g.k; let s = g.s, via = g.a;
     if (s > via.L && g.x_) { s -= via.L; via = g.x_; }
     g.k = via === g.ultima ? viejo : 1; g.ultima = via; this.R._pto(via, s, g);
-    g.lat += Math.max(-0.035, Math.min(0.035, g.latq - g.lat));
+    const paso = this.R.t < g.fija ? 0 : Math.min(0.035, Math.abs(g.s - g.sl) * 0.5); g.sl = g.s; // de lado solo se corre andando
+    g.lat += Math.max(-paso, Math.min(paso, g.latq - g.lat));
     let px = g.px - g.fz * g.lat, pz = g.pz + g.fx * g.lat;
     if (g.lat !== 0) { const U = this.urban; if (!(U && U.dentro(px, pz) ? U.via(px, pz) : this.R.props.streets.pisa(px, pz, -0.7))) { px = g.px; pz = g.pz; g.lat *= 0.8; } }
     g.px = px; g.pz = pz;
