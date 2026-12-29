@@ -99,16 +99,47 @@ float demBilinear(sampler2D t, vec2 tc, vec2 size) {
   return mix(mix(a, b, w.x), mix(c, d, w.x), w.y);
 }
 float coreWeight(vec2 xz) { vec2 d = min(xz, uCoreSize - xz); return smoothstep(0.0, ${f(CORE_BLEND)}, min(d.x, d.y)); }
+#ifdef PONIENTE
+// Capa del poniente (poniente.js): mitad de arriba altura (rg) y normal (ba); mitad de abajo suelo.
+uniform sampler2D uPon;
+uniform vec4 uPonRect; // x0, z0, ancho, alto en m (0 = todavía no llega)
+float ponW(vec2 xz) {
+  if (uPonRect.z <= 0.0 || xz.x >= 0.0) return 0.0;
+  return smoothstep(0.0, ${f(CORE_BLEND)}, min(min(-xz.x, xz.x - uPonRect.x), min(xz.y - uPonRect.y, uPonRect.y + uPonRect.w - xz.y)));
+}
+vec4 ponFiltro(vec2 xz) { // bilineal a mano: x = altura, yz = pendiente sin desempaquetar
+  vec2 size = vec2(textureSize(uPon, 0)) * vec2(1.0, 0.5);
+  vec2 fp = clamp((xz - uPonRect.xy) / uPonRect.zw * size - 0.5, vec2(0.0), size - 1.0);
+  vec2 i = min(floor(fp), size - 2.0), t = fp - i; ivec2 p = ivec2(i);
+  vec4 a = texelFetch(uPon, p, 0), b = texelFetch(uPon, p + ivec2(1, 0), 0), c = texelFetch(uPon, p + ivec2(0, 1), 0), d = texelFetch(uPon, p + ivec2(1, 1), 0);
+  vec2 k = vec2(255.0, 65280.0);
+  float h = mix(mix(dot(a.rg, k), dot(b.rg, k), t.x), mix(dot(c.rg, k), dot(d.rg, k), t.x), t.y);
+  return vec4(h * uStep, mix(mix(a.ba, b.ba, t.x), mix(c.ba, d.ba, t.x), t.y), 0.0);
+}
+vec2 ponSuelo(vec2 xz) {
+  ivec2 size = textureSize(uPon, 0); size.y /= 2;
+  ivec2 p = clamp(ivec2((xz - uPonRect.xy) / uPonRect.zw * vec2(size)), ivec2(0), size - 1);
+  return texelFetch(uPon, p + ivec2(0, size.y), 0).rg;
+}
+#endif
 float baseHeight(vec2 xz, float w) {
   float h = 0.0;
   if (w < 1.0) h = demBilinear(uCtxDem, (xz - uCtxRect.xy) / uCtxRect.zw * uCtxTex, uCtxTex);
   if (w > 0.0) h = mix(h, demBilinear(uCoreDem, xz / uCoreSize * uCoreTex, uCoreTex), w);
+#ifdef PONIENTE
+  float p = ponW(xz);
+  if (p > 0.0) h = mix(h, ponFiltro(xz).x, p);
+#endif
   return h;
 }
 vec2 unpackSlope(vec2 n) { return (n * 255.0 - 128.0) / 127.0; }
 vec2 macroSlope(vec2 xz, float w) {
   vec2 n = textureLod(uCtxNrm, (xz - uCtxRect.xy) / uCtxRect.zw, 0.0).rg;
   if (w > 0.0) n = mix(n, textureLod(uCoreNrm, xz / uCoreSize, 0.0).rg, w);
+#ifdef PONIENTE
+  float p = ponW(xz);
+  if (p > 0.0) n = mix(n, ponFiltro(xz).yz, p);
+#endif
   return unpackSlope(n);
 }
 float roughAmp(float s2) { return 0.2 * smoothstep(0.00008, 0.0008, s2) + 0.8 * smoothstep(0.002, 0.07, s2); }
@@ -131,6 +162,9 @@ vec2 carveAt(vec2 xz) {
   vec2 a = texelFetch(uCarve, p, 0).rg, b = texelFetch(uCarve, p + ivec2(1, 0), 0).rg;
   vec2 c = texelFetch(uCarve, p + ivec2(0, 1), 0).rg, d = texelFetch(uCarve, p + ivec2(1, 1), 0).rg;
   vec2 r = mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+#ifdef PONIENTE
+  if (uPonRect.z > 0.0) r.y *= smoothstep(0.0, 300.0, xz.x);
+#endif
   return vec2(r.x, r.y * smoothstep(0.0, ${f(CARVE_FADE)}, e));
 }
 vec4 carveShade(vec2 xz) { // filtrado por hardware: para sombrear basta
@@ -138,6 +172,9 @@ vec4 carveShade(vec2 xz) { // filtrado por hardware: para sombrear basta
   float n = uCarveRect.w - 1.0, e = min(min(fp.x, fp.y), min(n - fp.x, n - fp.y));
   if (e <= 0.0) return vec4(0.0);
   vec4 c = textureLod(uCarve, (fp + 0.5) / uCarveRect.w, 0.0);
+#ifdef PONIENTE
+  if (uPonRect.z > 0.0) c.y *= smoothstep(0.0, 300.0, xz.x);
+#endif
   return vec4(c.x, c.yzw * smoothstep(0.0, ${f(CARVE_FADE)}, e));
 }
 `;
@@ -280,7 +317,12 @@ void main() {
   float dyx = dFdx(vRel.y), dyy = dFdy(vRel.y);
   // Imagen de detalle de las zonas cercanas: reemplaza a la del core (34 m/px) hasta ~5 km, donde el anillo se acaba.
   float zona = 0.0;
-  if (uZoneSize > 0.0 && w >= 1.0) {
+  bool conZona = w >= 1.0;
+#ifdef PONIENTE
+  // Las fotos por zona siguen a los dos lados de x = 0, sin la franja borrosa del relieve lejano.
+  conZona = conZona || (xz.x < ${f(CORE_BLEND)} && uPonRect.z > 0.0 && xz.y > uPonRect.y && xz.y < uPonRect.y + uPonRect.w);
+#endif
+  if (uZoneSize > 0.0 && conZona) {
     float zf = 1.0 - smoothstep(4000.0, 5600.0, length(vRel.xz));
     vec2 zc = floor(xz / uZoneSize), sl = mod(zc, 4.0);
     if (zf > 0.0 && all(equal(uZoneSlot[int(sl.y * 4.0 + sl.x)], zc))) zona = zf;
@@ -294,6 +336,10 @@ void main() {
     alb = textureGrad(uCtxAlb, uvX, dRx / uCtxRect.zw, dRy / uCtxRect.zw).rgb; nrg = textureGrad(uCtxNrm, uvX, dRx / uCtxRect.zw, dRy / uCtxRect.zw).rg;
     if (w > 0.0) { alb = mix(alb, textureGrad(uCoreAlb, uvC, dRx / uCoreSize, dRy / uCoreSize).rgb, w); nrg = mix(nrg, textureGrad(uCoreNrm, uvC, dRx / uCoreSize, dRy / uCoreSize).rg, w); }
   }
+#ifdef PONIENTE
+  float pw = ponW(xz);
+  if (pw > 0.0) nrg = mix(nrg, ponFiltro(xz).yz, pw);
+#endif
   if (zona > 0.0) {
     float R = uZoneSize * 4.0;
     alb = mix(alb, textureGrad(uZoneImg, xz / R, dRx / R, dRy / R).rgb, zona);
@@ -345,6 +391,9 @@ void main() {
   vec2 suelo = w > 0.0 ? textureLod(uLand, uvC + vec2(t0.w, t1.w) * 0.8 / uCoreTex, 0.0).rg : vec2(0.0);
   float planta = max(step(0.5, suelo.r * 255.0) * step(suelo.r * 255.0, 3.5), step(0.88, suelo.g) * step(suelo.g, 0.92)); // vegetación según el satélite, o villa de bloques (data.js, 230)
   if (w <= 0.999) suelo.r = 0.0;
+#ifdef PONIENTE
+  if (pw > 0.5) { suelo = ponSuelo(xz + vec2(t0.w, t1.w) * 27.0); planta = step(0.5, suelo.r * 255.0) * step(suelo.r * 255.0, 3.5); }
+#endif
   float cls = floor(suelo.r * 255.0 + 0.5);
   // Viñas, frutales, parques, plantaciones y glaciares vienen de sus polígonos OSM; el resto, de WorldCover.
   // Lo único sorteado es qué se siembra en cada parcela de campo abierto (WorldCover dice "cultivo", no cuál).

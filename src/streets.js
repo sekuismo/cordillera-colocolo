@@ -13,6 +13,11 @@ export class StreetIndex {
     for (const c of overlay.cells) this.cells.set(Math.round(c.x0 / CELL) * 4096 + Math.round(c.z0 / CELL), c);
     this.cache = new Map(); this._out = { d: 0, nx: 0, nz: 0, tx: 0, tz: 0, hw: 0 };
   }
+  // Vuelve a leer las celdas de la capa vectorial, cuando se le suman calles (poniente.js).
+  recarga(overlay) {
+    this.cells.clear(); this.cache.clear();
+    for (const c of overlay.cells) this.cells.set(Math.round(c.x0 / CELL) * 4096 + Math.round(c.z0 / CELL), c);
+  }
   _grid(bx, bz) {
     const key = bx * 4096 + bz;
     let g = this.cache.get(key);

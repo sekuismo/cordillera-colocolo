@@ -5,6 +5,7 @@
 // 75, ceda el paso de 100 y velocidad de 60. Colores y armado, los vistos en fotos de cada comuna; donde no se
 // encontró foto manda el manual (estilo 0). Tamaño real: nada está agrandado.
 // Todo va en dos mallas instanciadas (planchas y postes) y una lámina de casillas que se pintan de a poco.
+import { rutaZona, sumaPoniente } from './poniente.js';
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
 import { sube } from './sube.js';
@@ -184,11 +185,11 @@ export class Letreros {
     this.planchas = malla(new THREE.PlaneGeometry(1, 1), MAXP, [['iPR', 4], ['iST', 4], ['iM', 1]], VERT, FRAG, THREE.DoubleSide);
     this.postes = malla(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), MAXQ, [['iPR', 4], ['iHW', 2], ['iC', 3]], VERT_P, FRAG_P, THREE.FrontSide);
     this.tick = 0; this.px = this.pz = Infinity; this.sello = ''; this.lista = [];
-    fetch(new URL('../data/zones/letreros/index.json', import.meta.url)).then((r) => (r.ok ? r.json() : [])).then((l) => { this.index = new Set(l); }).catch(() => { this.index = new Set(); });
+    fetch(new URL('../data/zones/letreros/index.json', import.meta.url)).then((r) => (r.ok ? r.json() : [])).then((l) => { this.index = sumaPoniente(new Set(l), 'letreros'); }).catch(() => { this.index = new Set(); });
   }
   _load(key, ix, iz) {
     this.zones.set(key, null);
-    fetch(new URL(`../data/zones/letreros/${key}.json`, import.meta.url)).then((r) => r.json()).then(({ n, e, s }) => {
+    fetch(new URL(rutaZona('letreros', `${key}.json`), import.meta.url)).then((r) => r.json()).then(({ n, e, s }) => {
       if (!this.zones.has(key)) return;
       const X = (v) => v / 10 + ix * ZONE, Z = (v) => v / 10 + iz * ZONE, dir = (a, b) => { const l = Math.hypot(a, b); return [a / l, b / l]; }, pl = ([t, i, j, f]) => ({ t: n[t], i, j, f });
       this.zones.set(key, [

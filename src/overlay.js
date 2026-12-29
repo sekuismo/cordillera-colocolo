@@ -155,34 +155,7 @@ export class Overlay {
       return n >= 3;
     };
     this.hasStreets = !!(classes.res && classes.res.types.length);
-    const buckets = new Map();
-    const put = (x0, z0, x1, z1, hw, ch, pis = 0) => {
-      const key = Math.floor((x0 + x1) / 2 / CELL) + ',' + Math.floor((z0 + z1) / 2 / CELL);
-      let b = buckets.get(key); if (!b) buckets.set(key, (b = { seg: [], wc: [], pis: [] }));
-      b.seg.push(x0, z0, x1, z1); b.wc.push(hw, ch); b.pis.push(pis);
-    };
-    for (const name of Object.keys(CHANNEL)) {
-      const c = classes[name]; if (!c) continue;
-      const ch = CHANNEL[name], pistas = new Map();
-      for (let i = 0; i < (c.pistas || []).length; i += 2) pistas.set(c.pistas[i], c.pistas[i + 1]);
-      // Superficie contraria a la de la clase: tierra pintada como pavimento (0,2) o pavimento como tierra. La tierra de una calle
-      // usa 0,8 y no 1: se pinta igual que un camino de tierra, pero roadside.js le mantiene sus postes.
-      const otra = new Set();
-      for (let i = 0, s = c.superficie || []; i < s.length; i += 3) for (let t = s[i + 1]; t < s[i + 2]; t++) otra.add(c.offsets[s[i]] + t);
-      for (let k = 0; k < c.types.length; k++) {
-        const hw = c.types[k] / 20; // el tipo es el ancho en decímetros
-        for (let i = c.offsets[k]; i < c.offsets[k + 1] - 1; i++) {
-          const x0 = c.coords[i * 2], z0 = c.coords[i * 2 + 1], x1 = c.coords[i * 2 + 2], z1 = c.coords[i * 2 + 3];
-          let canal = ch, pis = pistas.get(k) || 0;
-          if (otra.has(i)) { canal = ch > 0.5 ? 0.2 : 0.8; if (canal > 0.5) pis &= 3072; } // en tierra no hay pistas, eje ni berma
-          if (canal < 0.5 && c.hormigon && (c.hormigon[k >> 3] >> (k & 7)) & 1) pis |= 8192;
-          if (canal < 0.1 && ciudad((x0 + x1) / 2, (z0 + z1) / 2)) pis |= 4096;
-          const parts = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / MAX_SEG));
-          for (let s = 0; s < parts; s++)
-            put(x0 + ((x1 - x0) * s) / parts, z0 + ((z1 - z0) * s) / parts, x0 + ((x1 - x0) * (s + 1)) / parts, z0 + ((z1 - z0) * (s + 1)) / parts, hw, canal, pis);
-        }
-      }
-    }
+    const buckets = this._tramos(classes, ciudad);
     const quad = new THREE.BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 0, 1, 0, 1, 1, 0]), 3);
     const index = new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 1, 3, 2]), 1);
     let segs = 0;
@@ -213,6 +186,61 @@ export class Overlay {
     this.ready = true;
     this.centers.forEach((c) => (c[0] = NaN));
     return segs;
+  }
+
+  // Calles que llegan después (poniente.js). Donde la celda ya existe, se juntan; no se mueve ningún tramo.
+  addLines(classes, ciudad) {
+    const quad = new THREE.BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 0, 1, 0, 1, 1, 0]), 3);
+    const index = new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 1, 3, 2]), 1);
+    for (const [key, b] of this._tramos(classes, ciudad)) {
+      const [cx, cz] = key.split(',').map(Number), k = this.cells.findIndex((c) => c.x0 === cx * CELL && c.z0 === cz * CELL);
+      if (k >= 0) {
+        const m = this.cells[k].mesh, geo = m.geometry, n = geo.instanceCount;
+        b.seg = [...geo.attributes.iSeg.array.subarray(0, n * 4), ...b.seg]; b.wc = [...geo.attributes.iWC.array.subarray(0, n * 2), ...b.wc]; b.pis = [...geo.attributes.iPis.array.subarray(0, n), ...b.pis];
+        this.scene.remove(m); geo.dispose(); this.cells.splice(k, 1);
+      }
+      const g = new THREE.InstancedBufferGeometry();
+      g.setAttribute('position', quad); g.setIndex(index);
+      g.setAttribute('iSeg', new THREE.InstancedBufferAttribute(new Float32Array(b.seg), 4));
+      g.setAttribute('iWC', new THREE.InstancedBufferAttribute(new Float32Array(b.wc), 2));
+      g.setAttribute('iPis', new THREE.InstancedBufferAttribute(new Float32Array(b.pis), 1));
+      g.instanceCount = b.wc.length / 2;
+      const mesh = new THREE.Mesh(g, this.lineMat); mesh.frustumCulled = false;
+      this.cells.push({ mesh, x0: cx * CELL, z0: cz * CELL }); this.scene.add(mesh);
+    }
+    this.centers.forEach((c) => (c[0] = NaN));
+  }
+
+  _tramos(classes, ciudad) {
+    const buckets = new Map();
+    const put = (x0, z0, x1, z1, hw, ch, pis = 0) => {
+      const key = Math.floor((x0 + x1) / 2 / CELL) + ',' + Math.floor((z0 + z1) / 2 / CELL);
+      let b = buckets.get(key); if (!b) buckets.set(key, (b = { seg: [], wc: [], pis: [] }));
+      b.seg.push(x0, z0, x1, z1); b.wc.push(hw, ch); b.pis.push(pis);
+    };
+    for (const name of Object.keys(CHANNEL)) {
+      const c = classes[name]; if (!c) continue;
+      const ch = CHANNEL[name], pistas = new Map();
+      for (let i = 0; i < (c.pistas || []).length; i += 2) pistas.set(c.pistas[i], c.pistas[i + 1]);
+      // Superficie contraria a la de la clase: tierra pintada como pavimento (0,2) o pavimento como tierra. La tierra de una calle
+      // usa 0,8 y no 1: se pinta igual que un camino de tierra, pero roadside.js le mantiene sus postes.
+      const otra = new Set();
+      for (let i = 0, s = c.superficie || []; i < s.length; i += 3) for (let t = s[i + 1]; t < s[i + 2]; t++) otra.add(c.offsets[s[i]] + t);
+      for (let k = 0; k < c.types.length; k++) {
+        const hw = c.types[k] / 20; // el tipo es el ancho en decímetros
+        for (let i = c.offsets[k]; i < c.offsets[k + 1] - 1; i++) {
+          const x0 = c.coords[i * 2], z0 = c.coords[i * 2 + 1], x1 = c.coords[i * 2 + 2], z1 = c.coords[i * 2 + 3];
+          let canal = ch, pis = pistas.get(k) || 0;
+          if (otra.has(i)) { canal = ch > 0.5 ? 0.2 : 0.8; if (canal > 0.5) pis &= 3072; } // en tierra no hay pistas, eje ni berma
+          if (canal < 0.5 && c.hormigon && (c.hormigon[k >> 3] >> (k & 7)) & 1) pis |= 8192;
+          if (canal < 0.1 && ciudad((x0 + x1) / 2, (z0 + z1) / 2)) pis |= 4096;
+          const parts = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / MAX_SEG));
+          for (let s = 0; s < parts; s++)
+            put(x0 + ((x1 - x0) * s) / parts, z0 + ((z1 - z0) * s) / parts, x0 + ((x1 - x0) * (s + 1)) / parts, z0 + ((z1 - z0) * (s + 1)) / parts, hw, canal, pis);
+        }
+      }
+    }
+    return buckets;
   }
 
   // ¿Hay un cruce peatonal a menos de `r` metros?
