@@ -23,7 +23,7 @@
 | 6 | 0 choques | 0 en las 950 zonas | cumple |
 | 7 | ≤ 2 órdenes nuevas | 1 en 12 vistas, alta y liviana | cumple |
 | 8 | ≤ 60 mil triángulos en alta, 25 mil en liviana | máximo 2,6 mil y 1,3 mil | cumple |
-| 9 | Armado p95 ≤ 2 ms | 1,5 ms alta, 1,1 liviana (peor paso: 2,4) | cumple |
+| 9 | Armado p95 ≤ 2 ms | 1,5 ms alta, 1,1 liviana (peor paso visto: 4) | cumple |
 | 10 | Datos ≤ 1,5 MB, índice ≤ 5 KB | 1,09 MB y 1,1 KB; código 31 KB sin comprimir | cumple |
 | 11 | Huella igual; `?bordes=0` no pide el módulo | 950 zonas iguales; 0 pedidos | cumple |
 | 12 | Consola sin errores | solo falla la foto satelital de Esri (bloqueada en este entorno) | cumple |
@@ -51,7 +51,7 @@ Del mapa salen las calles, sentidos, semáforos, colegios, recintos, puentes y c
 - Las pantallas acústicas nuevas son muros lisos o rejas.
 
 ## Qué no se probó
-Gráfica Intel ni teléfono real (todo con Chromium por software: no hay tiempos de cuadro), de noche, caminar a mano, ni comparación con fotos. La gente de la calle no choca con lo nuevo. No se revisó el cruce visual con `calle_viva` (entró a `main` mientras trabajaba) ni con `nube-hitos`.
+Gráfica Intel ni teléfono real (todo con Chromium por software: no hay tiempos de cuadro), de noche, caminar a mano, ni comparación con fotos. La gente de la calle no choca con lo nuevo. `calle_viva` entró a `main` mientras trabajaba: con la fusión se repitieron huella, revisión y medidas (mismos resultados) y se miraron dos láminas, pero no se revisó pieza por pieza que no se encimen. Con `nube-hitos`, que aún no entra, habrá que volver a correr `genera.mjs` y `revisa.mjs`.
 
 ## Revisar
 ```
