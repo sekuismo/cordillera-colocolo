@@ -236,7 +236,7 @@ export class AlturaViva {
     if (marca !== this.marca && t0 > (this.pausa || 0)) { this.marca = marca; this.pausa = t0 + 1500; this.x = 1e9; }
     if (Math.abs(c.x - this.x) + Math.abs(c.z - this.z) > (this.liviano ? 24 : 16)) { this.x = c.x; this.z = c.z; this._planea(c.x, c.z); }
     if (!this.tarea && !this.cola.length) return;
-    const fin = t0 + turno.pide('altura', 1.4, this.cola.length && this.cola[0].d < 60 ? 2 : 1);
+    const fin = t0 + turno.pide('altura', 1.0, this.cola.length && this.cola[0].d < 60 ? 2 : 1);
     while (performance.now() < fin) {
       if (!this.tarea) { const q = this.cola.shift(); if (!q) break; if (!this._lugar(q)) continue; this.tarea = this._arma(q); }
       if (this.tarea.next().done) this.tarea = null;
