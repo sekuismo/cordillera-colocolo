@@ -88,6 +88,7 @@ export class CalleViva {
     const casas = [], vecinas = [], arboles = [], portones = [], postes = [];
     for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { // a dos celdas: hay casas de más de 30 m
       const c = this._celda(5, ix + i, iz + j);
+      yield;
       for (let k = 0; k < c.length; k += 6) { const sc = c[k + 4]; if (sc >= 0) continue; const q = -sc, g = c[k + 3]; casas.push([c[k], c[k + 2], Math.cos(g), Math.sin(g), Math.floor(q / 1000) * 0.05, (q % 1000) * 0.05]); }
     }
     yield;
@@ -125,6 +126,7 @@ export class CalleViva {
         if (porton && !f.fijo && f.largo >= 2) portones.push(f);
         if (!i && !j) mios.push(f);
       }
+      yield;
     }
     for (const f of mios) if (!E.excluido(f.x + f.nx * 0.4, f.z + f.nz * 0.4)) V.enCierro(M, f, this.grupo(f.x, f.z), E);
     yield;

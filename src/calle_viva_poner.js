@@ -101,7 +101,7 @@ export function numero(x, z, nx, nz, PA) { // (nx, nz): de la calle hacia el pun
   const lado = tx * nz - tz * nx, u = Math.abs((x - PA[0]) * tx + (z - PA[1]) * tz);
   return Math.min(19999, 2 * Math.round(u / 2 / 2) * 2 + (lado > 0 ? 2 : 1));
 }
-function placa(M, c, nx, nz, n, s, tam = 1) {
+function placa(M, c, nx, nz, n, s, tam = 1.2) {
   const [fondo, tinta] = de(PLACAS, s), t = String(n), w = (0.07 + 0.075 * t.length) * tam, h = 0.17 * tam, rx = nz, rz = -nx;
   M.plano(c, nx, nz, w, h, 'liso', fondo, LEJOS);
   for (let i = 0; i < t.length; i++) { const u = (i - (t.length - 1) / 2) * 0.075 * tam; M.plano([c[0] + rx * u + nx * 0.006, c[1], c[2] + rz * u + nz * 0.006], nx, nz, 0.082 * tam, 0.13 * tam, 'd' + t[i], tinta, MEDIO); }
@@ -126,20 +126,20 @@ export function enCierro(M, f, grupo, E) {
   if (porton && !f.fijo && largo >= 1.8 && s(1) < (grupo === 2 ? 0.8 : 0.93)) { // número, y al otro lado buzón y timbre
     const lado = s(2) < 0.5 ? -1 : 1, u = lado * (medio - 0.3);
     const n = numero(f.x, f.z, f.k.nx, f.k.nz, E.PA);
-    placa(M, anota('numero', u, Math.min(1.55, H - 0.18), CARA + 0.012), nx, nz, n, s(3), grupo === 0 ? 1.25 : 1);
+    placa(M, anota('numero', u, Math.min(1.55, H - 0.18), CARA + 0.012), nx, nz, n, s(3), grupo === 0 ? 1.45 : 1.2);
     if (s(4) < 0.3) M.caja(anota('buzon', -u, 1.02, CARA + 0.04), nx, nz, 0.3, 0.2, 0.08, de([NEGRO, GRIS, ROJO, VERDE], s(5)), LEJOS, 'buzon');
     if (s(6) < (grupo === 0 ? 0.75 : 0.35)) M.plano(anota('timbre', -u, 1.36, CARA + 0.012), nx, nz, 0.11, 0.17, 'timbre', UNO, MEDIO);
   }
-  if ((tipo === 1 || tipo === 6) && !f.fijo && largo >= 1.6 && s(7) < 0.2) // nicho de medidores, en la parte de muro
+  if ((tipo === 1 || tipo === 6) && !f.fijo && largo >= 1.6 && s(7) < 0.34) // nicho de medidores, en la parte de muro
     M.caja(anota('medidor', (s(8) - 0.5) * (largo - 0.9), 0.3, CARA + 0.04), nx, nz, 0.52, 0.46, 0.08, GRIS, LEJOS, 'medidor', de([UNO, [0.6, 0.62, 0.64], [0.5, 0.4, 0.3]], s(9)));
   // carteles chicos: pocos y uno por paño
   const c = s(10);
   if (!f.fijo && largo >= 1.4) {
     let q = null;
-    if (porton && c < 0.07) q = 'noestac';
-    else if ((tipo === 0 || porton) && c > 0.95) q = 'perro';
-    else if (!porton && c > 0.5 && c < 0.508) q = s(11) < 0.55 ? 'arrienda' : 'vende';
-    if (q) M.plano(anota(q, (s(12) - 0.5) * (largo - 0.8) * 0.5, Math.min(H - 0.25, q === 'arrienda' || q === 'vende' ? 1.6 : 1.12), CARA + 0.012), nx, nz, 0.46, 0.23, q, UNO, MEDIO, (s(13) - 0.5) * 0.05);
+    if (porton && c < 0.11) q = 'noestac';
+    else if ((tipo === 0 || porton) && c > 0.91) q = 'perro';
+    else if (!porton && c > 0.5 && c < 0.512) q = s(11) < 0.55 ? 'arrienda' : 'vende';
+    if (q) M.plano(anota(q, (s(12) - 0.5) * (largo - 0.8) * 0.5, Math.min(H - 0.25, q === 'arrienda' || q === 'vende' ? 1.6 : 1.12), CARA + 0.012), nx, nz, 0.54, 0.27, q, UNO, MEDIO, (s(13) - 0.5) * 0.05);
   }
   // detrás de la reja que deja ver: malla de sombra o una plancha
   if ((tipo === 0 || tipo === 3) && (f.v * 500) % 1 < 0.5 && !f.fijo) {
@@ -171,14 +171,14 @@ export function enCasa(M, h, f, grupo, E) {
   const esq = f.en(punta, 0, 0.25), g = E.alto(esq[0], esq[2]), top = h.y + h.H, alt = top - g;
   if (alt < 2.3 || alt > 7.5 || E.enCasa(esq[0], esq[2], h)) return;
   const pon = (t, u, y, d) => { const p = f.en(u, y, d); M.anota({ t, a: 'casa', x: p[0], y: p[1], z: p[2], d, u, h, f }); return p; };
-  if (s(31) < 0.4) M.caja(pon('bajada', punta, g - 0.05, 0.045), nx, nz, 0.085, alt - 0.05, 0.085, de([GRISC, BLANCO, GRIS], s(32)), LEJOS);
-  if (s(33) < [0.2, 0.09, 0.03, 0.02][grupo]) M.caja(pon('aire', -lado * Math.max(0, ancho / 2 - 0.75), alt > 4.2 ? g + 2.62 : top - 0.4, 0.12), nx, nz, 0.78, 0.29, 0.24, BLANCO, LEJOS, 'aire');
-  if (s(34) < [0.02, 0.05, 0.11, 0.04][grupo]) { // calefont por fuera, con su ducto
+  if (s(31) < 0.55) M.caja(pon('bajada', punta, g - 0.05, 0.045), nx, nz, 0.085, alt - 0.05, 0.085, de([GRISC, BLANCO, GRIS], s(32)), LEJOS);
+  if (s(33) < [0.28, 0.15, 0.06, 0.03][grupo]) M.caja(pon('aire', -lado * Math.max(0, ancho / 2 - 0.75), alt > 4.2 ? g + 2.62 : top - 0.4, 0.12), nx, nz, 0.78, 0.29, 0.24, BLANCO, LEJOS, 'aire');
+  if (s(34) < [0.03, 0.08, 0.17, 0.06][grupo]) { // calefont por fuera, con su ducto
     const u = lado * (ancho / 2 - 0.5); M.caja(pon('calefont', u, g + 1.35, 0.09), nx, nz, 0.36, 0.56, 0.18, BLANCO, LEJOS);
     M.caja(f.en(u, g + 1.91, 0.075), nx, nz, 0.1, Math.max(0.15, top - g - 1.95), 0.1, GRIS, LEJOS);
   }
-  if (s(35) < 0.16) M.caja(pon('fibra', lado * (ancho / 2 - 0.34), g + Math.min(2.15, alt - 0.35), 0.035), nx, nz, 0.19, 0.25, 0.07, de([GRISC, NEGRO], s(36)), MEDIO);
-  if (s(37) < [0.34, 0.2, 0.1, 0.05][grupo]) M.caja(pon('alarma', (s(38) - 0.5) * (ancho - 1.4), top - 0.52, 0.035), nx, nz, 0.25, 0.19, 0.07, BLANCO, LEJOS, 'alarma');
+  if (s(35) < 0.24) M.caja(pon('fibra', lado * (ancho / 2 - 0.34), g + Math.min(2.15, alt - 0.35), 0.035), nx, nz, 0.19, 0.25, 0.07, de([GRISC, NEGRO], s(36)), MEDIO);
+  if (s(37) < [0.45, 0.28, 0.16, 0.07][grupo]) M.caja(pon('alarma', (s(38) - 0.5) * (ancho - 1.4), top - 0.52, 0.035), nx, nz, 0.25, 0.19, 0.07, BLANCO, LEJOS, 'alarma');
 }
 
 // ---------- vereda ----------
@@ -206,21 +206,21 @@ export function enVereda(M, q, sector, E) {
     // lo que se para: en la franja, pegado a la solera, y siempre dejando 1,2 m para pasar
     const r = s(42);
     let cosa = null, radio = 0, choca = 0; // choca: hasta qué altura ataja
-    if (r < 0.02 && grupo >= 2) { cosa = 'neumatico'; radio = 0.31; choca = 0.55; }
-    else if (r >= 0.02 && r < 0.034 && grupo >= 2) { cosa = 'bolones'; radio = 0.4; choca = 0.3; }
-    else if (r >= 0.04 && r < 0.095 + (grupo === 2 ? 0.02 : 0)) { cosa = 'bolsas'; radio = 0.34; choca = -0.45; } // choca negativo: solo cuando está afuera, de tarde y noche
-    else if (r >= 0.12 && r < 0.14) { cosa = 'contenedor'; radio = 0.36; choca = -1.1; }
-    else if (r >= 0.15 && r < 0.156) { cosa = 'carton'; radio = 0.34; choca = 0.3; }
-    else if (r >= 0.16 && r < 0.172 && (grupo >= 2 || antiguo)) { cosa = 'sacos'; radio = 0.4; choca = 0.5; }
-    else if (r >= 0.18 && r < 0.185) { cosa = 'cono'; radio = 0.2; }
-    else if (r >= 0.19 && r < 0.215 && E.comercio(c.x, c.z)) { cosa = 'silla'; radio = 0.28; choca = 0.8; }
-    else if (r >= 0.22 && r < 0.228 && antiguo && c.franja >= 0.9) { cosa = 'tocon'; radio = 0.24; choca = 0.4; }
+    if (r < 0.035 && grupo >= 2) { cosa = 'neumatico'; radio = 0.31; choca = 0.55; }
+    else if (r >= 0.035 && r < 0.055 && grupo >= 2) { cosa = 'bolones'; radio = 0.4; choca = 0.3; }
+    else if (r >= 0.055 && r < 0.12 + (grupo === 2 ? 0.02 : 0)) { cosa = 'bolsas'; radio = 0.34; choca = -0.45; } // choca negativo: solo cuando está afuera, de tarde y noche
+    else if (r >= 0.14 && r < 0.165) { cosa = 'contenedor'; radio = 0.36; choca = -1.1; }
+    else if (r >= 0.17 && r < 0.18) { cosa = 'carton'; radio = 0.34; choca = 0.3; }
+    else if (r >= 0.18 && r < 0.2 && (grupo >= 2 || antiguo)) { cosa = 'sacos'; radio = 0.4; choca = 0.5; }
+    else if (r >= 0.2 && r < 0.208) { cosa = 'cono'; radio = 0.2; }
+    else if (r >= 0.21 && r < 0.245 && E.comercio(c.x, c.z)) { cosa = 'silla'; radio = 0.28; choca = 0.8; }
+    else if (r >= 0.25 && r < 0.262 && antiguo && c.franja >= 0.9) { cosa = 'tocon'; radio = 0.24; choca = 0.4; }
     if (cosa) {
       const d = 0.14 + radio + (s(43) * Math.max(0, Math.min(0.3, c.franja - 2 * radio - 0.14))), p = punto(d);
       if (c.total - d - radio >= 1.2 && vale(p, radio) && !E.estorba(p[0], p[2], radio)) { anota(cosa, p, d, radio, choca); dibuja(M, cosa, p, c, tx, tz, s); }
     }
     // maceteros: atrás, contra el cierro, angostos
-    if (s(44) < (grupo === 0 ? 0.075 : 0.04)) {
+    if (s(44) < (grupo === 0 ? 0.14 : 0.08)) {
       const d = c.total - 0.07, p = punto(d, (s(45) - 0.5) * 1.6);
       if (c.total >= 1.55 && vale(p, 0.15) && !E.estorba(p[0], p[2], 0.15)) {
         anota('macetero', p, d, 0.16);
@@ -320,14 +320,14 @@ export function enPoste(M, p, sector) {
     M.anota({ t, a: 'poste', x: c[0], y: c[1], z: c[2], d, p });
     M.plano(c, nx, nz, Math.min(w, (cual < 2 ? a : b) * 2.1), al, slot, col, l, cae);
   };
-  if (s(130) < (sector.antiguo ? 0.42 : sector.grupo === 0 ? 0.12 : 0.3)) {
+  if (s(130) < (sector.antiguo ? 0.65 : sector.grupo === 0 ? 0.18 : 0.48)) {
     for (let i = 0, n = 1 + Math.floor(s(131) * 3.5); i < n; i++) {
       const cual = Math.floor(s(132 + i) * 4), slot = s(136 + i) < 0.34 ? 'afiche1' : s(136 + i) < 0.67 ? 'afiche2' : 'roto';
       pega('afiche', cual, 1.25 + 0.75 * s(140 + i), 0.3, 0.38, slot, de([UNO, [0.9, 0.85, 0.5], [0.95, 0.6, 0.5], [0.6, 0.8, 0.9]], s(144 + i)), (s(148 + i) - 0.5) * 0.12, MEDIO);
     }
   }
-  if (s(152) < (sector.grupo === 0 ? 0.03 : 0.11)) pega('rubro', s(153) < 0.5 ? 1 : 2, 2.35 + 0.3 * s(154), 0.36, 0.14, de(RUBROS, s(155)), UNO, (s(156) - 0.5) * 0.18, LEJOS);
-  if (s(157) < 0.14) { // caja de telecomunicaciones, con su bajada
+  if (s(152) < (sector.grupo === 0 ? 0.05 : 0.2)) pega('rubro', s(153) < 0.5 ? 1 : 2, 2.35 + 0.3 * s(154), 0.36, 0.14, de(RUBROS, s(155)), UNO, (s(156) - 0.5) * 0.18, LEJOS);
+  if (s(157) < 0.22) { // caja de telecomunicaciones, con su bajada
     const [, b] = medio(3.4), c = [p.x - p.ax * (b + 0.07), p.y + 3.2, p.z - p.az * (b + 0.07)];
     M.anota({ t: 'caja', a: 'poste', x: c[0], y: c[1], z: c[2], d: b + 0.07, p });
     M.caja(c, -p.ax, -p.az, 0.24, 0.4, 0.13, de([GRIS, NEGRO, GRISC], s(158)), LEJOS);
