@@ -12,7 +12,7 @@ import { turno } from './turno.js';
 import { lienzo } from './calle_viva_atlas.js';
 import * as V from './calle_viva_poner.js';
 
-const RADIO = 60, VERTICES = [180000, 60000], PASO = 6, PLAZO = 2; // m; tope de la malla (alta, liviana); m caminados para rehacer; ms por cuadro
+const RADIO = 60, VERTICES = [180000, 60000], PASO = 6, PLAZO = 1.4; // m; tope de la malla (alta, liviana); m caminados para rehacer; ms por cuadro
 const F = V.PASO_VERTICE;
 
 const VERT = /* glsl */ `
