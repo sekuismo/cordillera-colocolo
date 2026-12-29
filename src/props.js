@@ -29,6 +29,8 @@ import { zocalo } from './zocalos.js';
 import { cargaGalpones, GALPON_VERT, GALPON_GLSL } from './galpones.js';
 import { menosDe } from './dist.js';
 import { turno } from './turno.js';
+import { ARBOLADO, MAXC, META, especieCalle, calleDe, vueltasAncho, viste, geoBase } from './arbolado.js';
+import { COPA_VERT, MATA_VERT, ALTO_VERT, HOJAS_FRAG, COLOR_FRAG, LUZ_FRAG } from './arbolado_glsl.js';
 
 const TYPES = [
   { key: 'pasto', cell: 6, range: 60, per: 14, max: 9000 },
@@ -49,7 +51,7 @@ const VACIA = new Float32Array(0); // celda sin nada: una sola para todas (no se
 const TOPE_ARBOLES = 2600;
 // Especies (data/arboles_formas.json): cada forma con dato se vuelve [tipo de malla, variante] y sus parámetros van en
 // tablas al shader. Las variantes 0, 1, 2 y 4 de las copas son las del paisaje (espino, esclerófilo, peumo, caduco).
-const MAXC = 16, MAXP = 8;
+const MAXP = 8;
 function tablas(formas) {
   const v3 = (n) => Array.from({ length: n }, () => new THREE.Vector3()), v4 = (n, ...d) => Array.from({ length: n }, () => new THREE.Vector4(...d));
   const u = { uCopa: { value: v4(MAXC, 1, 1, 1, 0) }, uHoja: { value: v4(MAXC, 0.27, 0, 0, 0) }, uVerdeA: { value: v3(MAXC) }, uVerdeB: { value: v3(MAXC) }, uOtono: { value: v3(MAXC) },
@@ -69,7 +71,7 @@ function tablas(formas) {
       return [9, palma++];
     }
     if (f.tipo === 'copa' && copa < MAXC) {
-      u.uCopa.value[copa].set(f.ancho[0], f.ancho[1], f.aplana, f.caduco ? 1 : 0); u.uHoja.value[copa].set(f.huecos ?? 0.27, f.parches ? 1 : 0, f.flor ? 1 : 0, 0);
+      u.uCopa.value[copa].set(f.ancho[0], f.ancho[1], f.aplana, f.caduco ? 1 : 0); u.uHoja.value[copa].set((f.huecos ?? 0.27) * (ARBOLADO ? 0.65 : 1), f.parches ? 1 : 0, f.flor && !f.pintas ? 1 : 0, f.cae ? -1 : f.pintas || 0);
       u.uVerdeA.value[copa].fromArray(f.verde[0]); u.uVerdeB.value[copa].fromArray(f.verde[1]); u.uOtono.value[copa].fromArray(f.flor || f.otono || f.verde[0]);
       return [3, copa++];
     }
@@ -98,7 +100,10 @@ ${LOCAL_VERT}
 ${GALPON_VERT}
 #endif
 #if TYPE == 3
-uniform vec4 uCopa[16]; // x, y: ancho abajo y arriba; z: aplanado vertical; w: caduca (tabla de especies, desde la 5)
+uniform vec4 uCopa[${MAXC}]; // x, y: ancho abajo y arriba; z: aplanado vertical; w: caduca (tabla de especies, desde la 5)
+#ifdef ARBOLADO
+uniform vec4 uHoja[${MAXC}];
+#endif
 varying float vDentro;  // 1: la cámara está metida en la copa de este árbol
 #endif
 #if TYPE == 9
@@ -157,7 +162,7 @@ void main() {
     // De 5 en adelante: especies con dato (data/arboles_formas.json)
     vec3 shape = kind < 0.5 ? vec3(1.25, 0.82, 1.25) : vec3(1.0, 0.9 + fract(iSV.y * 5.7) * 0.35, 1.0);
     vec4 esp = uCopa[int(kind)];
-    float deciduo = kind > 4.5 ? esp.w : step(3.5, kind), anchura = 1.0 + 0.12 * floor(iPR.w / 6.2831853);
+    float deciduo = kind > 4.5 ? esp.w : step(3.5, kind), anchura = 1.0 + 0.12 * mod(floor(iPR.w / 6.2831853), 16.0);
     if (crown > 0.5) { // cada especie deforma la misma copa sin mover su punta: la altura del árbol no cambia
       float t = clamp((p.y - 0.9) / 1.75, 0.0, 1.0);
       p.xz *= kind > 4.5 ? mix(esp.x, esp.y, t) : kind > 3.5 ? 0.96 : 1.0;
@@ -174,6 +179,7 @@ void main() {
     p.xz += uv.y * sway;
     p.xz *= mix(1.0, 0.6, crown * deciduo * (1.0 - uLeaf.x)); // sin hojas queda solo el ramaje
     p *= iSV.x * fade * shape;
+${COPA_VERT}
   #elif TYPE == 5
     // Hastial (el triángulo de cada extremo): es muro, no techo. Va a plomo con él y el techo queda de alero.
     float kc = iSV.x < 0.0 ? floor(floor(max(0.0, floor(0.02 - iPR.w / 6.2831853)) / 200.0 + 0.001) - 9.5) : -1.0; // tipo de casa (casas_tipos.js); desde 19, fachada de local (frentes_local.js)
@@ -230,6 +236,7 @@ void main() {
     p.xz *= mix(1.0, width * wob * mix(1.0, mix(1.5, 0.12, smoothstep(0.25, 1.0, uv.y)), cone), crown * (1.0 - card));
     p.xz += uv.y * sway * 2.0;
     p *= iSV.x * fade * vec3(1.0, 0.9 + fract(iSV.y * 5.7) * 0.25, 1.0);
+${ALTO_VERT}
   #elif TYPE == 7
     p *= fade * vec3(1.0, mix(0.62, 1.0, uLeaf.x), 1.0); // podada en invierno
   #elif TYPE == 8
@@ -265,6 +272,9 @@ ${MUROS_VERT}
   #if TYPE == 3 || TYPE == 9 || (TYPE == 6 && ALAMO_CERCA)
     vCard = aC;
   #endif
+  #if defined(ARBOLADO) && TYPE == 3
+    if (crown < 0.5 && aC.w < 2.5) vCard.xy = vec2(p.y, marcas); // tronco: altura y marcas (la cal)
+  #endif
   #if TYPE == 3
     float ancha = anchura * iSV.x * (kind < 0.5 ? 1.25 : kind > 4.5 ? max(uCopa[int(kind)].x, uCopa[int(kind)].y) : 1.0);
     vec3 dc = uCamRel - iPR.xyz - vec3(0.0, 1.8 * iSV.x, 0.0);
@@ -276,7 +286,8 @@ ${MUROS_VERT}
   #if TYPE == 3
     if (aC.z > 0.0) { // mata de hojas: un cuadrado que siempre mira a la cámara (se recorta en el fragment shader)
       vec3 dir = normalize(wp - uCamRel), rt = normalize(vec3(-dir.z, 0.0, dir.x) + vec3(1e-5, 0.0, 0.0)), upc = cross(rt, dir);
-      wp += (rt * aC.x + upc * aC.y) * aC.z * step(0.15, fract(aC.w * 7.31 + iSV.y * 3.7)) * iSV.x * fade * (0.5 + 0.5 * anchura) * mix(1.0, mix(0.3, 1.0, uLeaf.x), deciduo);
+${MATA_VERT}
+      wp += (rt * aC.x * grande.x + upc * aC.y * grande.y) * aC.z * step(0.15, fract(aC.w * 7.31 + iSV.y * 3.7)) * iSV.x * fade * (0.5 + 0.5 * anchura) * mix(1.0, mix(0.3, 1.0, uLeaf.x), deciduo);
     }
   #endif
   #if TYPE == 6 && ALAMO_CERCA
@@ -325,9 +336,9 @@ varying float vShade, vAlong;
 varying vec4 vCard;
 #endif
 #if TYPE == 3
-uniform vec4 uHoja[16]; // x: huecos entre las hojas, y: corteza a parches
-uniform vec4 uCopa[16];
-uniform vec3 uVerdeA[16], uVerdeB[16], uOtono[16];
+uniform vec4 uHoja[${MAXC}]; // x: huecos entre las hojas, y: corteza a parches
+uniform vec4 uCopa[${MAXC}];
+uniform vec3 uVerdeA[${MAXC}], uVerdeB[${MAXC}], uOtono[${MAXC}];
 #endif
 #if TYPE == 3
 varying float vDentro;
@@ -428,6 +439,7 @@ void main() {
         float fino = 1.0 - smoothstep(14.0, 55.0, dcam), n3 = fino > 0.0 ? vnoise(vec3(q * 31.0, vCard.w * 53.0)) : 0.5; // de cerca, hojas sueltas y no manchones
         float borde = dot(q, q) + (n - 0.5) * 1.5 + (n2 - 0.5) * 0.7 * (1.0 - lejos) + (n3 - 0.5) * 1.1 * fino;
         if (borde > 0.82 + 0.08 * lejos) discard;
+${HOJAS_FRAG}
         if (n2 + (n3 - 0.5) * 0.55 * fino < mix(huecos, 0.0, lejos)) discard; // el espino es ralo
         tono = (0.74 + 0.5 * fract(vCard.w * 7.13)) * (0.82 + 0.36 * n2) * (0.9 + 0.2 * (q.y + 1.0) * 0.5) * (1.0 + (n3 - 0.5) * 0.9 * fino);
       } else if (vCard.w < 0.0) {
@@ -448,6 +460,10 @@ void main() {
         * (0.78 + 0.4 * fract(vVar * 17.3)) * mix(vec3(1.05, 1.0, 0.9), vec3(0.92, 1.0, 1.12), fract(vVar * 7.7)); // y cada árbol con su tono
       N = normalize(vN + vec3(clump - 0.5, 0.3, speck - 0.5) * 0.8); // las matas se iluminan como un volumen, las mire quien las mire
     }
+    #ifdef ARBOLADO
+    float tonoHoja = (0.72 + 0.55 * vUv.y) * (vCard.z > 0.0 ? 0.74 + 0.5 * fract(vCard.w * 7.13) : 0.8);
+    #endif
+${COLOR_FRAG}
     wrap = vUv.x < 0.5 ? 0.0 : 0.55; // a contraluz la hoja deja pasar luz: no se ve negra
   #elif TYPE == 4    // quisco: cactus columnar con costillas
     float rib = 0.72 + 0.28 * abs(sin(vUv.x * 37.7));
@@ -661,6 +677,7 @@ void main() {
   }
   #endif
   vec3 c = col * (uSunColor * ndl * vShade * caeSombra + amb + vGround * uSunColor * (0.5 - 0.5 * N.y) * max(uSunDir.y, 0.0) * 0.35 * vShade);
+${LUZ_FRAG}
   c = applyFog(c, uCamY, vRel, dcam);
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
@@ -823,7 +840,7 @@ function geometries() {
     pasto: merge([{ geo: pasto, part: 0 }]),
     roca: merge([{ geo: rock, part: 0 }]),
     arbusto: merge([{ geo: bush, part: 1 }]),
-    arbol: merge([{ geo: trunk, part: 0 }, ...ramas, { geo: corazon, part: 1, core: true }, { geo: hojas, part: 1 }]),
+    arbol: merge([{ geo: trunk, part: 0 }, ...ramas, { geo: corazon, part: 1, core: true }, { geo: hojas, part: 1 }, ...(ARBOLADO ? [{ geo: geoBase(), part: 0 }] : [])]),
     palma: palma(),
     quisco: merge([{ geo: col(0.17, 2.4, 0, -0.2, 0), ang: [0, 0] }, { geo: col(0.13, 1.3, 0.42, 0.5, 0.05), ang: [0.42, 0.05] }, { geo: col(0.12, 0.9, -0.3, 0.9, -0.22), ang: [-0.3, -0.22] }]),
     casa: merge([{ geo: walls, part: 0 }, { geo: roofGeo, part: 1 }]),
@@ -929,6 +946,8 @@ export class Props {
     const geos = geometries(), nrm = new THREE.Vector3();
     this._n = nrm;
     const tabla = tablas(formas); this.especies = tabla.especies; this.altos = tabla.altos;
+    this.copaDe = (kind) => tabla.uniforms.uCopa.value[kind]; this.grupo = formas?.grupo || null;
+    this.idForma = new Map((formas || []).map((f, i) => [tabla.especies[i]?.join(':'), f.id]));
     this.anchoCopa = (kind) => { const c = tabla.uniforms.uCopa.value[kind]; return Math.max(c.x, c.y); };
     this.mata0 = Math.min(...(formas || []).map((f, i) => (f.id.startsWith('arbusto') && tabla.especies[i] ? tabla.especies[i][1] : Infinity)));
     this.materiales = materiales || null; this.reglas = reglas || null; this.porForma = new Map((formas || []).map((f, i) => [f.id, tabla.especies[i]])); this.urbF = new Map();
@@ -936,7 +955,7 @@ export class Props {
       const range = t.range * (0.6 + 0.4 * amount), max = amount < 1 && t.liviano ? t.liviano : Math.ceil(t.max * amount);
       const uniforms = { ...env, ...this.satU, ...tabla.uniforms, uTecho: { value: Array.from({ length: 10 }, (_, k) => new THREE.Vector3(...((materiales && materiales.colores[k]) || [0.3, 0.31, 0.32]))) }, uNear: this.nearU, uCamRel: { value: new THREE.Vector3() }, uAnchor: { value: new THREE.Vector2() }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uRange: { value: range }, uCoreAlb: { value: coreAlb }, uShadow: { value: shadowTex }, uCamY: { value: 0 } };
       if (t.key === 'reja') uniforms.uRayas = rayas(); // muros_vivos.js
-      const material = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, defines: { TYPE: i, ...(i === 6 ? { ALAMO_CERCA: 0 } : {}), ...(i === 5 ? { BOCETO: 1 } : {}) }, side: i === 0 || t.key === 'palma' ? THREE.DoubleSide : THREE.FrontSide });
+      const material = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, defines: { TYPE: i, ...(ARBOLADO && (i === 3 || i === 6) ? { ARBOLADO: 1 } : {}), ...(i === 6 ? { ALAMO_CERCA: 0 } : {}), ...(i === 5 ? { BOCETO: 1 } : {}) }, side: i === 0 || t.key === 'palma' ? THREE.DoubleSide : THREE.FrontSide });
       const level = (geo) => { // un nivel de detalle = una malla instanciada con sus propios búferes
         const g = new THREE.InstancedBufferGeometry();
         for (const k of ['position', 'normal', 'uv', 'aC']) if (geo.attributes[k]) g.setAttribute(k, geo.attributes[k]);
@@ -1087,19 +1106,23 @@ export class Props {
       if (esp && this._cabe(esp, h)) [ti, kind] = esp;
       // Árbol de ciudad sin especie conocida (casi todos): una mezcla de las comunes de vereda. Supuesto, no dato: en cada
       // cuadra de unos 90 m predomina una.
-      else if (!regla && (c === 5 || c === 12) && h < 18 && !(T[n + 3] >= 100)) {
+      else if (!ARBOLADO && !regla && (c === 5 || c === 12) && h < 18 && !(T[n + 3] >= 100)) {
         const cuadra = hash2(Math.floor(x / 90), Math.floor(z / 90), 41), u = hash2(Math.round(x * 4), Math.round(z * 4), 42) < 0.6 ? cuadra : hash2(Math.round(x * 4), Math.round(z * 4), 43);
         let q = 0; while (q < VEREDA.length - 1 && u >= VEREDA[q][1]) q++;
         const e = this.porForma.get(VEREDA[q][0]); if (e && this._cabe(e, h)) [ti, kind] = e;
       }
+      else if (ARBOLADO && !regla && !esp && (c === 5 || c === 12) && !(T[n + 3] >= 100)) [ti, kind] = this._deCalle(x, z, h) || [ti, kind];
       // La altura es la medida y no se toca: si la forma elegida no llega a ese alto, el árbol es de otra que sí.
       if (!this._cabe([ti, kind], h, true)) [ti, kind] = this._alta(h, c === 5 || c === 12, hash2(Math.round(x * 4), Math.round(z * 4), 33)) || [ti, kind];
+      if (ARBOLADO && ti === 6 && kind === 2) [ti, kind] = this.porForma.get('eucalipto_hoja'); // el huso liso sobre un tronco gris parecía un ciprés gigante
       const vk = v * 0.999 + kind, f = (vk * 5.7) % 1;
       const sc = ti === 9 ? h / 2.65 : ti === 6 ? h / (4.9 * (0.9 + f * 0.25)) : h / (2.65 * (kind === 0 ? 0.76 : 0.9 + f * 0.35));
       const medida = T[n + 3] >= 16 && T[n + 3] < 32 ? T[n + 3] - 16 : 0; // radio de copa medido en el mapa de copas de 2026 (m)
       if (medida) data.medidas = true;
       const copa = ti === 3 && T[n + 3] >= 100 ? T[n + 3] - 100 : 0; // árbol de parque o bosque (cerros_verde.js): 0 a 3 cuartos más ancho
-      push(ti, x, z, medida && ti === 3 ? giroAncho(r, this._vueltasCopa(kind, Math.max(0.4, sc), medida)) : copa ? giroAncho(r, copa * 2) : ti === 3 && (c === 5 || c === 12) ? giroAncho(r, 2) : r * 6.283, Math.max(0.4, sc), vk); // en la ciudad, copas más anchas
+      let giro = medida && ti === 3 ? giroAncho(r, this._vueltasCopa(kind, Math.max(0.4, sc), medida)) : copa ? giroAncho(r, copa * 2) : ti === 3 && (c === 5 || c === 12) ? giroAncho(r, 2) : r * 6.283; // en la ciudad, copas más anchas
+      if (ARBOLADO && ti === 3 && (c === 5 || c === 12)) giro = giroAncho(r, this._anchoEspecie(kind, f, Math.floor(giro / (2 * Math.PI)), medida ? 0.85 : 1));
+      push(ti, x, z, giro, Math.max(0.4, sc), vk);
       if (ti === 6 && kind === 4 && ruAr && ruAr.alamos && ruAr.alamos.grupo && this._bordeAlamo(x, z)) {
         const g0 = ruAr.alamos.grupo[0], g1 = ruAr.alamos.grupo[1], nG = g0 + Math.floor(v * (g1 - g0 + 1));
         for (let e = 1; e < nG; e++) {
@@ -1204,7 +1227,8 @@ export class Props {
       const [ti, kind] = this.porForma.get(id) || [3, 4], vk = v * 0.999 + kind, D = this.types[ti].cell, k = Math.floor(x / D) * 65536 + Math.floor(z / D), l = this.real[ti];
       if (this.amount < 1 && v > 0.35 + 0.65 * this.amount) return; // calidad liviana: hileras más ralas
       if (!l.has(k)) { l.set(k, []); job.put.push(ti, k); }
-      l.get(k).push(x, z, giroAncho(v, 3), h / (2.65 * (0.9 + ((vk * 5.7) % 1) * 0.35)), vk);
+      const f = (vk * 5.7) % 1;
+      l.get(k).push(x, z, giroAncho(v, ARBOLADO && ti === 3 ? this._anchoEspecie(kind, f, 3, 1) : 3), h / (2.65 * (0.9 + f * 0.35)), vk);
     };
     const planta = (x, z, giro, alto, v) => { // plantas del frente (ver _verdes)
       if (this._enVia(x, z)) return;
@@ -1231,6 +1255,20 @@ export class Props {
   _vueltasCopa(kind, sc, radio) {
     const e = kind > 4 ? this.anchoCopa(kind) : kind === 0 ? 1.25 : 0.96;
     return Math.max(1, Math.min(9, Math.round((radio / (1.05 * sc * e) - 1) / 0.12))); // desde 1: así el tronco sale delgado, como en las demás copas anchas
+  }
+  // Qué especie va en esa calle (arbolado.js): según el grupo de comunas, el ancho de la calle y la edad del barrio.
+  _deCalle(x, z, h) {
+    const st = this.streets && this.streets.nearest(x, z, 20), P = this.porForma;
+    const cuadra = hash2(Math.floor(x / 90), Math.floor(z / 90), 41), u = calleDe(st) < 3 && hash2(Math.round(x * 4), Math.round(z * 4), 42) < 0.6 ? cuadra : hash2(Math.round(x * 4), Math.round(z * 4), 43);
+    const id = especieCalle(x, z, st, this.grupo ? this.grupo(x, z) : 1, u, (i) => { const e = P.get(i); return !!e && this._cabe(e, h); });
+    return id ? P.get(id) : null;
+  }
+  // Vueltas de ancho para que la copa no quede más angosta que la de su especie (arbolado.js).
+  _anchoEspecie(kind, f, n, parte) {
+    const id = this.idForma.get('3:' + kind), meta = META[id] ?? (kind === 4 ? META.caduco_medio : kind === 1 ? META.quillay : kind === 2 ? META.peumo : 0);
+    if (!meta) return id === 'tuya' ? Math.min(n, 2) : n;
+    const c = kind > 4 ? this.copaDe(kind) : null, e = c ? c.x + (c.y - c.x) * 0.45 : kind === 4 ? 0.96 : 1;
+    return vueltasAncho(meta, e, 0.9 + f * 0.35, n, parte);
   }
   _cabe([ti, kind], h, soloTope) {
     const a = this.altos.get(ti + ':' + kind);
@@ -1315,12 +1353,19 @@ export class Props {
       if ((ti === 3 || ti === 6 || ti === 9) && !this.fijos?.has(x + ',' + z) && !this.plantado?.(x, z)) { // en medio de una entrada: al costado (paso.js)
         const q = alLado(px, pz, (X, Z) => this._cabeAlLado(X, Z)); if (q === false) continue; if (q) [px, pz] = q;
       }
-      if (px !== x || pz !== z) out.push(px, hf.height(px, pz, true) - 0.15, pz, l[k + 2], l[k + 3], l[k + 4]);
-      else out.push(x, y, z, l[k + 2], l[k + 3], l[k + 4]);
+      const giro = ARBOLADO && ti === 3 ? this._viste(px, pz, l[k + 2], l[k + 3], l[k + 4]) : l[k + 2];
+      if (px !== x || pz !== z) out.push(px, hf.height(px, pz, true) - 0.15, pz, giro, l[k + 3], l[k + 4]);
+      else out.push(x, y, z, giro, l[k + 3], l[k + 4]);
     }
     if (ti === 6) this._siembraAlamos(ix, iz, out);
     if (ti === 3) this._verdes(ix, iz, out);
     return out.length ? new Float32Array(out) : VACIA;
+  }
+  // Taza, cal y poda del árbol ya puesto en su sitio (arbolado.js): van en el giro.
+  _viste(x, z, giro, sc, vk) {
+    const c = this._cls(x, z); if (c !== 5 && c !== 12) return giro;
+    const h = sc * 2.65 * (0.9 + ((vk * 5.7) % 1) * 0.35), st = this.streets && this.streets.nearest(x, z, 16);
+    return viste(x, z, giro, h, st, this.grupo ? this.grupo(x, z) : 1, this.idForma.get('3:' + Math.floor(vk)), () => !!this.buildingNear(x, z, 0.75, 24));
   }
   // Plantas del frente de las casas (cierros.js, jardin), con la malla de hojas de los árboles y la copa hasta el suelo: la 4 queda
   // detrás del cierro, ya corrido al fondo de la vereda; la 5, en la franja, si la hay y no está pavimentada. Nunca dentro de una
@@ -1637,7 +1682,8 @@ export class Props {
             if (hx - Math.abs(lx) < hz - Math.abs(lz)) lx = Math.sign(lx || 1) * hx; else lz = Math.sign(lz || 1) * hz;
             nx = c[i] + co * lx + si * lz; nz = c[i + 2] - si * lx + co * lz;
           } else {
-            const r = ti === 1 ? (sc > 0.75 ? sc * 0.8 : 0) : ti === 4 ? 0.2 * sc + 0.22 : (ti === 3 && c[i + 3] > 6.2832 ? 0.066 : 0.12) * sc + 0.28;
+            let r = ti === 1 ? (sc > 0.75 ? sc * 0.8 : 0) : ti === 4 ? 0.2 * sc + 0.22 : (ti === 3 && c[i + 3] > 6.2832 ? 0.066 : 0.12) * sc + 0.28;
+            if (ARBOLADO && (ti === 3 || ti === 6)) r = Math.min(r, 0.64); // el tronco dibujado no pasa de 70 cm
             const d = Math.hypot(ox, oz);
             if (r && d < r && d > 1e-4) { nx = c[i] + (ox / d) * r; nz = c[i + 2] + (oz / d) * r; }
           }
