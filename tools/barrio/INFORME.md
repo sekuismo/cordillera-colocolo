@@ -24,7 +24,7 @@ Cambios en lo que había: `comercios.js` dice de qué local es cada frente y si 
 | 3 | A lo más 2 órdenes nuevas | 1 en 18 vistas en alta y 11 en liviana | Sí |
 | 4 | 40.000 triángulos en alta, 15.000 en liviana | máximo 6.400 y 3.800 | Sí |
 | 5 | 95 % de los cuadros que arman ≤ 2 ms | 2,0 ms (57 cuadros, 6 calles; mediana 1,1, peor 3,0) | Sí, justo |
-| 6 | Datos ≤ 400 KB; código ≤ 90 KB; nada antes de jugar | 0 KB; 76 KB; se baja al jugar | Sí |
+| 6 | Datos ≤ 400 KB; código ≤ 90 KB; nada antes de jugar | 0 KB; 75 KB; se baja al jugar | Sí |
 | 7 | Huella igual; `?barrio=0` no lo crea | 950 zonas iguales; no se crea | Sí |
 | 8 | Nada más allá de 90 m / 45 m | lo recorta el sombreador | Sí |
 | 9 | Se reconoce en 15 de 18 calles | **11** se reconocen altiro | **No** |
