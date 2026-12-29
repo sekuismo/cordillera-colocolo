@@ -35,6 +35,7 @@ import { ObjetosCalle } from './objetos_calle.js';
 import { CasasVivas } from './casas_vivas.js';
 import { FaunaCalle } from './fauna_calle.js';
 import { Servicentros } from './servicentros.js';
+import { Canchas } from './canchas.js';
 import { Rio } from './rio.js';
 import { Paisaje, sinCasas } from './paisaje.js';
 import { Carve, makeBase, CLASSES as CARVE_CLASSES } from './carve.js';
@@ -82,7 +83,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26gu';
+const VERSION = '2026-12-26gv';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -214,7 +215,7 @@ vec3 CustomToneMapping(vec3 color) {
   props.pistaSki = pistaSki(data.lines.ski);
   // El teleférico del San Cristóbal lo dibuja paisaje.js: aquí se vacía (sin correr los índices) para que no salga dos veces.
   const propio = (l) => { const t = data.paisaje && data.paisaje.teleferico && data.paisaje.teleferico.linea; return !!t && [0, 1, l.length - 2, l.length - 1].every((k, i) => Math.abs(l[k] - t[i < 2 ? i : t.length - 4 + i]) < 100); };
-  const infra = data.infra ? new Infra({ hf, manifest, env: env.uniforms, data: { ...data.infra, lifts: data.infra.lifts.map((l) => (propio(l) ? [] : l)) }, shadowTex: shadows.tex, cauces: data.lines.canal, calles: props.streets, noise: tex.noise }) : null;
+  const infra = data.infra ? new Infra({ hf, manifest, env: env.uniforms, data: { ...data.infra, lifts: data.infra.lifts.map((l) => (propio(l) ? [] : l)) }, shadowTex: shadows.tex, cauces: data.lines.canal, agua: [data.lines.river, data.lines.canal], calles: props.streets, noise: tex.noise }) : null;
   const paisaje = infra && data.paisaje ? new Paisaje({ hf, data: data.paisaje, infra }) : null;
   const estaciones = [...((infra && infra.estaciones) || []), ...(paisaje ? paisaje.estaciones : [])];
   estaciones.push(...city.huellas); // los hitos de la ciudad tampoco comparten lugar con casas
@@ -249,6 +250,10 @@ vec3 CustomToneMapping(vec3 color) {
   const fauna = objetos ? new FaunaCalle({ manifest, env: env.uniforms, shadowTex: shadows.tex, objetos }) : null; // perros y palomas
   if (fauna) scene.add(fauna.group);
   if (servicentros) scene.add(servicentros.group);
+  // canchas, juegos infantiles, máquinas de ejercicio y piscinas (data/canchas/); ?canchas=0 las apaga. Antes de jugar solo se pide su
+  // índice. Los árboles y matas que caen dentro se dejan de dibujar, como en paso.js: los datos de la zona no cambian.
+  const canchas = new URLSearchParams(location.search).get('canchas') !== '0' ? new Canchas({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
+  if (canchas) { scene.add(canchas.group); props.sinMatas = (x, z) => canchas.ocupado(x, z); props.sinArbol = (x, z) => canchas.tapaArbol(x, z); canchas.alLlegar = (x0, z0) => { if (props.zoneCells) props._invalidate(x0, z0, [0, 1, 2, 3, 4, 6, 7, 9]); }; }
   const rio = infra && infra.cadenas.length ? new Rio({ hf, env: env.uniforms, infra, noise: tex.noise, shadowTex: shadows.tex, manifest }) : null; // agua del Mapocho y del canal
   if (rio) { scene.add(rio.group); infra.rio = rio; }
   if (paisaje) scene.add(paisaje.group);
@@ -336,7 +341,8 @@ vec3 CustomToneMapping(vec3 color) {
   const labels = new Labels($('#labels'), data.labels, hf, manifest, quality.maxLabels);
   const { renombres } = corregirCumbres(labels, manifest); // altitudes y posiciones revisadas de las cumbres emblemáticas
   labels.add(HITOS.map((h) => ({ name: h.n, x: h.x, z: h.z, y: h.top + 8, note: h.nota })));
-  player.collide = (x, z, y) => { const v = vida.choca(x, z, y, 0.1 + 0.25 * player.size), p = props.collide(v[0], v[1]), c = hitos.choca(p[0], p[1], y); return urban ? urban.collide(c[0], c[1], y) : c; };
+  player.collide = (x, z, y) => { const v = vida.choca(x, z, y, 0.1 + 0.25 * player.size), p = player.onDeck && y > hf.height(v[0], v[1]) + 3.5 ? v : props.collide(v[0], v[1]), // arriba de un paso sobre nivel no chocan las casas ni los árboles de abajo
+       c = hitos.choca(p[0], p[1], y); return urban ? urban.collide(c[0], c[1], y) : c; };
   // ¿Hay camino de vehículos bajo las patas? (calles, rutas y huellas; los senderos no cuentan.) Turbo e Híper dependen de esto.
   player.road = (x, z) => { if (urban && urban.dentro(x, z)) return urban.via(x, z); const s = props.streets.nearest(x, z, 16); return !!s && s.d < s.hw + 4.5; };
   // Veredas fuera del centro y de las teselas: si no están los datos, el juego sigue igual.
@@ -345,10 +351,11 @@ vec3 CustomToneMapping(vec3 color) {
       alCargar: (x0, z0, lado) => { if (props.zoneCells) props.rehaceZona(x0, z0, lado); } }) : null));
   if (veredas) { veredas.omite = (x, z) => plazaNunoa.sinVereda(x, z); scene.add(veredas.group); props.veredas = veredas; if (props.zoneCells) props.accesos = new Accesos({ veredas, props, urban }); }
   roadside.calles(props.streets, props, data.skyline); // para que los postes no caigan en la calzada ni en un edificio
+  if (infra) { const tapa = (x, z, alto) => infra.tapa(x, z, alto); roadside.tapa = tapa; letreros.tapa = tapa; if (objetos) objetos.tapa = tapa; } // nada atraviesa los tableros de los pasos sobre nivel
   roadside.veredas = veredas;
   if (objetos) objetos.vereda = veredas; // basureros, bancas, quioscos y animales van sobre ella
   if (infra) { labels.add(infra.labels); }
-  player.deck = (x, z) => Math.max(infra ? infra.deckAt(x, z) : -Infinity, urban ? urban.techo(x, z) : -Infinity);
+  player.deck = (x, z) => Math.max(infra ? infra.deckAt(x, z, undefined, undefined, player.y + 1.3) : -Infinity, urban ? urban.techo(x, z) : -Infinity);
   if (veredas) { const debajo = player.deck; player.deck = (x, z) => Math.max(debajo(x, z), veredas.cota(x, z)); }
   // Los cuatro pelda?os dibujados de la Biblioteca tambi?n son apoyo para el gato.
   const bibSuelo = urban?.zonas.find((u) => u.b.some((b) => b.nombre === 'Biblioteca Nacional de Chile'));
@@ -421,6 +428,12 @@ vec3 CustomToneMapping(vec3 color) {
   if (objetos) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return objetos.choca(c[0], c[1], y); }; }
   if (autopistas) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return autopistas.choca(c[0], c[1], y); }; }
   if (servicentros) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return servicentros.choca(c[0], c[1], y); }; }
+  if (canchas) {
+    canchas.omite = (x, z) => armas.dentro(x, z) || plazaNunoa.dentro(x, z) || puentePiso.pisado(x, z) || (!!cuadra && cuadra.tapa(x, z, true)); // ahí manda lo hecho a mano
+    const { collide, airWalls } = player;
+    player.collide = (x, z, y) => { const c = collide(x, z, y); return canchas.choca(c[0], c[1], y); };
+    player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls && airWalls(x, z, y, nx, nz, r), h = canchas.barre(x, z, y, c ? c.x : nx, c ? c.z : nz); return h || c; };
+  }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
   const npcs = new Npcs({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, urban, audio });
@@ -600,6 +613,7 @@ vec3 CustomToneMapping(vec3 color) {
     autopistas?.update(camera);
     fauna?.update(camera, player, dt);
     servicentros?.update(camera);
+    if (started) canchas?.update(camera);
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);
@@ -707,6 +721,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.vivas = vivas;
   window.__juego.fauna = fauna;
   window.__juego.servicentros = servicentros;
+  window.__juego.canchas = canchas;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
   activaCache(pedidosWorker);

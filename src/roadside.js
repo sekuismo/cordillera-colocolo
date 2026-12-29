@@ -199,6 +199,7 @@ export class Roadside {
   _libre(x, z) {
     if (!this.idx) return true;
     if (enPaso(x, z)) return false; // ni un poste en medio de una entrada (paso.js)
+    if (this.tapa && this.tapa(x, z, 10)) return false; // ni uno que atraviese un paso sobre nivel
     if (this.idx.pisa(x, z, 0.25) || this.props.buildingNear(x, z, 0.35, 30)) return false;
     for (const mapa of [this.torres, this.galpones]) for (const [tx, tz, hl, hw, co, si] of mapa.get(Math.floor(x / 64) * 65536 + Math.floor(z / 64)) || []) {
       const ox = x - tx, oz = z - tz;
