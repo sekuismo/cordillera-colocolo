@@ -78,6 +78,7 @@ void main() {
   if (vMetal > 0.5 && (aT == 0.0 || aT == 1.0)) p.xz *= 0.6; // el farol es un fierro delgado
   vViejo = marca(${T.VIEJO}.0); vLoc = p; vNum = fract(sin(dot(iA.xz, vec2(12.99, 78.23))) * 437.58);
   if (vViejo > 0.5 && aT >= 2.0) p = vec3(0.0, 1.0, 0.0); // viejo o soporte: el fuste pelado
+  vViejo *= step(iA.w, 9.0); // solo el viejo se ve gastado; el soporte del transformador es de hormigón
   if (marca(${T.DOBLE}.0) > 0.5 && aT == 3.0) p = (p - vec3(0.42, 8.7, 0.0)) * vec3(1.35, 1.15, 1.2) + vec3(0.9, 8.75, 0.0); // el grande, entre los dos postes
   if (marca(${T.INCL}.0) > 0.5) p.x += (marca(${T.INCL_NEG}.0) > 0.5 ? -${T.LADEO} : ${T.LADEO}) * p.y;
   vec3 q = enPoste(p), wp = (modelMatrix * vec4(q, 1.0)).xyz;
