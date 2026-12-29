@@ -265,6 +265,7 @@ export class Estacionados {
     for (const c of this.cuadros.values()) {
       if (!c.autos) continue; const nuevo = Math.min(1, (this.t - c.t0) / 0.8);
       for (const g of c.autos) {
+        if (this.autos.ferias && this.autos.ferias.tapa(g.x, g.z, g.fx, g.fz)) continue; // calle con feria: nadie estacionado en la calzada
         const x = g.x - cx, y = g.y - cy, z = g.z - cz, d = Math.sqrt(x * x + (y + 1) * (y + 1) + z * z), pres = Math.min(nuevo, (this.radio - d) / BORDE, 1); if (pres <= 0) continue;
         if (d > 6 && (x * f.x + (y + 1) * f.y + z * f.z) / d < ancho - 2.4 / d) continue; // detrás de la cámara
         const F = this.flota && FICHA[g.mod];
@@ -285,6 +286,7 @@ export class Estacionados {
       const c = this.cuadros.get(i * 65536 + j); if (!c || !c.autos) continue;
       for (const g of c.autos) {
         const F = g.mod === undefined ? null : FICHA[g.mod], dx = x - g.x, dz = z - g.z; if (dx > 4.5 || dx < -4.5 || dz > 4.5 || dz < -4.5 || y > g.y + (F ? F.h : 1.46) * g.alto - 0.1 || y < g.y - 1.5) continue;
+        if (this.autos.ferias && this.autos.ferias.tapa(g.x, g.z, g.fx, g.fz)) continue;
         let a = dx * g.fx + dz * g.fz, l = dx * g.fz - dz * g.fx; const A = (F ? F.l : TIPOS[g.tipo].l) * g.largo + r, B = (F ? F.a : 0.88) + r; if (Math.abs(a) >= A || Math.abs(l) >= B) continue;
         if (A - Math.abs(a) < B - Math.abs(l)) a = Math.sign(a || 1) * A; else l = Math.sign(l || 1) * B; x = g.x + a * g.fx + l * g.fz; z = g.z + a * g.fz - l * g.fx;
       }

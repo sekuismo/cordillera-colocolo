@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { CELL as CAMINO } from './overlay.js';
+import { sube } from './sube.js';
 import * as F from './monumentos_datos.js';
 const { PASO, VIENTO, TEXTO } = F; // las formas (monumentos_formas.js) se piden recién al jugar
 
@@ -317,7 +318,7 @@ export class Monumentos {
     }
   }
   _pinta(texto, cx, cy) {
-    if (!this.lienzo) { this.lienzo = document.createElement('canvas'); this.lienzo.width = 256; this.lienzo.height = 64; this.g = this.lienzo.getContext('2d', { willReadFrequently: true }); this.casilla = new THREE.DataTexture(null, 256, 64); this.casilla.colorSpace = THREE.SRGBColorSpace; }
+    if (!this.lienzo) { this.lienzo = document.createElement('canvas'); this.lienzo.width = 256; this.lienzo.height = 64; this.g = this.lienzo.getContext('2d', { willReadFrequently: true }); }
     const g = this.g, letra = (px) => { g.font = `600 ${px}px Georgia, 'Times New Roman', serif`; };
     g.fillStyle = '#57442a'; g.fillRect(0, 0, 256, 64);
     g.strokeStyle = '#c9ae72'; g.lineWidth = 2; g.strokeRect(4, 4, 248, 56);
@@ -332,8 +333,7 @@ export class Monumentos {
     let px = 24; letra(px);
     while (px > 11 && lineas.some((l) => g.measureText(l).width > 236)) letra(--px);
     lineas.forEach((l, i) => g.fillText(l, 128, 33 + (i - (lineas.length - 1) / 2) * (px + 3), 238));
-    this.casilla.image = { data: g.getImageData(0, 0, 256, 64).data, width: 256, height: 64 }; this.casilla.needsUpdate = true;
-    this.renderer.copyTextureToTexture(this.casilla, this.letras, null, new THREE.Vector2(cx, cy));
+    sube(this.renderer, g.getImageData(0, 0, 256, 64), this.letras, cx, cy);
   }
 
   // ---------- choques ----------
