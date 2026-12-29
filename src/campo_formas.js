@@ -361,7 +361,7 @@ function* solares(M, o, hf, simple) {
       if (simple) continue;
       const baja = (p) => [p[0] - px * 0.03, p[1] - 0.05, p[2] - pz * 0.03];
       quad(M, baja(alto0), baja(alto1), baja(bajo1), baja(bajo0), [0.26, 0.27, 0.29]);
-      for (const u of [u0 + 0.5, (u0 + u1) / 2]) { const gx = x + c * u, gz = z + s * u, y = hf.height(X + c * u, Z + s * u, true); palo(M, [gx, y - 0.2, gz], [gx, y + centro - 0.06, gz], 0.06, 0.06, GRIS_CLARO, 3); }
+      for (const u of [(u0 + u1) / 2]) { const gx = x + c * u, gz = z + s * u, y = hf.height(X + c * u, Z + s * u, true); palo(M, [gx, y - 0.2, gz], [gx, y + centro - 0.06, gz], 0.06, 0.06, GRIS_CLARO, 3); }
     }
   }
 }
@@ -464,9 +464,12 @@ const adentro = (p, x, z) => { let d = false; for (let i = 0, j = p.length - 2; 
 function* terreno(M, o, hf, calles, simple) { // ripio de subestación, tierra de obra
   const g = o.g, sin = new Set(o.no), P = o.P, col = o.c === 0 ? RIPIO : [0.27, 0.18, 0.10];
   let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < P.length; i += 2) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); z0 = Math.min(z0, P[i + 1]); z1 = Math.max(z1, P[i + 1]); }
+  if (o.caja) { x0 = Math.max(x0, o.caja[0]); z0 = Math.max(z0, o.caja[1]); x1 = Math.min(x1, o.caja[2]); z1 = Math.min(z1, o.caja[3]); }
   const alturas = new Map(), Y = (i, j) => { const k = i * 65536 + j; let y = alturas.get(k); if (y === undefined) alturas.set(k, (y = hf.height(i * g, j * g, true) + 0.07)); return y; };
   let n = 0;
+  // cada cuadro del suelo va en la pieza donde cae su centro
   for (let i = Math.floor(x0 / g); i * g < x1; i++) for (let j = Math.floor(z0 / g); j * g < z1; j++) {
+    if (o.caja && (i * g + g / 2 < o.caja[0] || i * g + g / 2 >= o.caja[2] || j * g + g / 2 < o.caja[1] || j * g + g / 2 >= o.caja[3])) continue;
     const cx = (i + 0.5) * g, cz = (j + 0.5) * g;
     if (!adentro(P, cx, cz) || sin.has(i + ',' + j) || (calles && calles.pisa(cx, cz, g * 0.75))) continue;
     if (++n % 24 === 0) yield;

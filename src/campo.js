@@ -141,9 +141,21 @@ export function leerZona(j, ix, iz) {
     else if (q.k === 'O') o.i = q.i.map(([t, x, z, a, h]) => [t, X(x), Z(z), a, h]);
     return o;
   });
+  // Lo grande se parte al leerlo, para que ninguna pieza cueste más de unos milisegundos de una vez.
+  const partes = [];
+  for (const o of obj) {
+    if (o.k === 'F' || o.k === 'S') { // por celdas
+      const m = new Map(), [a, b, g] = o.k === 'F' ? [0, 1, 48] : [1, 2, 32];
+      for (const it of o.i) { const k = Math.floor(it[a] / g) * 65536 + Math.floor(it[b] / g); let l = m.get(k); if (!l) m.set(k, (l = [])); l.push(it); }
+      for (const l of m.values()) partes.push({ k: o.k, x: l[0][a], z: l[0][b], i: l });
+    } else if (o.k === 'Y') { // el mismo contorno, por cuadros de 48 m
+      let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < o.P.length; i += 2) { x0 = Math.min(x0, o.P[i]); x1 = Math.max(x1, o.P[i]); z0 = Math.min(z0, o.P[i + 1]); z1 = Math.max(z1, o.P[i + 1]); }
+      for (let u = Math.floor(x0 / 48); u * 48 < x1; u++) for (let v = Math.floor(z0 / 48); v * 48 < z1; v++) partes.push({ ...o, x: (u + 0.5) * 48, z: (v + 0.5) * 48, caja: [u * 48, v * 48, (u + 1) * 48, (v + 1) * 48], otra: u > Math.floor(x0 / 48) || v > Math.floor(z0 / 48) });
+    } else partes.push(o);
+  }
   const fuera = [];
   for (let i = 0; i < j.q.length; i += 2) fuera.push((x0 * 16 + j.q[i]) * 1e7 + (z0 * 16 + j.q[i + 1]));
-  return { obj, fuera };
+  return { obj: partes, fuera };
 }
 
 // Lo que choca: tramos [ax, az, bx, bz, alto, radio]. Y lo que tapa árboles y matas: formas { p, arbol }.
@@ -173,7 +185,7 @@ export function solidos(o, S, H) {
       else poli(rectangulo(x, z, a, 1.7, 0.3), 3);
       tapa(rectangulo(x, z, a, t === 0 ? 4.8 : 3.4, t === 0 ? 2 : 3));
     } break;
-    case 'Y': { const p = []; for (let i = 0; i < o.P.length; i += 2) p.push([o.P[i], o.P[i + 1]]); tapa(p, o.c === 0); break; }
+    case 'Y': { if (o.otra) break; const p = []; for (let i = 0; i < o.P.length; i += 2) p.push([o.P[i], o.P[i + 1]]); tapa(p, o.c === 0); break; }
     case 'F': for (const [x, z, a, L, W] of o.i) tapa(rectangulo(x, z, a, L / 2, W / 2 + 0.6)); break;
     case 'N': for (const [x, z, a, L, W] of o.i) { const p = rectangulo(x, z, a, L / 2, W / 2); poli(p, 3); tapa(p); } break;
     case 'T': poli(redondo(o.x, o.z, o.r, o.r > 5 ? 14 : 8), o.h); tapa(redondo(o.x, o.z, o.r + 0.5)); break;
@@ -225,7 +237,8 @@ export class Campo {
     for (const o of z.obj) {
       // hasta dónde llega desde su centro
       let r = 0; const P = (x, z2, m = 0) => { r = Math.max(r, Math.hypot(x - o.x, z2 - o.z) + m); };
-      if (o.k === 'M') for (const l of o.s) for (let q = 0; q < l.length; q += 2) P(l[q], l[q + 1]);
+      if (o.caja) r = 34;
+      else if (o.k === 'M') for (const l of o.s) for (let q = 0; q < l.length; q += 2) P(l[q], l[q + 1]);
       else if (o.P) for (let q = 0; q < o.P.length; q += 2) P(o.P[q], o.P[q + 1]);
       else if (o.p) for (let q = 0; q < o.p.length; q += 2) P(o.p[q], o.p[q + 1]);
       else if (o.i) for (const it of o.i) { if (o.k === 'F' || o.k === 'N') P(it[0], it[1], it[3] / 2); else P(it[1], it[2], 4); }
