@@ -11,3 +11,5 @@ const CASAS = {
 const clave = (x, z) => Math.round(x * 16) + ',' + Math.round(z * 16), mapa = new Map();
 for (const [f, p] of Object.entries(CASAS)) for (let i = 0; i < p.length; i += 2) mapa.set(clave(p[i], p[i + 1]), FICHAS[f]);
 export const fichaDe = (x, z) => mapa.get(clave(x, z)) || null;
+// Para casas_vivas.js: esas casas no reciben agregados.
+export const DE_FICHA = Object.values(CASAS).flat();

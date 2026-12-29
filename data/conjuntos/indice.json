@@ -6,7 +6,7 @@
  {"id":"villas_w139","archivo":"villas_w139","x0":17597.6,"z0":64051.2,"x1":17879.9,"z1":64245.5,"zonas":["4_15"]},
  {"id":"villas_w195","archivo":"villas_w195","x0":15976.4,"z0":64364.6,"x1":16266.5,"z1":64676.0,"zonas":["3_15"]},
  {
-  "id": "villa_frei",
+  "id": "villa_frei", "pasto": true,
   "archivo": "villa_frei",
   "x0": 19972.1,
   "z0": 44862.8,
@@ -238,7 +238,7 @@
   ]
  },
  {
-  "id": "villa_olimpica",
+  "id": "villa_olimpica", "pasto": true,
   "archivo": "villa_olimpica",
   "x0": 16323.6,
   "z0": 45540.9,

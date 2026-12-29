@@ -59,6 +59,7 @@ export class Estacionados {
   _listo(i, j) {
     const P = this.props, V = P.veredas, x0 = i * LADO - 20, z0 = j * LADO - 20, L = LADO + 40, S = P.zoneSize;
     if ((V && V.faltan(x0, z0, L)) || bocas('') === undefined) return false; // bocas: entradas de calles interiores
+    if (this.autos.falta && this.autos.falta(x0, z0, L)) return false; // el tránsito de la zona va primero: los estacionados le dejan su pista
     if (!P.zoneCells) return true;
     const hay = (this.hayZona ||= new Set((P.m.zones && P.m.zones.bin) || []));
     for (let a = Math.floor(x0 / S); a <= Math.floor((x0 + L) / S); a++) for (let b = Math.floor(z0 / S); b <= Math.floor((z0 + L) / S); b++) {

@@ -3,7 +3,7 @@ import { cargarEspecies } from './arboles.js';
 import { Pantalla } from './pantalla.js';
 import { quietos } from './quietos.js';
 import { cargarMateriales } from './materiales.js';
-import { pickQuality, pickAntialias, loadAll, demTexture, normalTexture, albedoTexture, landTexture, pedidosWorker } from './data.js';
+import { pickQuality, pickAntialias, loadAll, demTexture, normalTexture, albedoTexture, landTexture, pastoVillas, pedidosWorker } from './data.js';
 import { activaCache } from './cache.js';
 import { detalleLejano } from './detalle.js';
 import { Heightfield, makeNoise, noiseTexture } from './heightfield.js';
@@ -32,6 +32,8 @@ import { StreetIndex } from './streets.js';
 import { Infra } from './infra.js';
 import { Defensas } from './defensas.js';
 import { ObjetosCalle } from './objetos_calle.js';
+import { CasasVivas } from './casas_vivas.js';
+import { FaunaCalle } from './fauna_calle.js';
 import { Rio } from './rio.js';
 import { Paisaje, sinCasas } from './paisaje.js';
 import { Carve, makeBase, CLASSES as CARVE_CLASSES } from './carve.js';
@@ -41,6 +43,7 @@ import { Corre } from './corre.js';
 import { Sat } from './sat.js';
 import { StreetNames } from './streetnames.js';
 import { Letreros } from './letreros.js';
+import { Autopistas } from './autopistas.js';
 import { Progress } from './progreso.js';
 import { Recorrido } from './recorrido.js';
 import { corregirCumbres } from './cumbres.js';
@@ -78,7 +81,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26gr';
+const VERSION = '2026-12-26gs';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -224,6 +227,7 @@ vec3 CustomToneMapping(vec3 color) {
   scene.add(terrain.group, props.group, city.mesh, env.sky, env.precip, speedfx.group);
   const qs = new URLSearchParams(location.search).get('sombras'); // sombras de casas, árboles y muros (sombras.js); ?sombras=0 las apaga y ?sombras=1 las prende en calidad liviana, donde falta medirlas en un teléfono de verdad
   const sombras = (qs ? qs !== '0' : quality.tier === 'hi') && Sombras.puede(renderer) ? new Sombras({ env: env.uniforms, props, city, conjuntos, n: quality.tier === 'hi' ? 1024 : 512, lado: quality.tier === 'hi' ? 512 : 320 }) : null;
+  if (conjuntos) pastoVillas(tex.land, manifest, conjuntos.indice.filter((m) => m.pasto));
   if (conjuntos) { scene.add(conjuntos.group); signs.muro = (x, z) => conjuntos.muro(x, z); }
   if (infra) scene.add(infra.group);
   // guardavías y barreras de hormigón de autopistas y enlaces; ?defensas=0 las apaga
@@ -232,6 +236,14 @@ vec3 CustomToneMapping(vec3 color) {
   // semáforos, grifos y vallas publicitarias (data/objetos_calle/); ?objetos=0 los apaga
   const objetos = new URLSearchParams(location.search).get('objetos') !== '0' ? new ObjetosCalle({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
   if (objetos) scene.add(objetos.group);
+  // antenas, platos, chimeneas, cobertizos y planchas de las casas (casas_vivas.js); ?casas_vivas=0 los apaga
+  const vivas = new URLSearchParams(location.search).get('casas_vivas') !== '0' ? new CasasVivas({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, props, liviano: quality.tier !== 'hi' }) : null;
+  if (vivas) scene.add(vivas.group);
+  // pórticos de TAG, letreros de destino y pantallas acústicas (data/autopistas.bin); ?autopistas=0 los apaga
+  const autopistas = new URLSearchParams(location.search).get('autopistas') !== '0' ? new Autopistas({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, deck: infra && ((x, z) => infra.deckAt(x, z)), renderer, liviano: quality.tier !== 'hi' }) : null;
+  if (autopistas) scene.add(autopistas.group);
+  const fauna = objetos ? new FaunaCalle({ manifest, env: env.uniforms, shadowTex: shadows.tex, objetos }) : null; // perros y palomas
+  if (fauna) scene.add(fauna.group);
   const rio = infra && infra.cadenas.length ? new Rio({ hf, env: env.uniforms, infra, noise: tex.noise, shadowTex: shadows.tex, manifest }) : null; // agua del Mapocho y del canal
   if (rio) { scene.add(rio.group); infra.rio = rio; }
   if (paisaje) scene.add(paisaje.group);
@@ -239,11 +251,13 @@ vec3 CustomToneMapping(vec3 color) {
   scene.add(signs.mesh, comercios.mesh);
   const roadside = new Roadside({ hf, env: env.uniforms, overlay, shadowTex: shadows.tex, manifest, cls: (x, z) => props._cls(x, z) });
   scene.add(roadside.group);
+  if (objetos) objetos.postes = () => roadside.cells; // nada nuevo queda metido en un poste
   const hitos = new PuebloHitos({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest });
   scene.add(hitos.group);
   const cerros = obras && new Cerros({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, obras });
   if (cerros) { scene.add(cerros.group); signs.ocupado = cerros.ocupado; props.matas = (ti, ix, iz, lado) => cerros.matas(ti, ix, iz, lado); } // los letreros con poste no quedan dentro de lo que hay en la cumbre
   if (cuadra) { scene.add(cuadra.group); signs.omite = hitos.omite = props.omiteCierro = (x, z) => cuadra.tapa(x, z); } // carteles, faroles y pórtico que la cuadra ya trae
+  if (cuadra && objetos) objetos.omite = (x, z) => cuadra.tapa(x, z);
   if (borde) { // pircas, setos y plantas junto al camino a San José
     borde.props = props; const matas = props.matas, omite = props.omiteCierro;
     props.matas = (ti, ix, iz, lado) => { const a = matas && (ti === 3 || ti === 9) ? matas(ti, ix, iz, lado) : [], b = ti === 9 ? [] : borde.matas(ti, ix, iz, lado); return b.length ? [...a, ...b] : a; };
@@ -257,6 +271,8 @@ vec3 CustomToneMapping(vec3 color) {
   scene.add(vida.group);
   const letreros = new Letreros({ env: env.uniforms, hf, props, renderer, liviano: quality.tier !== 'hi' }); // placas de calle y señales de tránsito
   scene.add(letreros.group);
+  // el letrero chico de destino de letreros.js no se repite donde va el grande
+  if (autopistas) { const s0 = letreros._senal.bind(letreros); letreros._senal = (o) => (o.k !== 5 && o.k !== 7 ? s0(o) : !autopistas.items ? undefined : autopistas.anuncia(o.x, o.z) ? null : s0(o)); }
   scene.add(armas.group, plazaNunoa.group); vida.extras.push((x, z, y) => plazaNunoa.choca(x, z, y));
   const refugios = new Refugios({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest });
   scene.add(refugios.group); signs.refugios = refugios.list;
@@ -324,6 +340,7 @@ vec3 CustomToneMapping(vec3 color) {
   if (veredas) { veredas.omite = (x, z) => plazaNunoa.sinVereda(x, z); scene.add(veredas.group); props.veredas = veredas; if (props.zoneCells) props.accesos = new Accesos({ veredas, props, urban }); }
   roadside.calles(props.streets, props, data.skyline); // para que los postes no caigan en la calzada ni en un edificio
   roadside.veredas = veredas;
+  if (objetos) objetos.vereda = veredas; // basureros, bancas, quioscos y animales van sobre ella
   if (infra) { labels.add(infra.labels); }
   player.deck = (x, z) => Math.max(infra ? infra.deckAt(x, z) : -Infinity, urban ? urban.techo(x, z) : -Infinity);
   if (veredas) { const debajo = player.deck; player.deck = (x, z) => Math.max(debajo(x, z), veredas.cota(x, z)); }
@@ -396,6 +413,7 @@ vec3 CustomToneMapping(vec3 color) {
   }
   if (defensas) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return defensas.choca(c[0], c[1], y); }; }
   if (objetos) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return objetos.choca(c[0], c[1], y); }; }
+  if (autopistas) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return autopistas.choca(c[0], c[1], y); }; }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
   const npcs = new Npcs({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, urban, audio });
@@ -571,6 +589,9 @@ vec3 CustomToneMapping(vec3 color) {
     if (infra) infra.update(camera);
     defensas?.update(camera);
     objetos?.update(camera);
+    vivas?.update(camera);
+    autopistas?.update(camera);
+    fauna?.update(camera, player, dt);
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);
@@ -673,7 +694,10 @@ vec3 CustomToneMapping(vec3 color) {
 
   $('#intro').classList.add('ready'); $('#bar').hidden = true; $('#status').textContent = '';
   window.__juego.letreros = letreros;
+  window.__juego.autopistas = autopistas;
   window.__juego.objetos = objetos;
+  window.__juego.vivas = vivas;
+  window.__juego.fauna = fauna;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
   activaCache(pedidosWorker);

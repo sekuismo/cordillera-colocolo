@@ -19,6 +19,8 @@ const ORIG = opt('originales', path.join(ROOT, 'raw', 'dem_original'));
 const DELTA = opt('delta', path.join(ROOT, 'raw', 'suelo_delta.i16'));
 const FILES = ['core_hi.dem', 'core_lo.dem', 'senderos.json'];
 const marcaFile = path.join(DATA, 'suelo_horneado.json');
+// Los .p que lee el juego se rehacen solo si se horneó en el propio repositorio (tools/empaca.mjs).
+const empaca = async () => { if (ROOT === path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')) await import('./empaca.mjs'); };
 
 // --- originales: se resuelven todos antes de escribir nada
 await fs.mkdir(ORIG, { recursive: true });
@@ -40,6 +42,7 @@ if (args.includes('--restaurar')) {
   await actualizarBytes(orig);
   await fs.rm(marcaFile, { force: true }); // al final: mientras exista, un corte se sigue reconociendo
   console.log('originales restaurados');
+  await empaca();
   process.exit(0);
 }
 
@@ -132,3 +135,4 @@ async function actualizarBytes(files) { // solo sirve a la barra de carga
   for (const f of ['core_hi.dem', 'core_lo.dem']) t = t.replace(new RegExp(`("${f.replace('.', '\\.')}":\\s*)\\d+`), `$1${files[f].length}`);
   await escribir(file, Buffer.from(t));
 }
+await empaca();

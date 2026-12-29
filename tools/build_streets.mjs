@@ -57,3 +57,4 @@ for (const [name, list] of Object.entries(classes)) {
   out[name] = { vias: list.length, puntos: n, MB: +(gz.length / 1e6).toFixed(2) };
 }
 console.log(`${files.length} teselas →`, out);
+await import('./empaca.mjs'); // rehace los .p que el juego lee

@@ -2,12 +2,17 @@
 // Mapillary, CC BY-SA 4.0), lomos de toro y refugios de paradero (OpenStreetMap, ODbL) y vallas publicitarias (OpenStreetMap,
 // solo las vistas en foto). Los lomos y refugios se saben dibujar, pero hoy no vienen en los datos (no llegaron a 7 de 10). Las formas, medidas y colores se miraron en fotos; la publicidad son figuras inventadas, sin texto,
 // marcas ni personas. Todo lo cercano va junto en una sola malla (una llamada de dibujo) que se rehace al caminar.
+// data/vereda_viva/ (tools/calles/vereda_viva.py) suma basureros y bancas (Mapillary y OpenStreetMap), quioscos (OpenStreetMap,
+// vistos en foto) y los perros y palomas, que dibuja fauna_calle.js.
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 
 const ZONA = 4096, CELDA = 128, RENUEVA = 24, PLAZO = 2; // m, m caminados para rehacer, ms por cuadro
 const SEMAFORO = 0, PEATONAL = 1, GRIFO = 2, LOMO = 3, REFUGIO = 4, VALLA = 5;
-const ALCANCE = [320, 160, 140, 180, 260, 900];  // m por tipo, calidad alta; la liviana, algo menos de la mitad
+export const BASURERO = 6, BANCA = 7, QUIOSCO = 8, FAUNA = 9; // de FAUNA en adelante son animales
+const ALCANCE = [320, 160, 140, 180, 260, 900, 100, 110, 170];  // m por tipo, calidad alta; la liviana, algo menos de la mitad
+// radio que ocupa cada uno nuevo, para no quedar metido en un poste (los postes se ponen al caminar, no vienen en los datos)
+const OCUPA = { [BASURERO]: 0.34, [BANCA]: 0.8, [QUIOSCO]: 1.1 };
 const VERTICES = [150000, 54000];                // tope de la malla: calidad alta, liviana
 
 const VERT = /* glsl */ `
@@ -72,6 +77,41 @@ function cabeza(M, x, y, z, roja) {
     disco(M, x, y + 0.25 + k * 0.31, z - 0.181, 0.11, enc ? on : off, enc ? 1 : 0);
   }
 }
+// Basurero con ruedas: el que más sale en las fotos de vereda. p (0 a 99) sortea el color.
+function basurero(M, p) {
+  const c = p < 40 ? [0.022, 0.024, 0.027] : p < 75 ? [0.016, 0.085, 0.035] : p < 85 ? [0.02, 0.07, 0.25] : [0.33, 0.02, 0.018];
+  const boca = c.map((v) => v * 1.35);
+  caja(M, 0, 0.09, 0, 0.5, 0.45, 0.56, c); caja(M, 0, 0.54, 0, 0.56, 0.42, 0.64, c); caja(M, 0, 0.96, 0.01, 0.62, 0.09, 0.72, boca);
+  caja(M, 0, 0.98, 0.39, 0.5, 0.04, 0.05, NEGRO); for (const x of [-0.26, 0.26]) caja(M, x, 0, 0.24, 0.07, 0.18, 0.18, NEGRO);
+}
+// Banca de 1,7 m con el frente hacia −z. 0: hormigón claro sin respaldo, 1: listones de madera, 2: fierro gris.
+function banca(M, p) {
+  if (p === 0) { caja(M, 0, 0.38, 0, 1.7, 0.09, 0.46, [0.48, 0.47, 0.43]); for (const x of [-0.62, 0.62]) caja(M, x, -0.1, 0, 0.14, 0.48, 0.36, HORM); return; }
+  const c = p === 1 ? [0.17, 0.075, 0.028] : [0.20, 0.21, 0.22];
+  for (const z of [-0.15, 0, 0.15]) caja(M, 0, 0.42, z, 1.7, 0.04, 0.12, c);
+  for (const [y, z] of [[0.6, 0.26], [0.76, 0.3]]) caja(M, 0, y, z, 1.7, 0.12, 0.035, c);
+  for (const x of [-0.72, 0.72]) { caja(M, x, -0.1, -0.16, 0.06, 0.52, 0.06, FIERRO); caja(M, x, -0.1, 0.24, 0.06, 1.0, 0.06, FIERRO); caja(M, x, 0.36, 0.03, 0.06, 0.06, 0.44, FIERRO); }
+}
+// Quiosco de diarios y dulces: caseta metálica de 1,8 × 1,2 m con techo de cuatro aguas y alero, sin nombre. El mostrador mira a −z.
+const PINTA_Q = [[0.012, 0.072, 0.045], [0.022, 0.025, 0.03], [0.20, 0.21, 0.22], [0.025, 0.05, 0.12], [0.30, 0.025, 0.02]];
+const COSAS = [[0.55, 0.5, 0.42], [0.5, 0.05, 0.04], [0.7, 0.45, 0.03], [0.05, 0.2, 0.42], [0.1, 0.3, 0.09], [0.62, 0.62, 0.6]];
+function quiosco(M, p, v) {
+  const c = PINTA_Q[p] || PINTA_Q[0], t = c.map((x) => x * 0.7), desde = M.length;
+  caja(M, 0, -0.15, 0, 2.0, 1.12, 1.4, c); caja(M, 0, 0.97, 0.36, 2.0, 1.25, 0.68, c); caja(M, 0, 2.02, -0.34, 2.0, 0.2, 0.72, c);
+  for (const x of [-0.95, 0.95]) caja(M, x, 0.97, -0.34, 0.1, 1.05, 0.72, c);
+  quad(M, [0.9, 0.97, 0.015], [-0.9, 0.97, 0.015], [-0.9, 2.02, 0.015], [0.9, 2.02, 0.015], NEGRO);
+  caja(M, 0, 0.97, -0.72, 1.9, 0.05, 0.18, GALV);
+  for (let f = 0; f < 3; f++) for (let i = 0; i < 7; i++) { // revistas, diarios y dulces
+    const x = -0.72 + i * 0.24, y = 1.08 + f * 0.3, col = COSAS[(i * 5 + f * 3 + v) % 6];
+    quad(M, [x + 0.09, y, 0.005], [x - 0.09, y, 0.005], [x - 0.09, y + 0.22, 0.005], [x + 0.09, y + 0.22, 0.005], col);
+  }
+  for (let i = 0; i < 6; i++) { const x = -0.7 + i * 0.28; quad(M, [x + 0.11, 0.38, -0.705], [x - 0.11, 0.38, -0.705], [x - 0.11, 0.82, -0.705], [x + 0.11, 0.82, -0.705], COSAS[(i + v) % 6]); }
+  for (const [x, y, w, h, k] of [[0.45, 0.6, 0.55, 0.8, 0], [-0.2, 0.75, 0.4, 0.55, 3], [-0.7, 0.5, 0.3, 0.45, 2]]) quad(M, [x - w / 2, y, 0.705], [x + w / 2, y, 0.705], [x + w / 2, y + h, 0.705], [x - w / 2, y + h, 0.705], COSAS[(k + v) % 6]); // afiches sin texto por detrás
+  caja(M, 0, 2.22, -0.08, 2.4, 0.08, 1.9, t);
+  const A = [-1.2, 2.3, -1.03], B = [1.2, 2.3, -1.03], C = [1.2, 2.3, 0.87], D = [-1.2, 2.3, 0.87], E = [-0.35, 2.72, -0.08], F = [0.35, 2.72, -0.08];
+  quad(M, A, E, F, B, t); tri(M, B, F, C, t); quad(M, C, F, E, D, t); tri(M, D, E, A, t);
+  for (let i = desde; i < M.length; i += 10) { M[i] *= 0.88; M[i + 2] *= 0.85; } // 1,8 × 1,2 m de caseta
+}
 const MOLDE = new Map();
 function molde(tipo, p, v) { // v: variante (bit 0: color o luz)
   const k = tipo * 4096 + p * 16 + v; let M = MOLDE.get(k); if (M) return M;
@@ -105,7 +145,9 @@ function molde(tipo, p, v) { // v: variante (bit 0: color o luz)
     for (const x of [-4.8, -1.6, 1.6, 4.8]) caja(M, x, alto + 0.16, 0, 0.12, 4.2, 0.5, FIERRO);
     aviso(M, 0, alto + 0.25, -0.32, 10, 4, p % 6, -1); aviso(M, 0, alto + 0.25, 0.32, 10, 4, (p + 3) % 6, 1);
     for (const x of [-3.3, 0, 3.3]) { caja(M, x, alto - 0.05, -0.75, 0.07, 0.07, 0.8, FIERRO); caja(M, x, alto - 0.1, -1.18, 0.35, 0.12, 0.18, GALV); }
-  }
+  } else if (tipo === BASURERO) basurero(M, p);
+  else if (tipo === BANCA) banca(M, p);
+  else if (tipo === QUIOSCO) quiosco(M, p, v);
   return M;
 }
 // Publicidad inventada: figuras de colores (cerros, sol, franjas, círculos). Ni letras ni marcas ni personas.
@@ -148,15 +190,17 @@ export class ObjetosCalle {
     this.malla = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }));
     this.malla.frustumCulled = false; this.malla.visible = false; this.group = new THREE.Group(); this.group.add(this.malla);
     this.cx = this.cz = 1e9; this.cuando = 0;
-    fetch(new URL('../data/objetos_calle/index.json', import.meta.url)).then((r) => (r.ok ? r.json() : [])).then((l) => { this.index = new Set(l); }).catch(() => { this.index = new Set(); });
+    this.ocultos = new Set(); this.postes = null; this.omite = null; this.vereda = null; // postes: () => celdas del camino; omite: donde una cuadra ya trae lo suyo
+    const indice = (d) => fetch(new URL(`../data/${d}/index.json`, import.meta.url)).then((r) => (r.ok ? r.json() : [])).catch(() => []).then((l) => l.map((k) => d + '/' + k));
+    Promise.all([indice('objetos_calle'), indice('vereda_viva')]).then(([a, b]) => { this.index = new Set([...a, ...b]); });
   }
 
   _pide(x, z) { // las zonas a menos de lo que se ve
     const R = ALCANCE[VALLA] * this.k;
-    for (let i = Math.floor((x - R) / ZONA); i <= Math.floor((x + R) / ZONA); i++) for (let j = Math.floor((z - R) / ZONA); j <= Math.floor((z + R) / ZONA); j++) {
-      const k = i + '_' + j; if (!this.index.has(k) || this.zonas.has(k)) continue;
+    for (let i = Math.floor((x - R) / ZONA); i <= Math.floor((x + R) / ZONA); i++) for (let j = Math.floor((z - R) / ZONA); j <= Math.floor((z + R) / ZONA); j++) for (const d of ['objetos_calle', 'vereda_viva']) {
+      const k = `${d}/${i}_${j}`; if (!this.index.has(k) || this.zonas.has(k)) continue;
       this.zonas.add(k);
-      fetch(new URL(`../data/objetos_calle/${k}.bin`, import.meta.url))
+      fetch(new URL(`../data/${k}.bin`, import.meta.url))
         .then((r) => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
         .then((b) => { leer(b, i, j, this.celdas); this.cx = 1e9; })
         .catch((e) => { console.warn('[objetos]', e); });
@@ -172,17 +216,19 @@ export class ObjetosCalle {
     const R = ALCANCE[VALLA] * this.k, cerca = [];
     for (let i = Math.floor((x - R) / CELDA); i <= Math.floor((x + R) / CELDA); i++) for (let j = Math.floor((z - R) / CELDA); j <= Math.floor((z + R) / CELDA); j++) {
       const l = this.celdas.get(i * 65536 + j); if (!l) continue;
-      for (let q = 0; q < l.length; q += 5) { const d = Math.hypot(l[q] - x, l[q + 1] - z); if (d < ALCANCE[l[q + 2]] * this.k) cerca.push([d, l, q]); }
+      for (let q = 0; q < l.length; q += 5) { if (l[q + 2] >= FAUNA) continue; const d = Math.hypot(l[q] - x, l[q + 1] - z); if (d < ALCANCE[l[q + 2]] * this.k) cerca.push([d, l, q]); }
     }
     cerca.sort((a, b) => a[0] - b[0]);
+    const poste = this._postesCerca(x, z, ALCANCE[QUIOSCO] * this.k + 2); this.ocultos.clear();
     const [P, N, C, L] = this.at.map((a) => a.array); let n = 0, total = 0;
     this.malla.position.set(x, 0, z); this.malla.updateMatrixWorld();
     for (const [, l, q] of cerca) {
       const ox = l[q], oz = l[q + 1], tipo = l[q + 2], giro = l[q + 3], p = l[q + 4];
+      if (OCUPA[tipo] && ((this.omite && this.omite(ox, oz)) || poste(ox, oz, giro, tipo))) { this.ocultos.add(ox * 1e6 + oz); continue; }
       const v = (Math.floor(Math.abs(Math.sin(ox * 12.9898 + oz * 78.233)) * 43758.5453) % 8);
       const M = tipo === LOMO ? this._lomo(ox, oz, giro, p / 10) : molde(tipo, p, tipo === VALLA ? v & 3 : tipo === GRIFO ? (v ? 0 : 1) : v & 1);
       if (n + M.length / 10 > this.max) break;
-      const y = tipo === LOMO ? 0 : this.hf.height(ox, oz, true), co = Math.cos(giro), si = Math.sin(giro);
+      const y = tipo === LOMO ? 0 : tipo >= BASURERO ? this.suelo(ox, oz) : this.hf.height(ox, oz, true), co = Math.cos(giro), si = Math.sin(giro);
       for (let i = 0; i < M.length; i += 10, n++) {
         const o = n * 3;
         P[o] = ox - x + M[i] * co + M[i + 2] * si; P[o + 1] = y + M[i + 1]; P[o + 2] = oz - z - M[i] * si + M[i + 2] * co;
@@ -194,6 +240,27 @@ export class ObjetosCalle {
     this.malla.geometry.setDrawRange(0, n); this.malla.visible = n > 0;
     for (const a of this.at) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
     this.stats = { objetos: total, tris: n / 3 };
+  }
+
+  // lo nuevo se para sobre la vereda dibujada (15 cm sobre el relieve), donde la hay
+  suelo(x, z) { const y = this.hf.height(x, z, true); return this.vereda ? Math.max(y, this.vereda.cota(x, z)) : y; }
+
+  // ¿Hay un poste metido en (x, z)? Se juntan una vez por malla los postes cercanos, en cuadros de 8 m.
+  _postesCerca(x, z, R) {
+    const G = new Map();
+    if (this.postes) for (const c of this.postes().values()) {
+      if (!c.postes || c.x0 > x + R || c.z0 > z + R || c.x0 < x - R - 600 || c.z0 < z - R - 600) continue;
+      for (const l of c.postes.values()) for (const p of l) { const k = Math.floor(p.x / 8) * 65536 + Math.floor(p.z / 8); let g = G.get(k); if (!g) G.set(k, (g = [])); g.push(p); }
+    }
+    return (ox, oz, giro, tipo) => {
+      const largo = tipo === BANCA ? 0.6 : 0, r = tipo === BANCA ? 0.45 : OCUPA[tipo], ux = Math.cos(giro), uz = -Math.sin(giro);
+      const i = Math.floor(ox / 8), j = Math.floor(oz / 8);
+      for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (const p of G.get(a * 65536 + b) || []) {
+        const u = Math.max(-largo, Math.min(largo, (p.x - ox) * ux + (p.z - oz) * uz));
+        if (Math.hypot(p.x - ox - ux * u, p.z - oz - uz * u) < r + 0.15) return true;
+      }
+      return false;
+    };
   }
 
   // Lomo de toro: franja pintada de amarillo con triángulos blancos, de 3,6 m por el ancho de la calzada, sobre la rasante.
@@ -221,14 +288,16 @@ export class ObjetosCalle {
       if (x < i * CELDA - 8 || x > (i + 1) * CELDA + 8 || z < j * CELDA - 8 || z > (j + 1) * CELDA + 8) continue;
       const l = this.celdas.get(i * 65536 + j); if (!l) continue;
       for (let q = 0; q < l.length; q += 5) {
-        const tipo = l[q + 2]; if (tipo === LOMO || Math.abs(l[q] - p[0]) > 4 || Math.abs(l[q + 1] - p[1]) > 4) continue;
-        let ax = l[q], az = l[q + 1], bx = ax, bz = az, gr = [0.09, 0.07, 0.15, 0, 0.06, 0.42][tipo];
+        const tipo = l[q + 2]; if (tipo === LOMO || tipo >= FAUNA || Math.abs(l[q] - p[0]) > 4 || Math.abs(l[q + 1] - p[1]) > 4) continue;
+        if (OCUPA[tipo] && this.ocultos.has(l[q] * 1e6 + l[q + 1])) continue;
+        let ax = l[q], az = l[q + 1], bx = ax, bz = az, gr = [0.09, 0.07, 0.15, 0, 0.06, 0.42, 0.34, 0.3, 0.68][tipo];
+        if (tipo === BANCA || tipo === QUIOSCO) { const m = tipo === BANCA ? 0.65 : 0.35, co = Math.cos(l[q + 3]) * m, si = Math.sin(l[q + 3]) * m; ax -= co; az += si; bx += co; bz -= si; }
         if (tipo === REFUGIO) { const co = Math.cos(l[q + 3]), si = Math.sin(l[q + 3]); ax = l[q] - 1.85 * co + 0.56 * si; az = l[q + 1] + 1.85 * si + 0.56 * co; bx = l[q] + 1.87 * co + 0.56 * si; bz = l[q + 1] - 1.87 * si + 0.56 * co; }
         const ex = bx - ax, ez = bz - az, u = Math.max(0, Math.min(1, ((p[0] - ax) * ex + (p[1] - az) * ez) / (ex * ex + ez * ez || 1)));
         const dx = p[0] - ax - ex * u, dz = p[1] - az - ez * u, d = Math.hypot(dx, dz), lim = r + gr;
         if (d >= lim || d < 1e-4) continue;
-        const suelo = this.hf.height(ax, az, true);
-        if (y > suelo + (tipo === GRIFO ? 0.8 : 3) || y < suelo - 1.5) continue;
+        const suelo = tipo >= BASURERO ? this.suelo(l[q], l[q + 1]) : this.hf.height(ax, az, true);
+        if (y > suelo + (tipo === GRIFO || tipo === BANCA ? 0.8 : tipo === BASURERO ? 1.05 : 3) || y < suelo - 1.5) continue;
         p[0] += (dx / d) * (lim - d); p[1] += (dz / d) * (lim - d);
       }
     }

@@ -755,7 +755,7 @@ export class Conjuntos {
     try {
       const url = (f) => new URL(`../data/conjuntos/${f}.json`, import.meta.url);
       const crudo = await (await fetch(url('indice'))).json();
-      const indice = crudo.map((x) => (typeof x === 'string' ? { id: x, archivo: x } : { id: x.id, archivo: x.archivo || x.id, x0: x.x0, z0: x.z0, x1: x.x1, z1: x.z1, zonas: x.zonas || [], torres: x.torres || [], letrero: x.letrero || [] }));
+      const indice = crudo.map((x) => (typeof x === 'string' ? { id: x, archivo: x } : { id: x.id, archivo: x.archivo || x.id, x0: x.x0, z0: x.z0, x1: x.x1, z1: x.z1, zonas: x.zonas || [], torres: x.torres || [], letrero: x.letrero || [], pasto: !!x.pasto }));
       const c = new Conjuntos({ hf, env, indice, url });
       // Las tiras de casas de estas villas salen de las mismas huellas satelitales corridas que las casas comunes (corre.js).
       // data/corre/villas.json: por conjunto, [dx, dz, ...] en 1/25 m, en el orden de sus `casas`. ?corre=0 lo apaga.

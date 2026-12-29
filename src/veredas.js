@@ -71,7 +71,7 @@ void main() {
     alb = mix(mix(vec3(0.030, 0.055, 0.015), vec3(0.062, 0.090, 0.028), mata), vec3(0.115, 0.100, 0.048), seco * 0.55) * (1.0 + 0.9 * grano);
     alb = mix(alb, vec3(0.115, 0.090, 0.060), smoothstep(0.72, 0.88, ruido(vXZ * 0.53 + 17.0)) * 0.7) * (1.0 + 1.5 * menudo);
   } else { // tierra apisonada con pasto ralo, casi todo seco (color medido con sol en fotos de calle)
-    alb = vec3(0.126, 0.104, 0.078) * (1.0 + 0.7 * grano + 0.2 * mancha);
+    alb = vec3(0.116, 0.105, 0.078) * (1.0 + 0.7 * grano + 0.2 * mancha); // menos roja que antes: en las fotos con sol la tierra es gris café
     alb = mix(alb, mix(vec3(0.108, 0.098, 0.050), vec3(0.062, 0.075, 0.028), smoothstep(0.55, 0.8, ruido(vXZ * 0.19 + 41.0))) * (1.0 + grano), 0.8 * smoothstep(0.62, 0.8, ruido(vXZ * 2.9) * 0.6 + ruido(vXZ * 0.45) * 0.4)) * (1.0 + 0.9 * menudo);
   }
   float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraSuelo(vRel);

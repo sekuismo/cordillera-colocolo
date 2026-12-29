@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { ponerTerraplenes } from './carve.js';
 import { sumarAguas } from './aguas.js';
 import { CUADRAS } from './cuadras_datos.js';
+import { PAQUETES } from './paquete.js';
 
 // ¿Suavizado de bordes (MSAA 4x)? Medido en una gráfica integrada: cada cuadro cuesta ~44 % más con él.
 // Por defecto va apagado en gráficas integradas y en pantallas de alta densidad (donde casi no se nota);
@@ -52,7 +53,7 @@ export async function loadAll(manifest, quality, onProgress) {
   const streets = (manifest.streets || []).filter((s) => s.tiers.includes(quality.tier) && (quality.calles || s.file !== 'streets_res.bin')).map((s) => s.file);
   const tier = manifest.tiers[quality.tier], coreImgFile = tier.img; // la grande (imgXL) llega después: detalle.js
   const files = [tier.dem, coreImgFile, manifest.ctx.dem, manifest.ctx.img, manifest.lines, ...streets];
-  const total = files.reduce((s, f) => s + (manifest.bytes[f] || 0), 0), loaded = {};
+  const total = files.reduce((s, f) => s + (PAQUETES[f] || manifest.bytes[f] || 0), 0), loaded = {};
   const report = (f, n) => { loaded[f] = n; onProgress(Math.min(1, Object.values(loaded).reduce((a, b) => a + b, 0) / total)); };
 
   const worker = new Worker(new URL('./worker.js', import.meta.url));
@@ -63,11 +64,17 @@ export async function loadAll(manifest, quality, onProgress) {
     pending.delete(data.id);
     data.error ? p.reject(new Error(data.error)) : p.resolve(data.result);
   };
-  const viaWorker = (type, file, extra = {}) => new Promise((resolve, reject) => {
+  const pide = (type, file, nombre, extra) => new Promise((resolve, reject) => {
     const id = ++seq; pending.set(id, { resolve, reject, file });
-    const url = new URL(file, base).href; pedidosWorker.push(url);
+    const url = new URL(nombre, base).href; pedidosWorker.push(url);
     worker.postMessage({ id, type, url, ...extra });
   });
+  // Primero el archivo empaquetado (src/paquete.js), si lo hay; si falta o el worker es anterior, el original.
+  const viaWorker = async (type, file, extra = {}) => {
+    if (!PAQUETES[file]) return pide(type, file, file, extra);
+    if (type === 'dem') pedidosWorker.push(new URL('./dem2.wasm', import.meta.url).href);
+    return pide(type, file, file + '.p', extra).catch((e) => { console.warn('[paquete]', file, e); return pide(type, file, file, extra); });
+  };
   const image = async (file) => {
     const res = await fetch(new URL(file, base));
     if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
@@ -152,12 +159,44 @@ function patioUrbano({ data, w, h }, { core }) {
   }
   return out;
 }
+// Villas de bloques entre jardines (data/conjuntos/indice.json, `pasto`): el suelo entre los edificios conserva su pasto. El
+// satélite las ve como construidas. Solo cambia el dibujo del terreno (230 en vez de 255); hay que llamarlo antes del primer cuadro.
+export function pastoVillas(t, { core }, villas) {
+  const { data, width: w, height: h } = t.image;
+  for (const v of villas) {
+    const i0 = Math.max(0, Math.floor((v.x0 / core.sizeX) * w)), i1 = Math.min(w - 1, Math.floor((v.x1 / core.sizeX) * w));
+    const j0 = Math.max(0, Math.floor((v.z0 / core.sizeZ) * h)), j1 = Math.min(h - 1, Math.floor((v.z1 / core.sizeZ) * h));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = 2 * (j * w + i) + 1; if (data[k] > 190) data[k] = 230; }
+  }
+  t.needsUpdate = true;
+}
 export function landTexture(l) {
   const rg = new Uint8Array(l.data.length * 2);
   for (let i = 0; i < l.data.length; i++) { rg[2 * i] = l.data[i]; rg[2 * i + 1] = l.patio[i]; }
+  sueloRegion(l, rg);
   const t = new THREE.DataTexture(rg, l.w, l.h, THREE.RGFormat, THREE.UnsignedByteType);
   t.minFilter = t.magFilter = THREE.NearestFilter; t.unpackAlignment = 1; t.needsUpdate = true;
   return t;
+}
+// Lo mismo para el resto de la región (patioUrbano mira solo el rectángulo central de Santiago), y solo para el dibujo del
+// terreno: l.patio no cambia, así que nada de lo que se coloca se mueve. 196: barrio construido (45 % o más en ~400 m),
+// se pinta como patio. 185: a medio construir (15 % o más), la tierra se ve gris café y no arena. El campo queda igual.
+function sueloRegion({ data, w, h, patio }, rg) {
+  const r = Math.round(200 / (111240 / w)), col = new Uint16Array(w);
+  const fila = (j, s) => { if (j >= 0 && j < h) for (let i = 0, o = j * w; i < w; i++) if (data[o + i] === 5) col[i] += s; };
+  for (let j = 0; j < r; j++) fila(j, 1);
+  for (let j = 0; j < h; j++) {
+    fila(j + r, 1); fila(j - r - 1, -1);
+    const alto = Math.min(h, j + r + 1) - Math.max(0, j - r);
+    for (let i = 0, n = 0; i < w + r; i++) {
+      if (i < w) n += col[i];
+      if (i - 2 * r - 1 >= 0) n -= col[i - 2 * r - 1];
+      const x = i - r; if (x < 0) continue;
+      const k = j * w + x, c = data[k]; if (patio[k] || !(c <= 3 || c === 5 || c === 6)) continue;
+      const a = (Math.min(w, x + r + 1) - Math.max(0, x - r)) * alto;
+      if (n > 0.45 * a) rg[2 * k + 1] = 196; else if (n > 0.15 * a) rg[2 * k + 1] = 185;
+    }
+  }
 }
 export function normalTexture(d) {
   const t = new THREE.DataTexture(d.normals, d.w, d.h, THREE.RGFormat, THREE.UnsignedByteType);

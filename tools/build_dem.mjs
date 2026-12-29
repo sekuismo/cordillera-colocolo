@@ -90,3 +90,4 @@ for (let j = 0; j < CTX_DEM.h; j++) for (let i = 0; i < CTX_DEM.w; i++) {
   ctx[j * CTX_DEM.w + i] = Math.max(0, s / n);
 }
 await write('ctx.dem', ctx, CTX_DEM.w, CTX_DEM.h);
+await import('./empaca.mjs'); // rehace los .p que el juego lee

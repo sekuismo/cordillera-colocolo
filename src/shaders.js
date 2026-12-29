@@ -323,7 +323,12 @@ void main() {
   vec4 ov = overlay(vRel.xz, dRx, dRy);
   // --- Cobertura de suelo real (ESA WorldCover + OSM). El uv se desordena con ruido para que los bordes
   // entre clases sigan formas naturales y no los escalones del raster.
-  vec2 suelo = w > 0.999 ? textureLod(uLand, uvC + vec2(t0.w, t1.w) * 0.8 / uCoreTex, 0.0).rg : vec2(0.0); // g: suelo de manzana (data.js)
+  // g: suelo de manzana (data.js). La cobertura llega hasta el borde del núcleo, pero antes no se leía en la franja donde este se
+  // funde con el contexto (w < 1: todo el poniente de Pudahuel y Maipú), y ahí el barrio salía de arena clara. En esa franja se lee
+  // solo el suelo de manzana; el resto de las clases (r) sigue como estaba.
+  vec2 suelo = w > 0.0 ? textureLod(uLand, uvC + vec2(t0.w, t1.w) * 0.8 / uCoreTex, 0.0).rg : vec2(0.0);
+  float planta = max(step(0.5, suelo.r * 255.0) * step(suelo.r * 255.0, 3.5), step(0.88, suelo.g) * step(suelo.g, 0.92)); // vegetación según el satélite, o villa de bloques (data.js, 230)
+  if (w <= 0.999) suelo.r = 0.0;
   float cls = floor(suelo.r * 255.0 + 0.5);
   // Viñas, frutales, parques, plantaciones y glaciares vienen de sus polígonos OSM; el resto, de WorldCover.
   // Lo único sorteado es qué se siembra en cada parcela de campo abierto (WorldCover dice "cultivo", no cuál).
@@ -418,22 +423,39 @@ void main() {
     vec3 hierba = mix(vec3(0.105, 0.088, 0.060), mix(vec3(0.052, 0.076, 0.030), vec3(0.088, 0.104, 0.044), smoothstep(-0.3, 0.4, t3.w + t4.w * 0.4)), 0.25 + 0.75 * mancha);
     alb = mix(alb, hierba * (1.0 + cvar * 0.2 + (t4.w * 0.22 + t5.w * 0.26) * close), vera * 0.88 * (1.0 - 0.6 * smoothstep(0.25, 0.6, s2)));
   }
-  float patio = step(0.75, suelo.g) * (1.0 - smoothstep(0.008, 0.02, s2));
+  // A medio construir (data.js, 185): lo plano sin pasto es tierra gris café, como en las fotos, no la arena clara de la imagen.
+  // La foto aérea manda de lejos; a pie, a menos de 160 m, sus 60 cm por píxel son una mancha (muchas veces arena) y manda el patio.
+  float satP = sat * smoothstep(40.0, 160.0, dist);
+  float gCod = 0.0; // qué pinta este píxel: 2 cemento, 3 baldosa, 4 tierra de patio, 5 pasto de patio (lo lee la medición)
+  float orilla_ = step(0.71, suelo.g) * step(suelo.g, 0.74) * (1.0 - smoothstep(0.025, 0.06, s2)) * (1.0 - smoothstep(400.0, 1600.0, dist));
+  if (orilla_ > 0.0) {
+    vec3 tierra = vec3(0.112, 0.101, 0.077) * (1.0 + cvar * 0.3 + (t4.w * 0.2 + t5.w * 0.22) * close);
+    alb = mix(alb, tierra, orilla_ * 0.8 * (1.0 - clamp((alb.g - alb.r) * 8.0, 0.0, 1.0)) * (1.0 - 0.75 * satP));
+  }
+  // La pendiente sale de un relieve que en la ciudad incluye techos y galpones: con el umbral de antes (5 a 8 grados) quedaban
+  // manchas de arena junto a ellos. Hasta unos 9 grados es patio entero, y desde los 14 ya no.
+  float patio = step(0.75, suelo.g) * (1.0 - smoothstep(0.025, 0.06, s2));
   if (patio > 0.0) {
     vec2 lc = floor(vec2(xz.x * 0.995 - xz.y * 0.1, xz.y * 0.995 + xz.x * 0.1) / vec2(9.0, 13.0));
     float h = parcelHash(lc), verde = mix(mix(0.46, 0.32, smoothstep(47000.0, 50000.0, xz.y)), 0.20, smoothstep(56000.0, 59000.0, xz.y));
     verde = mix(0.07, verde, smoothstep(1500.0, 3000.0, length(xz - vec2(13900.0, 43300.0)))); // el centro y sus bordes son casi puro patio de cemento
-    vec3 pasto = vec3(0.056, 0.076, 0.034), cemento = vec3(0.175, 0.170, 0.160);
-    vec3 lote = h < verde ? pasto : h < verde + 0.13 ? vec3(0.140, 0.112, 0.096) : h < verde + 0.21 ? vec3(0.100, 0.082, 0.060) : cemento;
+    vec3 pasto = vec3(0.056, 0.076, 0.034), cemento = vec3(0.165, 0.160, 0.150);
+    // A la altura de la calle las fotos casi no muestran pasto junto a la calzada: de cerca queda la mitad de los lotes de pasto
+    // y el resto es cemento. Desde un cerro, la mezcla de siempre. Donde el satélite ve árboles o pasto (entre los bloques de una
+    // villa, en los bandejones) el pasto se queda.
+    float cesped = verde * mix(mix(0.5, 1.0, planta), 1.0, smoothstep(150.0, 500.0, dist));
+    vec3 lote = h < cesped ? pasto : h < verde ? cemento : h < verde + 0.13 ? vec3(0.140, 0.122, 0.106) : h < verde + 0.21 ? vec3(0.098, 0.088, 0.067) : cemento;
+    if (patio * (1.0 - 0.75 * satP) > 0.5) gCod = h < cesped ? 5.0 : h < verde ? 2.0 : h < verde + 0.13 ? 3.0 : h < verde + 0.21 ? 4.0 : 2.0;
     lote *= 0.90 + 0.20 * parcelHash(lc + 517.0);
-    if (h >= verde && (h < verde + 0.13 || h >= verde + 0.21)) { // juntas de baldosa (40 cm) o paños de cemento (1,5 m); de lejos se apagan
-      float paso = h < verde + 0.13 ? 0.4 : 1.5; vec2 jq = abs(fract(xz / paso) - 0.5);
+    if (h >= cesped && (h < verde || h >= verde + 0.21 || h < verde + 0.13)) { // juntas de baldosa (40 cm) o paños de cemento (1,5 m); de lejos se apagan
+      float paso = h >= verde && h < verde + 0.13 ? 0.4 : 1.5; vec2 jq = abs(fract(xz / paso) - 0.5);
       lote *= 1.0 - 0.22 * smoothstep(0.5 - 0.035 / paso, 0.5, max(jq.x, jq.y)) * (1.0 - smoothstep(0.03, 0.12, length(dRx) + length(dRy)));
     } else lote *= 1.0 + t4.w * 0.28 * near; // pasto y tierra, moteados
-    lote = mix(lote, mix(cemento, pasto, verde), max(smoothstep(0.7, 4.0, length(dRx) + length(dRy)), 0.85 * smoothstep(25.0, 110.0, dist))); // lejos, el promedio: sin centelleo ni damero
+    lote *= 1.0 - 0.2 * smoothstep(0.1, 0.4, t2.w * 0.7 + t3.w * 0.5) * near * step(cesped, h); // parches y polvo: sin esto queda una losa blanca pareja
+    lote = mix(lote, mix(cemento, pasto, cesped), max(smoothstep(0.7, 4.0, length(dRx) + length(dRy)), 0.85 * smoothstep(25.0, 110.0, dist))); // lejos, el promedio: sin centelleo ni damero
     lote *= 1.0 + cvar * 0.16 + (t4.w * 0.12 + t5.w * 0.14) * close;
     patio *= 1.0 - 0.65 * smoothstep(250.0, 1500.0, dist);
-    alb = mix(alb, lote, patio * (1.0 - 0.75 * sat));
+    alb = mix(alb, lote, patio * (1.0 - 0.75 * satP));
   }
   // San Cristóbal: manto de matorral y copas en el suelo (de media distancia y de lejos). No se cubre con más árboles.
   // Ausente en cumbre, roca, caminos, funicular (vía en overlay) y construcciones; de cerca se desvanece.
