@@ -212,11 +212,6 @@ vec3 CustomToneMapping(vec3 color) {
   if (frentes) { const poner = zones.onBin; zones.onBin = (key, d) => { const viva = zones.bins.get(key); frentes.then((f) => { props.frentes = f; if (zones.bins.get(key) === viva) poner(key, d); }); }; }
   const epoca = zones && new URLSearchParams(location.search).get('epoca') !== '0' ? Epoca.carga(manifest) : null; // época y material de cada casa (SII, src/epoca.js); ?epoca=0 lo apaga
   if (epoca) { const poner = zones.onBin; zones.onBin = (key, d) => { const viva = zones.bins.get(key); epoca.then((e) => { props.epoca = e; return e && e.zona(key); }).then(() => { if (zones.bins.get(key) === viva) poner(key, d); }); }; } // se compara la zona que llegó, no d: un filtro anterior puede devolver un objeto nuevo
-  // canchas, juegos infantiles, máquinas de ejercicio y piscinas (data/canchas/); ?canchas=0 las apaga. Antes de sembrar una zona se
-  // espera su lista, para sacar los árboles que caen dentro de una cancha.
-  const canchas = zones && new URLSearchParams(location.search).get('canchas') !== '0' ? new Canchas({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
-  if (canchas) { const poner = zones.onBin; zones.onBin = (key, d) => { const viva = zones.bins.get(key); canchas.zona(key).then(() => { if (zones.bins.get(key) === viva) poner(key, canchas.filtra(d)); }); };
-    props.sinMatas = (x, z) => canchas.ocupado(x, z); canchas.alLlegar = (x0, z0, lado) => props.rehace(x0, z0, lado); }
   if (zones) { const poner = zones.onBin; zones.onBin = (key, d) => { const q = aplicarParticiones(key, aplicarRecortes(key, sinFalsas(d), recortes), particiones); zones.luego(key, () => poner(key, q)); }; } // antes de los demás filtros; preBin ya corrigió los pisos
   const scene = new THREE.Scene();
   const speedfx = new SpeedFX(env.uniforms, $('#rush'), quality.props, env.pu.uPx);
@@ -232,7 +227,10 @@ vec3 CustomToneMapping(vec3 color) {
   // semáforos, grifos y vallas publicitarias (data/objetos_calle/); ?objetos=0 los apaga
   const objetos = new URLSearchParams(location.search).get('objetos') !== '0' ? new ObjetosCalle({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
   if (objetos) scene.add(objetos.group);
-  if (canchas) scene.add(canchas.group);
+  // canchas, juegos infantiles, máquinas de ejercicio y piscinas (data/canchas/); ?canchas=0 las apaga. Antes de jugar solo se pide su
+  // índice. Los árboles y matas que caen dentro se dejan de dibujar, como en paso.js: los datos de la zona no cambian.
+  const canchas = new URLSearchParams(location.search).get('canchas') !== '0' ? new Canchas({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
+  if (canchas) { scene.add(canchas.group); props.sinMatas = (x, z) => canchas.ocupado(x, z); props.sinArbol = (x, z) => canchas.tapaArbol(x, z); canchas.alLlegar = (x0, z0) => { if (props.zoneCells) props._invalidate(x0, z0, [0, 1, 2, 3, 4, 6, 7, 9]); }; }
   const rio = infra && infra.cadenas.length ? new Rio({ hf, env: env.uniforms, infra, noise: tex.noise, shadowTex: shadows.tex, manifest }) : null; // agua del Mapocho y del canal
   if (rio) { scene.add(rio.group); infra.rio = rio; }
   if (paisaje) scene.add(paisaje.group);
@@ -578,7 +576,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (infra) infra.update(camera);
     defensas?.update(camera);
     objetos?.update(camera);
-    canchas?.update(camera);
+    if (started) canchas?.update(camera);
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);

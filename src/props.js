@@ -1279,6 +1279,7 @@ export class Props {
       const m = ti !== 5 && !fijo && this.veredas ? this.veredas.mover(ti, x, z) : null;
       let px = m ? m[0] : x, pz = m ? m[1] : z;
       if (ti === 6 && Math.floor(l[k + 4]) === 4) { const q = this._apartaCalle(px, pz); px = q[0]; pz = q[1]; }
+      if ((ti === 3 || ti === 6 || ti === 9) && this.sinArbol?.(x, z)) continue; // dentro de una cancha, una piscina o un juego (canchas.js)
       if ((ti === 3 || ti === 6 || ti === 9) && !this.fijos?.has(x + ',' + z) && !this.plantado?.(x, z)) { // en medio de una entrada: al costado (paso.js)
         const q = alLado(px, pz, (X, Z) => this._cabeAlLado(X, Z)); if (q === false) continue; if (q) [px, pz] = q;
       }

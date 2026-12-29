@@ -90,12 +90,6 @@ export class Canchas {
       l.cosas.push(o); l.tramos = null;
     }
   }
-  // Antes de sembrar una zona: se espera su archivo y los de las vecinas, para sacar los árboles que caen en una cancha.
-  zona(key) {
-    const [i, j] = key.split('_').map(Number), p = [];
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) p.push(this._pide(i + a + '_' + (j + b)));
-    return Promise.all(p);
-  }
   // Dentro de una cancha o piso de juegos (ahí no crecen matas), o en el borde de una piscina.
   ocupado(x, z, pisos = true) {
     const l = this.choques.get(Math.floor(x / BUSCA) * 65536 + Math.floor(z / BUSCA));
@@ -106,22 +100,14 @@ export class Canchas {
     }
     return false;
   }
-  // Los árboles de la zona, sin los que caen en una cancha, una piscina o encima de un juego (cambio declarado).
-  filtra(d) {
-    const T = d.trees; let n = 0, q = null;
-    for (let k = 0; k < T.length; k += 4) {
-      const x = T[k], z = T[k + 1];
-      const l = this.choques.get(Math.floor(x / BUSCA) * 65536 + Math.floor(z / BUSCA));
-      let fuera = false;
-      if (l) for (const o of l.cosas) {
-        if (o.clase === F.CANCHA || o.clase === F.PISCINA) fuera = F.dentro(o, x, z);
-        else if (o.clase === F.PIEZA) fuera = o.tipo !== F.BARANDA && Math.hypot(x - o.x, z - o.z) < (o.tipo === F.TORRE ? 2.2 : 1.4);
-        if (fuera) break;
-      }
-      if (fuera) { if (!q) { q = T.slice(); n = k; } continue; }
-      if (q) { q[n] = T[k]; q[n + 1] = T[k + 1]; q[n + 2] = T[k + 2]; q[n + 3] = T[k + 3]; n += 4; }
+  // ¿Ese árbol cae en una cancha, una piscina o encima de un juego? (cambio declarado: no se dibuja)
+  tapaArbol(x, z) {
+    const l = this.choques.get(Math.floor(x / BUSCA) * 65536 + Math.floor(z / BUSCA));
+    if (l) for (const o of l.cosas) {
+      if (o.clase === F.CANCHA || o.clase === F.PISCINA) { if (F.dentro(o, x, z)) return !(this.omite && this.omite(x, z)); }
+      else if (o.clase === F.PIEZA && o.tipo !== F.BARANDA && Math.hypot(x - o.x, z - o.z) < (o.tipo === F.TORRE ? 2.2 : 1.4)) return true;
     }
-    return q ? { ...d, trees: q.slice(0, n) } : d;
+    return false;
   }
 
   // ---------- cada cuadro ----------
