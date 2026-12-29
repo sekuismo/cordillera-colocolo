@@ -981,6 +981,8 @@ export class Props {
   // la altura de dosel y cada huella de edificio se pone en su lugar. Qué especie es cada árbol sigue saliendo de la
   // cobertura de suelo, la altitud y la exposición, pero ahora con su altura real.
   useZones() { this.real = { 2: new Map(), 3: new Map(), 5: new Map(), 6: new Map(), 8: new Map(), 9: new Map() }; this.zoneCells = new Map(); this.jobs = []; }
+  // ¿Cae en una vía, un andén, una pista o una losa? (rieles.js, aeropuerto.js)
+  _enVia(x, z) { const V = this.vias; if (V) for (let i = 0; i < V.length; i++) if (V[i].arbol(x, z)) return true; return false; }
   // Locales a la calle de una zona: comercios, comida y servicios con nombre de OpenStreetMap (los mismos de los letreros).
   async _locales(x0, z0) {
     const P = 4096, S = this.zoneSize, ruta = (f) => new URL(`../data/zones/pois/${f}.json`, import.meta.url), lee = (f) => fetch(ruta(f)).then((r) => (r.ok ? r.json() : [])).catch(() => []);
@@ -1043,6 +1045,7 @@ export class Props {
     const { data, put } = job, hf = this.hf, A = this.amount;
     const ultima = [], lista = []; // la última celda usada de cada tipo: los elementos vienen en orden y casi siempre es la misma
     const push = (ti, x, z, rot, sc, vk) => {
+      if ((ti === 3 || ti === 6 || ti === 9) && this._enVia(x, z)) return;
       const C = this.types[ti].cell, ck = Math.floor(x / C) * 65536 + Math.floor(z / C);
       let l = lista[ti];
       if (ultima[ti] !== ck) { const m = this.real[ti]; l = m.get(ck); if (!l) { m.set(ck, (l = [])); put.push(ti, ck); } ultima[ti] = ck; lista[ti] = l; }
@@ -1136,6 +1139,7 @@ export class Props {
       const co = this.corre ? this.corre.en(job.key, origen ? origen[0] : x, origen ? origen[1] : z) : CERO, px = x + co[0], pz = z + co[1]; // la huella viene corrida (corre.js): se dibuja en su lugar y se busca por su centro original
       const li = this.canal ? this.canal.libra(px, pz, -B[n + 4], L / 2, W / 2) : CERO; if (!li) continue; // encima de un cauce entre muros no hay casas
       if (this.falsa?.(px + li[0], pz + li[1])) continue; // era la losa de una cancha o una piscina (casas_fuera.js)
+      if (this.vias?.some((v) => v.casa(px + li[0], pz + li[1], -B[n + 4], L, W))) continue; // sobre la vía, un andén o una pista
       const altoCasa = zr && zr.casa && floors < 2 ? 0.72 + r * 0.16 : Math.min(99, floors) + seed * 0.999;
       const gira = ficha && ficha.gira && L < 99, Lc = gira ? W : L, Wc = gira ? L : W; // gira: la cumbrera va por el otro lado de la huella
       // Galpón: no lo relevado, con ficha, partido a mano, con local o con color visto en foto.
@@ -1174,7 +1178,7 @@ export class Props {
       job.cuadras = job.porOrdenar.sort((a, b) => b[0] - a[0]); job.porOrdenar = null; job.cerca = job.cuadras.some((q) => q[0] < 260);
       return false;
     }
-    const C = this.types[8].cell, m = this.real[8], pone = (x, z, giro, largo, v) => { const k = Math.floor(x / C) * 65536 + Math.floor(z / C); let l = m.get(k); if (!l) { m.set(k, (l = [])); job.put.push(8, k); } l.push(x, z, giro, largo, v); }, pon = (x, z, giro, largo, v, visto, osm) => { if (this.abreCierro?.(x, z, giro, largo)) return; const rj = job.rj; if (rj && !osm) { if (visto) rj.visto(x, z, giro, largo); else if (rj.tapa(x, z, giro, largo)) return; } if (this.omiteCierro) { const ax = Math.cos(giro) * largo, az = Math.sin(giro) * largo; if (this.omiteCierro(x + ax * 0, z - az * 0, visto) || this.omiteCierro(x + ax * -0.45, z - az * -0.45, visto) || this.omiteCierro(x + ax * 0.45, z - az * 0.45, visto)) return; } if (visto) (this.vistos ||= new Set()).add(Math.fround(v)); const t = job.entradas && job.entradas.corta(x, z, giro, largo, visto); if (!t) pone(x, z, giro, largo, v); else for (const [px, pz, l] of t) pone(px, pz, giro, l, v); }; // donde entra un auto no va cierro (entradas.js)
+    const C = this.types[8].cell, m = this.real[8], pone = (x, z, giro, largo, v) => { if (this.vias?.some((q) => q.cierro(x, z, giro, largo))) return; const k = Math.floor(x / C) * 65536 + Math.floor(z / C); let l = m.get(k); if (!l) { m.set(k, (l = [])); job.put.push(8, k); } l.push(x, z, giro, largo, v); }, pon = (x, z, giro, largo, v, visto, osm) => { if (this.abreCierro?.(x, z, giro, largo)) return; const rj = job.rj; if (rj && !osm) { if (visto) rj.visto(x, z, giro, largo); else if (rj.tapa(x, z, giro, largo)) return; } if (this.omiteCierro) { const ax = Math.cos(giro) * largo, az = Math.sin(giro) * largo; if (this.omiteCierro(x + ax * 0, z - az * 0, visto) || this.omiteCierro(x + ax * -0.45, z - az * -0.45, visto) || this.omiteCierro(x + ax * 0.45, z - az * 0.45, visto)) return; } if (visto) (this.vistos ||= new Set()).add(Math.fround(v)); const t = job.entradas && job.entradas.corta(x, z, giro, largo, visto); if (!t) pone(x, z, giro, largo, v); else for (const [px, pz, l] of t) pone(px, pz, giro, l, v); }; // donde entra un auto no va cierro (entradas.js)
     if (job.rejas && !job.rj) { // rejas y muros de OSM (rejas.js)
       job.arma ||= reparte(job.rejas, job.data.x0, job.data.z0, job.casas, job.centros);
       let r; while (!(r = job.arma.next()).done) if (performance.now() > fin) return false;
@@ -1187,13 +1191,14 @@ export class Props {
       return false;
     });
     const arbol = (x, z, id, h, v) => {
-      if (this.deFoto && this.deFoto(x, z)) return;
+      if ((this.deFoto && this.deFoto(x, z)) || this._enVia(x, z)) return;
       const [ti, kind] = this.porForma.get(id) || [3, 4], vk = v * 0.999 + kind, D = this.types[ti].cell, k = Math.floor(x / D) * 65536 + Math.floor(z / D), l = this.real[ti];
       if (this.amount < 1 && v > 0.35 + 0.65 * this.amount) return; // calidad liviana: hileras más ralas
       if (!l.has(k)) { l.set(k, []); job.put.push(ti, k); }
       l.get(k).push(x, z, giroAncho(v, 3), h / (2.65 * (0.9 + ((vk * 5.7) % 1) * 0.35)), vk);
     };
     const planta = (x, z, giro, alto, v) => { // plantas del frente (ver _verdes)
+      if (this._enVia(x, z)) return;
       if (this.amount < 1 && (v * 7.3) % 1 > 0.35 + 0.65 * this.amount) return;
       const D = this.types[3].cell, k = Math.floor(x / D) * 65536 + Math.floor(z / D), l = this.real[2]; if (!l.has(k)) { l.set(k, []); job.put.push(2, k); }
       l.get(k).push(x, z, giro, alto, v);
@@ -1207,7 +1212,7 @@ export class Props {
     for (const b = job.frentes; b && (job.f || 0) * 10 < b.byteLength; job.f = (job.f || 0) + 1) { if (performance.now() > fin) return false; frente(b, job.f || 0, job.data.x0, job.data.z0, (x, z, giro, largo, v) => pon(x, z, giro, largo, v, false)); }
     for (const rj = job.rj; rj && rj.i < rj.n; rj.i++) { if (performance.now() > fin) return false; rj.tramo(rj.i, (x, z, giro, largo, v) => pon(x, z, giro + FIJO, largo, v, false, true)); }
     if (job.entradas) job.entradas.portones(pone);
-    for (let b = job.portones, n = 0; b && n * 10 < b.byteLength; n++) porton(b, n, job.data.x0, job.data.z0, (x, z, giro, largo, v) => { const k = Math.floor(x / C) * 65536 + Math.floor(z / C); let l = m.get(k); if (!l) { m.set(k, (l = [])); job.put.push(8, k); } l.push(x, z, giro, largo, v); });
+    for (let b = job.portones, n = 0; b && n * 10 < b.byteLength; n++) porton(b, n, job.data.x0, job.data.z0, (x, z, giro, largo, v) => { if (this.vias?.some((q) => q.cierro(x, z, giro, largo))) return; const k = Math.floor(x / C) * 65536 + Math.floor(z / C); let l = m.get(k); if (!l) { m.set(k, (l = [])); job.put.push(8, k); } l.push(x, z, giro, largo, v); });
     this._invalidate(job.data.x0, job.data.z0, [3, 8]); return true;
   }
   // Recorrido vitrina (data/arboles_reglas.json): [tipo, variante] o null si vale la regla general de arriba.
@@ -1294,6 +1299,7 @@ export class Props {
       const m = ti !== 5 && !fijo && this.veredas ? this.veredas.mover(ti, x, z) : null;
       let px = m ? m[0] : x, pz = m ? m[1] : z;
       if (ti === 6 && Math.floor(l[k + 4]) === 4) { const q = this._apartaCalle(px, pz); px = q[0]; pz = q[1]; }
+      if ((ti === 2 || ti === 3 || ti === 6 || ti === 9) && this._enVia(x, z)) continue;
       if ((ti === 3 || ti === 6 || ti === 9) && this.sinArbol?.(x, z)) continue; // dentro de una cancha, una piscina o un juego (canchas.js)
       if ((ti === 3 || ti === 6 || ti === 9) && !this.fijos?.has(x + ',' + z) && !this.plantado?.(x, z)) { // en medio de una entrada: al costado (paso.js)
         const q = alLado(px, pz, (X, Z) => this._cabeAlLado(X, Z)); if (q === false) continue; if (q) [px, pz] = q;
@@ -1532,7 +1538,7 @@ export class Props {
         x = (ix + (k + 0.5) / 3) * C; z = (iz + 0.5) * C; rot = 0; dens = 1.1 / Math.max(this.amount, 0.5);
       }
       if (r > dens * this.amount) continue;
-      if (ti !== 5 && this.sinMatas && this.sinMatas(x, z)) continue; // canchas, juegos y piscinas (canchas.js)
+      if (ti !== 5 && ((this.sinMatas && this.sinMatas(x, z)) || this._enVia(x, z))) continue; // canchas, juegos y piscinas (canchas.js); vías y pistas
       // Nada crece en la calzada ni en las huellas de vehículos (las casas ya se retiran solas de su calle).
       if (ti !== 5 && this.streets) { const st = this.streets.nearest(x, z, 12); if (st && st.d < st.hw + (ti === 0 ? 0.4 : ti >= 3 ? 1.6 : 0.9)) continue; }
       if (ti !== 5 && ti !== 1 && this.canal) { const cn = this.canal.near(x, z); if (cn && cn.d < cn.hw + (ti >= 3 ? 4 : 2.4)) continue; } // ni en los muros de un cauce

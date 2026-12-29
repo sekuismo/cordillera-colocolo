@@ -37,6 +37,8 @@ import { FaunaCalle } from './fauna_calle.js';
 import { Servicentros } from './servicentros.js';
 import { Canchas } from './canchas.js';
 import { casasFuera } from './casas_fuera.js';
+import { Rieles } from './rieles.js';
+import { Aeropuerto } from './aeropuerto.js';
 import { Rio } from './rio.js';
 import { Paisaje, sinCasas } from './paisaje.js';
 import { Carve, makeBase, CLASSES as CARVE_CLASSES } from './carve.js';
@@ -202,6 +204,13 @@ vec3 CustomToneMapping(vec3 color) {
   const servicentros = new URLSearchParams(location.search).get('servicentros') !== '0' ? new Servicentros({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, calles: props.streets, liviano: quality.tier !== 'hi' }) : null;
   if (servicentros && zones) servicentros.engancha(zones, props);
   if (zones && new URLSearchParams(location.search).get('canchas') !== '0') casasFuera(zones, props); // casas que eran la losa de una cancha
+  // el tren (data/rieles/): vías, cierros, cruces, andenes y trenes; ?rieles=0 lo apaga. Saca de las zonas lo que quede encima.
+  const rieles = new URLSearchParams(location.search).get('rieles') !== '0' ? new Rieles({ hf, manifest, env, shadowTex: shadows.tex, calles: props.streets, liviano: quality.tier !== 'hi' }) : null;
+  if (rieles && zones) rieles.engancha(zones, props);
+  // el aeropuerto, los aeródromos y los helipuertos (data/aeropuerto/); ?aeropuerto=0 los apaga
+  const aeropuerto = new URLSearchParams(location.search).get('aeropuerto') !== '0' ? new Aeropuerto({ hf, manifest, env, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
+  if (aeropuerto && zones) aeropuerto.engancha(zones, props);
+  const obras2 = [rieles, aeropuerto].filter(Boolean);
   props.relevados = new Relevados(manifest, [...EDIFICIOS, ...REFUGIOS.filter((r) => r.hito)]);
   // Carteles: los de OpenStreetMap más los de los edificios relevados a mano.
   const signs = new Signs({ env: env.uniforms, hf, props });
@@ -256,6 +265,7 @@ vec3 CustomToneMapping(vec3 color) {
   // índice. Los árboles y matas que caen dentro se dejan de dibujar, como en paso.js: los datos de la zona no cambian.
   const canchas = new URLSearchParams(location.search).get('canchas') !== '0' ? new Canchas({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
   if (canchas) { scene.add(canchas.group); props.sinMatas = (x, z) => canchas.ocupado(x, z); props.sinArbol = (x, z) => canchas.tapaArbol(x, z); canchas.alLlegar = (x0, z0) => { if (props.zoneCells) props._invalidate(x0, z0, [0, 1, 2, 3, 4, 6, 7, 9]); }; }
+  for (const o of obras2) { scene.add(o.group); o.alLlegar = (x0, z0) => { if (props.zoneCells) props._invalidate(x0, z0, [0, 1, 2, 3, 4, 6, 7, 9]); }; }
   const rio = infra && infra.cadenas.length ? new Rio({ hf, env: env.uniforms, infra, noise: tex.noise, shadowTex: shadows.tex, manifest }) : null; // agua del Mapocho y del canal
   if (rio) { scene.add(rio.group); infra.rio = rio; }
   if (paisaje) scene.add(paisaje.group);
@@ -430,6 +440,10 @@ vec3 CustomToneMapping(vec3 color) {
   if (objetos) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return objetos.choca(c[0], c[1], y); }; }
   if (autopistas) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return autopistas.choca(c[0], c[1], y); }; }
   if (servicentros) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return servicentros.choca(c[0], c[1], y); }; }
+  for (const o of obras2) { // se camina sobre el ripio, los andenes y las pistas; chocan cierros, postes, trenes y aviones
+    const c0 = player.collide, d0 = player.deck; player.collide = (x, z, y) => { const c = c0(x, z, y); return o.choca(c[0], c[1], y); }; player.deck = (x, z) => Math.max(d0(x, z), o.piso(x, z));
+    for (const q of [roadside, letreros, objetos]) if (q) { const antes = q.tapa; q.tapa = (x, z, alto) => (!!antes && antes(x, z, alto)) || o.arbol(x, z); }
+  }
   if (canchas) {
     canchas.omite = (x, z) => armas.dentro(x, z) || plazaNunoa.dentro(x, z) || puentePiso.pisado(x, z) || (!!cuadra && cuadra.tapa(x, z, true)); // ahí manda lo hecho a mano
     const { collide, airWalls } = player;
@@ -615,6 +629,8 @@ vec3 CustomToneMapping(vec3 color) {
     autopistas?.update(camera);
     fauna?.update(camera, player, dt);
     servicentros?.update(camera);
+    rieles?.update(camera, dt);
+    aeropuerto?.update(camera, dt);
     if (started) canchas?.update(camera);
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
@@ -724,6 +740,8 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.fauna = fauna;
   window.__juego.servicentros = servicentros;
   window.__juego.canchas = canchas;
+  window.__juego.rieles = rieles;
+  window.__juego.aeropuerto = aeropuerto;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
   activaCache(pedidosWorker);
