@@ -24,12 +24,13 @@ export function origenesParticiones(zonas, destino) {
 export function aplicarParticiones(zona, d, zonas) {
   if (d[APLICADO]) return d;
   const mapa = zonas.get(zona); if (!mapa) return d;
-  const b = d.bld, out = [], xs = primeros(mapa.keys());
+  const b = d.bld, xs = primeros(mapa.keys()); let extra = 0; for (const q of mapa.values()) extra += q.partes.length;
+  const out = new Float32Array(b.length + extra * 6); let n = 0; // tipado: con una lista, la zona entera pasaba por el recolector
   for (let i = 0; i < b.length; i += 6) {
     const q = xs.has(b[i]) && mapa.get([b[i], b[i + 1], b[i + 2], b[i + 3]].join(','));
-    if (!q) { for (let k = 0; k < 6; k++) out.push(b[i + k]); continue; }
-    for (const p of q.partes) out.push(p[0], p[1], p[2], p[3], p[4], b[i + 5]);
+    if (!q) { for (let k = 0; k < 6; k++) out[n++] = b[i + k]; continue; }
+    for (const p of q.partes) { for (let k = 0; k < 5; k++) out[n++] = p[k]; out[n++] = b[i + 5]; }
   }
-  d.bld = new Float32Array(out); d[APLICADO] = true;
+  d.bld = out.slice(0, n); d[APLICADO] = true;
   return d;
 }
