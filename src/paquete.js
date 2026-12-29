@@ -5,6 +5,8 @@ export const PAQUETES = {
   'core_hi.dem': 5846831,
   'core_lo.dem': 2107204,
   'ctx.dem': 847271,
+  'lines.bin': 888526,
+  'streets_res.bin': 1031999,
 };
 // PAQUETES:fin
 
