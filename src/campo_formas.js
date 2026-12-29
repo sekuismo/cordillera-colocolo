@@ -77,9 +77,9 @@ function palmera(M, x, z, y, a, simple) {
 }
 function mata(M, x, z, y, r, h, col, n = 24) { // follaje: hojas sueltas repartidas en una bola baja
   for (let i = 0; i < n; i++) {
-    const g = azar(x + i, z, 91) * 6.283, k = Math.sqrt(azar(x, z + i, 92)) * r * 0.85, q = azar(x + i, z + i, 93), t = r * 0.34;
+    const g = azar(x + i, z, 91) * 6.283, k = Math.sqrt(azar(x, z + i, 92)) * r * 0.85, q = azar(x + i, z + i, 93), t = r * 0.28;
     const cx = x + Math.cos(g) * k, cz = z + Math.sin(g) * k, cy = y + h * (0.15 + 0.7 * q * (1 - 0.5 * k / r)), a = g + azar(x, z + i, 94) * 2, c = [col[0] * (0.7 + q * 0.8), col[1] * (0.7 + q * 0.7), col[2]];
-    tri(M, [cx - Math.sin(a) * t, cy - t * 0.3, cz + Math.cos(a) * t], [cx + Math.sin(a) * t, cy, cz - Math.cos(a) * t], [cx + Math.cos(a) * t * 0.5, cy + t * 0.9, cz + Math.sin(a) * t * 0.5], c);
+    for (const p of [[cx - Math.sin(a) * t, cy - t * 0.3, cz + Math.cos(a) * t], [cx + Math.sin(a) * t, cy, cz - Math.cos(a) * t], [cx + Math.cos(a) * t * 0.5, cy + t * 0.9, cz + Math.sin(a) * t * 0.5]]) vert(M, p, [Math.cos(g) * 0.45, 0.89, Math.sin(g) * 0.45], c, LISO, 0, 0);
   }
 }
 
@@ -178,12 +178,12 @@ function* cementerio(M, o, hf, nivel) {
       } }
     } else if (t === 3) { // cuartel de placas a ras de suelo
       if (lejos) continue;
-      pano(M, hf, o, x, z, a, L, W, [0.30, 0.29, 0.27], PLACAS, 0.05);
+      pano(M, hf, o, x, z, a, L, W, [0.30, 0.29, 0.27], PLACAS, 0.09);
       if (simple) continue;
       const F = ejes(x, z, a);
-      for (let i = 0; i < L * W / 14; i++) { // floreros con flores, de a ratos
+      for (let i = 0; i < L * W / 9; i++) { // floreros con flores, de a ratos
         const u = (Math.floor(azar(X + i, Z, 36) * Math.floor(L / 2.4)) + 0.5) * 2.4 - L / 2 + 0.38, v = (Math.floor(azar(X, Z + i, 37) * Math.floor(W / 1.5)) + 0.5) * 1.5 - W / 2, p = F(u, v, 0), y = hf.height(o.x + p[0], o.z + p[2], true);
-        mata(M, p[0], p[2], y + 0.03, 0.15, 0.3, elige(FLORES, azar(X + i, Z, 38)), 7);
+        mata(M, p[0], p[2], y + 0.06, 0.18, 0.36, elige(FLORES, azar(X + i, Z, 38)), 7);
       }
     }
   }
@@ -256,7 +256,7 @@ function antena(M, o, hf, simple) {
     for (let j = 0; j < tramos; j++) {
       const t0 = j / tramos, t1 = (j + 1) / tramos, col = Math.floor(t0 * bandas + 0.01) % 2 ? [0.72, 0.72, 0.70] : ROJO;
       for (let i = 0; i < n; i++) {
-        palo(M, P(i, t0), P(i, t1), 0.075, 0.07, col, 3);
+        palo(M, P(i, t0), P(i, t1), 0.1, 0.09, col, 3);
         if (simple) continue;
         palo(M, P(i, t0), P(i + 1, t1), 0.028, 0.028, col, 3); palo(M, P(i, t1), P(i + 1, t1), 0.028, 0.028, col, 3);
         if (j % 2) palo(M, P(i + 1, t0), P(i, t1), 0.028, 0.028, col, 3);
@@ -521,7 +521,7 @@ function* canal(M, o, hf, simple) {
       const r = azar(a.x, a.z, 81 + s);
       if (r < 0.7) { // zarzamora y maleza
         const q = V(a, s * (w + 0.5 + r * 0.5), 0.05), zarza = r < 0.35, g = zarza ? 0.55 + r : 0.3 + r * 0.3;
-        mata(M, q[0], q[2], q[1] - 0.15, g, g * (zarza ? 1.25 : 1.5), zarza ? [0.022, 0.052, 0.016] : [0.085, 0.10, 0.028], zarza ? 34 : 18);
+        mata(M, q[0], q[2], q[1] - 0.15, g, g * (zarza ? 1.25 : 1.5), zarza ? [0.022, 0.052, 0.016] : [0.085, 0.10, 0.028], zarza ? 48 : 22);
       }
     }
   }

@@ -10,8 +10,8 @@ import { moldear, panos, PASO_V, ALTO_MURO, azar } from './campo_formas.js';
 const ZONA = 4096, CELDA = 128, CHICA = 32, PLAZO = 1.6, MOVER = 10, LEJOS_ORIGEN = 1500; // m, ms por cuadro, m
 // Hasta dónde llega cada nivel de detalle (m): [completo, simple, apenas]. Calidad alta; la liviana usa otra.
 const ALCANCE = {
-  alta: { A: [380], M: [120, 650], P: [700], C: [65, 160, 340], S: [150, 650], F: [130, 800], N: [180, 1100], T: [220, 1800], B: [220, 1800], H: [300, 2500], O: [160, 1100], Y: [140, 420], W: [180, 1400], Z: [100, 260] },
-  liviana: { A: [220], M: [70, 400], P: [350], C: [40, 90, 220], S: [80, 380], F: [70, 500], N: [90, 600], T: [120, 1100], B: [120, 1100], H: [160, 1500], O: [90, 600], Y: [70, 220], W: [90, 800], Z: [55, 150] },
+  alta: { A: [220], M: [120, 650], P: [700], C: [65, 160, 340], S: [150, 650], F: [130, 800], N: [180, 1100], T: [220, 1800], B: [220, 1800], H: [300, 2500], O: [160, 1100], Y: [140, 420], W: [180, 1400], Z: [100, 260] },
+  liviana: { A: [130], M: [70, 400], P: [350], C: [40, 90, 220], S: [80, 380], F: [70, 500], N: [90, 600], T: [120, 1100], B: [120, 1100], H: [160, 1500], O: [90, 600], Y: [70, 220], W: [90, 800], Z: [55, 150] },
 };
 const VERTICES = [450000, 180000]; // tope de vértices: 150 mil y 60 mil triángulos
 
@@ -73,7 +73,7 @@ void main() {
     float fl = h2 < 0.45 ? step(length(f - vec2(0.72, 0.72)), 0.13) : 0.0;
     if (!placa && fl < 0.5) discard;
     if (max(fw.x, fw.y) > 0.35 && az(floor(gl_FragCoord.xy)) > 0.5) discard;
-    col = fl > 0.5 ? flor(h) : (h < 0.7 ? vec3(0.09, 0.09, 0.088) : vec3(0.07, 0.05, 0.035)) * (f.x > 0.95 && f.x < 1.5 && f.y > 0.55 && f.y < 0.87 ? 1.0 : 1.8);
+    col = fl > 0.5 ? flor(h) : (h < 0.7 ? vec3(0.21, 0.21, 0.20) : vec3(0.14, 0.095, 0.06)) * (f.x > 0.95 && f.x < 1.5 && f.y > 0.55 && f.y < 0.87 ? 1.0 : 1.8);
   }
   float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraDe(vRel);
   vec3 N = normalize(vN); if (dot(N, vRel) > 0.0) N = -N;
