@@ -236,13 +236,15 @@ export class Cuadras {
   _base(c, s) { if (c.linea) return c.linea[0] + c.linea[1] * s; const k = Math.min(c.base.length - 1.001, Math.max(0, (s + 3) / 1.5)), i = Math.floor(k); return c.base[i] + (c.base[i + 1] - c.base[i]) * (k - i); }
   update(camera, elev) {
     this.noche.value = 1 - Math.min(1, Math.max(0, (elev + 5) / 7));
-    for (const c of this.L) { const r = Math.hypot(camera.position.x - c.cx, camera.position.z - c.cz); if (!c.estado && r < CERCA) { c.estado = 1; this.carga(c).catch((e) => { c.estado = 3; console.error('[cuadra]', e); }); } if (c.g && r > SUELTA) this.suelta(c); if (c.g && (c.g.visible = r < CERCA) && c.formato === 'malla') lejosMalla(this, c, r); }
+    for (const c of this.L) { const r = Math.hypot(camera.position.x - c.cx, camera.position.z - c.cz); if (!c.estado && r < CERCA) { c.estado = 1; this.carga(c).catch((e) => { c.estado = 3; console.error('[cuadra]', e); }); } if (c.g && c.estado === 2 && r > SUELTA) this.suelta(c); if (c.g && (c.g.visible = r < CERCA) && c.formato === 'malla') lejosMalla(this, c, r); }
   }
   // Al alejarse se libera de la memoria; al volver se carga de nuevo.
   suelta(c) {
     this.group.remove(c.g); if (c.formato === 'malla') sueltaMalla(c.g); else c.g.traverse((o) => { if (!o.isMesh) return; const u = o.material.uniforms; for (const k of [u.uMapa, u.uRelieve]) if (k && k.value) k.value.dispose(); o.geometry.dispose(); o.material.dispose(); if (o.dispose) o.dispose(); });
     c.g = null; c.T = null; c.estado = 0;
   }
+  // Compila los sombreadores de la cuadra en segundo plano antes de mostrarla: al hacerlo recién al dibujar, el juego se pegaba más de 100 ms.
+  async _lista(g) { if (this.prepara) try { await this.prepara(g); } catch (e) { console.warn('[cuadra]', e); } }
   async carga(c) {
     if (c.foto) return (await import('./cuadra_foto.js')).carga(this, c); // frente con foto enderezada: .bin y .webp en vez de GLB
     const t0 = performance.now(), { GLTFLoader } = await import('../vendor/loaders/GLTFLoader.js');
@@ -253,7 +255,7 @@ export class Cuadras {
     if (c.recta) { // edificios largos: el suelo pasa a una sola pendiente, así los paños no se doblan ni se separan
       const P = c.base.map((y, k) => [-3 + k * 1.5, y]).filter(([s]) => s >= 0 && s <= c.recta), m = P.length, S = P.reduce((a, p) => a + p[0], 0) / m, Y = P.reduce((a, p) => a + p[1], 0) / m, b = P.reduce((a, p) => a + (p[0] - S) * (p[1] - Y), 0) / P.reduce((a, p) => a + (p[0] - S) ** 2, 0); c.linea = [Y - b * S + 0.05, b];
     }
-    if (texturas) { c.g = armaMalla(this, c, scene, await texturas); this.group.add(c.g); this._techa(c); c.estado = 2; c.stats.ms = performance.now() - t0; return; }
+    if (texturas) { c.g = armaMalla(this, c, scene, await texturas); await this._lista(c.g); this.group.add(c.g); this._techa(c); c.estado = 2; c.stats.ms = performance.now() - t0; return; }
     const g = new THREE.Group(), [ox, oz] = this.punto(c, 0, c.fachada), oy = c.base[0]; g.position.set(ox, oy, oz); g.rotation.y = Math.atan2(-c.u[1], c.u[0]); g.updateMatrixWorld();
     const far = (c.faroles.length ? c.faroles : [[0, 1e4]]).map(([s, d]) => new THREE.Vector3(s, this._base(c, s) - oy + 3.0, -d)), mats = new Map(), iguales = new Map();
     // El grupo se gira para pasar de los ejes del GLB (x a lo largo de la calle, −z hacia adentro) a los del mundo; LADO deshace ese giro en las normales.
@@ -273,6 +275,6 @@ export class Cuadras {
       else { for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) + this._base(c, P.getX(i)) - oy); G.computeBoundingSphere(); q = new THREE.Mesh(G, mat(os[0].material)); }
       c.stats.triangulos += (G.index.count / 3) * os.length; c.stats.mallas++; g.add(q);
     }
-    c.g = g; this.group.add(g); this._techa(c); c.estado = 2; c.stats.ms = performance.now() - t0;
+    c.g = g; await this._lista(g); this.group.add(g); this._techa(c); c.estado = 2; c.stats.ms = performance.now() - t0;
   }
 }

@@ -214,9 +214,15 @@ export class PlazaPuentePiso {
   }
   cota(x, z) { const q = this._piso(x, z); return q ? this._alto(q.m, ...local(q.m, x, z)) : -Infinity; }
   update(px, pz) {
+    if (this.obra) { // el piso se arma de a poco: de una vez eran más de 300 ms con el juego pegado
+      const t0 = performance.now(), tope = Math.hypot(px - this.donde[0], pz - this.donde[1]) < 400 ? 14 : 3; while (performance.now() - t0 < tope) { const p = this.obra.next(); if (p.done) this.obra = null; if (p.done || p.value) break; }
+      return;
+    }
     const zona = CENTROS.findIndex(([x, z], i) => !this.built.has(i) && Math.hypot(px - x, pz - z) <= 1500);
     if (zona < 0) return;
-    this.built.add(zona);
+    this.built.add(zona); this.donde = CENTROS[zona]; this.obra = this._arma(zona);
+  }
+  *_arma(zona) {
     const pisos = PISOS.filter((p) => p.zona === zona); if (!pisos.length) return; // el piso de Plaza Ñuñoa vive en plaza_nunoa.js
     const O = pisos[0].m.o, celda = zona === 2 ? 0.6 : MALLA;
     const pos = [], nrm = [], sdt = [];
@@ -231,19 +237,23 @@ export class PlazaPuentePiso {
       sdt.push(s, d, pisos[t].tipo);
     };
     const triangulos = (P) => THREE.ShapeUtils.triangulateShape(P.map((p) => new THREE.Vector2(...p)), []).map((t) => t.map((i) => P[i]));
-    pisos.forEach(({ P }, t) => {
+    for (const [t, { P }] of pisos.entries()) {
       for (const T of triangulos(P)) { // cada triángulo del contorno, partido en celdas para que siga el relieve
         const S = T.map((p) => p[0]), D = T.map((p) => p[1]), signo = Math.sign(area(T));
-        for (let i = Math.floor(Math.min(...S) / celda); i * celda < Math.max(...S); i++) for (let j = Math.floor(Math.min(...D) / celda); j * celda < Math.max(...D); j++) {
+        for (let i = Math.floor(Math.min(...S) / celda); i * celda < Math.max(...S); i++) for (let j = Math.floor(Math.min(...D) / celda), c = 0; j * celda < Math.max(...D); j++) {
+          if (++c % 16 === 0) yield;
           const a = i * celda, b = j * celda, C = recorta([[a, b], [a + celda, b], [a + celda, b + celda], [a, b + celda]], T, signo);
           for (let k = 2; k < C.length; k++) { pon(C[0], t); pon(C[k - 1], t); pon(C[k], t); }
         }
       }
-    });
+    }
+    yield;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('sdt', new THREE.Float32BufferAttribute(sdt, 3));
     g.computeBoundingSphere();
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }));
-    m.position.set(O[0], 0, O[1]); m.updateMatrixWorld(); m.matrixAutoUpdate = false; this.group.add(m);
+    m.position.set(O[0], 0, O[1]); m.updateMatrixWorld(); m.matrixAutoUpdate = false;
+    if (this.prepara) { let listo = false; this.prepara(m).catch(() => {}).then(() => { listo = true; }); while (!listo) yield true; } // su sombreador se compila aparte, sin frenar el juego
+    this.group.add(m);
   }
 }

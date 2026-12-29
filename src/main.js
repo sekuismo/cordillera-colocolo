@@ -75,7 +75,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26gh';
+const VERSION = '2026-12-26gi';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -106,6 +106,8 @@ vec3 CustomToneMapping(vec3 color) {
   c = mix(c, c * c * (3.0 - 2.0 * c), 0.55);
   return clamp(c * c, 0.0, 1.0);
 }`);
+  // Pedir el informe de errores obliga a esperar a que termine de compilar cada sombreador (más de 100 ms): queda solo para desarrollar.
+  renderer.debug.checkShaderErrors = /^(localhost|127\.)/.test(location.hostname) && !new URLSearchParams(location.search).has('sinrevisar');
   renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 0.85;
   const quality = pickQuality(renderer.capabilities.maxTextureSize); quality.antialias = antialias;
 
@@ -272,7 +274,9 @@ vec3 CustomToneMapping(vec3 color) {
   const vacia = new THREE.BufferGeometry(), previos = new THREE.Group();
   for (const m of [roadside.mat, hitos.mat, refugios.mat, ...(urban ? urban.zonas[0].mats : [])]) previos.add(new THREE.Mesh(vacia, m));
   renderer.extensions.get('KHR_parallel_shader_compile');
-  const antes = [renderer.compileAsync(scene, camera), renderer.compileAsync(previos, camera, scene), renderer.compileAsync(speedfx.quadScene, speedfx.quadCam)];
+  previos.add(new THREE.Mesh(vacia, props.alamoCerca()), ...(conjuntos ? conjuntos.muestras() : []));
+  const prepara = (g) => renderer.compileAsync(g, camera, scene); if (cuadra) cuadra.prepara = prepara;
+  const antes = [renderer.compileAsync(scene, camera), ...(sombras ? [sombras.previa(renderer)] : []), renderer.compileAsync(previos, camera, scene), renderer.compileAsync(speedfx.quadScene, speedfx.quadCam)];
   // Antes de que corra el primer cuadro (la vegetación y los puentes ya se colocan sobre el relieve tallado).
   const ci = await carveReady;
   const carve = (hf.carve = new Carve(ci.init, makeBase(manifest, data.core, data.ctx))); carve.explanadas = explanadas; carveState.build = ci.ms;
@@ -332,7 +336,7 @@ vec3 CustomToneMapping(vec3 color) {
   scene.add(cultura.group); props.piso = cultura;
   { const debajo = player.deck; player.deck = (x, z) => Math.max(debajo(x, z), cultura.cota(x, z)); }
   const puentePiso = new PlazaPuentePiso({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, sigue: cultura });
-  scene.add(puentePiso.group); props.piso = puentePiso;
+  scene.add(puentePiso.group); props.piso = puentePiso; puentePiso.prepara = prepara;
   { const debajo = player.deck; player.deck = (x, z) => Math.max(debajo(x, z), puentePiso.cota(x, z)); }
   if (urban) { player.airWalls = (x, z, y, nx, nz, r) => urban.vuela(x, z, y, nx, nz, r); player.roofAt = (x, z) => urban.techo(x, z); }
   if (paisaje) { // viaductos de Metro: mismas reglas de choque, puentes y techos

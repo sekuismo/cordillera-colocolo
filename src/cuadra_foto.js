@@ -66,5 +66,5 @@ export async function carga(Q, c) {
   G.setIndex(new THREE.BufferAttribute(nv < 65536 ? new Uint16Array(b, o + nv * 8, ni) : new Uint32Array(b, o + nv * 8, ni), 1)); G.computeBoundingSphere();
   const luz = (s, d, y) => new THREE.Vector3(s, Q._base(c, s) - oy + y, -d), far = [...c.faroles.map(([s, d]) => luz(s, d, 3.7)), ...(c.vitrinas || []).map((s) => luz(s, -1.1, 2.3))];
   const m = new THREE.ShaderMaterial({ uniforms: { ...Q.u, uMapa: { value: img }, uFarol: { value: far }, uLado: { value: new THREE.Matrix3().setFromMatrix4(g.matrixWorld) } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.FrontSide, defines: { N_FAROL: far.length, FOTO: (c.luzFoto || 1.4).toFixed(2) } });
-  g.add(new THREE.Mesh(G, m)); c.stats = { triangulos: ni / 3, mallas: 1, ms: performance.now() - t0 }; c.g = g; Q.group.add(g); Q._techa(c); c.estado = 2;
+  g.add(new THREE.Mesh(G, m)); c.stats = { triangulos: ni / 3, mallas: 1, ms: performance.now() - t0 }; c.g = g; await Q._lista(g); Q.group.add(g); Q._techa(c); c.estado = 2;
 }

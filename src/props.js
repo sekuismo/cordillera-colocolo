@@ -1274,6 +1274,7 @@ export class Props {
     if (st && st.d < st.hw + 3) { const k = st.hw + 3.05 - st.d; return [x + st.nx * k, z + st.nz * k]; }
     return [x, z];
   }
+  alamoCerca() { const b = this.types[6].mesh.material; return new THREE.ShaderMaterial({ uniforms: b.uniforms, vertexShader: b.vertexShader, fragmentShader: b.fragmentShader, defines: { ...b.defines, ALAMO_CERCA: 1 }, side: b.side }); } // para compilar esa variante antes del primer álamo
   _activaAlamoCerca() {
     if (this._alamoOn) return;
     this._alamoOn = true;

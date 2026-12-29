@@ -78,6 +78,11 @@ export class Sombras {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.pantalla = new THREE.Mesh(g, this.corre); this.pantalla.frustumCulled = false;
     env.uSomb.value = this.listo.texture;
   }
+  // Compila sus sombreadores de antemano. Se hace con su textura puesta: three.js guarda un programa distinto para cada clase de destino.
+  previa(renderer) {
+    const antes = renderer.getRenderTarget(), m = new THREE.Group(); m.add(new THREE.Mesh(this.pantalla.geometry, this.matMalla), new THREE.InstancedMesh(this.pantalla.geometry, this.matMalla, 1));
+    renderer.setRenderTarget(this.alto); const p = [renderer.compileAsync(this.escena, this.cam), renderer.compileAsync(m, this.cam), renderer.compileAsync(this.pantalla, this.cam)]; renderer.setRenderTarget(antes); return Promise.all(p);
+  }
   apaga() { this.env.uSombR.value.z = 0; this.cx = NaN; this.obra = null; }
   update(renderer, camera) {
     this.cuadros++;

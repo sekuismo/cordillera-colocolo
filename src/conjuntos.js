@@ -850,6 +850,8 @@ export class Conjuntos {
     const mat = new THREE.ShaderMaterial({ ...o, uniforms: { ...this.uniforms, uVar: { value: v.variacion_ventanas ?? 0.25 }, uAnchorRel: { value: new THREE.Vector3() } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
     rec[slot] = mat; return mat;
   }
+  // Un material de cada clase, para compilar sus sombreadores antes de llegar a la primera villa.
+  muestras() { const g = new THREE.BufferGeometry(); return [true, false].map((casa) => new THREE.InstancedMesh(g, this._matDe({}, {}, casa), 1)); }
   _geoCasa(T, C) {
     const pintado = { ...C, ...(T.colores || {}) };
     const k = JSON.stringify({ T, C: pintado });

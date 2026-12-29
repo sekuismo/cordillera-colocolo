@@ -150,11 +150,11 @@ export class Signs {
     }
     for (const key of this.zones.keys()) { const [ix, iz] = key.split('_').map(Number); if (Math.abs(ix - cx) > 1 || Math.abs(iz - cz) > 1) this.zones.delete(key); }
     const near = [];
-    const take = (s) => { if (Math.hypot(s.x - 16588, s.z - 42099) < 1) return; if (this.omite && this.omite(s.x, s.z)) return; const d = Math.hypot(s.x - px, s.z - pz); if (d < REACH) near.push({ s, d }); };
+    const take = (s) => { const d = Math.hypot(s.x - px, s.z - pz); if (!(d < REACH) || Math.hypot(s.x - 16588, s.z - 42099) < 1 || (this.omite && this.omite(s.x, s.z))) return; near.push({ s, d }); }; // primero la distancia: hay miles y casi todos están lejos
     for (const s of this.extra) take(s);
     // Los de OSM que caen encima de un cartel relevado a mano se omiten: es el mismo local, y manda lo leído en la calle.
     const mine = near.map((o) => o.s);
-    for (const z of this.zones.values()) if (z) for (const s of z) { if (!mine.some((e) => Math.abs(e.x - s.x) < 16 && Math.abs(e.z - s.z) < 16)) take(s); }
+    for (const z of this.zones.values()) if (z) for (const s of z) { if (Math.abs(s.x - px) < REACH && Math.abs(s.z - pz) < REACH && !mine.some((e) => Math.abs(e.x - s.x) < 16 && Math.abs(e.z - s.z) < 16)) take(s); }
     near.sort((a, b) => a.d - b.d); near.length = Math.min(near.length, MAX);
     // Solo se rehace si cambió el conjunto de carteles a la vista o si llegaron edificios nuevos donde apoyarlos.
     const sig = near.map((o) => o.s.n + (o.s.x | 0)).join('|'), zv = this.props.zoneVersion || 0;
