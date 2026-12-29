@@ -124,6 +124,21 @@ export class Solidos {
       l.push(b);
     }
   }
+  // Lo mismo que new Solidos(bloques, base), de a pocos (conjuntos.js, al llegar una villa): devuelve el Solidos al terminar.
+  static *porPartes(bloques, base) {
+    const s = new Solidos([], base), mias = new Set();
+    yield;
+    for (let n = 0; n < bloques.length; n++) {
+      const b = bloques[n]; s.b.push(b); b.t0 = b.T[0][0]; b.t1 = b.T[b.T.length - 1][0]; b.R = Math.hypot(Math.max(-b.t0, b.t1), b.S) + 3;
+      for (let i = Math.floor((b.x - b.R) / 64); i <= Math.floor((b.x + b.R) / 64); i++) for (let j = Math.floor((b.z - b.R) / 64); j <= Math.floor((b.z + b.R) / 64); j++) {
+        const k = i * 65536 + j; let l = s.celdas.get(k);
+        if (!mias.has(k)) { mias.add(k); s.celdas.set(k, (l = l ? l.slice() : [])); }
+        l.push(b);
+      }
+      if (n % 64 === 63) yield;
+    }
+    return s;
+  }
   _cerca(x, z) { return this.celdas.get(Math.floor(x / 64) * 65536 + Math.floor(z / 64)) || NADA; }
   _alto(b, t) { // cota del techo; los extremos siguen con su pendiente (alero)
     const T = b.T; let i = 0; while (i < T.length - 2 && T[i + 1][0] < t) i++;
