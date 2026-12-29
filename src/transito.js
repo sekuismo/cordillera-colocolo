@@ -9,6 +9,7 @@ import { Extras, MOTO, BICI, GAS, BASURA, ESCOLAR, PUERTAS } from './transito_fo
 
 const CICLO = 60, VERDE = 28, AMBAR = 3;          // s: cada eje, 28 de verde y 3 de ámbar, con 2 de todo rojo
 const ALCANCE = 230, CERCA = 80;                  // los mismos m de vida.js; a menos de CERCA y a la vista no aparece ni desaparece nada
+const PARTE = +(globalThis.PARTE_CERCA || 0.22);             // del cupo, lo que se repone hasta tener junto a la cámara
 const M_AUTO = { l: 2.14, a: 0.88, h: 1.46, eje: 1.3, D: 2.62 }, M_MICRO = { l: 6.08, a: 1.275, h: 3.3, eje: 3.35, D: 6.0 };
 const M_MOTO = { l: 1.0, a: 0.42, h: 1.6, eje: 0.66, D: 1.32 };
 const K = (g) => (g.moto ? M_MOTO : g.m ? M_MICRO : M_AUTO);
@@ -207,6 +208,19 @@ export class Transito {
     g.px = x; g.pz = z; g.y = g.yq = y; g.rx = x - ux * k.D; g.rz = z - uz * k.D; g.qx = g.x; g.qz = g.z;
     this.planea(g); if (!g.b && R.t > this.llegada) return false; this.paradero(g); R.cuenta[m]++; R.lista.push(g); return true;
   }
+  // Entra gente nueva a media distancia (nunca a menos de CERCA), por calles que vienen hacia la cámara: si no, con los
+  // semáforos, todos terminan en la orilla y junto a la cámara no queda nadie.
+  repone(dt, cx, cz) {
+    const R = this.R; if ((this.reponer = (this.reponer || 0) - dt) > 0 || !R.celdas) return; this.reponer = 0.25;
+    let cerca = 0; for (const g of this.motor) if (Math.abs(g.x - cx) < 110 && Math.abs(g.z - cz) < 110) cerca++; if (cerca >= this.cupo(0) * PARTE) return;
+    for (let i = 0; i < 6; i++) {
+      const a = R.azar() * 6.2832, d = 95 + R.azar() * 75, l = R.celdas.get(Math.floor((cx + Math.cos(a) * d) / 128) * 65536 + Math.floor((cz + Math.sin(a) * d) / 128));
+      if (!l) continue; const e = l[Math.floor(R.azar() * l.length)], dx = cx - e.mx, dz = cz - e.mz, m = Math.hypot(dx, dz);
+      if (m < 95 || m > 190 || e.L < 18 || R._quieta(e) || dx * e.fin[0] + dz * e.fin[1] < 0.5 * m || (e.v < 9.4 && R.azar() < 0.6)) continue;
+      const V = R._via(e).carriles, micro = e.r && R.azar() < 0.15 ? 1 : 0, c = micro ? V.length - 1 : Math.floor(R.azar() * V.length);
+      if (V[c] && V[c].L > 8) this.nace(e, c, R.azar() * (V[c].L - 4), micro, R.azar);
+    }
+  }
   paradero(g) {
     g.parada = -1; if (!g.m || g.c !== this.R._via(g.e).carriles.length - 1) return;
     for (const p of g.e.par) { const s = p - g.e.t0; if (s > g.s + 8 && s < g.a.L - 0.5 && mezcla(g.n * 17, s) < 0.75) { g.parada = s; g.para = 6 + mezcla(s, g.n) * 6; return; } }
@@ -282,16 +296,20 @@ export class Transito {
     const jx = J.x, jz = J.z, punto = this.tmp3 || (this.tmp3 = { k: 1, px: 0, pz: 0, py: 0 });
     // Cuántos hay de más para la hora (cambió el reloj): se van por lejos.
     let sobran = G.length - this.cupo(0) - this.cupo(1);
+    const lleno = G.length >= this.cupo(0) + this.cupo(1) - 4;
     for (let n = G.length - 1; n >= 0; n--) {
       const g = G[n], k = K(g), hx = g.x - cx, hz = g.z - cz, lejos = Math.sqrt(hx * hx + hz * hz), aVista = hx * f.x + hz * f.z > -4;
       g.d = Math.sqrt(lejos * lejos + (g.y + 1 - cy) ** 2); g.debe = 0;
       if (sobran > 0 && lejos > ALCANCE - 30 && !g.m) { g.fin = true; sobran--; }
+      // el que ya se va lejos deja su cupo a otro que venga llegando
+      else if (lleno && lejos > 130 && hx * g.fx + hz * g.fz > 0.3 * lejos) g.fin = true;
       const oculto = lejos > CERCA + 10 || !aVista;
       // un atasco o una calle que se acaba: se retira solo donde no se ve
       const sacar = (g.quieto > 45 && g.v < 0.2 && oculto) || (!g.b && g.a.L - g.s < g.l + 3 && oculto && g.v < 0.3) || lejos > ALCANCE + 100 || (g.fin && g.pres <= 0) || (g.e.reg && g.pres <= 0 && lejos > ALCANCE && hx * g.fx + hz * g.fz > 0);
       g.pres = Math.max(0, Math.min(1, g.pres + Math.max(-dt * 1.4, Math.min(dt, (g.fin || lejos > ALCANCE - 8 ? 0 : 1) - g.pres))));
       if (sacar) { if (g.quieto > 45 && g.v < 0.2) { this.stats.sacados++; this.alSacar?.(g); } const i = L.indexOf(g); L[i] = L[L.length - 1]; L.pop(); G[n] = G[G.length - 1]; G.pop(); }
     }
+    this.repone(dt, cx, cz);
     for (let n = 0; n < G.length; n++) this.avanza(G[n], dt, J, punto);
     this.bocinazo -= dt;
     this.peatonesPaso(dt, cx, cz);

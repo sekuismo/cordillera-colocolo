@@ -15,7 +15,7 @@ export const CRUCES = [
   ['San Miguel: Gran Avenida', -33.4975, -70.6515], ['Apoquindo con Tobalaba', -33.4180, -70.6010], ['Independencia', -33.4150, -70.6660],
 ];
 const args = process.argv.slice(2), num = (k, d) => { const i = args.indexOf(k); return i >= 0 ? +args[i + 1] : d; };
-const MIN = num('--min', 10), HORA = num('--hora', 8), ANTES = args.includes('--antes'), ANIMAL = args.includes('--animal'), VER = args.includes('--ver');
+globalThis.PARTE_CERCA = num('--parte', 0); const MIN = num('--min', 10), HORA = num('--hora', 8), ANTES = args.includes('--antes'), ANIMAL = args.includes('--animal'), VER = args.includes('--ver');
 
 export async function monta(busqueda = '?gente=0') {
   delete globalThis.document;
@@ -103,6 +103,7 @@ async function uno(n) {
       const q = frente.get(g);
       if (q && q[0] === g.a) { const j = T.junta(q[2]); if (j && j.sem && j.n > 1) { const alto = T.linea(q[2], g.a), ahora = g.s + g.l - (g.moto ? 0.66 : g.m ? 3.35 : 1.3); if (q[1] <= alto && ahora > alto + 0.05 && luz(j.desfase, T.grupo(j, q[2].fin[0], q[2].fin[1]), R.t) === 2) { r.rojos++; if (VER) console.log('rojo', g.n, g.v.toFixed(1), g.paso, 't', R.t.toFixed(1), 'alto', alto.toFixed(1), 'antes', q[1].toFixed(1), 'L', g.a.L.toFixed(1), g.moto, g.m, g.motivo, g.d.toFixed(0), 'prev', g.hist); } } }
     }
+    if (i % 150 === 0 && i) { let n = 0, m = 0; for (const g of G) { const d = Math.hypot(g.x - cx, g.z - cz); if (d < 60) n++; if (d < 120) m++; } r.a60 = (r.a60 || 0) + n; r.a120 = (r.a120 || 0) + m; r.tomas = (r.tomas || 0) + 1; if (VER && i < 1600) console.log('CERCA t', (i / 30).toFixed(0), 'a60', n, 'a120', m, 'total', G.length); }
     if (i % 3 === 0) { // choques: rectángulo contra rectángulo
       const todos = R.lista;
       for (const g of G) for (const o of todos) {
@@ -114,6 +115,7 @@ async function uno(n) {
   }
   if (global.gc) { global.gc(); r.mb = +((process.memoryUsage().heapUsed - mem0) / 1e6).toFixed(2); }
   if (VER) console.log('fin meta', R.meta, R.reserva, R.nfijos, R.orilla?.length, R.cuenta, R.red.length);
+  if (r.tomas) { r.a60 = +(r.a60 / r.tomas).toFixed(1); r.a120 = +(r.a120 / r.tomas).toFixed(1); delete r.tomas; }
   Object.assign(r, { pasan: pasaron.size, micros: mic.size, media: +(suma / pasos).toFixed(1), ms: +(total / (pasos - 91)).toFixed(3), msmax: +r.msmax.toFixed(1), detenciones: T ? T.stats.detenciones : 0, bocinas: bocinas.length, sacados: T ? T.stats.sacados : 0, sem: T ? [...new Set(T.juntas.values())].filter((j) => j.sem && Math.hypot(j.x - cx, j.z - cz) < 230).length : 0, pare: T ? [...new Set(T.juntas.values())].filter((j) => j.pare && Math.hypot(j.x - cx, j.z - cz) < 230).length : 0 });
   return r;
 }
