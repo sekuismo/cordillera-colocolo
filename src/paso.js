@@ -3,11 +3,12 @@
 // dicha por OpenStreetMap o por una foto, ni los de una ficha.
 const G = 16, B = 512, ORILLA = 0.2, AL_LADO = 0.35; // m: celda, cubeta, cuánto de la orilla se perdona, y a qué distancia del borde queda lo corrido
 let pide = null, cubetas = null; const celdas = new Map(), hechas = new Set(), llave = (i, j) => i * 65536 + j;
-export const cargaPaso = () => (pide ||= fetch(new URL('../data/interiores.bin', import.meta.url)).then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)).then((d) => {
-  const m = new Map(); if (d) {
+export const cargaPaso = () => (pide ||= fetch(new URL('../data/interiores.bin', import.meta.url)).then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)).then(async (d) => {
+  const m = new Map(); let fin = performance.now() + 3; if (d) {
     const A = new Uint8Array(d), n = new DataView(d).getUint32(4, true); let o = 8, X = 0, Y = 0;
     const u = () => { let r = 0, s = 0, b; do { b = A[o++]; r |= (b & 127) << s; s += 7; } while (b > 127); return r; }, z = () => { const v = u(); return (v >>> 1) ^ -(v & 1); };
     for (let i = 0; i < n; i++) {
+      if (i % 64 === 0 && performance.now() > fin) { await new Promise((ok) => setTimeout(ok, 0)); fin = performance.now() + 3; } // entero eran decenas de ms
       const k = u(), hw = u() / 20, q = u();
       for (let j = 0; j < q; j++) {
         const x0 = X, y0 = Y; X += z(); Y += z(); if (!j || k > 2 || hw < 1.5) continue;
@@ -17,7 +18,7 @@ export const cargaPaso = () => (pide ||= fetch(new URL('../data/interiores.bin',
       }
     }
   }
-  for (const [c, l] of m) m.set(c, l.slice()); // al tamaño justo
+  let t = 0; for (const [c, l] of m) { if (++t % 256 === 0 && performance.now() > fin) { await new Promise((ok) => setTimeout(ok, 0)); fin = performance.now() + 3; } m.set(c, l.slice()); } // al tamaño justo
   cubetas = m;
 }).catch((e) => { console.warn('[paso]', e); cubetas = new Map(); }));
 // Las cubetas se reparten en celdas chicas recién cuando se preguntan.
