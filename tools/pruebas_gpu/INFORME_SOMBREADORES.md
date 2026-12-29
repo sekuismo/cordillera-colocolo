@@ -42,6 +42,9 @@ La foto satelital no se pudo bajar (sin red): las lecturas son sin ella. Con una
 5. **Ciudad lejana**: no se mandan las caras que miran para el otro lado. La lista se rehace cuando la cámara se mueve 25 m o
    sube o baja 2 m (unos 2 ms cada vez en esta máquina). Los centros de esquí quedan enteros porque tienen aleros abiertos.
 
+**Ojo:** mientras se hacía este trabajo, `main` recibió (commit `5222b63`, no lo hizo esta sesión) los cambios 1, 2 y 3 y el
+programa de medición. Ya están publicados. Los de la ciudad lejana (4 y 5) están solo en esta rama.
+
 No se tocaron `patio`, `vera`, `veredas.js` ni los archivos de la otra sesión.
 
 ## Diferencia de imagen
