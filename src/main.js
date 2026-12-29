@@ -36,6 +36,7 @@ import { CasasVivas } from './casas_vivas.js';
 import { FaunaCalle } from './fauna_calle.js';
 import { Servicentros } from './servicentros.js';
 import { Canchas } from './canchas.js';
+import { casasFuera } from './casas_fuera.js';
 import { Rio } from './rio.js';
 import { Paisaje, sinCasas } from './paisaje.js';
 import { Carve, makeBase, CLASSES as CARVE_CLASSES } from './carve.js';
@@ -83,7 +84,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26gw';
+const VERSION = '2026-12-26gx';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -200,6 +201,7 @@ vec3 CustomToneMapping(vec3 color) {
   // bencineras, techos abiertos y copas de agua (data/servicentros/); ?servicentros=0 los apaga
   const servicentros = new URLSearchParams(location.search).get('servicentros') !== '0' ? new Servicentros({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, calles: props.streets, liviano: quality.tier !== 'hi' }) : null;
   if (servicentros && zones) servicentros.engancha(zones, props);
+  if (zones && new URLSearchParams(location.search).get('canchas') !== '0') casasFuera(zones, props); // casas que eran la losa de una cancha
   props.relevados = new Relevados(manifest, [...EDIFICIOS, ...REFUGIOS.filter((r) => r.hito)]);
   // Carteles: los de OpenStreetMap más los de los edificios relevados a mano.
   const signs = new Signs({ env: env.uniforms, hf, props });

@@ -1135,6 +1135,7 @@ export class Props {
       const vueltas = (mt ? 1 + codigoMuro(mt.tono < 0 ? Math.floor(seed * 16) : mt.tono, mt.color) : 0) + kc;
       const co = this.corre ? this.corre.en(job.key, origen ? origen[0] : x, origen ? origen[1] : z) : CERO, px = x + co[0], pz = z + co[1]; // la huella viene corrida (corre.js): se dibuja en su lugar y se busca por su centro original
       const li = this.canal ? this.canal.libra(px, pz, -B[n + 4], L / 2, W / 2) : CERO; if (!li) continue; // encima de un cauce entre muros no hay casas
+      if (this.falsa?.(px + li[0], pz + li[1])) continue; // era la losa de una cancha o una piscina (casas_fuera.js)
       const altoCasa = zr && zr.casa && floors < 2 ? 0.72 + r * 0.16 : Math.min(99, floors) + seed * 0.999;
       const gira = ficha && ficha.gira && L < 99, Lc = gira ? W : L, Wc = gira ? L : W; // gira: la cumbrera va por el otro lado de la huella
       // Galpón: no lo relevado, con ficha, partido a mano, con local o con color visto en foto.

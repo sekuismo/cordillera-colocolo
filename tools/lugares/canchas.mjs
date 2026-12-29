@@ -342,7 +342,8 @@ for (const c of datos.piscina) {
 // ---------- escribir ----------
 const zonas = new Map();
 for (const o of SALE) { const k = Math.floor(o.x / F.ZONA) + '_' + Math.floor(o.z / F.ZONA); let l = zonas.get(k); if (!l) zonas.set(k, (l = [])); l.push(o); }
-const dir = path.join(repo, 'data/canchas'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir);
+const dir = path.join(repo, 'data/canchas'); fs.mkdirSync(dir, { recursive: true });
+for (const f of fs.readdirSync(dir)) if (f !== 'fuera.bin') fs.rmSync(path.join(dir, f)); // fuera.bin lo hace casas_fuera.py, antes que esto
 let total = 0, mayor = 0;
 for (const [key, l] of zonas) {
   const [ix, iz] = key.split('_').map(Number), b = [];
