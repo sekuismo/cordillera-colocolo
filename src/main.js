@@ -32,6 +32,7 @@ import { StreetIndex } from './streets.js';
 import { Infra } from './infra.js';
 import { Defensas } from './defensas.js';
 import { ObjetosCalle } from './objetos_calle.js';
+import { Servicentros } from './servicentros.js';
 import { Rio } from './rio.js';
 import { Paisaje, sinCasas } from './paisaje.js';
 import { Carve, makeBase, CLASSES as CARVE_CLASSES } from './carve.js';
@@ -186,6 +187,9 @@ vec3 CustomToneMapping(vec3 color) {
   if (data.lines.river) props.river = new RiverIndex(data.lines.river);
   if (data.lines.canal) props.canal = new RiverIndex(data.lines.canal);
   props.urban = urban;
+  // bencineras, techos abiertos y copas de agua (data/servicentros/); ?servicentros=0 los apaga
+  const servicentros = new URLSearchParams(location.search).get('servicentros') !== '0' ? new Servicentros({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, calles: props.streets, liviano: quality.tier !== 'hi' }) : null;
+  if (servicentros && zones) servicentros.engancha(zones, props);
   props.relevados = new Relevados(manifest, [...EDIFICIOS, ...REFUGIOS.filter((r) => r.hito)]);
   // Carteles: los de OpenStreetMap más los de los edificios relevados a mano.
   const signs = new Signs({ env: env.uniforms, hf, props });
@@ -226,6 +230,7 @@ vec3 CustomToneMapping(vec3 color) {
   // semáforos, grifos y vallas publicitarias (data/objetos_calle/); ?objetos=0 los apaga
   const objetos = new URLSearchParams(location.search).get('objetos') !== '0' ? new ObjetosCalle({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
   if (objetos) scene.add(objetos.group);
+  if (servicentros) scene.add(servicentros.group);
   const rio = infra && infra.cadenas.length ? new Rio({ hf, env: env.uniforms, infra, noise: tex.noise, shadowTex: shadows.tex, manifest }) : null; // agua del Mapocho y del canal
   if (rio) { scene.add(rio.group); infra.rio = rio; }
   if (paisaje) scene.add(paisaje.group);
@@ -390,6 +395,7 @@ vec3 CustomToneMapping(vec3 color) {
   }
   if (defensas) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return defensas.choca(c[0], c[1], y); }; }
   if (objetos) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return objetos.choca(c[0], c[1], y); }; }
+  if (servicentros) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return servicentros.choca(c[0], c[1], y); }; }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
   const npcs = new Npcs({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, urban, audio });
@@ -565,6 +571,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (infra) infra.update(camera);
     defensas?.update(camera);
     objetos?.update(camera);
+    servicentros?.update(camera);
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);
@@ -668,6 +675,7 @@ vec3 CustomToneMapping(vec3 color) {
   $('#intro').classList.add('ready'); $('#bar').hidden = true; $('#status').textContent = '';
   window.__juego.letreros = letreros;
   window.__juego.objetos = objetos;
+  window.__juego.servicentros = servicentros;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
   activaCache(pedidosWorker);
