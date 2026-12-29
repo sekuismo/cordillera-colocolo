@@ -367,6 +367,9 @@ const corteDe = (r, f) => { // agrega vértices donde el borde cruza las líneas
   return o;
 };
 const mitad = (r, f, c, s) => { const o = []; for (let i = 0; i < r.length; i++) { const A = r[i], B = r[(i + 1) % r.length], a = (f.q(A) - c) * s, b = (f.q(B) - c) * s; if (a >= 0) o.push(A); if (a * b < 0) { const t = a / (a - b); o.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]); } } return o; };
+// Fuera del constructor a propósito: la función queda guardada en la cubierta y, creada adentro, retenía todo lo del
+// constructor, incluidas las listas de vértices ya copiadas a la geometría.
+const distancia = (f) => ([x, z]) => (x * f.nx + z * f.nz - f.m) / f.w;
 const F_ = (b) => b.F || {};
 const RUMBO = { N: [0, -1], S: [0, 1], E: [1, 0], O: [-1, 0] };
 const areaDe = (r) => { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += r[j][0] * r[i][1] - r[i][0] * r[j][1]; return a / 2; };
@@ -391,7 +394,7 @@ export class Urban {
     this.b.forEach((b, i) => {
       let lo = Infinity, s = 0, n = 0; for (const [x, z] of b.rings[0]) { const y = this.cota(x, z); lo = Math.min(lo, y); s += y; n++; }
       b.piso = lo; b.techo = s / n + b.alto + this.alza; b.seed = ((i * 0.61803399) % 1) * 0.98 + 0.01;
-      if (F_(b).h) { const f = (b.cub = cubierta(b)); if (f.k !== 'm') { f.q = ([x, z]) => (x * f.nx + z * f.nz - f.m) / f.w; b.rings[0] = corteDe(b.rings[0], f); } else f.r = b.rings.map((r, h) => this._retira(r, h, 0)); }
+      if (F_(b).h) { const f = (b.cub = cubierta(b)); if (f.k !== 'm') { f.q = distancia(f); b.rings[0] = corteDe(b.rings[0], f); } else f.r = b.rings.map((r, h) => this._retira(r, h, 0)); }
       b.puntas = (F_(b).r || []).filter((p) => p[0] === 'C' || p[0] === 'P').map(([k, r, h, , x, z]) => ({ k, r, h, x: x ?? this._centro(b)[0], z: z ?? this._centro(b)[1] }));
     });
     // Donde dos huellas se pisan manda la más alta, que es la que se ve: así nadie queda parado en el techo bajo, dentro de la otra.
