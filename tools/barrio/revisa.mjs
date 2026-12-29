@@ -32,7 +32,7 @@ if (op('parte')) {
   const indiceV = JSON.parse(fs.readFileSync(path.join(RAIZ, 'data/veredas/indice.json'), 'utf8'));
   const lee = (k, q) => { const f = path.join(datos, `${k}.${q}.f64`); if (!fs.existsSync(f)) return new Float64Array(0); const b = fs.readFileSync(f); return new Float64Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
   const T = [3, 5, 8], C = Object.fromEntries(T.map((t) => [t, props.types[t].cell]));
-  const R = { locales: 0, conLetrero: 0, conMuro: 0, conCosas: 0, conCosasDeConMuro: 0, puntos: 0, cosas: {}, donde: {}, fallas: {}, ejemplos: {}, tris: 0, maxTris: 0, ms: 0, piezas: 0 };
+  const R = { frentes: 0, locales: 0, conLetrero: 0, conMuro: 0, conCosas: 0, conCosasDeConMuro: 0, puntos: 0, cosas: {}, donde: {}, fallas: {}, ejemplos: {}, tris: 0, maxTris: 0, ms: 0, piezas: 0 };
   const falla = (t, c, zona) => { R.fallas[t] = (R.fallas[t] || 0) + 1; const l = (R.ejemplos[t] ||= []); if (l.length < 5) l.push({ zona, t: c.t, x: +c.x.toFixed(2), z: +c.z.toFixed(2) }); };
 
   const revisa = (G, E, key) => {
@@ -81,11 +81,13 @@ if (op('parte')) {
         const trozo = propios.slice(d, d + 100), set = new Set(trozo);
         const vecinos = todos.filter((s) => !set.has(s) && Math.abs(s.x - cx) < L / 2 + 25 && Math.abs(s.z - cz) < L / 2 + 25).slice(0, 128 - trozo.length);
         for (const _ of signs._build([...trozo, ...vecinos], cx, cz));
+        comercios.nombres = signs.quien; // en el juego se lo avisa signs.alArmar
         comercios.cache.clear(); comercios._build([...comercios.locales.filter((s) => Math.abs(s.x - cx) < L / 2 && Math.abs(s.z - cz) < L / 2), ...comercios._osm(cx, cz).filter((s) => set.has(s.osm) || Math.hypot(s.x - cx, s.z - cz) < L)], cx, cz);
         const locs = barrio._locales(cx, cz), E = barrio._entorno(), conS = new Set(signs.quien), t0 = performance.now();
         for (const s of trozo) if (s.k <= 2) { R.locales++; if (conS.has(s)) R.conLetrero++; }
         for (const e of locs) {
           if (!set.has(e.s)) continue;
+          if (e.vidrio) R.frentes++;
           const G = barrio._arma(E, e, locs, false), M = B.marco(e.x, e.z, e.nx, e.nz), muro = E.enCasa(...M.xz(0, -0.3), 0.05);
           if (muro) { R.conMuro++; if (G.cosas) R.conCosasDeConMuro++; }
           if (G.cosas) R.conCosas++;

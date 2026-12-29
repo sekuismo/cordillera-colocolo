@@ -40,6 +40,7 @@ await pag.route(/arcgisonline|arcgis\.com/, (r) => r.abort());
 await pag.goto(`http://localhost:${PUERTO}/?q=${Q}&sw=0&dia=2`);
 await pag.waitForFunction(() => window.__juego && !document.querySelector('#start').hidden, null, { timeout: 900000, polling: 1000 });
 await pag.evaluate(() => { const J = window.__juego; J.renderer.setAnimationLoop(null); J.start(); J.ui.closeCard?.(); J.env.auto = false; J.env.forceStorm = false; });
+await pag.waitForFunction(() => window.__juego.barrio, null, { polling: 500 }); // se baja al jugar
 
 const espera = async () => {
   let antes = '', iguales = 0;

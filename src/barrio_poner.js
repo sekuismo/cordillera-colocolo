@@ -257,7 +257,7 @@ export function local(M, E, s, f, domingo) {
     if (tope >= 2 && k(6) < 0.45 && s.r !== 13 && s.r !== 14 && f.vidrio && E.enCasa(...F.xz(aA, -0.3), 0.05)) { const a = aA; M.luz = 1; M.lejos = 45; cubre(a - 0.34, a + 0.34, g + 1.55, g + 1.81, 0.13, 'abierto', BLANCO); M.luz = 0; M.lejos = 90; marca('abierto', a, g + 1.68, 0.13); }
   }
   // toldo, liso o a rayas, donde el local no trae el suyo
-  if (!f.toldo && tope >= 2.35 && calzada > 1.2 && [1, 2, 3, 5, 6, 7, 12].includes(s.r) && k(8) < 0.42) {
+  if (!f.toldo && f.vidrio && tope >= 2.35 && calzada > 1.2 && [1, 2, 3, 5, 6, 7, 12].includes(s.r) && k(8) < 0.42) {
     M.h0 = 0; M.h1 = 24; M.sesgo = 1; M.lejos = 90;
     const col = [C.rojo, C.verde, C.azul, C.naranja, C.amarillo, C.morado][Math.floor(k(9) * 6)], sale = Math.min(0.85, calzada - 0.3), y1 = g + tope - 0.02, y0 = y1 - 0.34, rayas = k(10) < 0.5;
     if (y0 - 0.14 >= g + 1.95) {

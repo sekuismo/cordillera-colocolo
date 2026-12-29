@@ -90,7 +90,6 @@ import { cargarBorde } from './borde.js';
 import { sinFalsas } from './no_construccion.js';
 import { turno } from './turno.js';
 import { CalleViva } from './calle_viva.js';
-import { Barrio } from './barrio.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -564,10 +563,17 @@ vec3 CustomToneMapping(vec3 color) {
   // lo de adentro de plazas y parques (data/plazas/); ?plazas=0 lo apaga. Antes de jugar solo pide su índice.
   const plazas = new URLSearchParams(location.search).get('plazas') !== '0' ? new Plazas({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
   if (plazas) { despues.push({ g: plazas.group, padre: scene }); plazas.engancha({ player, props, veredas, canchas, estac, rieles, armas, plazaNunoa, puentePiso, cuadra }); }
-  // la vida alrededor de los locales: cortinas, mercadería, pizarras, carros y muros pintados (src/barrio.js); ?barrio=0 lo apaga
-  const barrio = qf.get('barrio') !== '0' ? new Barrio({ hf, env, shadowTex: shadows.tex, manifest, props, veredas, signs, comercios, letreros, objetos, roadside, calle, dia: qf.get('dia'), liviano: quality.tier !== 'hi',
-    excluye: (x, z) => !!equip?.edificio(x, z, 0.3) || obras2.some((o) => o.arbol(x, z)) || !!ferias?.tapa(x, z) || !!canchas?.ocupado(x, z) || !!estac?.ocupado(x, z) || !!monumentos?.ocupado(x, z) || !!campo?.ocupado(x, z) || armas.dentro(x, z) || plazaNunoa.dentro(x, z) || puentePiso.pisado(x, z) || (!!cuadra && cuadra.tapa(x, z, true)) }) : null;
-  if (barrio) { scene.add(barrio.group); const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return barrio.choca(c[0], c[1], y); }; }
+  // la vida alrededor de los locales: cortinas, mercadería, pizarras, carros y muros pintados (src/barrio.js); ?barrio=0 lo apaga.
+  // Su código se baja recién al jugar.
+  let barrio = null;
+  if (qf.get('barrio') !== '0') {
+    $('#start').addEventListener('click', () => import('./barrio.js').then(({ Barrio }) => {
+      barrio = window.__juego.barrio = new Barrio({ hf, env, shadowTex: shadows.tex, manifest, props, veredas, signs, comercios, letreros, objetos, roadside, calle, dia: qf.get('dia'), liviano: quality.tier !== 'hi',
+        excluye: (x, z) => !!equip?.edificio(x, z, 0.3) || obras2.some((o) => o.arbol(x, z)) || !!ferias?.tapa(x, z) || !!canchas?.ocupado(x, z) || !!estac?.ocupado(x, z) || !!monumentos?.ocupado(x, z) || !!campo?.ocupado(x, z) || armas.dentro(x, z) || plazaNunoa.dentro(x, z) || puentePiso.pisado(x, z) || (!!cuadra && cuadra.tapa(x, z, true)) });
+      scene.add(barrio.group);
+    }).catch((e) => console.warn('[barrio]', e)), { once: true });
+    const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return barrio ? barrio.choca(c[0], c[1], y) : c; };
+  }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
   const npcs = new Npcs({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, urban, audio });
@@ -880,7 +886,6 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.ferias = ferias;
   window.__juego.calle = calle;
   window.__juego.campo = campo;
-  window.__juego.barrio = barrio;
   window.__juego.plazas = plazas;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
