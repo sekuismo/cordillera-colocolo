@@ -993,11 +993,17 @@ export class Props {
       const lejos = (j) => (j.lotes ? (j.locales ? 150 : 1e9) : 0) + dist(j.data);
       const cual = this.jobs.reduce((m, j, i) => (lejos(j) < lejos(this.jobs[m]) ? i : m), 0), job = this.jobs[cual];
       if (job.lotes && !job.locales) break; // aún llegan sus locales
-      if (job.lotes) { if (this._cierra(job, t0 + budget)) this.jobs.splice(cual, 1); continue; }
+      if (job.lotes) { if (this._cierra(job, t0 + budget)) { this.jobs.splice(cual, 1); this._ajusta(job.key); } continue; }
       if (this._step(job, this.amount < 1 ? 250 : 2000)) { // en teléfono, bloques chicos: 2000 elementos son decenas de ms y se pasaban del plazo
-        const casas = job.casas.length; if (this.streets && (casas || hayRejas(job.key))) { const q = { key: job.key, data: job.data, put: job.put, casas: job.casas, centros: job.centros, lotes: new Map(), c: 0, cuadras: null, locales: null }; this.jobs.push(q); Promise.all([casas ? this._locales(job.data.x0, job.data.z0) : [], casas ? this._frentes(job.key) : null, casas ? portones(job.key) : null, entradas(job.key), rejas(job.key).catch((e) => (console.warn('[rejas]', e), null))]).then(([l, f, p, e, r]) => { q.frentes = f; q.portones = p; q.entradas = e; q.rejas = r; q.locales = l; }); } this.jobs.splice(cual, 1); this.zoneCells.set(job.key, job.put); this._invalidate(job.data.x0, job.data.z0); this.zoneVersion++;
+        const casas = job.casas.length; if (this.streets && (casas || hayRejas(job.key))) { const q = { key: job.key, data: job.data, put: job.put, casas: job.casas, centros: job.centros, lotes: new Map(), c: 0, cuadras: null, locales: null }; this.jobs.push(q); Promise.all([casas ? this._locales(job.data.x0, job.data.z0) : [], casas ? this._frentes(job.key) : null, casas ? portones(job.key) : null, entradas(job.key), rejas(job.key).catch((e) => (console.warn('[rejas]', e), null))]).then(([l, f, p, e, r]) => { q.frentes = f; q.portones = p; q.entradas = e; q.rejas = r; q.locales = l; }); } this.jobs.splice(cual, 1); this.zoneCells.set(job.key, job.put); this._invalidate(job.data.x0, job.data.z0); this.zoneVersion++; if (!this.jobs.some((q) => q.key === job.key)) this._ajusta(job.key);
       }
     }
+  }
+  // Las listas por celda crecen de a saltos (parten con 17 lugares aunque guarden 5): con la zona lista, se copian al tamaño justo.
+  _ajusta(key) {
+    const put = this.zoneCells.get(key); if (!put) return;
+    for (let k = 0; k < put.length; k += 2) { const m = this.real[put[k]], l = m.get(put[k + 1]); if (l) m.set(put[k + 1], l.slice()); }
+    this.zoneCells.set(key, put.slice());
   }
   _step(job, n) { // procesa hasta n elementos; true cuando terminó la zona
     const { data, put } = job, hf = this.hf, A = this.amount;
