@@ -44,8 +44,14 @@ export function lienzo() {
     giga1: (w, h) => { caja('#f2e6c8', 0, 0, w, h); disco('#d8552e', 70, 80, 56); disco('#f4b41e', 150, 60, 36); caja('#2a5a8a', 120, 96, 110, 40); disco('#3a8a6a', 215, 45, 24); },
     giga2: (w, h) => { caja('#23305a', 0, 0, w, h); for (let i = 0; i < 9; i++) { g.fillStyle = ['#e8486a', '#f4b41e', '#48c0c8', '#f2f0ea'][i % 4]; g.beginPath(); g.ellipse(30 + azar() * 200, 20 + azar() * 120, 14 + azar() * 30, 8 + azar() * 14, azar() * 3, 0, 7); g.fill(); } },
   };
-  for (let n = 0; n < 3; n++) DIBUJO['rayado' + n] = (w, h) => {
-    for (let t = 0; t < 2 + n % 2; t++) { const p = [[14 + azar() * 40, 30 + azar() * 70]]; for (let i = 1; i < 9; i++) p.push([14 + i * (26 + azar() * 4), 22 + azar() * 84]); g.strokeStyle = '#ffffff'; g.lineWidth = 6 + 4 * azar(); g.lineCap = 'round'; g.beginPath(); g.moveTo(...p[0]); for (let i = 1; i < p.length - 1; i++) g.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); g.stroke(); }
+  for (let n = 0; n < 3; n++) DIBUJO['rayado' + n] = () => { // firma de spray: letras sueltas, puntudas y montadas, con su raya
+    let x = 18;
+    for (let l = 0; l < 4 + n; l++) {
+      const an = 196 / (4 + n), p = [[x, 92 - azar() * 14], [x + an * azar() * 0.6, 26 + azar() * 24], [x + an * (0.5 + azar() * 0.6), 60 + azar() * 40], [x + an * (0.8 + azar() * 0.5), 30 + azar() * 30]];
+      if (azar() < 0.5) p.push([x + an * 0.3, 55 + azar() * 20]);
+      linea('#ffffff', 7, ...p); x += an * 1.05;
+    }
+    linea('#ffffff', 5, [14, 108 - n * 4], [150, 100], [236, 82 + n * 8]); linea('#ffffff', 4, [226, 76 + n * 8], [240, 81 + n * 8], [230, 94 + n * 6]);
   };
   for (const [nombre] of TILES) {
     const [x, y, w, h] = LUGAR[nombre], k = nombre.slice(2);

@@ -43,13 +43,13 @@ await pag.evaluate(() => { const J = window.__juego; J.renderer.setAnimationLoop
 
 const espera = async () => {
   let antes = '', iguales = 0;
-  for (let i = 0; i < 90 && iguales < 5; i++) {
-    const firma = await pag.evaluate(() => {
+  for (let i = 0; i < 240 && iguales < 6; i++) {
+    const e = await pag.evaluate(() => {
       const J = window.__juego; J.scene.visible = false; for (let k = 0; k < 6; k++) J.frame(); J.scene.visible = true;
-      return [J.signs.mesh.geometry.instanceCount, J.comercios.mesh.geometry.instanceCount, J.barrio.malla.geometry.drawRange.count, J.props.jobs?.length || 0, !!J.signs.obra, !!J.barrio.obra, J.props.zoneVersion].join('/');
+      return { firma: [J.signs.mesh.geometry.instanceCount, J.comercios.mesh.geometry.instanceCount, J.barrio.malla.geometry.drawRange.count, !!J.signs.obra, !!J.barrio.obra, J.props.zoneVersion].join('/'), falta: J.zones.loading.size + J.zones.queue.length + J.props.jobs.length, casas: J.props.buildingNear(J.player.x, J.player.z, 60) ? 1 : 0 };
     });
-    await pag.waitForTimeout(250);
-    iguales = pendientes <= 0 && firma === antes ? iguales + 1 : 0; antes = firma;
+    await pag.waitForTimeout(400);
+    iguales = pendientes <= 0 && !e.falta && e.casas && e.firma === antes ? iguales + 1 : 0; antes = e.firma;
   }
 };
 const dibuja = (cam, hora, con) => pag.evaluate(({ cam, hora, con }) => {
@@ -72,6 +72,15 @@ const dibuja = (cam, hora, con) => pag.evaluate(({ cam, hora, con }) => {
   return { png: J.renderer.domElement.toDataURL('image/png'), r };
 }, { cam, hora, con });
 
+// armado en frío: cada update() como un cuadro, con su presupuesto
+const arma = () => pag.evaluate(() => {
+  const J = window.__juego, B = J.barrio, t = [];
+  B.obra = null; B.cache.clear(); B.sello = ''; B.juego = ''; B.cx = 1e9; B.cuando = 0;
+  for (let k = 0; k < 4000; k++) { const a = performance.now(); B.update(J.camera); t.push(performance.now() - a); if (!B.obra && k > 1) break; }
+  t.sort((a, b) => a - b);
+  return { cuadros: t.length, p95: +t[Math.floor(t.length * 0.95)].toFixed(2), peor: +t[t.length - 1].toFixed(1) };
+});
+
 const medidas = [];
 for (const [nombre, lat, lon, noche] of SITIOS) {
   if (solo && !solo.split(',').includes(nombre)) continue;
@@ -85,19 +94,19 @@ for (const [nombre, lat, lon, noche] of SITIOS) {
     for (let k = 0; k < 6000; k++) { B.update(J.camera); if (!B.obra && k > 1) break; }
     let mejor = null, mp = -1;
     const piezas = B.puestas.filter((G) => G.M && G.f);
-    for (const G of piezas) {
-      if (Math.hypot(G.f.x - x, G.f.z - z) > 70) continue;
+    for (const holgado of [false, true]) for (const G of piezas) {
+      if ((holgado && mp > -1) || Math.hypot(G.f.x - x, G.f.z - z) > 70) continue;
       const f = G.f, tx = f.nz, tz = -f.nx;
       const vecinos = piezas.filter((o) => Math.abs((o.f.x - f.x) * tx + (o.f.z - f.z) * tz) < 12 && Math.abs((o.f.x - f.x) * f.nx + (o.f.z - f.z) * f.nz) < 3);
       const tipos = vecinos.flatMap((o) => o.M.cosas.filter((c) => c.a_ !== 'muro' || ['pintado', 'cajaluz', 'toldo', 'reja', 'cortina'].includes(c.t)));
       const st = J.props.streets.nearest(f.x, f.z, 30); if (!st) continue;
       const vereda = tipos.filter((c) => c.a_ === 'vereda').length;
       const p = vereda * 4 + new Set(tipos.map((c) => c.t)).size * 2 + tipos.length * 0.3 - Math.max(0, st.d - 14);
-      const nx = f.nx, nz = f.nz, D = Math.min(11, Math.max(6, st.d + 1));
-      for (const lado of [1, -1]) {
-        const cx = f.x + nx * D + tx * lado * 7, cz = f.z + nz * D + tz * lado * 7;
-        const libre = [0.08, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.9, 1].every((k) => { const qx = f.x + (cx - f.x) * k, qz = f.z + (cz - f.z) * k; return !E.enCasa(qx, qz, 0.2) && !E.cruzaCierro(f.x + nx * 0.3, f.z + nz * 0.3, cx, cz) && !E.estorba(qx, qz, k > 0.8 ? 1.6 : 0.4); });
-        if (libre && p > mp) { mp = p; mejor = { desde: [cx, E.suelo(cx, cz) + 1.65, cz], hacia: [f.x + tx * lado * -0.5, f.g + 1.45, f.z + tz * lado * -0.5], n: G.q.n, r: G.q.r, cosas: tipos.map((c) => c.t) }; }
+      const nx = f.nx, nz = f.nz; if (st.d - st.hw > (holgado ? 22 : 9)) continue; const D = Math.min(12, Math.max(5.5, st.d - st.hw + 3));
+      for (const [lado, L] of [[1, 7], [-1, 7], [1, 4], [-1, 4]]) {
+        const cx = f.x + nx * D + tx * lado * L, cz = f.z + nz * D + tz * lado * L;
+        const libre = [0.08, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.9, 1].every((k) => { const qx = f.x + (cx - f.x) * k, qz = f.z + (cz - f.z) * k; return !E.enCasa(qx, qz, 0.2) && !E.cruzaCierro(f.x + nx * 0.3, f.z + nz * 0.3, cx, cz) && (holgado || !E.estorba(qx, qz, k > 0.8 ? 1.6 : 0.4)); });
+        if (libre && p + L * 0.1 > mp) { mp = p + L * 0.1; mejor = { desde: [cx, E.suelo(cx, cz) + 1.65, cz], hacia: [f.x + tx * lado * -0.5, f.g + 1.45, f.z + tz * lado * -0.5], n: G.q.n, r: G.q.r, cosas: tipos.map((c) => c.t) }; }
       }
     }
     B.guarda = false; return mejor;
@@ -112,7 +121,7 @@ for (const [nombre, lat, lon, noche] of SITIOS) {
     fs.writeFileSync(`${salida}/${id}_${sufijo}.png`, Buffer.from(b.png.split(',')[1], 'base64'));
     m.horas[sufijo] = { antes: a.r, despues: b.r };
   }
-  Object.assign(m, await pag.evaluate(() => { const s = window.__juego.barrio.stats, c = [...s.cuadros].sort((a, b) => a - b); return { tris: s.tris, locales: s.locales, p95: +(c[Math.floor(c.length * 0.95)] || 0).toFixed(2), peor: +s.peor.toFixed(1) }; }));
+  Object.assign(m, await arma(), await pag.evaluate(() => { const s = window.__juego.barrio.stats; return { tris: s.tris, locales: s.locales }; }));
   medidas.push(m);
   console.log(nombre, cam.n, cam.r, m.locales, m.tris, JSON.stringify(m.horas.dia), 'p95', m.p95, ((Date.now() - t0) / 1000).toFixed(0) + 's', cam.cosas.join(' '));
   fs.writeFileSync(`${salida}/medidas.json`, JSON.stringify({ medidas, avisos: [...new Set(avisos)] }, null, 1));

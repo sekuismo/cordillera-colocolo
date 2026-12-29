@@ -125,10 +125,11 @@ export class Barrio {
     for (const p of this.comercios?.puestos || []) {
       if (!p.frente || !p.s) continue;
       const s = p.s, propio = de.get(s);
-      de.set(s, { s, x: p.x, z: p.z, nx: p.nx, nz: p.nz, w: p.w, g: p.suelo, tope: p.tope, vidrio: true, y: propio?.y });
+      de.set(s, { s, x: p.x, z: p.z, nx: p.nx, nz: p.nz, w: p.w, g: p.suelo, tope: p.tope, vidrio: true, cerrado: p.cerrado, y: propio?.y });
     }
+    const frentes = [...de.values()].filter((e) => e.vidrio);
     for (const e of de.values()) {
-      if (!cerca(e.x, e.z) || (!e.vidrio && [...de.values()].some((o) => o !== e && o.vidrio && Math.hypot(o.x - e.x, o.z - e.z) < (o.w + 1) / 2))) continue;
+      if (!cerca(e.x, e.z) || (!e.vidrio && frentes.some((o) => Math.hypot(o.x - e.x, o.z - e.z) < (o.w + 1) / 2))) continue;
       if (out.some((o) => Math.hypot(o.x - e.x, o.z - e.z) < Math.min(o.w, e.w) * 0.6 + 0.3 && o.nx * e.nx + o.nz * e.nz > 0.7)) continue; // dos locales en el mismo vano
       out.push(e);
     }
@@ -159,7 +160,7 @@ export class Barrio {
     }
     const est = !str && s.k <= 2 ? estiloDe(s) : null;
     const comercio = str ? s : null;
-    return { q, f: { x: e.x, z: e.z, nx: e.nx, nz: e.nz, w, g, tope, vidrio: !!e.vidrio, bandera: !!est?.bandera || ['farmacia', 'cafe'].includes(comercio?.k), toldo: !!est?.toldo || (comercio?.tela ?? -1) >= 0, esquina, libre } };
+    return { q, f: { x: e.x, z: e.z, nx: e.nx, nz: e.nz, w, g, tope, vidrio: !!e.vidrio, cerrado: !!e.cerrado, bandera: !!est?.bandera || ['farmacia', 'cafe'].includes(comercio?.k), toldo: !!est?.toldo || (comercio?.tela ?? -1) >= 0, esquina, libre } };
   }
 
   // Letrero grande o gigantografía en el costado de la casa del local, si sobresale sobre la del lado.
@@ -271,16 +272,17 @@ export class Barrio {
     for (const e of todos) {
       const k = `${e.x.toFixed(1)},${e.z.toFixed(1)},${e.w.toFixed(1)},${(e.tope ?? e.y ?? 0).toFixed(1)}`;
       let G = this.cache.get(k);
-      if (!G || G.sello !== sello) { G = this._arma(E, e, todos, domingo); G.sello = sello; this.cache.set(k, G); yield; }
+      // se rehace a los 30 s: canchas, estacionamientos y edificios públicos llegan después y pueden pedir ese suelo
+      if (!G || G.sello !== sello || performance.now() > G.vence) { G = this._arma(E, e, todos, domingo); G.sello = sello; G.vence = performance.now() + 30000; this.cache.set(k, G); yield; }
       piezas.push(G);
     }
     const ya = [];
     for (const p of this._puntos(x, z)) {
       const k = 'p' + p.x.toFixed(1) + ',' + p.z.toFixed(1);
       let G = this.cache.get(k);
-      if (!G || G.sello !== sello) {
+      if (!G || G.sello !== sello || performance.now() > G.vence) {
         const M = new B.Malla(p.x, p.z), antes = ya.length; this._puestos(M, E, p, ya);
-        G = { v: Float32Array.from(M.v), x0: M.x0, z0: M.z0, cosas: M.cosas.length, choques: M.choques, M: this.guarda ? M : null, sitios: ya.slice(antes), sello, p };
+        G = { v: Float32Array.from(M.v), x0: M.x0, z0: M.z0, cosas: M.cosas.length, choques: M.choques, M: this.guarda ? M : null, sitios: ya.slice(antes), sello, vence: performance.now() + 30000, p };
         this.cache.set(k, G); yield;
       } else ya.push(...G.sitios);
       piezas.push(G);

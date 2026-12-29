@@ -176,8 +176,8 @@ function mercaderia(s, sub, k) {
     case 6: return ['mesas', 'helados'];
     case 10: return ['escala', 'sacos', 'gas'];
     case 12: return ['ropa', 'ropa'];
-    case 17: return ['ropa'];
-    case 0: return k < 0.12 ? ['plantas'] : k < 0.18 ? ['ropa'] : [];
+    case 17: return /librer/i.test(s.n) ? [] : /bazar|paqueter/i.test(s.n) ? ['ropa'] : [];
+    case 0: return k < 0.1 ? ['plantas'] : [];
     default: return [];
   }
 }
@@ -230,7 +230,7 @@ export function local(M, E, s, f, domingo) {
   const calzada = hondo(E, F, -W, W);
 
   // Cortina: a medio subir al abrir y al cerrar; abajo y rayada el resto
-  if (tope >= 1.9 && !siempre && s.r !== 14) {
+  if (tope >= 1.9 && !siempre && s.r !== 14 && s.r !== 13 && !f.cerrado) {
     const col = [C.galv, C.galv, C.gris, C.azul, C.verde, C.crema][Math.floor(k(2) * 6)], a0 = -W + 0.09, a1 = W - 0.09, panos = Math.max(1, Math.round((a1 - a0) / 2.6)), ancho = (a1 - a0) / panos;
     muro(); M.lejos = 90;
     const tramo = (y0) => { for (let i = 0; i < panos; i++) cubre(a0 + i * ancho + 0.02, a0 + (i + 1) * ancho - 0.02, g + y0, g + tope - 0.05, 0.115, 'cortina', col, 1, Math.min(1, (tope - y0) / 2.4)); caja(M, F, 0, g + tope - 0.09, 0.14, a1 - a0, 0.09, 0.05, C.fierro); };
@@ -244,7 +244,7 @@ export function local(M, E, s, f, domingo) {
     }
     marca('cortina', 0, g + 1.2, 0.115);
   }
-  if (!H.cerrado) {
+  if (!H.cerrado && !f.cerrado) {
     abierto(); muro(); M.lejos = 90;
     // vitrina iluminada y tubo LED bajo el letrero: solo se ven de noche
     if (tope >= 2 && W > 0.8 && s.r !== 13) {
@@ -254,7 +254,7 @@ export function local(M, E, s, f, domingo) {
       M.luz = 0; marca('luz', 0, g + 1.4, 0.095);
     }
     const aA = (k(7) < 0.5 ? -1 : 1) * (W - 0.55);
-    if (tope >= 2 && k(6) < 0.45 && s.r !== 13 && s.r !== 14 && E.enCasa(...F.xz(aA, -0.3), 0.05)) { const a = aA; M.luz = 1; M.lejos = 45; cubre(a - 0.34, a + 0.34, g + 1.55, g + 1.81, 0.13, 'abierto', BLANCO); M.luz = 0; M.lejos = 90; marca('abierto', a, g + 1.68, 0.13); }
+    if (tope >= 2 && k(6) < 0.45 && s.r !== 13 && s.r !== 14 && f.vidrio && E.enCasa(...F.xz(aA, -0.3), 0.05)) { const a = aA; M.luz = 1; M.lejos = 45; cubre(a - 0.34, a + 0.34, g + 1.55, g + 1.81, 0.13, 'abierto', BLANCO); M.luz = 0; M.lejos = 90; marca('abierto', a, g + 1.68, 0.13); }
   }
   // toldo, liso o a rayas, donde el local no trae el suyo
   if (!f.toldo && tope >= 2.35 && calzada > 1.2 && [1, 2, 3, 5, 6, 7, 12].includes(s.r) && k(8) < 0.42) {
