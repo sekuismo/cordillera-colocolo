@@ -849,6 +849,9 @@ export class GameAudio {
         this._nz(t + 0.1, D, 'bandpass', 2000, 7000, 2, 0.35, 0.2 * g, 0.1); break;
       case 'gear':      // tic corto
         this._nz(t, D, 'highpass', 3500, 3500, 0.7, 0.025, 0.14 * g, 0.001); this._tn(t, D, 'square', 1500, 1100, 0.03, 0.04 * g, 0.001); break;
+      case 'bocina':    // bocina de auto (transito.js): dos tonos ásperos juntos, dos toques cortos
+        for (const d of [0, 0.2]) { this._tn(t + d, D, 'square', 405, 400, 0.15, 0.07 * g, 0.008); this._tn(t + d, D, 'square', 508, 504, 0.15, 0.06 * g, 0.008); }
+        break;
       case 'flap': this._flapSnd(t, g); break;
       case 'meow': this._meow(t, g); break;
       case 'roar': this._roar(t, g); break;
