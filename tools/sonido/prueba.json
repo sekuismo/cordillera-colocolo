@@ -1,0 +1,517 @@
+{
+ "puntos": [
+  {
+   "n": 1,
+   "nombre": "Plaza de Armas (campanas de la Catedral)",
+   "espera": "iglesia",
+   "activo": true,
+   "peso": {
+    "avenida": 0.47,
+    "pasaje": 0.07,
+    "autopista": 0.27
+   },
+   "fuentes": [
+    "iglesia"
+   ],
+   "autos": 1,
+   "encierro": 0,
+   "ciudad": 1,
+   "perros": 0,
+   "suelo": "baldosa",
+   "pasos": 0,
+   "x": 13858,
+   "z": 43015,
+   "voces": 11,
+   "rms": 0.0315,
+   "pico": 0.177,
+   "media": 0.121,
+   "p99": 1.1,
+   "cuadros": 144
+  },
+  {
+   "n": 2,
+   "nombre": "Alameda",
+   "espera": "avenida",
+   "activo": true,
+   "peso": {
+    "avenida": 1,
+    "pasaje": 0.06,
+    "autopista": 0.99
+   },
+   "fuentes": [
+    "iglesia",
+    "calle"
+   ],
+   "autos": 4,
+   "encierro": 0,
+   "ciudad": 1,
+   "perros": 0,
+   "suelo": "baldosa",
+   "pasos": 48,
+   "x": 13657,
+   "z": 43737,
+   "voces": 13,
+   "rms": 0.0507,
+   "pico": 0.493,
+   "media": 0.153,
+   "p99": 0.6,
+   "cuadros": 155
+  },
+  {
+   "n": 3,
+   "nombre": "Pasaje en Ñuñoa",
+   "espera": "pasaje",
+   "activo": true,
+   "peso": {
+    "avenida": 0.52,
+    "pasaje": 0.64
+   },
+   "fuentes": [
+    "iglesia",
+    "aire",
+    "calle"
+   ],
+   "autos": 4,
+   "encierro": 0,
+   "ciudad": 1,
+   "perros": 0,
+   "suelo": "tierra",
+   "pasos": 15,
+   "x": 19467,
+   "z": 45471,
+   "voces": 11,
+   "rms": 0.0382,
+   "pico": 0.208,
+   "media": 0.144,
+   "p99": 1.2,
+   "cuadros": 146
+  },
+  {
+   "n": 4,
+   "nombre": "Feria Matta Oriente",
+   "espera": "feria",
+   "activo": true,
+   "peso": {
+    "avenida": 1,
+    "pasaje": 0.21,
+    "feria": 1
+   },
+   "fuentes": [
+    "iglesia",
+    "calle"
+   ],
+   "autos": 4,
+   "encierro": 0,
+   "ciudad": 0.7,
+   "perros": 0,
+   "suelo": "asfalto",
+   "pasos": 48,
+   "x": 16251,
+   "z": 44863,
+   "voces": 12,
+   "rms": 0.0844,
+   "pico": 0.274,
+   "media": 0.102,
+   "p99": 0.4,
+   "cuadros": 141
+  },
+  {
+   "n": 5,
+   "nombre": "Parque Forestal",
+   "espera": "parque",
+   "activo": true,
+   "peso": {
+    "avenida": 0.94,
+    "parque": 1,
+    "autopista": 1
+   },
+   "fuentes": [
+    "iglesia"
+   ],
+   "autos": 2,
+   "encierro": 0,
+   "ciudad": 0.1,
+   "perros": 0,
+   "suelo": "pasto",
+   "pasos": 64,
+   "x": 14584,
+   "z": 42772,
+   "voces": 15,
+   "rms": 0.0561,
+   "pico": 0.337,
+   "media": 0.182,
+   "p99": 1.2,
+   "cuadros": 148
+  },
+  {
+   "n": 6,
+   "nombre": "Orilla del Mapocho",
+   "espera": "rio",
+   "activo": true,
+   "peso": {
+    "avenida": 1,
+    "rio": 1,
+    "autopista": 1,
+    "obra": 0.24
+   },
+   "fuentes": [
+    "iglesia",
+    "calle"
+   ],
+   "autos": 4,
+   "encierro": 0,
+   "ciudad": 0,
+   "perros": 0,
+   "suelo": "asfalto",
+   "pasos": 48,
+   "x": 14090,
+   "z": 42483,
+   "voces": 10,
+   "rms": 0.0538,
+   "pico": 0.209,
+   "media": 0.09,
+   "p99": 0.4,
+   "cuadros": 144
+  },
+  {
+   "n": 7,
+   "nombre": "Viaducto de la línea 5",
+   "espera": "metro",
+   "activo": true,
+   "peso": {
+    "avenida": 1,
+    "pasaje": 0.06,
+    "metro": 1
+   },
+   "fuentes": [
+    "iglesia",
+    "calle",
+    "via"
+   ],
+   "autos": 1,
+   "encierro": 0,
+   "ciudad": 0.2,
+   "perros": 0,
+   "suelo": "baldosa",
+   "pasos": 64,
+   "x": 17225,
+   "z": 50544,
+   "voces": 6,
+   "rms": 0.0327,
+   "pico": 0.125,
+   "media": 0.087,
+   "p99": 0.3,
+   "cuadros": 135
+  },
+  {
+   "n": 8,
+   "nombre": "Autopista a lo lejos",
+   "espera": "autopista",
+   "activo": true,
+   "peso": {
+    "avenida": 0.45,
+    "autopista": 1
+   },
+   "fuentes": [
+    "iglesia"
+   ],
+   "autos": 4,
+   "encierro": 0,
+   "ciudad": 0,
+   "perros": 0,
+   "suelo": "pasto",
+   "pasos": 48,
+   "x": 12100,
+   "z": 45300,
+   "voces": 15,
+   "rms": 0.0278,
+   "pico": 0.112,
+   "media": 0.107,
+   "p99": 0.5,
+   "cuadros": 142
+  },
+  {
+   "n": 9,
+   "nombre": "Obra",
+   "espera": "obra",
+   "activo": true,
+   "peso": {
+    "avenida": 1,
+    "rio": 0.95,
+    "autopista": 1,
+    "obra": 1
+   },
+   "fuentes": [
+    "iglesia",
+    "calle"
+   ],
+   "autos": 4,
+   "encierro": 0,
+   "ciudad": 0,
+   "perros": 0,
+   "suelo": "pasto",
+   "pasos": 64,
+   "x": 13985,
+   "z": 42420,
+   "voces": 15,
+   "rms": 0.0852,
+   "pico": 0.35,
+   "media": 0.143,
+   "p99": 0.6,
+   "cuadros": 141
+  },
+  {
+   "n": 10,
+   "nombre": "Colegio en recreo (Liceo Comercial de Ñuñoa)",
+   "espera": "colegio",
+   "activo": true,
+   "peso": {
+    "avenida": 0.87,
+    "pasaje": 0.12,
+    "autopista": 0.34,
+    "colegio": 1
+   },
+   "fuentes": [
+    "iglesia"
+   ],
+   "autos": 4,
+   "encierro": 0,
+   "ciudad": 0.9,
+   "perros": 0,
+   "suelo": "tierra",
+   "pasos": 48,
+   "x": 18591,
+   "z": 45185,
+   "voces": 13,
+   "rms": 0.0402,
+   "pico": 0.158,
+   "media": 0.094,
+   "p99": 0.4,
+   "cuadros": 144
+  },
+  {
+   "n": 11,
+   "nombre": "Cerro San Cristóbal",
+   "espera": "cerro",
+   "activo": true,
+   "peso": {
+    "cerro": 1
+   },
+   "fuentes": [],
+   "autos": 0,
+   "encierro": 0,
+   "ciudad": 0,
+   "perros": 0,
+   "suelo": "pasto",
+   "pasos": 109,
+   "x": 16065,
+   "z": 41041,
+   "voces": 4,
+   "rms": 0.038,
+   "pico": 0.241,
+   "media": 0.142,
+   "p99": 1.2,
+   "cuadros": 149
+  },
+  {
+   "n": 12,
+   "nombre": "Cordillera (El Yeso)",
+   "espera": "cordillera",
+   "activo": true,
+   "peso": {
+    "cordillera": 1
+   },
+   "fuentes": [],
+   "autos": 0,
+   "encierro": 0,
+   "ciudad": 0,
+   "perros": 0,
+   "suelo": "tierra",
+   "pasos": 97,
+   "x": 65353,
+   "z": 68187,
+   "voces": 3,
+   "rms": 0.0424,
+   "pico": 0.228,
+   "media": 0.106,
+   "p99": 0.5,
+   "cuadros": 179
+  },
+  {
+   "n": 13,
+   "nombre": "Pileta",
+   "espera": "pileta",
+   "activo": true,
+   "peso": {
+    "avenida": 0.99,
+    "pasaje": 0.31
+   },
+   "fuentes": [
+    "pileta",
+    "calle"
+   ],
+   "autos": 4,
+   "encierro": 0,
+   "ciudad": 1,
+   "perros": 0,
+   "suelo": "baldosa",
+   "pasos": 109,
+   "x": 16512,
+   "z": 43205,
+   "voces": 8,
+   "rms": 0.0426,
+   "pico": 0.163,
+   "media": 0.097,
+   "p99": 0.3,
+   "cuadros": 142
+  },
+  {
+   "n": 14,
+   "nombre": "Paso a nivel",
+   "espera": "tren",
+   "activo": true,
+   "peso": {
+    "pasaje": 0.14
+   },
+   "fuentes": [
+    "tren"
+   ],
+   "autos": 0,
+   "encierro": 0,
+   "ciudad": 0.4,
+   "perros": 0,
+   "suelo": "tierra",
+   "pasos": 97,
+   "x": 9573,
+   "z": 55720,
+   "voces": 2,
+   "rms": 0.0041,
+   "pico": 0.023,
+   "media": 0.061,
+   "p99": 0.2,
+   "cuadros": 155
+  },
+  {
+   "n": 15,
+   "nombre": "Tránsito en Providencia",
+   "espera": "autos",
+   "activo": true,
+   "peso": {
+    "avenida": 0.85,
+    "autopista": 0.43
+   },
+   "fuentes": [
+    "iglesia"
+   ],
+   "autos": 4,
+   "encierro": 0,
+   "ciudad": 0.1,
+   "perros": 0,
+   "suelo": "pasto",
+   "pasos": 109,
+   "x": 17150,
+   "z": 41762,
+   "voces": 10,
+   "rms": 0.0346,
+   "pico": 0.121,
+   "media": 0.111,
+   "p99": 0.5,
+   "cuadros": 140
+  },
+  {
+   "n": 16,
+   "nombre": "Bajo el viaducto de la línea 5",
+   "espera": "eco",
+   "activo": true,
+   "peso": {
+    "avenida": 1,
+    "pasaje": 0.12,
+    "metro": 1
+   },
+   "fuentes": [
+    "iglesia",
+    "calle",
+    "via"
+   ],
+   "autos": 4,
+   "encierro": 1,
+   "ciudad": 0.4,
+   "perros": 0,
+   "suelo": "baldosa",
+   "pasos": 97,
+   "x": 17202,
+   "z": 50544,
+   "voces": 10,
+   "rms": 0.0728,
+   "pico": 0.267,
+   "media": 0.11,
+   "p99": 0.4,
+   "cuadros": 139
+  }
+ ],
+ "voces": 17,
+ "pedidosAntesDeJugar": [],
+ "ajustes": {
+  "silencioMaestro": 0,
+  "efectosCero": 0,
+  "enPausa": "suspended",
+  "alSeguir": "running",
+  "maximoVoces": 17,
+  "negadas": 0,
+  "sonidos": 62,
+  "pasos": 109
+ },
+ "pedidosSonido": [
+  "src/sonido/ambiente.js",
+  "src/sonido/motor.js",
+  "src/sonido/director.js",
+  "src/sonido/mundo.js",
+  "src/sonido/sintesis.js",
+  "src/sonido/worker.js",
+  "src/sonido/sintesis.js"
+ ],
+ "avisos": [
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+ ],
+ "sin": {
+  "pedidos": [],
+  "avisos": [
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+   "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+  ],
+  "sinPasos": false
+ }
+}
