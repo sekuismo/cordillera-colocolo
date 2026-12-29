@@ -476,9 +476,9 @@ function F_cerca(c, x, z, m) { const co = Math.cos(c.a), si = Math.sin(c.a), dx 
     ox({ k: 'P', x: portada.x, z: portada.z, a: Math.atan2(tz, tx), w: portada.W, t: parque ? 1 : 0, n: nombre, i: israelita ? 1 : 0, c: sirvePortada(portada.x, portada.z, portada.nx, portada.nz, portada.W) ? 1 : 0 });
     toma(rect(portada.x, portada.z, Math.atan2(tz, tx), portada.W / 2 + 1, 4));
     // los pabellones y mausoleos que se ven en la imagen satelital y las tumbas de OSM
-    const pon = (tipo, x, z, a, L, W, margen = 0.35) => {
+    const pon = (tipo, x, z, a, L, W, margen = 0.35, camino = 0.3, junto = 0.3) => {
       const r = rect(x, z, a, L / 2, W / 2);
-      if (!r.every(([X, Zz]) => dentro(o.p, X, Zz) && aBorde(o.p, X, Zz) > 1) || !muestras(r, 0.9).every(([X, Zz]) => libre(X, Zz, margen) && !via(X, Zz, 0.3) && !tomadoEn(X, Zz, 0.3))) return false;
+      if (!r.every(([X, Zz]) => dentro(o.p, X, Zz) && aBorde(o.p, X, Zz) > 1) || !muestras(r, 0.9).every(([X, Zz]) => libre(X, Zz, margen) && !via(X, Zz, camino) && !tomadoEn(X, Zz, junto))) return false;
       items.push([tipo, x, z, a, L, W]); toma(r); return true;
     };
     for (const q of tumbasAqui) {
@@ -488,8 +488,16 @@ function F_cerca(c, x, z, m) { const co = Math.cos(c.a), si = Math.sin(c.a), dx 
     for (const h of roofs) {
       const largoX = h.hl >= h.ha, a = Math.atan2(-h.si, h.co) + (largoX ? 0 : Math.PI / 2), L = 2 * Math.max(h.hl, h.ha), W = 2 * Math.min(h.hl, h.ha);
       const nicho = L >= 9 && L / W >= 1.8;
-      const ok = nicho ? pon(0, h.x, h.z, a, L, Math.min(8, W), 0) : L * W > 60 ? pon(1, h.x, h.z, a, L, Math.min(7, W), 0) : pon(4, h.x, h.z, a, Math.min(4.5, L), Math.min(4, W), 0);
-      if (!ok) { devuelve([h]); cuenta('cementerio: techo que se queda como está (no cabe su pabellón o mausoleo)'); } else items[items.length - 1].techo = h;
+      // el techo puede pisar apenas un sendero o a su vecino: su reemplazo se achica hasta que quepa
+      let ok = false;
+      for (const [f, g] of [[1, 1], [0.85, 0.8], [0.65, 0.65], [0.5, 0.5]]) {
+        const l = L * f, w = W * g;
+        ok = nicho && l >= 5 ? pon(0, h.x, h.z, a, l, Math.min(8, Math.max(1.6, w)), 0, 0, 0) : l * w > 60 ? pon(1, h.x, h.z, a, l, Math.min(7, w), 0, 0, 0) : pon(4, h.x, h.z, a, Math.max(1.6, Math.min(4.5, l)), Math.max(1.6, Math.min(4, w)), 0, 0, 0);
+        if (ok) break;
+      }
+      if (ok) items[items.length - 1].techo = h;
+      else if (muestras(h.p, 0.8).filter(([X, Zz]) => tomadoEn(X, Zz) || via(X, Zz, 0)).length < 0.5 * muestras(h.p, 0.8).length) { devuelve([h]); cuenta('cementerio: techo que se queda como está (no cabe su pabellón o mausoleo)'); }
+      else cuenta('cementerio: techo que ya queda cubierto por lo vecino');
     }
     // una casa que volvió puede quedar debajo de algo puesto antes: eso sale, y vuelve su techo
     for (let cambio = true; cambio;) {
@@ -684,7 +692,7 @@ for (const [key, z] of zonas) {
     if (q.k === 'A') Object.assign(b, { h: m(q.h), f: q.f, y: m(q.y) || undefined, b: q.b < 0 ? undefined : A(q.b), r: q.r || undefined });
     else if (q.k === 'M') Object.assign(b, { e: q.e, s: lineas(q.s).map((l) => { const pts = []; for (let i = 0; i < l.length; i += 2) pts.push([l[i], l[i + 1]]); return delta(pares(simplifica(pts, 0.2).flat()).map((v) => Math.round(v / 5))); }) });
     else if (q.k === 'Y') { const i0 = Math.floor(x0 / q.g), j0 = Math.floor(z0 / q.g); Object.assign(b, { c: q.c, g: q.g, P: delta(pares(q.P)), no: q.no.length ? delta(q.no.map((v, k) => v - (k % 2 ? j0 : i0))) : undefined }); }
-    else if (q.k === 'S') b.i = q.i.map(([t, x, y, a]) => [t, X(x), Y(y), A(a)]);
+    else if (q.k === 'S') { let px = 0, pz = 0; b.a = A(q.i[0][3]); b.i = q.i.map(([t, x, y]) => { const u = X(x), v = Y(y), r = [t, u - px, v - pz]; px = u; pz = v; return r; }); } // todo va con el giro de la subestación
     else if (q.k === 'F') { let px = 0, pz = 0; b.i = q.i.map(([x, y, a, L, W, s]) => { const u = X(x), v = Y(y), r = [u - px, v - pz, Math.round(a * 100) / 100, Math.round(L), m(W), s]; px = u; pz = v; return r; }); }
     else if (q.k === 'N') b.i = q.i.map(([x, y, a, L, W]) => [X(x), Y(y), A(a), m(L), m(W)]);
     else if (q.k === 'H') Object.assign(b, { r: m(q.r), h: m(q.h), f: q.f });

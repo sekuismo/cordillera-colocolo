@@ -134,7 +134,7 @@ export function leerZona(j, ix, iz) {
     else if (q.k === 'Y') { o.P = suma(q.P, 0.1, x0, z0); const c = suma(q.no || [], 1, Math.floor(x0 / q.g), Math.floor(z0 / q.g)); o.no = []; for (let i = 0; i < c.length; i += 2) o.no.push(c[i] + ',' + c[i + 1]); }
     else if (q.k === 'W' || q.k === 'K') o.P = suma(q.P, 0.1, x0, z0);
     else if (q.k === 'Z') o.p = suma(q.p, 1, x0, z0);
-    else if (q.k === 'S') o.i = q.i.map(([t, x, z, a]) => [t, X(x), Z(z), a]);
+    else if (q.k === 'S') { let x = 0, z = 0; o.i = q.i.map(([t, dx, dz]) => { x += dx; z += dz; return [t, X(x), Z(z), q.a]; }); }
     else if (q.k === 'F') { let x = 0, z = 0; o.i = q.i.map(([dx, dz, a, L, W, s]) => { x += dx; z += dz; return [X(x), Z(z), a, L, W, s]; }); }
     else if (q.k === 'N') o.i = q.i.map(([x, z, a, L, W]) => [X(x), Z(z), a, L, W]);
     else if (q.k === 'C') { let x = 0, z = 0; o.i = q.i.map(([t, dx, dz, a = 0, L = 0, W = 0]) => { x += dx; z += dz; return [t, x0 + x / 5, z0 + z / 5, a / 57.3, L / 2, W / 2]; }); }
