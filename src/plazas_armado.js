@@ -63,7 +63,7 @@ export function amuebla(o, si, env = null) {
       for (let k = i === 2 ? 0 : 1; k <= m; k++) {
         const x = ax + ((p[i] - ax) * k) / m, z = az + ((p[i + 1] - az) * k) / m;
         if (si(() => env.muestra(x, z, r, tipo, enSendero))) {
-          if (t.length >= 4) { const n2 = Math.hypot(x - antes[0], z - antes[1]) || 1, vx = (x - antes[0]) / n2, vz = (z - antes[1]) / n2; if (vx * ux + vz * uz > 0.999) { t.length -= 2; } ux = vx; uz = vz; }
+          if (t.length >= 4) { const n2 = Math.hypot(x - antes[0], z - antes[1]) || 1, vx = (x - antes[0]) / n2, vz = (z - antes[1]) / n2; if (vx * ux + vz * uz > 0.999999) { t.length -= 2; } ux = vx; uz = vz; }
           else if (t.length === 2) { const n2 = Math.hypot(x - t[0], z - t[1]) || 1; ux = (x - t[0]) / n2; uz = (z - t[1]) / n2; }
           t.push(x, z); antes = [x, z];
         } else cierra();

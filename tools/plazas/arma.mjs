@@ -22,6 +22,7 @@ const { azar } = F;
 const area = (p) => { let a = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) a += p[j][0] * p[i][1] - p[i][0] * p[j][1]; return a / 2; };
 const largoDe = (p) => p.reduce((s, q, i) => (i ? s + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0), 0);
 const plano = (p) => p.flat();
+const redondo = (v) => Math.round(v * F.Q) / F.Q, redondoA = (a) => (Math.round((a / (2 * Math.PI)) * 256) / 256) * 2 * Math.PI;
 function simplifica(p, tol) { // Douglas-Peucker de una línea abierta
   if (p.length < 3) return p;
   const rec = (a, b) => {
@@ -160,11 +161,22 @@ function arma(o) {
       for (let k = i === 1 ? 0 : 1; k <= n; k++) { const x = ax + ((bx - ax) * k) / n, z = az + ((bz - az) * k) / n; if (libre(x, z)) t.push([x, z]); else { if (t.length > 1) out.push(t); t = []; } }
     }
     if (t.length > 1) out.push(t);
-    return out.map((q) => simplifica(q, 0.4));
+    // simplificar mueve la línea hasta 25 cm: se vuelve a cortar, ya redondeada a cuartos de metro, contra lo mismo
+    const final = [];
+    for (const q of out.map((q) => simplifica(q, 0.25).map(([x, z]) => [redondo(x), redondo(z)]))) {
+      let u = [];
+      for (let i = 1; i < q.length; i++) {
+        const [ax, az] = q[i - 1], [bx, bz] = q[i], l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(l / 0.4));
+        let entero = true; for (let k = 0; k <= n && entero; k++) entero = libre(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n);
+        if (entero) { if (!u.length) u.push(q[i - 1]); u.push(q[i]); } else { if (u.length > 1) final.push(u); u = []; }
+      }
+      if (u.length > 1) final.push(u);
+    }
+    return final;
   };
   // una vía de servicio de adentro es calzada para las cosas, pero se dibuja como sendero: ahí solo cuentan las calles
   const enCalleReal = (x, z) => O.calles.en(x, z).some((c) => c.calle && aTramo(x, z, c.ax, c.az, c.bx, c.bz) < c.hw + 0.1);
-  const libreSendero = (hw, via) => (x, z) => (dentro(x, z) || distBorde(x, z) < 0.6) && !O.casa(x, z, hw * 0.8) && !(via ? enCalleReal(x, z) : O.calzada(x, z, 0.1)) && !O.vereda(x, z) && !W.enCancha(x, z, hw * 0.6) && !W.enMonumento(x, z, 0) && !W.enVia(x, z) && !O.urbano(x, z) && !W.enEquipo(x, z, hw * 0.6) && !W.enEstac(x, z, hw * 0.6) && !W.enCementerio(x, z) && !ajeno(x, z);
+  const libreSendero = (hw, via) => (x, z) => (dentro(x, z) || distBorde(x, z) < 0.6) && !O.casa(x, z, hw * 0.8) && !(via ? enCalleReal(x, z) : O.calzada(x, z, 0.1)) && !O.vereda(x, z) && !W.enCancha(x, z, hw * 0.6) && !W.enMonumento(x, z, 0.25) && !W.enVia(x, z) && !O.urbano(x, z) && !W.enEquipo(x, z, hw * 0.6) && !W.enEstac(x, z, hw * 0.6) && !W.enCementerio(x, z) && !ajeno(x, z);
   for (const c of vistos) {
     const ancho = Math.min(c.ancho, c.clase === 4 || c.clase === 2 ? 4 : 3.5), mat = c.clase === 3 || c.clase === 0 ? F.ASFALTO : materialOSM(c.p) ?? (c.clase === 2 ? F.MAICILLO : c.clase === 1 ? F.PASTELON : materialLugar);
     for (const q of corta(c.p, libreSendero(ancho / 2, c.clase <= 2 && c.ancho >= 3))) if (largoDe(q) >= 3) tramos.push({ tipo: mat, ancho, p: q });
@@ -204,7 +216,7 @@ function arma(o) {
   // 3. agua y cosas del mapa
   for (const a of adentro(aguas, o)) {
     if (a.t.amenity === 'fountain' || a.p.length < 4) continue; // las piletas las pone monumentos.js
-    const p = sinRepetir(a.p); if (p.every(([x, z]) => libre(x, z, 0.3))) { s.lineas.push({ tipo: F.AGUA, ancho: 0.4, p: [...p, p[0]] }); for (const [x, z] of p) toma(x, z, 0.8); }
+    const p = sinRepetir(a.p); if (p.every(([x, z], i) => { const [bx, bz] = p[(i + 1) % p.length], n = Math.max(1, Math.ceil(Math.hypot(bx - x, bz - z) / 0.4)); for (let k = 0; k < n; k++) if (!libre(x + ((bx - x) * k) / n, z + ((bz - z) * k) / n, 0.45)) return false; return true; })) { s.lineas.push({ tipo: F.AGUA, ancho: 0.4, p: [...p, p[0]] }); for (const [x, z] of p) toma(x, z, 0.8); }
   }
   const caja = (p) => { // rectángulo del largo del lado mayor
     let m = 0, a = 0; for (let i = 1; i < p.length; i++) { const l = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (l > m) { m = l; a = Math.atan2(p[i][1] - p[i - 1][1], p[i][0] - p[i - 1][0]); } }
@@ -212,8 +224,8 @@ function arma(o) {
     return { x: u * c - v * t, z: u * t + v * c, a, L: u1 - u0, W: v1 - v0 };
   };
   const pon = (t, x, z, a = 0, v = 0, L2 = 0, W2 = 0) => s.cosas.push({ t, x, z, a, v, L: L2, W: W2 });
-  const pieza = (t, x, z, r, a = 0, v = 0) => { if (!libre(x, z, r) || ocupa(x, z, r) || enSendero(x, z, r * 0.6)) return false; pon(t, x, z, a, v); toma(x, z, r); return true; };
-  const rect = (t, q, v) => { for (let k = 1; k > 0.55; k -= 0.15) if (libreRect(q.x, q.z, q.a, q.L * k, q.W * k)) { pon(t, q.x, q.z, q.a, v, q.L * k, q.W * k); tomaRect(q.x, q.z, q.a, q.L * k, q.W * k); return true; } return false; };
+  const pieza = (t, x, z, r, a = 0, v = 0) => { x = redondo(x); z = redondo(z); a = redondoA(a); if (t === F.LETRERO && ![-0.75, -0.4, 0.4, 0.75].every((k) => libre(x + Math.cos(a) * k, z + Math.sin(a) * k, 0.15))) return false; if (!libre(x, z, r) || ocupa(x, z, r) || enSendero(x, z, r * 0.6)) return false; pon(t, x, z, a, v); toma(x, z, r); return true; };
+  const rect = (t, q, v) => { q = { ...q, x: redondo(q.x), z: redondo(q.z), a: redondoA(q.a) }; for (let k = 1; k > 0.55; k -= 0.15) if (libreRect(q.x, q.z, q.a, q.L * k, q.W * k)) { pon(t, q.x, q.z, q.a, v, q.L * k, q.W * k); tomaRect(q.x, q.z, q.a, q.L * k, q.W * k); return true; } return false; };
   for (const q of adentro(muebles, o)) {
     const c = caja(q.p), t = q.t;
     if (t.amenity === 'toilets') { if (!rect(F.BANO, { ...c, L: Math.max(2.4, Math.min(12, c.L)), W: Math.max(2, Math.min(7, c.W)) }, 0)) suma('baño del mapa sin lugar'); }
@@ -267,13 +279,13 @@ function arma(o) {
   const d = leido(s, ix, iz);
   const env = {
     pieza(x, z, r, t) { if (!libre(x, z, r) || ocupa(x, z, r)) return false; if (t === F.FAROL && puestos.en(x, z).some((q) => q[3] === F.FAROL && Math.hypot(x - q[0], z - q[1]) < (parque ? 14 : 9.5))) return false; toma(x, z, r, t); return true; },
-    banca(x, z, ux, uz) { for (const k of [-0.9, 0, 0.9]) { const X = x + ux * k, Z = z + uz * k; if (!libre(X, Z, 0.3) || ocupa(X, Z, 0.35)) return false; } if (W.enMueble(x, z, 2)) return false; toma(x - ux * 0.5, z - uz * 0.5, 0.45); toma(x + ux * 0.5, z + uz * 0.5, 0.45); return true; },
-    disco(x, z, r) { if (!libre(x, z, r)) return false; const m = r * 0.7; return libreRect(x, z, 0, m * 2, m * 2, 0.1, 1.2); },
+    banca(x, z, ux, uz) { for (const k of [-0.9, -0.45, 0, 0.45, 0.9]) { const X = x + ux * k, Z = z + uz * k; if (!libre(X, Z, 0.3) || ocupa(X, Z, 0.35)) return false; } if (W.enMueble(x, z, 2)) return false; toma(x - ux * 0.5, z - uz * 0.5, 0.45); toma(x + ux * 0.5, z + uz * 0.5, 0.45); return true; },
+    disco(x, z, r) { if (!libre(x, z, r)) return false; for (let i = 0; i < 24; i++) if (!libre(x + Math.cos(i * 0.2618) * r, z + Math.sin(i * 0.2618) * r, 0.2)) return false; const m = r * 0.7; return libreRect(x, z, 0, m * 2, m * 2, 0.1, 1.2); },
     rect(x, z, a, l, w) { if (!libreRect(x, z, a, l, w, 0.2)) return false; tomaRect(x, z, a, l, w); return true; },
     calleCerca,
     muestra(x, z, r, tipo, enS) {
       if (tipo === F.MURO || tipo === F.REJA) return !toca(x, z, r) && !ajeno(x, z) && !puertaEn(x, z) && !(abierto && Math.hypot(x - abierto[0], z - abierto[1]) < 2.5);
-      if (!libre(x, z, r) || ocupa(x, z, r) || enS(x, z, 0.7) || (tipo === F.BOLARDOS && calleCerca(x, z) >= 6)) return false;
+      if (!libre(x, z, tipo === F.BOLARDOS ? 0.45 : r) || ocupa(x, z, r) || enS(x, z, 0.7) || (tipo === F.BOLARDOS && calleCerca(x, z) >= 6)) return false;
       toma(x, z, r); return true;
     },
   };
