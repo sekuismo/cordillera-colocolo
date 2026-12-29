@@ -36,27 +36,36 @@ const PESOS = [
 
 // Casas pegadas: otra huella a menos de 0,8 m de alguna de las cuatro caras. B: edificios de la zona, de a 6 (x, z, largo, ancho, giro, pisos).
 export function pegadas(B) {
-  const C = 40, g = new Map();
-  for (let n = 0; n < B.length; n += 6) { const k = Math.floor(B[n] / C) * 65536 + Math.floor(B[n + 1] / C); let l = g.get(k); if (!l) g.set(k, (l = [])); l.push(n); }
-  // Por huella, una sola vez: seno y coseno del giro, medio largo y medio ancho (con 0,2 m) y el cuadrado del radio que los encierra.
-  const N = B.length / 6, F = new Float64Array(N * 5);
-  for (let n = 0, q = 0; n < B.length; n += 6, q += 5) { const hx = B[n + 2] / 2 + 0.2, hz = B[n + 3] / 2 + 0.2; F[q] = Math.cos(-B[n + 4]); F[q + 1] = Math.sin(-B[n + 4]); F[q + 2] = hx; F[q + 3] = hz; F[q + 4] = (hx * hx + hz * hz) * 1.000001; }
+  // Por huella, una sola vez: seno y coseno del giro, medio largo y medio ancho (con 0,2 m) y el cuadrado del radio que los
+  // encierra. Cada una se anota en las celdas de 16 m que alcanza su radio: así cada pregunta mira unas pocas vecinas.
+  // La rejilla son dos arreglos (dónde parte cada celda y sus huellas): armarla no crea listas ni deja basura.
+  const C = 16, N = B.length / 6, F = new Float64Array(N * 5), caja = new Int32Array(N * 4);
+  let i0 = Infinity, i1 = -Infinity, j0 = Infinity, j1 = -Infinity;
+  for (let n = 0, q = 0, c = 0; n < B.length; n += 6, q += 5, c += 4) {
+    const hx = B[n + 2] / 2 + 0.2, hz = B[n + 3] / 2 + 0.2; F[q] = Math.cos(-B[n + 4]); F[q + 1] = Math.sin(-B[n + 4]); F[q + 2] = hx; F[q + 3] = hz; F[q + 4] = (hx * hx + hz * hz) * 1.000001;
+    const r = Math.sqrt(F[q + 4]) + 1e-6, x = B[n], z = B[n + 1];
+    const a = caja[c] = Math.floor((x - r) / C), b = caja[c + 1] = Math.floor((x + r) / C), d = caja[c + 2] = Math.floor((z - r) / C), e = caja[c + 3] = Math.floor((z + r) / C);
+    if (a < i0) i0 = a; if (b > i1) i1 = b; if (d < j0) j0 = d; if (e > j1) j1 = e;
+  }
+  const ancho = N ? i1 - i0 + 1 : 0, alto = N ? j1 - j0 + 1 : 0, parte = new Int32Array(ancho * alto + 1);
+  for (let c = 0; c < N * 4; c += 4) for (let i = caja[c] - i0; i <= caja[c + 1] - i0; i++) for (let j = caja[c + 2] - j0; j <= caja[c + 3] - j0; j++) parte[i * alto + j]++;
+  for (let k = 1; k <= ancho * alto; k++) parte[k] += parte[k - 1];
+  const huellas = new Int32Array(parte[ancho * alto]);
+  for (let c = 0; c < N * 4; c += 4) for (let i = caja[c] - i0; i <= caja[c + 1] - i0; i++) for (let j = caja[c + 2] - j0; j <= caja[c + 3] - j0; j++) huellas[--parte[i * alto + j]] = (c / 4) * 6;
   const toca = (x, z, yo) => {
-    const i = Math.floor(x / C), j = Math.floor(z / C);
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
-      const l = g.get((i + a) * 65536 + j + b); if (!l) continue;
-      for (let k = 0; k < l.length; k++) {
-        const n = l[k]; if (n === yo) continue;
-        const dx = x - B[n], dz = z - B[n + 1], q = (n / 6) * 5; if (dx * dx + dz * dz > F[q + 4]) continue; // más lejos que su diagonal: no puede tocar
-        const co = F[q], si = F[q + 1];
-        if (Math.abs(co * dx - si * dz) < F[q + 2] && Math.abs(si * dx + co * dz) < F[q + 3]) return true;
-      }
+    const i = Math.floor(x / C) - i0, j = Math.floor(z / C) - j0; if (!(i >= 0 && j >= 0 && i < ancho && j < alto)) return false;
+    for (let k = parte[i * alto + j], fin = parte[i * alto + j + 1]; k < fin; k++) {
+      const n = huellas[k]; if (n === yo) continue;
+      const dx = x - B[n], dz = z - B[n + 1], q = (n / 6) * 5; if (dx * dx + dz * dz > F[q + 4]) continue; // más lejos que su diagonal: no puede tocar
+      const co = F[q], si = F[q + 1];
+      // (y solo las de las nueve celdas de 40 m alrededor, como siempre)
+      if (Math.abs(co * dx - si * dz) < F[q + 2] && Math.abs(si * dx + co * dz) < F[q + 3] && Math.abs(Math.floor(B[n] / 40) - Math.floor(x / 40)) <= 1 && Math.abs(Math.floor(B[n + 1] / 40) - Math.floor(z / 40)) <= 1) return true;
     }
     return false;
   };
   return (n) => {
     const co = Math.cos(-B[n + 4]), si = Math.sin(-B[n + 4]), hx = B[n + 2] / 2 + 0.6, hz = B[n + 3] / 2 + 0.6;
-    return [[hx, 0], [-hx, 0], [0, hz], [0, -hz]].some(([u, v]) => toca(B[n] + co * u + si * v, B[n + 1] - si * u + co * v, n));
+    return toca(B[n] + co * hx, B[n + 1] - si * hx, n) || toca(B[n] - co * hx, B[n + 1] + si * hx, n) || toca(B[n] + si * hz, B[n + 1] + co * hz, n) || toca(B[n] - si * hz, B[n + 1] - co * hz, n);
   };
 }
 

@@ -39,12 +39,14 @@ function rejilla() {
 }
 
 // b: los tramos de la zona. casas, centros: como en props.js (siete y dos números por casa).
-export function reparte(b, x0, z0, casas, centros) {
+// Es un generador, para repartir el trabajo en varios cuadros; al terminar entrega el objeto.
+export function* reparte(b, x0, z0, casas, centros) {
   const osm = rejilla(), vistos = rejilla(), sin = []; // sin: casas vistas en foto sin cierro: ahí no va
-  for (let o = 0; o + 10 <= b.byteLength; o += 10) { const P = (k) => b.getUint16(o + k, true) / 8 - 2048; osm.pon(x0 + P(0), z0 + P(2), x0 + P(4), z0 + P(6)); }
+  for (let o = 0; o + 10 <= b.byteLength; o += 10) { if (o % 640 === 0) yield; const P = (k) => b.getUint16(o + k, true) / 8 - 2048; osm.pon(x0 + P(0), z0 + P(2), x0 + P(4), z0 + P(6)); }
   const abiertos = new Map(), celda = (x, z) => Math.floor(x / 32) * 65536 + Math.floor(z / 32); // locales sin cierro, por celda de 32 m
   for (let n = 0; n * 7 < casas.length; n++) {
-    const [x, z, giro, L, W, cierre] = casas.slice(n * 7, n * 7 + 6);
+    if (n % 256 === 0) yield;
+    const k = n * 7, x = casas[k], z = casas[k + 1], giro = casas[k + 2], L = casas[k + 3], W = casas[k + 4], cierre = casas[k + 5];
     if (cierroVisto(centros[n * 2], centros[n * 2 + 1]) === 'ninguno') sin.push(x, z, Math.hypot(L, W) / 2 + 5);
     else if (cierre === 'ninguno') {
       const r = Math.hypot(L, W) / 2 + CERCA, q = [x, z, Math.cos(giro), Math.sin(giro), L / 2, W / 2];
