@@ -178,6 +178,9 @@ export class Transito {
   nace(e, c, s, m, r) {
     const R = this.R; if (R.cuenta[m] >= this.cupo(m)) return false;
     const via = this.pista(e, c); if (!via || via.L < 6 || via.malo || s > via.L - 1) return false;
+    if (this.cuando < 0 && this.cx !== undefined) { this.cuando = R.t; this.senas(this.cx, this.cz); } // recién llegado: los pasos y semáforos antes que los autos
+    else if (this.cx === undefined && !this.primeras) { this.primeras = true; this.senas(R.jx, R.jz); }
+    this.cruces();
     const h = this.hora(), g = { m, moto: false, e, c, a: via, via: NADA, s, x_: null, b: null, be: null, bc: 0, sig: null, giro: 0, v: e.v * 0.5, k: 1, pres: 0, sol: 1, solq: 1, debe: 0, cada: 0, mira: 0, wx: 0, wz: 0, freno: 0, espera: 0, parado: 0, retro: 0, retroT: 0, margen: 0, d: 0, n: R.nace_++, largo: 1, alto: 1, prisa: 0.82 + r() * 0.3, c0: 0, c1: 0, parada: -1, para: 0, orden: 0, lat: 0, latq: 0, defrente: 0, paso: false, paro: false, fin: false, mod: undefined, fl: 1, andado: 0, extra: -1, ojos: 0, motivo: 0, mem: new Float32Array(MUESTRAS * 2), np: 0, x0: 0, z0: 0, px: 0, pz: 0, py: 0, rx: 0, rz: 0, x: 0, z: 0, y: 0, yq: 0, iq: 0, inc: 0, fx: 0, fz: 0, l: 0, a_: 0, quieto: 0, qx: 0, qz: 0, pito: 0 };
     R._pto(via, s, g); const x = g.px, z = g.pz, y = g.py;
     // cerca solo nace a la espalda de la cámara; delante, únicamente en los primeros segundos de llegar a un lugar (nadie alcanzó a mirar)
@@ -191,7 +194,7 @@ export class Transito {
       else if (h >= 9 && h < 19 && e.v < 10 && u < reparto + 0.035) { g.mod = ID.camioneta; g.extra = GAS; [g.c0, g.c1] = [color('E8E8E2'), color('E8E8E2')]; g.prisa = 0.65; }
       else if (escolar && u < reparto + 0.09) { g.mod = ID.furgon; g.extra = ESCOLAR; [g.c0, g.c1] = [color('EDEDEA'), color('EDEDEA')]; g.prisa = 0.8; }
       else { g.mod = elige(R.centro && R.centro(x, z) ? 'centro' : 'mueve', q()); if (g.mod === ID.camion && (noche || h < 6)) g.mod = ID.sedan; [g.c0, g.c1] = pinta(g.mod, q(), q(), color); g.largo = 0.97 + 0.06 * q(); g.alto = 0.97 + 0.06 * q(); }
-    } else { const t = q(); g.mod = t < 0.46 ? ID.micro : t < 0.72 ? ID.microe : t < 0.86 ? ID.articulada : ID.micro; [g.c0, g.c1] = pinta(g.mod, q(), q(), color); }
+    } else { const t = q(); g.mod = t < 0.68 ? ID.micro : ID.microe; /* sin la articulada: es un bloque rígido de 18 m y al doblar barre la esquina */ [g.c0, g.c1] = pinta(g.mod, q(), q(), color); }
     if (R.t <= this.llegada) g.pres = 1;
     const k = K(g); g.l = g.moto ? M_MOTO.l : FICHA[g.mod].l * g.largo; g.a_ = g.moto ? M_MOTO.a : FICHA[g.mod].a; g.fl = g.l / k.l;
     R._pto(via, Math.min(via.L, s + 1), g); let ux = g.px - x, uz = g.pz - z; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
@@ -545,7 +548,7 @@ export class Transito {
       const giro = Math.atan2(g.fx, g.fz);
       if (g.moto) { F.pon(MOTO, x, y, z, giro, g.inc, pres, g.sol, g.freno, g.n); if (d < 120) S.pon(x, y, z, giro, 0.9, 0.3, 1.4, pres, g.sol, Math.tan(g.inc)); continue; }
       if (g.extra >= 0) F.pon(g.extra, x, y, z, giro, g.inc, pres, g.sol, g.freno, g.n, g.largo, g.alto);
-      if (g.m && g.parada >= 0 && g.v < 0.3 && g.parada - g.s < 1.6) F.pon(PUERTAS, x, y, z, giro, g.inc, pres, g.sol, 0, g.mod === ID.articulada ? 1 : 0);
+      if (g.m && g.parada >= 0 && g.v < 0.3 && g.parada - g.s < 1.6) F.pon(PUERTAS, x, y, z, giro, g.inc, pres, g.sol, 0);
     }
     for (const b of this.bicis) {
       const x = b.x - cx, y = b.y - cy, z = b.z - cz, d = Math.sqrt(x * x + y * y + z * z); if (d > 170) continue;
