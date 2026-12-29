@@ -236,6 +236,9 @@ vec4 overlay(vec2 rel, vec2 dx, vec2 dy) {
   ovCover = max(max(w3, w2), max(w1, w0)); ovNear = w0;
   // Una cascada más gruesa solo se lee si la más fina no cubre del todo el punto: casi siempre es 1 lectura (o ninguna, lejos).
   vec4 o = vec4(0.0);
+  const vec2 mitad = vec2(0.5, 1.0);
+  vec2 uvc = (uOv[4].xy + rel) / uOv[4].z + 0.5, ec = abs(uvc - 0.5); float wc = 1.0 - smoothstep(0.33, 0.47, max(ec.x, ec.y));
+  if (wc < 1.0) { // donde la capa de la calle cubre del todo, reemplaza a las cascadas: no se leen
   if (w0 < 1.0) {
     if (w1 < 1.0) {
       if (w2 < 1.0 && w3 > 0.0) o = textureGrad(uOv3, uv3, dx / uOv[3].z, dy / uOv[3].z) * w3;
@@ -243,9 +246,8 @@ vec4 overlay(vec2 rel, vec2 dx, vec2 dy) {
     }
     if (w1 > 0.0) o = mix(o, textureGrad(uOv1, uv1, dx / uOv[1].z, dy / uOv[1].z), w1);
   }
-  const vec2 mitad = vec2(0.5, 1.0);
   if (w0 > 0.0) o = mix(o, textureGrad(uOv0, uv0 * mitad, dx / uOv[0].z * mitad, dy / uOv[0].z * mitad), w0);
-  vec2 uvc = (uOv[4].xy + rel) / uOv[4].z + 0.5, ec = abs(uvc - 0.5); float wc = 1.0 - smoothstep(0.33, 0.47, max(ec.x, ec.y));
+  }
   if (wc > 0.0) o = mix(o, textureGrad(uOv0, uvc * mitad + vec2(0.5, 0.0), dx / uOv[4].z * mitad, dy / uOv[4].z * mitad), wc);
   return o;
 }
