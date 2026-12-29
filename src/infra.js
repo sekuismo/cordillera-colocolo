@@ -670,7 +670,7 @@ export class Infra {
   }
   // ¿Pasa cerca del tramo a-c otra calzada elevada (de otro puente o de otra parte de este) a una altura parecida?
   _hayJunta(b, a, c, ow) {
-    const x0 = Math.min(a.x, c.x), x1 = Math.max(a.x, c.x), z0 = Math.min(a.z, c.z), z1 = Math.max(a.z, c.z), y0 = Math.min(a.y, c.y) - 0.9, y1 = Math.max(a.y, c.y) + 0.9;
+    const x0 = Math.min(a.x, c.x), x1 = Math.max(a.x, c.x), z0 = Math.min(a.z, c.z), z1 = Math.max(a.z, c.z), y0 = Math.min(a.y, c.y) - 2, y1 = Math.max(a.y, c.y) + 1.1;
     const toca = (p, q, m) => Math.min(p.x, q.x) - m < x1 && Math.max(p.x, q.x) + m > x0 && Math.min(p.z, q.z) - m < z1 && Math.max(p.z, q.z) + m > z0 && Math.min(p.y, q.y) < y1 && Math.max(p.y, q.y) > y0;
     for (const o of this._juntos(b)) { const st = this._profile(o); if (!o.elev) continue; for (let i = 0; i < st.length - 1; i++) if (toca(st[i], st[i + 1], o.hw + ow)) return true; }
     for (let i = 0; i < b.st.length - 1; i++) { const p = b.st[i], q = b.st[i + 1]; if (Math.max(p.s, q.s) < a.s - 3 * ow || Math.min(p.s, q.s) > c.s + 3 * ow) { if (toca(p, q, 2 * ow)) return true; } }
@@ -685,7 +685,7 @@ export class Infra {
         const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z, l2 = ex * ex + ez * ez || 1e-6, t = ((x - a.x) * ex + (z - a.z) * ez) / l2;
         if (t < 0 || t > 1 || Math.hypot(x - a.x - ex * t, z - a.z - ez * t) >= lim) continue;
         const alto = a.y + (c.y - a.y) * t - y; // la baranda (hasta 0,9 sobre su tablero) asomaría por esta calzada
-        if (alto > -0.7 && alto < 1.1) return true;
+        if (alto > -2.0 && alto < 1.1) return true;
       }
     }
     return false;
