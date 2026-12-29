@@ -134,7 +134,7 @@ export function deVilla(ed) {
             const y = ed.y0 + f * hp;
             if ((B.balcones || []).includes(f)) b.vanos.push([u + 0.45 * ex, u + T.modulo * (bc.fraccion ?? 0.52) * ex - 0.05, y + 0.18, y + hp - 0.3, B.vuelo * es, 0.82, f]);
             else if (!B.ventanas && f > 0) b.vanos.push([u + 0.4 * ex, u + mod - 0.15, y + 0.97, y + hp - 0.27, 0.03, 0, f]);
-            if ((A.pasillos || []).includes(f) && f > 0) a.vanos.push([u + 0.1, u + mod - 0.1, y + 0.18, y + hp - 0.2, 0, 0.82, f]);
+            if ((A.pasillos || []).includes(f) && f > 0) a.vanos.push([u + 0.1, u + mod - 0.1, y + 0.18, y + hp - 0.2, 0, 0.82, f, true]); // pasillo común: ni se cierra ni lleva toldo
           }
         }
         caras.push(a, b);

@@ -166,7 +166,7 @@ export function techo(P, r) {
 }
 
 // ---------------- balcones y ventanas ----------------
-const CORTINAS = [[0.62, 0.6, 0.54], [0.45, 0.33, 0.2], [0.35, 0.07, 0.06], [0.07, 0.14, 0.3], [0.5, 0.44, 0.3], [0.13, 0.22, 0.12], [0.6, 0.27, 0.3], [0.3, 0.3, 0.32]];
+const CORTINAS = [[0.5, 0.48, 0.43], [0.5, 0.48, 0.43], [0.38, 0.36, 0.32], [0.3, 0.23, 0.15], [0.2, 0.2, 0.21], [0.34, 0.29, 0.2], [0.2, 0.06, 0.05], [0.07, 0.11, 0.2]];
 const TOLDOS = [[0.05, 0.22, 0.12], [0.45, 0.06, 0.05], [0.06, 0.12, 0.32], [0.55, 0.45, 0.22], [0.5, 0.5, 0.5]];
 const BLANCO = [0.95, 0.95, 0.93];
 
@@ -176,6 +176,11 @@ export function pano(P, c, t0, t1, y0, y1, sale, s, color, lim, brillo = 0, rec 
   const p = (t, y) => [c.ax + ux * t + c.nx * sale, y, c.az + uz * t + c.nz * sale];
   if (ux * c.nz - uz * c.nx < 0) [t0, t1] = [t1, t0]; // que la izquierda del dibujo quede a la izquierda de quien mira
   P.quad(p(t0, y0), p(t1, y0), p(t1, y1), p(t0, y1), s, color, lim, brillo, rec);
+}
+// El costado de un cierre: del muro (o) al frente (f), en el extremo t.
+function costado(P, c, t, y0, y1, o, f, color, lim) {
+  const L = c.L || 1, ux = (c.bx - c.ax) / L, uz = (c.bz - c.az) / L, p = (s, y) => [c.ax + ux * t + c.nx * s, y, c.az + uz * t + c.nz * s];
+  P.quad(p(f - o, y0), p(f, y0), p(f, y1), p(f - o, y1), S.marco, color, lim);
 }
 // Algo con cuerpo pegado al muro (equipo de aire, maceta).
 function bulto(P, c, t, y, w, h, fondo, color, lim, frente, sale = 0) {
@@ -191,14 +196,15 @@ export function fachadas(P, r, ctx) {
   const social = pop && (r.t === 5 || r.t === 8);
   const pMalla = r.clase === 'torre' && !pop ? 0.16 : 0.07, pCierro = pop ? 0.22 : nuevo ? 0.12 : 0.15, pRopa = social ? 0.45 : pop ? 0.34 : 0.09;
   for (const c of r.caras()) {
-    for (const [t0, t1, y0, y1, o, bar, k] of c.vanos) {
+    for (const [t0, t1, y0, y1, o, bar, k, pasillo] of c.vanos) {
       const w = t1 - t0, alto = y1 - y0, u = R(), v = R(), q = R(), col = CORTINAS[(R() * CORTINAS.length) | 0];
       if (bar < 0) { pano(P, c, t0, t1, y0, y1, 0.04, S.reja, [0.06, 0.06, 0.065], lim); continue; } // reja del paño de la escala
       if (bar > 0) { // balcón
         const by = y0 + bar, f = o + 0.05;
-        if (u < pCierro && alto - bar > 0.8 && w < 5.5) { // cerrado por el dueño
+        if (!pasillo && u < pCierro && alto - bar > 0.8 && w < 5.5) { // cerrado por el dueño
           const oscuro = v < 0.4 ? [0.16, 0.15, 0.14] : BLANCO, n = Math.max(1, Math.round(w / 1.6));
           for (let i = 0; i < n; i++) pano(P, c, t0 + (i * w) / n, t0 + ((i + 1) * w) / n, by, Math.min(y1, by + 1.55), f, S.marco, oscuro, lim);
+          if (o > 0.3) for (const t of [t0, t1]) costado(P, c, t, by, Math.min(y1, by + 1.55), o, f, oscuro, lim); // balcón que sobresale: también los lados
         } else {
           if (u < pCierro + pMalla && alto - bar > 0.8) { for (let i = 0, n = Math.max(1, Math.round(w / 0.9)); i < n; i++) for (let j = 0; j < 2; j++) pano(P, c, t0 + (i * w) / n, t0 + ((i + 1) * w) / n, by + (j * (y1 - by)) / 2, by + ((j + 1) * (y1 - by)) / 2, f + 0.03, S.malla, [0.75, 0.76, 0.74], lim); }
           if (v < pRopa) { const a = t0 + R() * Math.max(0, w - 1.6), ancho = Math.min(w, 1.2 + R() * 1.1), cuelga = R() < 0.55; pano(P, c, a, a + ancho, cuelga ? by - 0.62 : by + 0.05, cuelga ? by + 0.04 : by + 0.72, f + 0.02, S['ropa' + (1 + ((R() * 3) | 0))], BLANCO, lim); }
@@ -206,7 +212,7 @@ export function fachadas(P, r, ctx) {
         if (q < 0.26) for (let i = 0, n = 1 + ((R() * 2.4) | 0); i < n; i++) { const a = t0 + 0.05 + R() * Math.max(0, w - 0.65), s = 0.42 + R() * 0.25; pano(P, c, a, a + s, by - 0.12, by - 0.12 + s, f + 0.035, R() < 0.5 ? S.planta1 : S.planta2, BLANCO, lim); }
         else if (q < 0.33 && w > 1.5) { const a = t0 + R() * (w - 1.3); pano(P, c, a, a + 1.2, by - 0.02, by + 0.36, f + 0.01, S.bici, BLANCO, lim, 0, [0, 0.4, 1, 1]); } // de la bicicleta asoma lo de arriba
         else if (q < (pop ? 0.45 : 0.38)) { const a = R() < 0.5 ? t0 + 0.05 : t1 - 0.65; pano(P, c, a, a + 0.6, by - 0.05, by + 0.55, f + 0.04, S.plato, BLANCO, lim); }
-        else if (q < (pop ? 0.49 : 0.46) && alto > 1.7) { // toldo
+        else if (!pasillo && q < (pop ? 0.49 : 0.46) && alto > 1.7) { // toldo
           const L = c.L, ux = (c.bx - c.ax) / L, uz = (c.bz - c.az) / L, p = (t, y, s) => [c.ax + ux * t + c.nx * s, y, c.az + uz * t + c.nz * s], tc = TOLDOS[(R() * TOLDOS.length) | 0];
           P.quad(p(t0, y1 - 0.55, o + 0.75), p(t1, y1 - 0.55, o + 0.75), p(t1, y1 - 0.05, o + 0.02), p(t0, y1 - 0.05, o + 0.02), S.toldo, tc, lim);
         }
@@ -215,7 +221,7 @@ export function fachadas(P, r, ctx) {
         else if (z < (ctx.septiembre ? 0.2 : 0.022) && w > 1.1) pano(P, c, t0 + 0.1, t0 + 1.2, by - 0.62, by + 0.08, f + 0.07, S.bandera, BLANCO, lim);
         else if (z > 0.93 && w > 1.6) bulto(P, c, t1 - 0.5, by + 0.85, 0.8, 0.52, 0.26, [0.7, 0.7, 0.67], lim, S.clima, o);
       } else { // ventana
-        if (u < 0.3) { const izq = v < 0.5, a = w * (0.3 + 0.3 * R()); pano(P, c, izq ? t0 + 0.04 : t1 - 0.04 - a, izq ? t0 + 0.04 + a : t1 - 0.04, y0 + 0.04, y1 - 0.04, o + 0.012, S.cortina, col, lim); }
+        if (u < 0.24) { const izq = v < 0.5, a = w * (0.3 + 0.3 * R()); pano(P, c, izq ? t0 + 0.04 : t1 - 0.04 - a, izq ? t0 + 0.04 + a : t1 - 0.04, y0 + 0.04, y1 - 0.04, o + 0.012, S.cortina, col, lim); }
         else if (u < 0.33 && !pop) pano(P, c, t0, t1, y1 - 0.45 - 0.5 * v, y1, o + 0.02, S.lona, col, lim); // persiana o toldito
         if (q < (pop ? 0.035 : 0.07) && y0 - 0.62 > 0) bulto(P, c, t0 + w * (0.3 + 0.4 * v), y0 - 0.62, 0.8, 0.52, 0.27, [0.72, 0.72, 0.69], lim, S.clima, Math.max(0, o - 0.02));
         else if (q < (pop ? 0.115 : 0.095)) pano(P, c, t1 + 0.02, t1 + 0.6, y0 + 0.3, y0 + 0.88, 0.09, S.plato, BLANCO, lim);

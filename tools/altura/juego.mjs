@@ -17,7 +17,7 @@ export async function abre({ puerto = 8140, q = 'hi', extra = '', ancho = 960, a
   await pag.evaluate(() => { const J = window.__juego; J.renderer.setAnimationLoop(null); J.start(); J.ui.closeCard?.(); J.env.auto = false; J.env.forceStorm = false; });
 
   // Lleva al jugador y corre cuadros (sin dibujar) hasta que no queda nada por llegar ni por armar.
-  async function ve(x, z, rumbo = 0, hora = 15, vueltas = 150) {
+  async function ve(x, z, rumbo = 0, hora = 15, vueltas = 600) {
     await pag.evaluate(({ x, z, rumbo, hora }) => { const J = window.__juego; J.player.teleport(x, z, Math.PI - (rumbo * Math.PI) / 180); J.env.setHour(hora); }, { x, z, rumbo, hora });
     let antes = '', iguales = 0, firma = '';
     for (let i = 0; i < vueltas && iguales < 5; i++) {

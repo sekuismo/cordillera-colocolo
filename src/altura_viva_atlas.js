@@ -48,7 +48,7 @@ export function pintaAtlas() {
   const cartel = (n, fondo, t1, t2) => en(n, (w, h) => { r(fondo, 0, 6, w, h - 12); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(3, 9, w - 6, h - 18); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 19px sans-serif'; g.fillText(t1, w / 2, 24, w - 12); g.fillText(t2, w / 2, 44, w - 12); });
   cartel('vende', '#b8202a', 'SE', 'VENDE'); cartel('arrienda', '#1d4f9a', 'SE', 'ARRIENDA');
   en('bandera', (w, h) => { r('#f2f2f0', 0, 8, w, h - 16); r('#c4212c', 0, h / 2, w, h / 2 - 8); r('#173a82', 0, 8, 42, h / 2 - 8); g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? 4.5 : 11; g.lineTo(21 + Math.cos(a) * q, 20 + Math.sin(a) * q); } g.fill(); });
-  en('cortina', (w) => { for (let x = 0; x < w; x += 2) { const v = 185 + Math.round(60 * Math.sin(x * 0.55) + 8 * rnd()); r(`rgb(${v},${v},${v})`, x, 0, 2, w); } });
+  en('cortina', (w) => { for (let x = 0; x < w; x += 2) { const v = 225 + Math.round(22 * Math.sin(x * 0.55) + 6 * rnd()); r(`rgb(${v},${v},${v})`, x, 0, 2, w); } });
   en('marco', (w) => { for (const x of [0, w / 3 - 2, (2 * w) / 3 - 2, w - 5]) r('#fff', x, 0, 5, w); r('#fff', 0, 0, w, 5); r('#fff', 0, w - 5, w, 5); r('#fff', 0, w * 0.3, w, 3); linea('rgb(215,225,232)', 2, 8, 30, 18, 14); linea('rgb(215,225,232)', 2, 30, 56, 39, 40); });
   en('toldo', (w) => { for (let x = 0; x < w; x += 16) { r('#fff', x, 0, 8, w); r('#b9b9b9', x + 8, 0, 8, w); } });
   en('medidores', (w, h) => { r('#8d8f8c', 0, 6, w, h - 8); for (let i = 0; i < 6; i++) { const x = 4 + i * 20; r('#d6d6d0', x, 12, 16, 30); circ('#33363a', x + 8, 24, 5); r('#33363a', x + 3, 34, 10, 4); r('#55585a', x + 6, 42, 4, h - 44); } });
