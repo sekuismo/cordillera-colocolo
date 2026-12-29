@@ -44,6 +44,10 @@ for (const s of sitios) {
     J.renderer.info.autoReset = false; J.renderer.info.reset(); J.renderer.render(J.scene, c);
     const t = J.props.types[5], casas = t.lods.map((l) => [l.mesh.geometry.instanceCount, l.mesh.geometry.index.count / 3]);
     const m = { ordenes: J.renderer.info.render.calls, triangulos: J.renderer.info.render.triangles, casas: casas.reduce((a, [n, k]) => a + n * k, 0), instancias: casas.map(([n]) => n) };
+    // lo de props.js (casas, cierros, árboles) solo: así no cuenta lo que otros módulos alcanzaron a cargar
+    const ver = J.scene.children.map((o) => o.visible); J.scene.children.forEach((o) => { o.visible = o === J.props.group && o.visible; });
+    J.renderer.info.reset(); J.renderer.render(J.scene, c); m.ordenesProps = J.renderer.info.render.calls; m.mallasCasas = casas.filter(([n]) => n > 0).length;
+    J.scene.children.forEach((o, i) => { o.visible = ver[i]; }); J.renderer.render(J.scene, c);
     J.renderer.info.autoReset = true;
     return { m, img: J.renderer.domElement.toDataURL('image/jpeg', 0.82) };
   }, s);

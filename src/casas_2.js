@@ -228,7 +228,8 @@ vec3 fachada2(int cod, float a, float Lf, float tw, float fl, float v, float aw,
   float n = M.w > 0.0 && (alFrente || atras) ? max(1.0, floor(Lf / M.w + 0.5)) : 1.0, w = Lf / n, u = clamp(a + Lf * 0.5, 0.0, Lf - 0.001), iu = floor(u / w), x0 = u - iu * w;
   int idc = int(mod(float(color) + iu * 3.0, 7.0));
   vec3 muro = C2_MURO[ficha * 7 + idc];
-  if (cl > 0) muro = cl == 1 ? EP_M6[int(mod(float(idc) * 3.0, 21.0))] : cl == 2 ? EP_M7[int(mod(float(idc) * 4.0, 27.0))] : EP_M9[int(mod(float(idc) * 2.0, 15.0))];
+  float se = fract(v * 17.31 + iu * 0.381); // con clase del SII, el color sale con la proporción contada en fotos (casas_tipos.js)
+  if (cl > 0) muro = cl == 1 ? EP_M6[int(se * 21.0)] : cl == 2 ? EP_M7[int(se * 27.0)] : EP_M9[int(se * 15.0)];
   if (visto) muro = base;
   bool vista = M.z > 1.5 && !visto; // ladrillo a la vista
   if (ficha == ${ID.get('villa80')} && (idc == 1 || idc == 3)) vista = !visto;
@@ -310,7 +311,7 @@ vec3 fachada2(int cod, float a, float Lf, float tw, float fl, float v, float aw,
     wc = mix(wc, marco, clamp(cerco - win, 0.0, 1.0));
     if ((mas & 2) != 0 && dueno != 3) { float po = t2(hw + 0.08, hw + 0.08 + hw * 0.75, abs(x), ax) * t2(y0, y1, yy, ay) * hay; wc = mix(wc, (s3 < 0.5 ? vec3(0.04, 0.10, 0.065) : vec3(0.13, 0.065, 0.035)) * (1.0 - 0.3 * cerca * step(fract(yy / 0.1), 0.3)), po); }
     vec3 vidrio = mix(vec3(0.028, 0.036, 0.047), vec3(0.15, 0.19, 0.25), smoothstep(y0, y1, yy) * 0.8);
-    vidrio = mix(vidrio, az2(h * 5.0) < 0.5 ? vec3(0.42, 0.37, 0.29) : vec3(0.52, 0.52, 0.50), step(0.62, fract(h * 9.7)) * 0.6); // cortinas
+    vidrio = mix(vidrio, az2(h * 5.0) < 0.5 ? vec3(0.42, 0.37, 0.29) : vec3(0.52, 0.52, 0.50), step(hw > 0.9 ? 0.85 : 0.62, fract(h * 9.7)) * 0.6); // cortinas; en los ventanales, pocas
     float ancho = 2.0 * hw / D.y, div = 1.0 - smoothstep(0.018, 0.03 + ax, abs(fract((x + hw) / ancho + 0.5) - 0.5) * ancho);
     if (D.x > 3.5 || D.x < 0.5) div = max(div, 1.0 - smoothstep(0.012, 0.025 + ay, abs(yy - mix(y0, y1, 0.66)))); // palillaje
     if (D.x > 0.5 && D.x < 1.5) div = max(div, 1.0 - smoothstep(0.008, 0.02 + ay, abs(yy - y1 + 0.34))); // banderola de fierro

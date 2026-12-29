@@ -6,7 +6,7 @@ import { montar } from '../huella/arnes.mjs';
 const repo = fileURLToPath(new URL('../..', import.meta.url)), aqui = path.join(repo, 'tools/casas2');
 // [nombre, lat, lon, ficha buscada]
 const QUIERO = [
-  ['yungay', -33.441, -70.674, 'adobe'], ['brasil', -33.446, -70.667, 'adobe'], ['franklin', -33.474, -70.649, 'dfl2'], ['independencia', -33.418, -70.664, 'adobe'],
+  ['yungay', -33.441, -70.674, 'adobe'], ['brasil', -33.446, -70.667, 'adobe'], ['franklin', -33.474, -70.649, 'dfl2'], ['independencia', -33.424, -70.659, 'adobe'],
   ['providencia', -33.436, -70.615, 'inglesa'], ['nunoa', -33.455, -70.595, 'bungalow'], ['nunoa_chalet', -33.450, -70.603, 'chalet'], ['lascondes', -33.415, -70.565, 'bungalow'],
   ['barnechea', -33.355, -70.520, 'condominio'], ['lareina', -33.443, -70.548, 'mediterranea'], ['penalolen_alto', -33.475, -70.537, 'mediterranea'], ['chicureo', -33.283, -70.645, 'chilena'],
   ['recoleta', -33.400, -70.645, 'corvi'], ['quintanormal', -33.438, -70.700, 'dfl2'], ['maipu', -33.505, -70.770, 'villa80'], ['pudahuel', -33.445, -70.750, 'corvi'],
