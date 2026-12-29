@@ -14,7 +14,7 @@ if (hijo) {
   for (const k of JSON.parse(fs.readFileSync(hijo, 'utf8'))) {
     const z = await J.zona(k, { cierros, crudo: true });
     for (let i = 0; i < z.datos.length; i += 5) { const g = -z.datos[i + 2] / VU; if (g > giro) giro = g; const G = Math.floor(g / 200); grupos[G] = (grupos[G] || 0) + 1; if (-z.datos[i + 3] > sx) sx = -z.datos[i + 3]; }
-    if (datos) { fs.mkdirSync(datos, { recursive: true }); fs.writeFileSync(path.join(datos, k + '.casas.f64'), Buffer.from(z.datos.buffer, z.datos.byteOffset, z.datos.byteLength)); fs.writeFileSync(path.join(datos, k + '.cierros.f64'), Buffer.from(z.rejas.buffer, z.rejas.byteOffset, z.rejas.byteLength)); }
+    if (datos) { fs.mkdirSync(datos, { recursive: true }); fs.writeFileSync(path.join(datos, k + '.casas.f64'), Buffer.from(z.datos.buffer, z.datos.byteOffset, z.datos.byteLength)); fs.writeFileSync(path.join(datos, k + '.cierros.f64'), Buffer.from(z.rejas.buffer, z.rejas.byteOffset, z.rejas.byteLength)); fs.writeFileSync(path.join(datos, k + '.arboles.f64'), Buffer.from(Float64Array.from(['arbol', 'alto', 'palma'].flatMap((n) => Array.from(z.plantas?.[n] || []))).buffer)); }
     delete z.datos; delete z.rejas; delete z.lotes; delete z.plantas; out[k] = z;
   }
   fs.writeFileSync(salida, JSON.stringify({ ciudad: J.ciudad, out, giro, sx, grupos, avisos: J.avisos, seg: (performance.now() - t0) / 1000, mem: process.memoryUsage().rss }));
