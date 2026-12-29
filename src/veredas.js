@@ -4,6 +4,7 @@
 // al acercarse; la malla se arma por baldosas de 256 m y se suelta al alejarse. Colores y solera de 15 cm como en urban.js.
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
+import { Lista } from './lista.js';
 
 const T = 256, ARMAR = 550, SOLTAR = 800, ALTO = 0.15, SOLERA = 0.16, G = 16, PASO = 2, BAJAR = 1700, DESNIVEL = 0.2; // m
 // La vereda va al nivel de la calzada, pero en ladera baja con el terreno: si no, quedaba un muro de más de un metro.
@@ -212,7 +213,7 @@ export class Veredas {
       if (this.mallas.has(k) || Math.hypot(x - cx, z - cz) > ARMAR || this.faltan((i0 + i) * T - 20, (j0 + j) * T - 20, T + 40)) continue;
       const m = { x, z, malla: null }; this.mallas.set(k, m);
       const l = this.baldosas.get(k); if (!l) continue;
-      this.obra = { m, l, n: 0, x0: (i0 + i) * T, z0: (j0 + j) * T, pos: [], nrm: [], tipo: [], eje: [] };
+      this.obra = { m, l, n: 0, x0: (i0 + i) * T, z0: (j0 + j) * T, pos: new Lista(4096), nrm: new Lista(4096), tipo: new Lista(2048), eje: new Lista(2048) };
       return;
     }
   }
@@ -220,7 +221,7 @@ export class Veredas {
   _armar(O, fin) {
     const hf = this.hf, { pos, nrm, tipo, eje, x0, z0 } = O;
     let tx = 1, tz = 0, ax = 0, az = 0, mx = 0, mz = 1; // eje del paño en curso
-    const tri = (P, n, t) => { for (const q of P) { pos.push(q[0] - x0, q[1], q[2] - z0); nrm.push(n[0], n[1], n[2]); tipo.push(t, 0); eje.push((q[0] - x0) * tx + (q[2] - z0) * tz, (q[0] - ax) * mx + (q[2] - az) * mz); } };
+    const tri = (P, n, t) => { for (const q of P) { pos.push3(q[0] - x0, q[1], q[2] - z0); nrm.push3(n[0], n[1], n[2]); tipo.push2(t, 0); eje.push2((q[0] - x0) * tx + (q[2] - z0) * tz, (q[0] - ax) * mx + (q[2] - az) * mz); } };
     const cara = (a, b, c, d, n, t) => { tri([a, b, c], n, t); tri([a, c, d], n, t); };
     const up = [0, 1, 0];
     while (O.n < O.l.length) {
@@ -257,9 +258,9 @@ export class Veredas {
       }
       if (performance.now() > fin) return false;
     }
-    if (pos.length) {
+    if (pos.n) {
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('tipo', new THREE.Float32BufferAttribute(tipo, 2)); g.setAttribute('eje', new THREE.Float32BufferAttribute(eje, 2));
+      g.setAttribute('position', new THREE.BufferAttribute(pos.f32(), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm.f32(), 3)); g.setAttribute('tipo', new THREE.BufferAttribute(tipo.f32(), 2)); g.setAttribute('eje', new THREE.BufferAttribute(eje.f32(), 2));
       g.computeBoundingSphere();
       const m = new THREE.Mesh(g, this.mat); m.position.set(x0, 0, z0); m.updateMatrixWorld(); m.matrixAutoUpdate = false; this.group.add(m);
       if (this.mallas.has(Math.floor(O.m.x / T) + ',' + Math.floor(O.m.z / T))) O.m.malla = m; else this.group.remove(m);
