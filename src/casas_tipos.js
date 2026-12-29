@@ -5,13 +5,24 @@
 // Fuera de las cuatro comunas (tipo 0) las casas se ven como antes.
 import { COMUNAS } from './fachadas_datos.js';
 
-const dentro = (x, z, o) => { let c = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const p = o[i], q = o[j], ax = p[0], az = p[1], bx = q[0], bz = q[1]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) c = !c; } return c; };
 // 0 Providencia · 1 Ñuñoa · 2 La Florida · 3 Puente Alto (límites de OSM) · -1 otra
 const DE_GRUPO = [0, 1, -1, -1, 2, 3]; // los grupos de fachadas_datos.js
-// Caja de cada polígono, con 1 m de holgura: fuera de ella no hace falta recorrer sus puntos.
-const CAJAS = COMUNAS.map(([, o]) => [Math.min(...o.map((p) => p[0])) - 1, Math.max(...o.map((p) => p[0])) + 1, Math.min(...o.map((p) => p[1])) - 1, Math.max(...o.map((p) => p[1])) + 1]);
+// Los lados de cada polígono, repartidos en franjas de 128 m de z: se pregunta por cada casa y solo cuentan los lados que cruzan su z.
+const FRANJAS = COMUNAS.map(([, o]) => {
+  const g = new Map();
+  for (let i = 0, j = o.length - 1; i < o.length; j = i++) {
+    const ax = o[i][0], az = o[i][1], bx = o[j][0], bz = o[j][1];
+    for (let k = Math.floor(Math.min(az, bz) / 128); k <= Math.floor(Math.max(az, bz) / 128); k++) { const l = g.get(k); if (l) l.push(ax, az, bx, bz); else g.set(k, [ax, az, bx, bz]); }
+  }
+  return g;
+});
 export function comunaDe(x, z) {
-  for (let i = 0; i < COMUNAS.length; i++) { const c = CAJAS[i]; if (x >= c[0] && x <= c[1] && z >= c[2] && z <= c[3] && dentro(x, z, COMUNAS[i][1])) return DE_GRUPO[COMUNAS[i][0]] ?? -1; }
+  const k = Math.floor(z / 128);
+  for (let n = 0; n < FRANJAS.length; n++) {
+    const l = FRANJAS[n].get(k); if (!l) continue;
+    let c = false; for (let i = 0; i < l.length; i += 4) { const ax = l[i], az = l[i + 1], bx = l[i + 2], bz = l[i + 3]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) c = !c; }
+    if (c) return DE_GRUPO[COMUNAS[n][0]] ?? -1;
+  }
   return -1;
 }
 

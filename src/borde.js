@@ -52,10 +52,10 @@ class Borde {
   // ¿Aquí la foto muestra pirca, seto o plantas? Ahí no va un cierro sorteado. Los vistos en foto se dibujan igual (props.js).
   omite(x, z) {
     const L = this.d.linea, a = Math.floor(x / 16), b = Math.floor(z / 16);
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const k of this.linea.get((a + i) * 65536 + b + j) || []) {
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = this.linea.get((a + i) * 65536 + b + j); if (l) for (const k of l) {
       const x0 = L[k] / 10, z0 = L[k + 1] / 10, ex = L[k + 2] / 10 - x0, ez = L[k + 3] / 10 - z0, t = Math.max(0, Math.min(1, ((x - x0) * ex + (z - z0) * ez) / (ex * ex + ez * ez || 1)));
       if (menosDe(x - x0 - ex * t, z - z0 - ez * t, 1.6)) return true;
-    }
+    } }
     return false;
   }
 }
