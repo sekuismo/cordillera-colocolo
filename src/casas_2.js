@@ -260,7 +260,7 @@ vec3 fachada2(int cod, float a, float Lf, float tw, float fl, float v, float aw,
   if (ficha == ${ID.get('campo')} && alFrente) wc *= 1.0 - 0.38 * smoothstep(alto * 0.4, alto * 0.95, y); // la sombra del corredor
 
   // segundo piso distinto
-  bool sinVentana = false, obra = false, mansarda = piso2 == 2 && piso > 0.5, ampliado = false;
+  bool sinVentana = false, obra = false, mansarda = piso2 == 2 && piso > 0.5 && (alFrente || atras), ampliado = false; // la mansarda, solo adelante y atrás
   if (piso > 0.5 && (piso2 == 1 || (piso2 == 3 && (dueno & 1) == 0))) {
     ampliado = true;
     int m = piso2 == 1 ? (dueno & 3) : (dueno >> 1);
@@ -272,7 +272,8 @@ vec3 fachada2(int cod, float a, float Lf, float tw, float fl, float v, float aw,
     gMuro = wc;
   }
   if (mansarda) { // el segundo piso es techo: hiladas de teja y las ventanas asomadas
-    wc = roof * (0.75 + 0.3 * speck) * (1.0 - 0.3 * cerca * step(fract(y / 0.2), 0.18)) * (1.0 + 0.18 * cerca * (az2(floor(a / 0.3 + floor(y / 0.2) * 0.5) + floor(y / 0.2) * 9.0) - 0.5));
+    int tm = int(mod(float(color), 3.0));
+    wc = (tm == 0 ? vec3(0.10, 0.045, 0.032) : tm == 1 ? vec3(0.23, 0.07, 0.045) : vec3(0.075, 0.075, 0.082)) * (0.85 + 0.3 * speck) * (1.0 - 0.3 * cerca * step(fract(y / 0.2), 0.18)) * (1.0 + 0.18 * cerca * (az2(floor(a / 0.3 + floor(y / 0.2) * 0.5) + floor(y / 0.2) * 9.0) - 0.5));
     wc = mix(wc, muro * 1.1, t2(P - 0.05, P + 0.14, y, ay));
   }
   if ((mas & 4) != 0 && piso > 0.5) { // entramado de madera sobre estuco claro
@@ -321,7 +322,7 @@ vec3 fachada2(int cod, float a, float Lf, float tw, float fl, float v, float aw,
       int dib = dueno & 3; float raya;
       if (dib == 0) raya = max(step(abs(fract(x / 0.13) - 0.5) * 0.13, e), step(abs(abs(ym) - (y1 - y0) * 0.3), e)); // barrotes
       else if (dib == 1) raya = max(step(abs(fract((x + ym) / 0.24) - 0.5) * 0.24, e), step(abs(fract((x - ym) / 0.24) - 0.5) * 0.24, e)); // rombos
-      else if (dib == 2) { float r = length(vec2(x, yy - y0)); raya = max(step(abs(fract(atan(yy - y0, x) * 3.82) - 0.5) * r * 0.26, e), step(abs(fract(r / 0.34) - 0.5) * 0.34, e)); } // sol
+      else if (dib == 2) raya = max(step(abs(fract(x / 0.16) - 0.5) * 0.16, e), step(abs(length(vec2(x, (yy - y0) * 1.3)) - hw * 0.85), e * 1.6)); // barrotes con arco
       else raya = max(step(abs(fract(x / 0.34) - 0.5) * 0.34, e), step(abs(fract(ym / 0.26) - 0.5) * 0.26, e)); // cuadrícula
       wc = mix(wc, dueno >= 6 ? vec3(0.55, 0.54, 0.51) : vec3(0.018, 0.02, 0.022), caja * mix(0.25, raya, cerca) * 0.92);
     }
