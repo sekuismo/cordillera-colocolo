@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { Lista } from './lista.js';
 import { turno } from './turno.js';
-import { SUELO, ZONA_GLSL, FRANJA_GLSL, VEREDA_GLSL, tipoFranja } from './suelo_calle.js';
+import { SUELO, MARCA, ZONA_GLSL, FRANJA_GLSL, VEREDA_GLSL, tipoFranja } from './suelo_calle.js';
 
 const T = 256, ARMAR = 550, SOLTAR = 800, ALTO = 0.15, SOLERA = 0.16, G = 16, PASO = 2, BAJAR = 1700, DESNIVEL = 0.2; // m
 // La vereda va al nivel de la calzada, pero en ladera baja con el terreno: si no, quedaba un muro de más de un metro.
@@ -82,6 +82,7 @@ ${SUELO ? VEREDA_GLSL : `    vec2 p = vEje / 1.2, f = fwidth(p), g = 0.5 - abs(f
   vec3 amb = vTipo < 0.5 ? mix(uAmbient, vec3(dot(uAmbient, vec3(0.33))), 0.8) * 1.15 : uAmbient * (0.55 + 0.45 * N.y); // la cara de la solera, sin el azul del cielo
   vec3 c = alb * (uSunColor * max(dot(N, uSunDir), 0.0) * shade + amb * cieloDe(vRel));
   c = applyFog(c, cameraPosition.y, vRel, dist);
+  ${MARCA ? 'if (suelo > 2.5 && suelo < 3.5 && dist < 25.0) c = vec3(1.0, 0.0, 1.0);' : ''}
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

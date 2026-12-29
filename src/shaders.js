@@ -1,7 +1,7 @@
 // Trozos GLSL compartidos. HEIGHT_GLSL es el gemelo en GPU de heightfield.js: si cambias uno, cambia el otro.
 import { OCTAVES, CORE_BLEND } from './heightfield.js';
 import { CARVE_FADE } from './carve.js';
-import { SUELO, ZONA_GLSL, SUELO_TERRENO, DESGASTE_GLSL } from './suelo_calle.js';
+import { SUELO, ZONA_GLSL, SUELO_TERRENO, DESGASTE_GLSL, MARCA, MARCA_TERRENO } from './suelo_calle.js';
 
 const f = (n) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 
@@ -640,6 +640,7 @@ void main() {
   col = mix(col, vec3(1.0, 0.16, 0.12) * (0.6 + uSunColor.r * 0.15) * dash, border * 0.82);
 
   col = applyFog(col, uCamPos.y, vRel, dist);
+  ${MARCA ? MARCA_TERRENO : ''}
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

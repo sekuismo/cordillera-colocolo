@@ -18,7 +18,13 @@ if (hijo < 0) {
     const h = spawn(process.execPath, ['--max-old-space-size=4000', fileURLToPath(import.meta.url), datos, salida + '.p' + i, ...(nuevo ? ['--nuevo'] : []), '--hijo', String(i), '--procesos', String(P)], { stdio: ['ignore', 'ignore', 'inherit'] });
     h.on('close', (c) => { if (c) return mal(new Error('proceso ' + i + ' salió con ' + c)); const j = JSON.parse(fs.readFileSync(salida + '.p' + i)); fs.rmSync(salida + '.p' + i); ok(j); });
   })));
-  const T = {}; for (const p of partes) for (const [c, v] of Object.entries(p)) { const t = (T[c] ||= {}); for (const [k, n] of Object.entries(v)) t[k] = (t[k] || 0) + n; }
+  const T = {}, V = {};
+  for (const p of partes) {
+    for (const [c, v] of Object.entries(p.__vistas || {})) if (!V[c] || v[0] > V[c][0]) V[c] = v;
+    delete p.__vistas;
+    for (const [c, v] of Object.entries(p)) { const t = (T[c] ||= {}); for (const [k, n] of Object.entries(v)) t[k] = (t[k] || 0) + n; }
+  }
+  fs.writeFileSync(salida.replace(/\.json$/, '.vistas.json'), JSON.stringify(V));
   fs.writeFileSync(salida, JSON.stringify(T, null, 1));
   const causas = ['franja', 'bandejon', 'borde', 'pasaje', 'esquina', 'antejardin', 'sitio'];
   const suma = (v) => causas.reduce((a, k) => a + (v[k] || 0), 0);
@@ -167,10 +173,11 @@ for (const k of carga[yo].k) {
   };
   for (const [x, z, nx, nz, hw, pasaje] of zonas.get(k)) {
     const c = comuna(x, z), R = (res[c] ||= {}), esq = cercaEsquina(x, z);
-    const suma = (que) => { R[que] = (R[que] || 0) + 16; };
+    let aqui = 0, frente = 0;
+    const suma = (que) => { R[que] = (R[que] || 0) + 16; if (que !== 'total') aqui++; };
     for (const lado of [-1, 1]) for (let d = 0.5; d < 12; d++) {
       const px = x + nx * lado * (hw + d), pz = z + nz * lado * (hw + d);
-      if (enCasa(px, pz)) break; // detrás de la fachada ya no se ve desde esta calle
+      if (enCasa(px, pz)) { frente++; break; } // detrás de la fachada ya no se ve desde esta calle
       if (tapado(x + nx * lado * hw, z + nz * lado * hw, px, pz)) break;
       suma('total');
       const cz = calzada(px, pz); if (cz === 1) continue;
@@ -186,6 +193,8 @@ for (const k of carga[yo].k) {
       if (terreno(px, pz) !== 'tierra') continue;
       suma(pasaje ? 'pasaje' : d < 2.5 ? 'borde' : esq ? 'esquina' : enCasa(x + nx * lado * (hw + d + 6), z + nz * lado * (hw + d + 6)) ? 'antejardin' : 'sitio');
     }
+    // para las vistas: en cada comuna, la calle de barrio con casas a los dos lados y más tierra
+    if (!pasaje && hw >= 2.7 && hw <= 5 && frente === 2) { const L = (res.__vistas ||= {}), v = aqui + hashLote(Math.round(x), Math.round(z)); if (!L[c] || v > L[c][0]) L[c] = [v, x, z, Math.round((Math.atan2(nz, nx) * 180 / Math.PI + 360) % 360)]; }
   }
 }
 fs.writeFileSync(salida, JSON.stringify(res));

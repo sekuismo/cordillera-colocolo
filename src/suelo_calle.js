@@ -2,7 +2,17 @@
 // tipo de vereda. Todo es SUPUESTO (color y material sorteados por zona, siempre igual): no sale de fotos ni de OSM.
 // No hay mallas, texturas ni datos nuevos: son reglas en los sombreadores de shaders.js, veredas.js y overlay.js.
 // ?suelo=0 deja todo como antes. No depende de three: lo usan también las herramientas en Node (tools/suelo/).
-export const SUELO = new URLSearchParams(globalThis.location?.search || '').get('suelo') !== '0';
+const Q = new URLSearchParams(globalThis.location?.search || '');
+export const SUELO = Q.get('suelo') !== '0';
+// Solo para medir en el juego (tools/suelo/capturas.mjs): ?marcatierra pinta magenta lo que se dibuja como tierra a menos de 25 m.
+export const MARCA = Q.has('marcatierra');
+export const MARCA_TERRENO = /* glsl */ `
+  { float tie = max(step(abs(gCod - 4.0), 0.5), max(step(0.71, suelo.g) * step(suelo.g, 0.74), min(1.0, IS(5.0) + IS(6.0) + IS(0.0) + IS(4.0)) * (1.0 - step(0.75, suelo.g))));
+    float verde_ = clamp((alb.g - alb.r) * 8.0, 0.0, 1.0); tie = max(tie * (1.0 - verde_), step(0.5, trail));
+#ifdef CON_SUELO
+    tie *= 1.0 - step(0.5, urbS);
+#endif
+    if (tie > 0.5 && road < 0.4 && length(vRel) < 25.0) col = vec3(1.0, 0.0, 1.0); }`;
 
 // Zonas a grandes rasgos, en metros del mundo. Donde la tierra es real (La Pintana, Lo Espejo, Bajos de Mena) no se toca nada.
 const REAL = [[12900, 55900, 17500, 60900], [8200, 50000, 12000, 53800], [6800, 51500, 10200, 55500], [16900, 61600, 20000, 64400]]; // x0, z0, x1, z1
@@ -38,13 +48,15 @@ export const FRANJA_GLSL = /* glsl */ `
     if (suelo < 5.5) { // pasto regado y cortado
       alb = mix(vec3(0.040, 0.078, 0.020), vec3(0.070, 0.112, 0.030), mata) * (1.0 + 0.5 * grano + 0.7 * menudo);
     } else if (suelo < 6.5) { // pasto seco en matas; entre ellas, paja caída
-      alb = mix(vec3(0.150, 0.128, 0.068), vec3(0.215, 0.180, 0.092), mata) * (1.0 + 0.6 * grano + 1.2 * menudo);
-      alb = mix(alb, vec3(0.080, 0.090, 0.035), smoothstep(0.62, 0.8, ruido(vXZ * 0.8 + 23.0)) * 0.75);
+      float macolla = ruido(vXZ * 12.0 + 3.0); // paja fina y, a manchones suaves, algo de verde
+      alb = mix(vec3(0.098, 0.086, 0.044), vec3(0.150, 0.128, 0.062), macolla) * (0.9 + 0.2 * mata) * (1.0 + 0.45 * grano + 1.8 * menudo);
+      alb = mix(alb, vec3(0.062, 0.080, 0.030), smoothstep(0.4, 0.85, ruido(vXZ * 1.3 + 23.0)) * 0.55);
     } else if (suelo < 7.5) { // cubresuelo: manto verde apagado con flores secas
       alb = mix(vec3(0.026, 0.052, 0.022), vec3(0.070, 0.098, 0.045), smoothstep(0.3, 0.7, ruido(vXZ * 4.5))) * (1.0 + 0.6 * grano + menudo);
       alb = mix(alb, vec3(0.13, 0.07, 0.07), smoothstep(0.78, 0.9, ruido(vXZ * 2.1 + 5.0)) * 0.6);
     } else if (suelo < 8.5) { // maicillo: grava fina clara, rastrillada a manchones
-      alb = vec3(0.225, 0.178, 0.122) * (1.0 + 0.14 * mancha + 0.2 * grano + 1.1 * menudo + 0.12 * fino * cerca);
+      alb = vec3(0.140, 0.118, 0.096) * (1.0 + 0.14 * mancha + 0.2 * grano + 1.5 * menudo + 0.12 * fino * cerca);
+      alb = mix(alb, vec3(0.26, 0.245, 0.22), smoothstep(0.68, 0.8, ruido(vXZ * 23.0)) * (1.0 - smoothstep(0.015, 0.045, px))); // piedrecillas
     } else { // adocreto de 10 × 20 cm, trabado
       vec2 q = vEje / vec2(0.2, 0.1); q.x += 0.5 * mod(floor(q.y), 2.0);
       vec2 f = fwidth(vEje / vec2(0.2, 0.1)), g = 0.5 - abs(fract(q) - 0.5);
@@ -78,29 +90,33 @@ export const VEREDA_GLSL = /* glsl */ `
 // Va después del suelo de patio y antes de pintar las calles. Usa de ahí: suelo, cls, s2, xz, dist, ov, road, trail, t2..t5,
 // cvar, near, close, dRx, dRy, satP, planta.
 export const SUELO_TERRENO = /* glsl */ `
+  float urbS = 0.0; // cuánto se cubrió este punto
+#define CON_SUELO
   { // entre la fachada y la calle (suelo_calle.js): sin tierra pelada salvo donde es real
     trail *= 1.0 - smoothstep(0.12, 0.19, ov.g) * (1.0 - smoothstep(0.38, 0.48, ov.g)); // la marca de banda no es una huella
     float urb = max(step(0.71, suelo.g), IS(5.0)) * (1.0 - IS(9.0)) * (1.0 - IS(12.0)) * (1.0 - zonaReal(xz));
-    urb *= (1.0 - smoothstep(0.025, 0.06, s2)) * (1.0 - smoothstep(250.0, 900.0, dist)) * (1.0 - 0.75 * satP);
+    urb *= (1.0 - smoothstep(0.025, 0.06, s2)) * (1.0 - smoothstep(250.0, 900.0, dist)) * (1.0 - 0.75 * satP) * (1.0 - road); // bajo la calzada, nada: se transparentaba
     if (urb > 0.001) {
       float oriente = zonaOriente(xz), px = length(dRx) + length(dRy);
       float fino = (1.0 - smoothstep(0.02, 0.09, px));
       // matas: pasto seco (regado en el oriente) donde había tierra
       float mata = smoothstep(-0.25, 0.3, t2.w + t3.w * 0.8 + t4.w * 0.3);
       vec3 cubre = oriente > 0.5 ? mix(vec3(0.044, 0.078, 0.022), vec3(0.075, 0.108, 0.034), mata)
-        : mix(mix(vec3(0.160, 0.136, 0.074), vec3(0.205, 0.172, 0.088), mata), vec3(0.070, 0.086, 0.034), smoothstep(0.1, 0.45, t1.w * 0.8 - t2.w * 0.4));
-      cubre *= 1.0 + cvar * 0.2 + (t4.w * 0.35 + t5.w * 0.45) * close;
+        : mix(mix(vec3(0.082, 0.078, 0.038), vec3(0.150, 0.126, 0.058), mata), vec3(0.046, 0.068, 0.024), smoothstep(-0.05, 0.3, t1.w * 0.8 - t2.w * 0.4 + t3.w * 0.3));
+      cubre *= 1.0 + cvar * 0.2 + (t4.w * 0.55 + t5.w * 0.8) * close;
       float patio_ = step(0.75, suelo.g);
       // en el patio, solo los lotes que eran de tierra (gCod 4); en las orillas de la ciudad, todo lo que no es planta
       float donde = patio_ > 0.5 ? step(abs(gCod - 4.0), 0.5) : 1.0 - clamp((alb.g - alb.r) * 8.0, 0.0, 1.0);
       alb = mix(alb, cubre, urb * donde * 0.92);
+      urbS = urb * max(donde, max(trail, step(0.12, ov.g)));
       // Banda junto a una calle de ciudad (overlay.js la marca en verde: 0,22 pasaje, 0,32 calle) y bermas de las anchas.
       float banda = smoothstep(0.12, 0.19, ov.g) * (1.0 - smoothstep(0.38, 0.48, ov.g));
       float pasaje = banda * (1.0 - smoothstep(0.25, 0.29, ov.g));
       float borde = max(banda, trail) * uShow.x;
       if (borde > 0.001) {
         float q = parcelHash(floor(xz / 70.0) + 31.0);
-        vec3 maicillo = vec3(0.225, 0.178, 0.122) * (1.0 + (t4.w * 0.3 + t5.w * 0.4) * close);
+        vec3 maicillo = vec3(0.135, 0.114, 0.094) * (1.0 + (t4.w * 0.35 + t5.w * 0.5) * close);
+        maicillo = mix(maicillo, vec3(0.26, 0.245, 0.22), smoothstep(0.34, 0.55, t5.x * 0.6 + t4.x * 0.55) * close); // piedrecillas
         vec3 losa = vec3(0.140, 0.134, 0.122) * (1.0 + 0.12 * (parcelHash(floor(xz / 1.8)) - 0.5) * (1.0 - smoothstep(0.3, 1.2, px)) + (t4.w * 0.14 + t5.w * 0.12) * close);
         vec2 j = 0.5 - abs(fract(xz / 1.8) - 0.5);
         losa *= 1.0 - 0.28 * (1.0 - smoothstep(0.006, 0.006 + px / 1.8, min(j.x, j.y))) * (1.0 - smoothstep(0.03, 0.14, px));
@@ -126,9 +142,14 @@ export const DESGASTE_GLSL = /* glsl */ `
       alb *= 1.0 - ve * (0.3 * (1.0 - smoothstep(-px, px, d)) + 0.3 * (1.0 - smoothstep(0.02, 0.02 + px, abs(d))) * nitido);
     }
     // grietas selladas: hilos negros que siguen el ruido, a tramos
-    vec2 gr = textureGrad(uNoise, xz / 9.0, dRx / 9.0, dRy / 9.0).xw;
-    float hilo = 1.0 - smoothstep(0.004, 0.004 + px * 0.09, abs(gr.x - 0.07));
-    alb *= 1.0 - 0.45 * hilo * smoothstep(-0.05, 0.2, t2.w) * nitido * ve;
+    // una grieta transversal algo quebrada cada tanto, en x o en z según el cuadro (las calles van casi todas en esos ejes)
+    vec2 gc = floor(xz / 9.0), gf = xz - gc * 9.0;
+    if (parcelHash(gc + 61.0) < 0.45) {
+      vec2 u = parcelHash(gc + 67.0) < 0.5 ? gf : gf.yx;
+      float corre = abs(u.x - 4.5 - 2.5 * (parcelHash(gc + 71.0) - 0.5) - t3.w * 0.35 - t5.w * 0.06);
+      float hilo = (1.0 - smoothstep(0.008, 0.008 + px * 0.7, corre)) * (1.0 - smoothstep(2.2, 4.0, abs(u.y - 4.5)));
+      alb *= 1.0 - 0.5 * hilo * nitido * ve;
+    }
     // tapas de cámara, hoyos chicos y manchas de aceite: a lo más una cosa por cuadro de 11 m
     vec2 cc = floor(xz / 11.0), cf = xz - cc * 11.0;
     float k = parcelHash(cc + 203.0);
