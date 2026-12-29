@@ -240,7 +240,7 @@ export class Estacionamientos {
         const x = x0 + f.ax * du + rx * lat, z = z0 + f.az * du + rz * lat;
         const ux = Math.sin(giro), uz = Math.cos(giro), y = hf.height(x, z, true), dy = hf.height(x + ux, z + uz, true) - hf.height(x - ux, z - uz, true);
         const sol = this.vida ? this.vida.autos.sol(x, y + 1.2, z) : 1, inc = Math.atan2(dy, 2);
-        out.push({ x, z, y: y - baja, fx: ux, fz: uz, giro, inc, mod, largo, alto, c0, c1, sol, sombra: true, ruedas: k !== F.CHATARRA });
+        out.push({ x, z, y: y - baja, fx: ux, fz: uz, giro, inc, mod, largo, alto, c0, c1, sol, sombra: true, ruedas: k !== F.CHATARRA, taxi: k === F.TAXI });
         if (k === F.CHATARRA && azar(x0, z0, 8) < 0.35) { // otro encima
           const h = FICHA[mod].h * alto - 0.24, g2 = giro + (r2 - 0.5) * 0.3, m2 = elige('quieto', r3 * 0.9), cl = Math.min(1, 2.0 / FICHA[m2].l), col = color(['6E4A36', '8D8A80', '55636B', '7A3A22', '9A9DA0'][Math.floor(r1 * 5)]);
           out.push({ x, z, y: y - baja + h, ruedas: false, fx: Math.sin(g2), fz: Math.cos(g2), giro: g2, inc, mod: m2, largo: cl, alto: 0.92, c0: col, c1: col, sol, sombra: false });
@@ -400,6 +400,7 @@ export class Estacionamientos {
       const nuevo = Math.min(1, (ahora - c.t0) / 800);
       for (let i = 0; i < autos.length && n < tope; i++) {
         const g = autos[i], x = g.x - cx, y = g.y - cy, z = g.z - cz, d = Math.hypot(x, y + 1, z), pres = Math.min(nuevo, (R - d) / BORDE, 1); if (pres <= 0) continue;
+        if (g.taxi && this.vida.ferias && this.vida.ferias.tapa(g.x, g.z, g.fx, g.fz)) continue; // calle con feria (ferias.js)
         if (d > 16 && (x * f.x + (y + 1) * f.y + z * f.z) / d < ancho - 7 / d) continue;
         let nivel = d; if (d < 55) { if (cerca >= topeCerca) nivel = 56; else cerca++; }
         flota.pon(g.mod, x, y, z, g.giro, g.inc, pres, g.sol, g.ruedas ? -1 : -2, g.c0, g.c1, g.largo, g.alto, 0, nivel); n++;
@@ -423,6 +424,7 @@ export class Estacionamientos {
       }
       for (const g of c.autos || []) {
         const dx = p[0] - g.x, dz = p[1] - g.z; if (dx > 7 || dx < -7 || dz > 7 || dz < -7) continue;
+        if (g.taxi && this.vida && this.vida.ferias && this.vida.ferias.tapa(g.x, g.z, g.fx, g.fz)) continue;
         const Fi = FICHA[g.mod]; if (y > g.y + Fi.h * g.alto - 0.1 || y < g.y - 1.5) continue;
         let a = dx * g.fx + dz * g.fz, l = dx * g.fz - dz * g.fx; const A = Fi.l * g.largo + r, B = Fi.a + r; if (Math.abs(a) >= A || Math.abs(l) >= B) continue;
         if (A - Math.abs(a) < B - Math.abs(l)) a = Math.sign(a || 1) * A; else l = Math.sign(l || 1) * B; p[0] = g.x + a * g.fx + l * g.fz; p[1] = g.z + a * g.fz - l * g.fx;

@@ -38,6 +38,7 @@ import { Servicentros } from './servicentros.js';
 import { Canchas } from './canchas.js';
 import { Monumentos } from './monumentos.js';
 import { Estacionamientos } from './estacionamientos.js';
+import { Ferias } from './ferias.js';
 import { casasFuera } from './casas_fuera.js';
 import { Rieles } from './rieles.js';
 import { Aeropuerto } from './aeropuerto.js';
@@ -91,7 +92,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26hb';
+const VERSION = '2026-12-26hc';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -291,6 +292,11 @@ vec3 CustomToneMapping(vec3 color) {
     monumentos.alLlegar = (x0, z0) => { if (props.zoneCells) props._invalidate(x0, z0, [0, 1, 2, 3, 4, 6, 7, 9]); };
   }
   for (const o of obras2) { scene.add(o.group); o.alLlegar = (x0, z0) => { if (props.zoneCells) props._invalidate(x0, z0, [0, 1, 2, 3, 4, 6, 7, 9]); }; }
+  // ferias libres en su calle, el día y a la hora que corresponde (data/ferias/); ?ferias=0 las apaga y ?dia=0..6 elige el día.
+  // Antes de jugar solo se pide su índice.
+  const qf = new URLSearchParams(location.search);
+  const ferias = qf.get('ferias') !== '0' ? new Ferias({ hf, manifest, env, shadowTex: shadows.tex, infra, dia: qf.get('dia'), liviano: quality.tier !== 'hi' }) : null;
+  if (ferias) scene.add(ferias.group);
   const rio = infra && infra.cadenas.length ? new Rio({ hf, env: env.uniforms, infra, noise: tex.noise, shadowTex: shadows.tex, manifest }) : null; // agua del Mapocho y del canal
   if (rio) { scene.add(rio.group); infra.rio = rio; }
   if (paisaje) scene.add(paisaje.group);
@@ -326,6 +332,8 @@ vec3 CustomToneMapping(vec3 color) {
     estac.alTaxi = () => { for (const c of vida.calle.cuadros.values()) c.vieja = true; vida.calle.al_dia = ''; };
     vida.extras.push((x, z, y) => estac.choca(x, z, y));
   }
+  if (vida.viva) vida.viva.objetos = objetos; // para que la gente se siente en las bancas
+  if (ferias) vida.ponFerias(ferias);
   const letreros = new Letreros({ env: env.uniforms, hf, props, renderer, liviano: quality.tier !== 'hi' }); // placas de calle y señales de tránsito
   scene.add(letreros.group);
   if (monumentos) monumentos.letreros = () => letreros.lista; // nada queda metido en un poste de letrero
@@ -361,7 +369,7 @@ vec3 CustomToneMapping(vec3 color) {
   // Dibujar sin esto los compila uno detrás de otro y congela la página varios segundos.
   // Se piden aquí para que avancen mientras se espera al worker de tallado.
   // Los grupos de `despues` no se ven al partir: se sacan de la escena, se compilan aparte y vuelven cuando están listos.
-  const despues = [vida.group, props.lejos?.group, paisaje?.group, letreros.group].filter(Boolean).map((g) => ({ g, padre: g.parent }));
+  const despues = [vida.group, props.lejos?.group, paisaje?.group, letreros.group, ferias?.group].filter(Boolean).map((g) => ({ g, padre: g.parent }));
   for (const { g, padre } of despues) padre.remove(g);
   // Materiales cuya malla se arma recién al acercarse (o que solo se asignan de cerca): una malla vacía basta para pedirlos.
   const vacia = new THREE.BufferGeometry(), previos = new THREE.Group();
@@ -513,6 +521,12 @@ vec3 CustomToneMapping(vec3 color) {
     estac.omite = canchas?.omite || ((x, z) => armas.dentro(x, z) || plazaNunoa.dentro(x, z) || puentePiso.pisado(x, z) || (!!cuadra && cuadra.tapa(x, z, true))); // ahí manda lo hecho a mano
     if (equip) { const antes = estac.omite; estac.omite = (x, z) => antes(x, z) || !!equip.edificio(x, z, 0.5); } // ni autos dentro de un edificio nuevo
     const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return estac.choca(c[0], c[1], y); };
+  }
+  if (ferias) {
+    { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return ferias.choca(c[0], c[1], y); }; }
+    // el nombre de las ferias de hoy, al acercarse
+    const nombres = () => { labels.items = labels.items.filter((l) => l.kind !== 'feria'); const hh = (h) => `${Math.floor(h)}${h % 1 ? ':' + String(Math.round((h % 1) * 60)).padStart(2, '0') : ''}`; labels.add(ferias.lista.filter((q) => ferias.hoy(q)).map((q) => ({ kind: 'feria', name: ferias.rotulo(q), note: `${ferias.semana}, ${hh(q.h0)} a ${hh(q.h1)}`, x: q.x, z: q.z, range: 450, lift: 7 }))); };
+    ferias.listo.then(nombres); ferias.alCambiar = nombres;
   }
   // lo de adentro de plazas y parques (data/plazas/); ?plazas=0 lo apaga. Antes de jugar solo pide su índice.
   const plazas = new URLSearchParams(location.search).get('plazas') !== '0' ? new Plazas({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
@@ -703,6 +717,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (started) monumentos?.update(camera);
     if (started) equip?.update(camera);
     if (started) estac?.update(camera);
+    if (started) ferias?.update(camera);
     if (started) plazas?.update(camera);
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
@@ -817,6 +832,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.aeropuerto = aeropuerto;
   window.__juego.equip = equip;
   window.__juego.estac = estac;
+  window.__juego.ferias = ferias;
   window.__juego.plazas = plazas;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
