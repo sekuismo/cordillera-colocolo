@@ -63,6 +63,11 @@ for (const s of sitios) {
       for (let i = 0; i < 300; i++) { R.update(c, 0.0001); if (!R.obra.obra && !R.obra.sucio) break; }
       R.update(c, 0.0001);
     }
+    if (s.vuelo !== undefined && J.aeropuerto?.datos) { // fija el segundo del ciclo del avión que se mueve
+      const P = J.aeropuerto; P.t0 = 225 * 240; P.t = s.vuelo;
+      for (let i = 0; i < 300; i++) { P.update(c, 0); if (!P.obra.obra && !P.obra.sucio) break; }
+      P.update(c, 0);
+    }
     J.cat.root.visible = false;
     J.renderer.info.autoReset = false; J.renderer.info.reset();
     J.renderer.render(J.scene, c);

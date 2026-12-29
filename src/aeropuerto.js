@@ -7,7 +7,7 @@ import { Obra, Molde, PISTA, RODAJE, LOSA, TIERRA, PINTURA, HELI, HORMIGON, SOLI
 import { escribe } from './servicentros.js';
 
 const CUADRO = 384, ZONA = 4096;
-const ALCANCES = [[550, 1700, 6500], [300, 900, 4000]], TOPES = [[150000, 230000], [70000, 100000]];
+const ALCANCES = [[380, 1700, 6500], [220, 900, 4000]], TOPES = [[240000, 230000], [110000, 100000]];
 const BLANCO = [0.68, 0.69, 0.69], GRIS = [0.19, 0.2, 0.21], METAL = [0.42, 0.44, 0.45], OSCURO = [0.02, 0.022, 0.026], CRISTAL = [0.02, 0.05, 0.07], HORM = [0.34, 0.33, 0.3], AMAR = [0.72, 0.47, 0.01], ROJO = [0.55, 0.03, 0.012], NARANJO = [0.75, 0.16, 0.01];
 const COLAS = [[0.008, 0.035, 0.2], [0.45, 0.018, 0.015], [0.012, 0.17, 0.07], [0.13, 0.025, 0.24]]; // azul, rojo, verde, violeta
 
@@ -145,7 +145,7 @@ export class Aeropuerto {
     };
     for (const [c, w, tierra, ref] of d.pistas) {
       const p = pts(c), W = w / 10; let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
-      cinta(p, W, tierra ? TIERRA : PISTA, tierra ? 1 : L, 0.11);
+      cinta(p, W, tierra ? TIERRA : PISTA, tierra ? 1 : L, 0.18);
       const m = /^(\d\d)([LRC]?)\/(\d\d)([LRC]?)$/.exec(ref);
       if (m && !tierra && L > 700) {
         for (const [num, letra] of [[m[1], m[2]], [m[3], m[4]]]) {
@@ -156,7 +156,7 @@ export class Aeropuerto {
         }
       }
     }
-    for (const [c, w, tierra] of d.rodajes) { const p = pts(c); cinta(p, w / 10, tierra ? TIERRA : RODAJE, tierra ? 0 : null, 0.08, 0); }
+    for (const [c, w, tierra] of d.rodajes) { const p = pts(c); cinta(p, w / 10, tierra ? TIERRA : RODAJE, tierra ? 0 : null, 0.155, 0); }
     for (const [c, tierra] of d.losas) {
       const p = pts(c); if (p.length < 3) continue; this._area(p);
       const pila = THREE.ShapeUtils.triangulateShape(p.map(([x, z]) => new THREE.Vector2(x, z)), []).map((t) => t.map((i) => p[i])), por = new Map();
@@ -274,32 +274,44 @@ export class Aeropuerto {
     let n = 0;
     for (const o of p.cosas) {
       if (lod === 2 && !o.lejos) continue;
-      this['_' + o.k](M, o, ox, oz, lod);
-      if (o.k !== 'cinta' || ++n % 8 === 0) yield;
+      if (o.k === 'cinta' || o.k === 'losa') yield* this['_' + o.k](M, o, ox, oz, lod); else this['_' + o.k](M, o, ox, oz, lod);
+      if (o.k !== 'cinta' || ++n % 4 === 0) yield;
     }
     return M;
   }
   _y(x, z) { return this.hf.height(x, z, true); }
-  _cinta(M, o, ox, oz) {
-    const cruz = o.w > 30 ? 4 : o.w > 12 ? 2 : 1;
-    const P = (q, s, u) => { const x = q[0] + o.nx * u, z = q[1] + o.nz * u; return [x - ox, this._y(x, z) + o.alto, z - oz, u, s]; };
-    for (let i = 0; i < cruz; i++) {
-      const u0 = o.w * (i / cruz - 0.5), u1 = o.w * ((i + 1) / cruz - 0.5);
-      M.paño(P(o.a, o.s0, u0), P(o.a, o.s0, u1), P(o.b, o.s1, u1), P(o.b, o.s1, u0), o.tipo, o.L, o.w);
+  // Cerca, con vértices cada 12 m como mucho: el terreno tiene relieve fino y con tramos largos asomaba entre medio.
+  *_cinta(M, o, ox, oz, lod) {
+    const cruz = o.w > 30 ? 4 : o.w > 12 ? 2 : 1, largo = lod ? 1 : Math.max(1, Math.ceil((o.s1 - o.s0) / 12));
+    const P = (t, u) => { const x = o.a[0] + (o.b[0] - o.a[0]) * t + o.nx * u, z = o.a[1] + (o.b[1] - o.a[1]) * t + o.nz * u; return [x - ox, this._y(x, z) + o.alto, z - oz, u, o.s0 + (o.s1 - o.s0) * t]; };
+    for (let k = 0; k < largo; k++) for (let i = 0; i < cruz; i++) {
+      const u0 = o.w * (i / cruz - 0.5), u1 = o.w * ((i + 1) / cruz - 0.5), a = k / largo, b = (k + 1) / largo;
+      M.paño(P(a, u0), P(a, u1), P(b, u1), P(b, u0), o.tipo, o.L, o.w);
     }
   }
-  _losa(M, o, ox, oz) {
-    for (const T of o.T) for (const [x, z] of T) M.sv([x - ox, this._y(x, z) + 0.05, z - oz], [0, 1, 0], x, z, o.tierra ? 0 : 0, o.tierra ? TIERRA : LOSA, 100);
+  *_losa(M, o, ox, oz, lod) {
+    const max = lod ? 40 : 12, tipo = o.tierra ? TIERRA : LOSA, alto = new Map();
+    const y = (x, z) => { const k = x * 100003 + z; let v = alto.get(k); if (v === undefined) alto.set(k, (v = this._y(x, z) + 0.125)); return v; };
+    let n = 0;
+    for (const T0 of o.T) {
+      const pila = [T0];
+      while (pila.length) {
+        const T = pila.pop(), l = [0, 1, 2].map((i) => Math.hypot(T[(i + 1) % 3][0] - T[i][0], T[(i + 1) % 3][1] - T[i][1])), m = Math.max(...l);
+        if (m <= max) { for (const [x, z] of T) M.sv([x - ox, y(x, z), z - oz], [0, 1, 0], x, z, 0, tipo, 100); if (++n % 40 === 0) yield; continue; }
+        const i = l.indexOf(m), a = T[i], b = T[(i + 1) % 3], c = T[(i + 2) % 3], h = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        pila.push([a, h, c], [h, b, c]);
+      }
+    }
   }
   _numero(M, o, ox, oz, lod) {
     if (lod > 1) return;
     const alto = o.grande ? 14 : 8, rx = -o.uz, rz = o.ux, letras = [];
-    const pinta = (t, ade) => escribe(letras, t, alto, (u, v) => { const x = o.x + o.ux * (ade + v) + rx * u, z = o.z + o.uz * (ade + v) + rz * u; return [x, this._y(x, z) + 0.14, z]; }, BLANCO, 0, alto * 1.6);
+    const pinta = (t, ade) => escribe(letras, t, alto, (u, v) => { const x = o.x + o.ux * (ade + v) + rx * u, z = o.z + o.uz * (ade + v) + rz * u; return [x, this._y(x, z) + 0.2, z]; }, BLANCO, 0, alto * 1.6);
     pinta(o.num, o.grande ? 66 : 30); if (o.letra) pinta(o.letra, o.grande ? 45 : 17);
     for (let i = 0; i < letras.length; i += 10) M.sv([letras[i] - ox, letras[i + 1], letras[i + 2] - oz], [0, 1, 0], 0, 0, 0, PINTURA);
   }
   _heli(M, o, ox, oz) {
-    const P = (u, v) => { const x = o.x + u, z = o.z + v; return [x - ox, this._y(x, z) + 0.09, z - oz, u, v]; }, r = o.r;
+    const P = (u, v) => { const x = o.x + u, z = o.z + v; return [x - ox, this._y(x, z) + 0.19, z - oz, u, v]; }, r = o.r;
     M.paño(P(-r, -r), P(r, -r), P(r, r), P(-r, r), HELI, 0, r);
   }
   _terminal(M, o, ox, oz, lod) {

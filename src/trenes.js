@@ -42,9 +42,9 @@ export function moldeCoche(t, c, clase = SOLIDO, a0 = 0, simple = false) {
     K(-h + 0.4, h - 0.4 - punta * 1.9, 3.95, 4.15, 1.2, GRIS);
     // ventanas y puertas a los dos lados
     for (const z of [-1.51, 1.51]) {
-      const lado = (x0, x1, y0, y1, col, luz, cl) => { const a = [x0, y0, z], b = [x1, y0, z], d = [x1, y1, z], e = [x0, y1, z]; M.quad(a, b, d, e, col, luz, cl === VIDRIO && clase === SOLIDO ? VIDRIO : clase, a0); };
+      const lado = (x0, x1, y0, y1, col, luz, cl, sale = 0) => { const w = z * (1 + sale), a = [x0, y0, w], b = [x1, y0, w], d = [x1, y1, w], e = [x0, y1, w]; M.quad(a, b, d, e, col, luz, cl === VIDRIO && clase === SOLIDO ? VIDRIO : clase, a0); };
       lado(-h + 0.7, h - 0.7 - punta * 1.6, 2.35, 3.35, CRISTAL, 0.9);
-      if (!simple) for (const x of [-h * 0.55, h * 0.4]) { lado(x - 0.75, x + 0.75, 1.15, 3.45, BLANCO, 0); lado(x - 0.65, x - 0.05, 2.2, 3.35, CRISTAL, 0.7); lado(x + 0.05, x + 0.65, 2.2, 3.35, CRISTAL, 0.7); }
+      if (!simple) for (const x of [-h * 0.55, h * 0.4]) { lado(x - 0.75, x + 0.75, 1.15, 3.45, BLANCO, 0, 0, 0.012); lado(x - 0.65, x - 0.05, 2.2, 3.35, CRISTAL, 0.7, 0, 0.022); lado(x + 0.05, x + 0.65, 2.2, 3.35, CRISTAL, 0.7, 0, 0.022); }
     }
     if (punta) { // frente inclinado con parabrisas y focos
       const x = h - 1.6, z = 1.5, T = (a, b, c2, d, col, luz) => M.quad(a, b, c2, d, col, luz, clase, a0);
