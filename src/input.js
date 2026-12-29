@@ -1,3 +1,4 @@
+import { NUEVO } from './animals.js';
 // Entrada unificada: teclado + mouse en escritorio, joystick virtual + arrastre + pellizco en pantallas táctiles,
 // y control de consola (Gamepad API, mapeo estándar: Xbox, PlayStation, Switch Pro y la mayoría de los genéricos).
 // Botones del control → la misma acción que su tecla. Los que se mantienen apretados (saltar, bajar, acelerar) se leen aparte.
@@ -95,8 +96,8 @@ export class Input {
     let padJump = false, padDown = false, padBoost = false;
     const g = this._pad();
     if (g) {
-      const lx = dead(g.axes[0] || 0), ly = dead(g.axes[1] || 0), rx = dead(g.axes[2] || 0), ry = dead(g.axes[3] || 0);
-      if (!(x || y) && (lx || ly)) { x = lx; y = -ly; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (y < -0.5) this.auto = false; }
+      const lx = NUEVO ? g.axes[0] || 0 : dead(g.axes[0] || 0), ly = NUEVO ? g.axes[1] || 0 : dead(g.axes[1] || 0), rx = dead(g.axes[2] || 0), ry = dead(g.axes[3] || 0);
+      if (!(x || y) && (NUEVO ? Math.hypot(lx, ly) > 0.12 : lx || ly)) { x = lx; y = -ly; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (y < -0.5) this.auto = false; }
       // Stick derecho: mirar. Respuesta cuadrática, para apuntar fino cerca del centro y girar rápido a fondo.
       if (rx || ry) { this.lookX += rx * Math.abs(rx) * 640 * dt; this.lookY += ry * Math.abs(ry) * 430 * dt; this.lastLook = performance.now() / 1000; }
       const b = g.buttons, down = (i) => !!b[i] && (b[i].pressed || b[i].value > 0.5), P = this.padPrev;
@@ -113,6 +114,10 @@ export class Input {
       }
       padJump = down(0); padDown = down(1) || down(6); padBoost = down(7);
       if (down(12)) this.zoom -= dt * 3.5; if (down(13)) this.zoom += dt * 3.5; // cruceta arriba/abajo: acercar o alejar la cámara
+    }
+    // Palancas (táctil y control): zona muerta redonda y respuesta pareja hasta el tope. El teclado no cambia.
+    if (NUEVO && (x || y) && !(k.has('KeyW') || k.has('KeyA') || k.has('KeyS') || k.has('KeyD') || k.has('ArrowUp') || k.has('ArrowDown') || k.has('ArrowLeft') || k.has('ArrowRight'))) {
+      const l = Math.hypot(x, y), r = l < 0.1 ? 0 : Math.min(1, (l - 0.1) / 0.82); x *= r / l; y *= r / l;
     }
     if (this.auto && !(x || y)) y = 1;
     this.move.x = x; this.move.y = y;

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { COMMON_VERT } from './shaders.js';
 import { Piel, Huesos, dobla } from './cuerpo.js';
+import { NUEVO } from './animals.js';
 
 export const CAT_SCALE = 1.0; // tamaño real: el modelo a escala 1 mide ~60 cm de nariz a grupa, 29 cm de cola y ~34 cm a la cruz
 
@@ -255,7 +256,7 @@ export class Cat {
     });
     this.C0 = new THREE.Vector3(0, E.lomo, -0.01); this.cue = vec(E.cuello); this.cab = vec(E.cabeza); this.col = vec(E.cola);
     this.qp = [0, 1, 2, 3, 4].map(() => new THREE.Quaternion()); this.pp = [0, 1, 2, 3, 4].map(V); this.colaA = Array.from({ length: E.nCola }, () => [0, 0]);
-    this.cycle = 0; this.gait = 0; this.speedSmooth = 0; this.air = 0; this.tuck = 0; this.lean = 0; this.giro = 0; this.golpe = 0; this.vg = 0; this.quieto = 0; this.enAire = false; this.vyAnt = 0;
+    this._dy = 0; this._d1 = 0; this._y = null; this.acc = 0; this.cycle = 0; this.gait = 0; this.speedSmooth = 0; this.air = 0; this.tuck = 0; this.lean = 0; this.giro = 0; this.golpe = 0; this.vg = 0; this.quieto = 0; this.enAire = false; this.vyAnt = 0;
     this._up = new THREE.Vector3(0, 1, 0); this._m = new THREE.Matrix4(); this._f = V(); this._r = V(); this._n = V(); this._qi = new THREE.Quaternion();
     this._reposo();
     this.mat = new THREE.ShaderMaterial({
@@ -281,19 +282,26 @@ export class Cat {
   update(dt, t, { x, y, z, heading, speed, normal, airborne, vy, spin = 0, turn = 0, tuck = 0 }) {
     const k = (r) => 1 - Math.exp(-dt * r), E = this.E;
     const salto = Math.hypot(x - this.root.position.x, z - this.root.position.z) > Math.max(2, speed * dt * 3 + 1); // reaparece en otro lugar
-    this.root.position.set(x, y, z); this._px = x; this._py = y; this._pz = z; this._sue = normal.suelo;
+    // Un escalón sube o baja el cuerpo en unos cuadros y no de golpe; las patas siguen clavadas donde pisan.
+    const sube = this._y === null || salto || airborne || this.enAire ? 0 : y - this._y, extra = sube - this._d1; // lo que no viene de la pendiente
+    if (NUEVO && Math.abs(extra) > 0.05) this._dy = Math.max(-0.5, Math.min(0.5, this._dy - extra)); else this._d1 = sube;
+    this._dy *= salto ? 0 : Math.exp(-dt * 12); this._y = y;
+    this.root.position.set(x, y + this._dy, z); this._px = x; this._py = y; this._pz = z; this._sue = normal.suelo;
     this._up.lerp(airborne ? this._n.set(0, 1, 0) : normal, salto ? 1 : k(9)).normalize(); // sigue la pendiente, manteniendo el rumbo
     this._f.set(Math.sin(heading), 0, Math.cos(heading)); this._r.crossVectors(this._up, this._f).normalize(); this._f.crossVectors(this._r, this._up).normalize();
     this.root.quaternion.setFromRotationMatrix(this._m.makeBasis(this._r, this._up, this._f)); this._qi.copy(this.root.quaternion).invert();
 
+    const antes = this.speedSmooth;
     this.speedSmooth += (speed - this.speedSmooth) * k(10); if (salto) this.speedSmooth = speed;
+    // Peso: al partir se agacha hacia adelante y al frenar clava las patas traseras; en el puma se nota más.
+    this.acc += ((NUEVO && !salto && !airborne ? clamp((this.speedSmooth - antes) / Math.max(dt, 1e-3) / this.scale, -30, 30) : 0) - this.acc) * k(8);
     const v = this.speedSmooth / this.scale; // velocidad en "tamaños de gato"
     this.gait += ((v < 2.4 ? 0 : v < 5.6 ? 1 : 2) - this.gait) * k(6); // 0 = paso, 1 = trote, 2 = galope
     const g = this.gait, g1 = Math.min(g, 1), gal = Math.max(0, g - 1), anda = suave(0.12, 0.5, v);
     this.air += ((airborne ? 1 : 0) - this.air) * k(airborne ? 11 : 16); this.tuck += (tuck - this.tuck) * k(10);
     const air = this.air, tk = this.tuck, rueda = Math.min(1, Math.abs(Math.sin(spin * 0.5)) * 1.6);
     // Aterrizaje: el cuerpo se hunde sobre las patas según el golpe y vuelve, como un resorte amortiguado.
-    if (this.enAire && !airborne) this.vg = -clamp(-this.vyAnt * 0.07, 0, 0.85);
+    if (this.enAire && !airborne) this.vg = -clamp(-this.vyAnt * (NUEVO && this.puma ? 0.09 : 0.07), 0, NUEVO && this.puma ? 1.05 : 0.85);
     this.enAire = airborne; if (airborne) this.vyAnt = vy;
     for (let i = 0, d = dt / 2; i < 2; i++) { this.vg += (-this.golpe * 230 - this.vg * 21) * d; this.golpe = clamp(this.golpe + this.vg * d, -0.085, 0.02); }
 
@@ -330,7 +338,7 @@ export class Cat {
           if (L.ap) { L.ap = false; L.de.copy(L.p); }
           const u = (ph - beta) / (1 - beta), e = u * u * (3 - 2 * u);
           this._aMundo(a1.set(rx, 0, rz + S * 0.5), mundo); mundo.y = this._suelo(mundo.x, mundo.z); this._aLocal(mundo, a2); a2.y += L.T.y;
-          L.p.lerpVectors(L.de, a2, e); L.alza = Math.sin(Math.PI * Math.pow(u, 0.8)); L.p.y += L.alza * alza * (L.fr ? 1 : 0.85);
+          L.p.lerpVectors(L.de, a2, e); L.alza = Math.sin(Math.PI * Math.pow(u, 0.8)); if (NUEVO) L.alza = Math.max(L.alza, 0.52); L.p.y += L.alza * alza * (L.fr ? 1 : 0.85); // se despega de una: si no, la garra barre el suelo al partir y al llegar
         }
       } else { // quieto: si un pie quedó lejos de su lugar, da un pasito y se acomoda (de a dos, en diagonal)
         this._aMundo(a1, mundo); mundo.y = this._suelo(mundo.x, mundo.z); this._aLocal(mundo, a2); a2.y += L.T.y;
@@ -351,8 +359,9 @@ export class Cat {
     const C = this.pp[1].set(0, E.lomo + baja - 0.010 * g1 * anda - 0.026 * gal * anda + 0.0018 * resp + Math.sin(cyc * 2 + 0.6) * 0.0045 * mov * (1 - gal) + Math.sin(cyc + 0.7) * 0.016 * gal * mov + this.golpe, this.C0.z);
     if (spin) C.y = lerp(C.y, 0.17, rueda * (airborne ? 0 : 1));
     const cab = Math.sin(cyc + 0.35) * 0.075 * gal * mov - air * clamp(vy * 0.045, -0.45, 0.5) * (1 - tk) * (1 - rueda) - this.golpe * 1.2, vai = Math.sin(cyc) * mov * (1 - gal);
-    this.qp[1].setFromEuler(eu.set(cab + spin, 0, this.lean + vai * 0.025));
-    const ondula = this.giro * 0.055 * anda;
+    const peso = clamp(this.acc * (this.puma ? 0.007 : 0.004), -0.11, 0.09) * (1 - air);
+    this.qp[1].setFromEuler(eu.set(cab + spin + peso, 0, this.lean + vai * 0.025));
+    const ondula = this.giro * (NUEVO ? 0.085 : 0.055) * anda;
     this.qp[0].copy(this.qp[1]).multiply(q1.setFromEuler(eu.set(flex, -ondula * 0.8 + vai * 0.05, -vai * 0.05)));
     this.qp[2].copy(this.qp[1]).multiply(q1.setFromEuler(eu.set(-flex * 0.85, ondula - vai * 0.045, vai * 0.045)));
     for (let i = 0; i < 3; i++) this.hu.pon(i, C, this.qp[i]);

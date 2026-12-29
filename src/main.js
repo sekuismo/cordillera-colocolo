@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Agua } from './agua.js';
 import { cargarEspecies } from './arboles.js';
 import { Pantalla } from './pantalla.js';
 import { quietos } from './quietos.js';
@@ -95,7 +96,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26hl';
+const VERSION = '2026-12-26hm';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -595,7 +596,9 @@ vec3 CustomToneMapping(vec3 color) {
   let offT = 0;
   ui.pickAnimal(ui.saved.animal, false);
   const recorrido = (ui.recorrido = new Recorrido({ ui, player, hf, audio, input })); // también deja al animal en el punto de partida
-  const isWater = () => !player.onDeck && hf.slope2(player.x, player.z) < 2.5e-5;
+  const agua = new Agua({ lagos: data.lines.lake, rios: props.river, calles: props.streets, clase: (x, z) => props._cls(x, z), plano: (x, z) => hf.slope2(x, z) < 2.5e-5 });
+  player.agua = (x, z) => agua.hay(x, z);
+  const isWater = () => !player.onDeck && agua.hay(player.x, player.z);
   player.onEvent = (n, v) => {
     if (n === 'jump' || n === 'jump2') audio.play(player.animal.fly ? 'flap' : 'jump', { gain: n === 'jump2' ? 0.7 : 1 });
     else if (n === 'land' && v > 3) {
@@ -727,7 +730,7 @@ vec3 CustomToneMapping(vec3 color) {
     // Sonido: el estado del mundo que escucha el animal. El agua cercana se muestrea dos veces por segundo.
     if ((waterTick -= dt) <= 0) {
       waterTick = 0.5; let n = 0;
-      for (let i = 0; i < 8; i++) { const a = i * 0.785, r = i & 1 ? 40 : 16; if (hf.slope2(player.x + Math.cos(a) * r, player.z + Math.sin(a) * r) < 2.5e-5) n++; }
+      for (let i = 0; i < 8; i++) { const a = i * 0.785, r = i & 1 ? 40 : 16; if (agua.hay(player.x + Math.cos(a) * r, player.z + Math.sin(a) * r)) n++; }
       water = Math.max(player.swimming ? 1 : 0, n / 8) * Math.max(0, 1 - agl / 120);
     }
     snd.animal = player.animal.id; snd.speed = player.speed; snd.grounded = player.grounded; snd.flying = player.flying; snd.flap = player.flap; snd.swimming = player.swimming;
