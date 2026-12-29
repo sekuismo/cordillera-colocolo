@@ -1207,6 +1207,7 @@ export class Props {
     for (const rj = job.rj; rj && rj.i < rj.n; rj.i++) { if (performance.now() > fin) return false; rj.tramo(rj.i, (x, z, giro, largo, v) => pon(x, z, giro + FIJO, largo, v, false, true)); }
     if (job.entradas) job.entradas.portones(pone);
     for (let b = job.portones, n = 0; b && n * 10 < b.byteLength; n++) porton(b, n, job.data.x0, job.data.z0, (x, z, giro, largo, v) => { const k = Math.floor(x / C) * 65536 + Math.floor(z / C); let l = m.get(k); if (!l) { m.set(k, (l = [])); job.put.push(8, k); } l.push(x, z, giro, largo, v); });
+    this.alCerrar?.(job.data.x0, job.data.z0); // equipamiento.js quita de lo ya armado lo que queda bajo sus edificios
     this._invalidate(job.data.x0, job.data.z0, [3, 8]); return true;
   }
   // Recorrido vitrina (data/arboles_reglas.json): [tipo, variante] o null si vale la regla general de arriba.

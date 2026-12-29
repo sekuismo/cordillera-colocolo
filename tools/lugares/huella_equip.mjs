@@ -15,7 +15,7 @@ const filas = (a) => { const s = new Map(); for (let i = 0; i < (a?.length || 0)
 const antes = new Map();
 for (const k of zonas) { const z = await J.zona(k, { cierros: true, crudo: true }); antes.set(k, { c: z.datos, r: z.rejas, sha: z.sha }); }
 for (const k of zonas) await E.zona(k);
-E.engancha(J.props); J.props.real && (E.props = null); // en el arnés las zonas se arman de nuevo, no hay celdas que limpiar
+if (!process.env.IGUAL) E.engancha(J.props); // IGUAL=1: dos pasadas sin edificios, para ver cuánto varía el arnés solo
 const T = { zonas: zonas.length, zonasConCasasMenos: 0, casasMenos: 0, casasNuevas: 0, casasMenosSinEdificio: 0, cierrosMenos: 0, cierrosNuevos: 0, cierrosMenosLejos: 0, otrosCambios: 0 };
 for (const k of zonas) {
   const a = antes.get(k), z = await J.zona(k, { cierros: true, crudo: true });

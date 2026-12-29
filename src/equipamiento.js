@@ -226,9 +226,10 @@ export class Equipamiento {
   // Para props.js: casas que no se reparten, cierros que se abren y árboles y matas que no van.
   engancha(props) {
     this.props = props;
-    const t = props.tapada, a = props.abreCierro, ar = props.sinArbol, ma = props.sinMatas;
+    const t = props.tapada, ac = props.alCerrar, ar = props.sinArbol, ma = props.sinMatas;
     props.tapada = (x, z) => (t ? t(x, z) : false) || this.tapada(x, z);
-    props.abreCierro = (x, z, giro, largo) => (a ? a(x, z, giro, largo) : false) || this.abre(x, z, giro, largo);
+    // los cierros se quitan cuando la zona ya está armada: hacerlo a mitad de camino cambiaba lo que deciden las rejas de OSM
+    props.alCerrar = (x0, z0) => { ac?.(x0, z0); this._despeja(x0, z0); };
     props.sinArbol = (x, z) => (ar ? ar(x, z) : false) || !!this.edificio(x, z, 1.4);
     props.sinMatas = (x, z) => (ma ? ma(x, z) : false) || !!this.edificio(x, z, 0.3);
   }
