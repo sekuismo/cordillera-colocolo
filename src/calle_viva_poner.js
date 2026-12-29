@@ -96,13 +96,6 @@ const ROJO = [0.40, 0.03, 0.02], VERDE = [0.03, 0.11, 0.035], AMARILLO = [0.72, 
 const PLACAS = [[BLANCO, NEGRO], [AZUL, BLANCO], [NEGRO, BLANCO], [CREMA, CAFE]];
 const de = (l, u) => l[Math.min(l.length - 1, Math.floor(u * l.length))];
 
-// Número de casa (supuesto: en el repo no viene addr:housenumber): crece a lo largo de la calle desde la Plaza de Armas,
-// par a un lado e impar al otro, como en Santiago.
-export function numero(x, z, nx, nz, PA) { // (nx, nz): de la calle hacia el punto
-  let tx = -nz, tz = nx; if (tx < 0 || (tx === 0 && tz < 0)) { tx = -tx; tz = -tz; }
-  const lado = tx * nz - tz * nx, u = Math.abs((x - PA[0]) * tx + (z - PA[1]) * tz);
-  return Math.min(19999, 2 * Math.round(u / 2 / 2) * 2 + (lado > 0 ? 2 : 1));
-}
 function placa(M, c, nx, nz, n, s, tam = 1.2) {
   const [fondo, tinta] = de(PLACAS, s), t = String(n), w = (0.07 + 0.075 * t.length) * tam, h = 0.17 * tam, rx = nz, rz = -nx;
   M.plano(c, nx, nz, w, h, 'liso', fondo, LEJOS);
@@ -121,14 +114,16 @@ export function cara(p, calle) {
 // Punto a u metros del centro (hacia la derecha de quien mira), a la altura h y a d metros de la línea hacia la calle.
 const en = (f, u, h, d) => [f.x + f.rx * u + f.nx * d, f.g + h, f.z + f.rz * u + f.nz * d];
 const CARA = 0.047; // el paño tiene 9 cm de grosor
+// ¿Ese paño lleva número, buzón y timbre? (supuesto). El número es la dirección real (src/numeros.js); si no hay, va sin placa.
+export const conNumero = (f, grupo) => f.tipo >= 3 && f.tipo <= 5 && !f.fijo && f.largo >= 1.8 && azar(f.x, f.z, 1) < (grupo === 2 ? 0.8 : 0.93);
 export function enCierro(M, f, grupo, E) {
   const s = (k) => azar(f.x, f.z, k), { tipo, H, largo, nx, nz } = f, porton = tipo >= 3 && tipo <= 5, medio = largo / 2;
   if (tipo >= 7 || largo < 1.2) return;
   const anota = (t, u, h, d) => { const p = en(f, u, h, d); M.anota({ t, a: 'cierro', x: p[0], y: p[1], z: p[2], d, h, u, f }); return p; };
-  if (porton && !f.fijo && largo >= 1.8 && s(1) < (grupo === 2 ? 0.8 : 0.93)) { // número, y al otro lado buzón y timbre
+  if (conNumero(f, grupo)) { // número, y al otro lado buzón y timbre
     const lado = s(2) < 0.5 ? -1 : 1, u = lado * (medio - 0.3);
-    const n = numero(f.x, f.z, f.k.nx, f.k.nz, E.PA);
-    placa(M, anota('numero', u, Math.min(1.55, H - 0.18), CARA + 0.012), nx, nz, n, s(3), grupo === 0 ? 1.45 : 1.2);
+    const n = E.numero(f);
+    if (n) placa(M, anota('numero', u, Math.min(1.55, H - 0.18), CARA + 0.012), nx, nz, n, s(3), grupo === 0 ? 1.45 : 1.2);
     if (s(4) < 0.3) M.caja(anota('buzon', -u, 1.02, CARA + 0.04), nx, nz, 0.3, 0.2, 0.08, de([NEGRO, GRIS, ROJO, VERDE], s(5)), LEJOS, 'buzon');
     if (s(6) < (grupo === 0 ? 0.75 : 0.35)) M.plano(anota('timbre', -u, 1.36, CARA + 0.012), nx, nz, 0.11, 0.17, 'timbre', UNO, MEDIO);
   }
@@ -355,8 +350,8 @@ export function enPalma(M, x, y, z, sc) {
 export function enCaseta(M, e, E) {
   const s = (k) => azar(e.x, e.z, k), lado = e.f & 8 ? -1 : 1, r = lado * (e.hw + 1.5), pt = (a, q) => [e.x + e.tx * a - e.tz * q, E.alto(e.x + e.tx * a - e.tz * q, e.z + e.tz * a + e.tx * q), e.z + e.tz * a + e.tx * q];
   const y0 = E.alto(e.x, e.z), c = pt(e.c - 0.82, r); c[1] = y0 + 0.95;
-  M.anota({ t: 'numerocaseta', a: 'caseta', x: c[0], y: c[1], z: c[2], e });
-  placa(M, c, -e.tx, -e.tz, 100 + Math.floor(s(180) * 9800), 0.3, 2.4);
+  const n = E.numero({ x: c[0], z: c[2], nx: -e.tx, nz: -e.tz });
+  if (n) { M.anota({ t: 'numerocaseta', a: 'caseta', x: c[0], y: c[1], z: c[2], e }); placa(M, c, -e.tx, -e.tz, n, 0.3, 2.4); }
   const libre = (p, k) => !E.enCalle(p[0], p[2], k) && !E.enCasa(p[0], p[2], null, k) && !E.excluido(p[0], p[2]);
   const cit = pt(-0.5, -lado * (e.hw + 0.55));
   if (libre(cit, 0.1)) {

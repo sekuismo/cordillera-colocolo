@@ -95,7 +95,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26hk';
+const VERSION = '2026-12-26hl';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -563,6 +563,11 @@ vec3 CustomToneMapping(vec3 color) {
   // lo de adentro de plazas y parques (data/plazas/); ?plazas=0 lo apaga. Antes de jugar solo pide su índice.
   const plazas = new URLSearchParams(location.search).get('plazas') !== '0' ? new Plazas({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
   if (plazas) { despues.push({ g: plazas.group, padre: scene }); plazas.engancha({ player, props, veredas, canchas, estac, rieles, armas, plazaNunoa, puentePiso, cuadra }); }
+  // barandas, bandejones, rejas de recintos y segregadores (data/bordes/, src/bordes.js); ?bordes=0 los apaga. Se pide al partir.
+  let bordes = null, pideBordes = new URLSearchParams(location.search).get('bordes') !== '0' && (() => { pideBordes = null; import('./bordes.js').then(({ Bordes }) => {
+    bordes = new Bordes({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi', suave: quality.antialias }); bordes.scene = scene; bordes.veredas = veredas; if (infra) bordes.deck = (x, z) => infra.deckAt(x, z);
+    const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return bordes.choca(c[0], c[1], y); }; if (window.__juego) window.__juego.bordes = bordes;
+  }).catch((e) => console.warn('[bordes]', e)); });
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
   const npcs = new Npcs({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, urban, audio });
@@ -753,6 +758,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (started) ferias?.update(camera);
     if (started) campo?.update(camera);
     if (started) plazas?.update(camera);
+    if (started) { if (bordes) bordes.update(camera); else if (pideBordes) pideBordes(); }
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);

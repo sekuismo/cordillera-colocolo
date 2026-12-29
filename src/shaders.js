@@ -1,6 +1,7 @@
 // Trozos GLSL compartidos. HEIGHT_GLSL es el gemelo en GPU de heightfield.js: si cambias uno, cambia el otro.
 import { OCTAVES, CORE_BLEND } from './heightfield.js';
 import { CARVE_FADE } from './carve.js';
+import { SUELO, ZONA_GLSL, SUELO_TERRENO, DESGASTE_GLSL, MARCA, MARCA_TERRENO } from './suelo_calle.js';
 
 const f = (n) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 
@@ -280,7 +281,7 @@ float parcelHash(vec2 c) {
   return float((h ^ (h >> 16u)) & 0xffffu) / 65536.0;
 }
 float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-
+${SUELO ? ZONA_GLSL : ''}
 float ovCover, ovNear; // cuánto cubren las cascadas vectoriales este punto (1 cerca de la cámara, 0 más allá de ~26 km) y cuánto la más fina
 vec4 overlay(vec2 rel, vec2 dx, vec2 dy) {
   vec2 uv0 = (uOv[0].xy + rel) / uOv[0].z + 0.5, uv1 = (uOv[1].xy + rel) / uOv[1].z + 0.5, uv2 = (uOv[2].xy + rel) / uOv[2].z + 0.5, uv3 = (uOv[3].xy + rel) / uOv[3].z + 0.5;
@@ -551,6 +552,7 @@ void main() {
   }
   // Caminos (ver overlay.js): en rojo, la calzada (hasta 0,8) y su eje pintado (sobre 0,8); en verde, huellas de tierra y bermas (hasta 0,6) y la línea de borde.
   float road = min(1.0, ov.r * 1.75) * uShow.x, trail = min(1.0, ov.g * 1.7) * uShow.x, border = clamp((ov.a - 0.45) / 0.55, 0.0, 1.0) * uShow.y;
+  ${SUELO ? SUELO_TERRENO : ''}
   float pista = smoothstep(0.08, 0.36, ov.a) * (1.0 - smoothstep(0.5, 0.6, ov.a)); // pista de esquí pisada (ver overlay.js); solo se nota con nieve
   // Agua (ver overlay.js): lecho de piedras del río, agua de río y lago.
   // Los ríos anchos (Maipo, Colorado) vienen en OSM como polígonos de agua: overlay.js los escribe con 0,75, no con 1.
@@ -577,8 +579,9 @@ void main() {
   float fpx = length(dRx), fpy = length(dRy);
   float mark = ovNear * uShow.x * (1.0 - smoothstep(0.2, 0.45, max(min(fpx, fpy), max(fpx, fpy) * 0.25)));
   // Eje: blanco en la ciudad y en el valle bajo (de La Obra a El Melocotón), amarillo desde San Alfonso hacia arriba y en los caminos de cordillera.
-  asphalt = mix(asphalt, mix(vec3(0.52, 0.52, 0.49), vec3(0.62, 0.44, 0.05), smoothstep(1060.0, 1120.0, y)), smoothstep(0.87, 0.95, ov.r) * mark * 0.9);
+  asphalt = mix(asphalt, mix(vec3(0.52, 0.52, 0.49), vec3(0.62, 0.44, 0.05), smoothstep(1060.0, 1120.0, y)), smoothstep(0.87, 0.95, ov.r) * mark * ${SUELO ? '0.9 * clamp(0.82 + 0.9 * t3.w + 0.7 * t5.w, 0.35, 1.0)' : '0.9'});
   alb = mix(alb, asphalt, road * 0.92);
+  ${SUELO ? DESGASTE_GLSL : ''}
   // Línea de borde: la franja que queda entre 20 y 45 cm hacia adentro del borde de la calzada (ver overlay.js).
   float ein = (ov.g - 0.6) * 2.5;
   alb = mix(alb, vec3(0.50, 0.50, 0.47) * (0.75 + 0.25 * t4.w), smoothstep(0.22, 0.3, ein) * (1.0 - smoothstep(0.5, 0.58, ein)) * mark * road * 0.85);
@@ -640,6 +643,7 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  ${MARCA ? MARCA_TERRENO : ''}
 }
 `;
 

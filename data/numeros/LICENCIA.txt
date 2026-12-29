@@ -1,0 +1,10 @@
+Números de casa (archivos .bin de esta carpeta)
+
+Cada .bin trae dos listas separadas:
+1. Direcciones del Instituto Nacional de Estadísticas de Chile (https://www.ine.gob.cl), distribuidas por AddressForAll,
+   OpenAddresses y Overture Maps. Overture las publica con CC BY 4.0; los términos del sitio del INE indican CC BY-SA 4.0.
+   Se respeta la más exigente: esta lista se ofrece con CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/deed.es).
+2. Direcciones de (c) colaboradores de OpenStreetMap, con ODbL 1.0 (https://opendatacommons.org/licenses/odbl/1-0/).
+
+Cambios hechos: se dejaron solo posición (redondeada a 1 m), número y hacia dónde queda su calle; se sacaron las que no se
+pudieron asociar a una calle y los números con letras o rangos.

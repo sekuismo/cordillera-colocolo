@@ -9,6 +9,7 @@ import { cargaGrupos } from './casas_vivas.js';
 import { casetas } from './barreras.js';
 import { enPaso } from './paso.js';
 import { turno } from './turno.js';
+import { Numeros } from './numeros.js';
 import { lienzo } from './calle_viva_atlas.js';
 import * as V from './calle_viva_poner.js';
 
@@ -59,7 +60,7 @@ export class CalleViva {
     this.malla.frustumCulled = false; this.malla.visible = false; this.group = new THREE.Group(); this.group.add(this.malla);
     this.atras = new Float32Array(this.max * F);
     this.celdas = new Map(); this.propias = new Map(); this.obra = null; this.cx = this.cz = 1e9; this.sello = ''; this.cuando = 0;
-    this.locales = new Map(); this.zonasPoi = new Map(); this.indice = null; this.grupo = null; this.postes = new Map(); this.stats = { tris: 0, cosas: 0, ms: 0, peor: 0 };
+    this.numeros = new Numeros(); this.locales = new Map(); this.zonasPoi = new Map(); this.indice = null; this.grupo = null; this.postes = new Map(); this.stats = { tris: 0, cosas: 0, ms: 0, peor: 0 };
     cargaGrupos().then((g) => { this.grupo = g; }).catch((e) => console.warn('[calle]', e));
   }
 
@@ -101,8 +102,9 @@ export class CalleViva {
     }
     for (const l of this.postes.get(Math.floor(x0 / 64) * 65536 + Math.floor(z0 / 64)) || []) postes.push(l);
     const calle = (x, z) => (S ? S.nearest(x, z, 25) : null);
+    const puestos = new Map(), N = this.numeros;
     const E = {
-      PA: this.PA, calle,
+      PA: this.PA, calle, numero: (f) => (puestos.has(f) ? puestos.get(f) : N.reparte([f])[0]),
       alto: (x, z) => this.hf.height(x, z, true), solera: (x, z) => this.hf.height(x, z, true),
       cota: (x, z) => (W ? W.cota(x, z) : -Infinity),
       enCalle: (x, z, r) => !!(S && S.pisa(x, z, r)),
@@ -128,7 +130,10 @@ export class CalleViva {
       }
       yield;
     }
-    for (const f of mios) if (!E.excluido(f.x + f.nx * 0.4, f.z + f.nz * 0.4)) V.enCierro(M, f, this.grupo(f.x, f.z), E);
+    const libre = (f) => !E.excluido(f.x + f.nx * 0.4, f.z + f.nz * 0.4), piden = (l) => l.filter((f) => V.conNumero(f, this.grupo(f.x, f.z)) && libre(f));
+    const propios = piden(mios), todos = propios.concat(piden(portones.filter((f) => !mios.includes(f))));
+    N.reparte(todos, propios.length).forEach((n, i) => puestos.set(todos[i], n));
+    for (const f of mios) if (libre(f)) V.enCierro(M, f, this.grupo(f.x, f.z), E);
     yield;
     const c5 = this._celda(5, ix, iz);
     for (let k = 0; k < c5.length; k += 6) {
@@ -201,14 +206,14 @@ export class CalleViva {
     }
     this.uniforms.uSacar.value = this.env.hour >= 19.5 || this.env.hour < 8 ? 1 : 0;
     const x = camera.position.x, z = camera.position.z, ahora = performance.now();
-    this._pide(x, z);
+    this._pide(x, z); this.numeros.pide(x, z, this.radio + 30); this.numeros.paso();
     if (!this.obra) {
       if (Math.hypot(x - this.cx, z - this.cz) < PASO && ahora - this.cuando < 1500) return;
       // lo armado vale mientras no lleguen zonas, veredas, postes ni objetos nuevos
       const W = this.veredas; let listas = 0; if (W) for (const q of W.zonas.values()) if (q.lista) listas++;
       let postes = 0; for (const c of this.roadside.cells.values()) if (c.postes) postes += c.poles || 0;
-      const sello = [P.zoneVersion || 0, listas, postes, this.objetos?.zonas.size || 0, this.locales.size, casetas() ? 1 : 0].join('/');
-      if (sello !== this.sello) { this.sello = sello; this.propias.clear(); this._juntaPostes(); }
+      const sello = [P.zoneVersion || 0, listas, postes, this.objetos?.zonas.size || 0, this.locales.size, casetas() ? 1 : 0, this.numeros.listas].join('/');
+      if (sello !== this.sello) { this.sello = sello; this.propias.clear(); this.numeros.olvida(); this._juntaPostes(); }
       else if (Math.hypot(x - this.cx, z - this.cz) < PASO && ahora - this.cuando < 4000) return;
       if (this.propias.size > 3000) this.propias.clear();
       if (this.celdas.size > 600) this.celdas.clear();

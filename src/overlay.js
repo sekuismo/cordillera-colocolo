@@ -3,6 +3,7 @@
 // a 4 texturas en cascada centradas en la cámara (512 m, 4 km, 16 km y 66 km de lado) que el shader del terreno muestrea.
 // La de 16 km existe por los caminos: a 2–8 km (mirando valle abajo) una ruta de 8 m necesita ~8 m por texel para leerse como línea.
 import * as THREE from 'three';
+import { SUELO } from './suelo_calle.js';
 
 const SIZES = [512, 4096, 16384, 65536, 128]; // la última, la de la calle (6 cm por punto), comparte textura con la primera: una mitad cada una
 export const CELL = 2048;   // m: grilla espacial para dibujar solo los tramos cercanos a cada cascada
@@ -12,7 +13,7 @@ const CHANNEL = { pav: 0, ter: 0, res: 0.2, dirt: 1, path: 1, river: 2, border: 
 const LINE_VERT = /* glsl */ `
 attribute vec4 iSeg;  // x0, z0, x1, z1
 attribute vec2 iWC;   // semiancho (m), canal
-attribute float iPis; // pistas * 16 + pistas a la izquierda del eje; +256 borde y berma como hoy; +512 sin eje por defecto; +1024 sin defensas; +2048 agregada; +4096 calle de ciudad (sin línea de borde); +8192 hormigón; +16384 extremos redondos; +32768 sendero claro
+attribute float iPis; // pistas * 16 + pistas a la izquierda del eje; +256 borde y berma como hoy; +512 sin eje por defecto; +1024 sin defensas; +2048 agregada; +4096 calle de ciudad (sin línea de borde); +8192 hormigón; +16384 extremos redondos; +32768 sendero claro; +65536 calle de ciudad con banda al costado
 uniform vec3 uRect;   // centro x, centro z, semilado
 uniform float uTexel;
 varying float vAcross, vHalf, vAlpha, vPav, vMid, vRiver;
@@ -20,7 +21,7 @@ varying vec2 vEnd;   // posición a lo largo del tramo desde su centro (m) y med
 varying vec4 vChan;
 varying float vSinBorde;
 varying float vPis, vW, vAlong; // pistas, semiancho real y metros a lo largo (fase de la línea discontinua)
-varying float vHorm, vRed, vClaro;
+varying float vHorm, vRed, vClaro, vBanda;
 void main() {
   vec2 a = iSeg.xy, b = iSeg.zw;
   vec2 t = normalize(b - a + vec2(1e-5, 0.0)), n = vec2(-t.y, t.x);
@@ -34,6 +35,8 @@ void main() {
   vRiver = step(1.5, iWC.y) * step(iWC.y, 2.5);
   float ext = vis + uTexel + vPav * 1.6 + vRiver * (vis * 1.4 + 8.0); // el río lleva su lecho de piedras, bastante más ancho que el agua
   vec2 p = mix(a, b, position.x) + t * (position.x * 2.0 - 1.0) * vis + n * position.y * ext;
+  vBanda = step(0.5, mod(floor(iPis / 65536.0), 2.0)) * step(uTexel, 0.6) * (iWC.x <= 2.6 ? 4.0 : 3.5); // ancho de la banda (suelo_calle.js)
+  if (vBanda > 0.0) { ext = max(ext, vis + uTexel + vBanda); p = mix(a, b, position.x) + t * (position.x * 2.0 - 1.0) * vis + n * position.y * ext; }
   vAcross = position.y * ext; vHalf = vis;
   float hl = length(b - a) * 0.5; vEnd = vec2((position.x * 2.0 - 1.0) * (hl + vis), hl);
   vAlpha = mix(pow(iWC.x / vis, 0.6), 1.0, isBorder);
@@ -47,7 +50,7 @@ uniform float uTexel;
 varying float vAcross, vHalf, vAlpha, vPav, vMid, vRiver;
 varying vec2 vEnd;
 varying vec4 vChan;
-varying float vPis, vW, vAlong, vSinBorde, vHorm, vRed, vClaro;
+varying float vPis, vW, vAlong, vSinBorde, vHorm, vRed, vClaro, vBanda;
 void main() {
   float d = abs(vAcross);
   if (vRed > 0.5) d = length(vec2(max(abs(vEnd.x) - vEnd.y, 0.0), d)); // sin puntas en las curvas cerradas
@@ -86,6 +89,8 @@ void main() {
   if (vClaro > 0.5) gl_FragColor.a = max(gl_FragColor.a, a * 28.0 / 255.0);
   gl_FragColor.r *= 0.8 + 0.2 * mid;
   gl_FragColor.g = max(gl_FragColor.g * 0.6, clamp((vHalf + 1.5 - d) / uTexel + 0.5, 0.0, 1.0) * vAlpha * vPav * (0.6 + 0.4 * inside));
+  // Banda al costado de la calle de ciudad: un valor bajo en verde, que ni las huellas ni las bermas usan.
+  if (vBanda > 0.0 && d < vHalf + vBanda && abs(vEnd.x) <= vEnd.y + vHalf) gl_FragColor.g = max(gl_FragColor.g, vW <= 2.6 ? 0.22 : 0.32);
 }`;
 // Pasos de cebra y cruces con semáforo (data/cruces.bin, tools/calles/cruces.mjs): un cuadro por cruce, encima de las líneas. Borra el eje
 // que pasaba por ahí y pinta barras de 50 cm, o dos líneas con su línea de detención donde hay semáforo. Solo toca el canal rojo.
@@ -213,6 +218,7 @@ export class Overlay {
 
   _tramos(classes, ciudad) {
     const buckets = new Map();
+    this._ciudad = ciudad;
     const put = (x0, z0, x1, z1, hw, ch, pis = 0) => {
       const key = Math.floor((x0 + x1) / 2 / CELL) + ',' + Math.floor((z0 + z1) / 2 / CELL);
       let b = buckets.get(key); if (!b) buckets.set(key, (b = { seg: [], wc: [], pis: [] }));
@@ -234,6 +240,7 @@ export class Overlay {
           if (otra.has(i)) { canal = ch > 0.5 ? 0.2 : 0.8; if (canal > 0.5) pis &= 3072; } // en tierra no hay pistas, eje ni berma
           if (canal < 0.5 && c.hormigon && (c.hormigon[k >> 3] >> (k & 7)) & 1) pis |= 8192;
           if (canal < 0.1 && ciudad((x0 + x1) / 2, (z0 + z1) / 2)) pis |= 4096;
+          if (SUELO && canal < 0.5 && hw < 7 && ciudad((x0 + x1) / 2, (z0 + z1) / 2)) pis |= 65536;
           const parts = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / MAX_SEG));
           for (let s = 0; s < parts; s++)
             put(x0 + ((x1 - x0) * s) / parts, z0 + ((z1 - z0) * s) / parts, x0 + ((x1 - x0) * (s + 1)) / parts, z0 + ((z1 - z0) * (s + 1)) / parts, hw, canal, pis);
@@ -279,7 +286,7 @@ export class Overlay {
         for (let s = 0; s < P; s++) {
           const a = (x0 + ((X - x0) * s) / P) * 0.2, b = (y0 + ((Y - y0) * s) / P) * 0.2, c = (x0 + ((X - x0) * (s + 1)) / P) * 0.2, d = (y0 + ((Y - y0) * (s + 1)) / P) * 0.2;
           const cx = Math.floor((a + c) / 2 / CELL), cz = Math.floor((b + d) / 2 / CELL), key = cx * 4096 + cz; let q = C.get(key); if (!q) C.set(key, (q = { cx, cz, seg: [], wc: [], pis: [] }));
-          q.seg.push(a, b, c, d); q.wc.push(hw, CANAL[k]); q.pis.push(PIS[k]);
+          q.seg.push(a, b, c, d); q.wc.push(hw, CANAL[k]); q.pis.push(PIS[k] | (SUELO && k < 2 && this._ciudad?.((a + c) / 2, (b + d) / 2) ? 65536 : 0));
         }
       }
     }
