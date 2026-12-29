@@ -239,7 +239,7 @@ function calleCerca(x, z, max = 60) {
 
 // ---------- tipo de estacionamiento (SUPUESTO: por lo que dice OSM y lo que hay al lado) ----------
 const SUPER = /jumbo|l[ií]der|tottus|unimarc|santa isabel|easy|sodimac|homecenter|ekono|acuenta|mayorista|alvi|construmart|\bmall\b|outlet|\bstrip\b|centro comercial|supermercado|open plaza|portal |arauco|vivo /i;
-const DE_OFICINA = /oficina|corporativ|empresa|municip|universidad|instituto|hospital|cl[ií]nica|funcionari|profesor|personal|parque industrial|ministerio|servicio/i, DE_CASA = /condominio|edificio|residen|villa|copropiet|visitas|block/i;
+const DE_OFICINA = /campus|escuela|colegio|liceo|oficina|corporativ|empresa|municip|universidad|instituto|hospital|cl[ií]nica|funcionari|profesor|personal|parque industrial|ministerio|servicio/i, DE_CASA = /condominio|edificio|residen|villa|copropiet|visitas|block/i;
 function tipo(l) {
   const t = l.o.t, nom = [t.name, t.operator].filter(Boolean).join(' ');
   if (SUPER.test(nom)) return COMERCIO;
@@ -341,11 +341,11 @@ for (const l of lotes) {
     const muros = [...hay.cerca(x0, z0, x1, z1)].filter((q) => q.que === 'casa' && q.tipo === 'caja' && q.hl >= 7 && dentroPol(P, q.x, q.z)).sort((a, b) => b.hl * b.hw - a.hl * a.hw || a.x - b.x);
     for (const q of muros.slice(0, 6)) for (const s of [1, -1]) {
       const vx = -q.az * s, vz = q.ax * s, d = q.hw + LARGO[CAMION] / 2 + 0.3, fila = ++nFila, W = ANCHO[CAMION], n = Math.floor((2 * q.hl) / W);
-      let puestos_ = 0; const sentido = -vz * q.ax + vx * q.az > 0 ? 1 : -1;
+      let puestos_ = 0; const sentido = vz * q.ax - vx * q.az > 0 ? 1 : -1; // el eje del puesto apunta al muro
       for (let i = 0; i < n && puestos_ < 7; i++) {
         const u = (-n / 2 + i + 0.5) * W * sentido, x = q.x + q.ax * u + vx * d, z = q.z + q.az * u + vz * d;
         if (!libre(P, x, z, vx, vz, CAMION) || hay.choca(caja(x + vx * 6.5, z + vz * 6.5, vx, vz, 2.3, 1.4), (o) => o.que === 'pasillo')) continue;
-        toma(x, z, vx, vz, CAMION); lista.push({ x, z, ax: vx, az: vz, fila, lote: l }); puestos_++;
+        toma(x, z, vx, vz, CAMION); lista.push({ x, z, ax: -vx, az: -vz, fila, lote: l }); puestos_++;
       }
       if (lista.length >= 24) break;
     }

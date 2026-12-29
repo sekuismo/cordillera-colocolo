@@ -226,12 +226,12 @@ export class Estacionamientos {
           [c0, c1] = pinta(mod, r2, r3, color);
           largo = Math.min(1, 2.42 / FICHA[mod].l);
           if (k <= F.OTRO) { if (r3 < 0.3) { fx = -fx; fz = -fz; } }
-          else if (k === F.CAMION) { largo = 1; if (r3 < 0.25) { fx = -fx; fz = -fz; } }
+          else if (k === F.CAMION) { largo = 1; fx = -fx; fz = -fz; } // la cola contra el andén
           else if (k === F.AUTOMOTORA) { // en ángulo, mirando a la calle
             const g = 0.42, co = Math.cos(g), si = Math.sin(g); [fx, fz] = [fx * co - fz * si, fx * si + fz * co]; fx = -fx; fz = -fz; lat = 0; largo = Math.min(largo, 2.3 / FICHA[mod].l);
           } else if (k === F.CHATARRA) {
             largo = Math.min(1, 2.2 / FICHA[mod].l); c0 = c1 = color(['6E4A36', '8D8A80', '55636B', 'A79F8E', '7A3A22', '9A9DA0', '4D5A45', '5A3B2A'][Math.floor(r2 * 8)]);
-            baja = FICHA[mod].nombre === 'camioneta' ? 0.33 : 0.28; if (r3 < 0.5) { fx = -fx; fz = -fz; }
+            baja = 0.17; // sin ruedas, apoyado en el piso de la carrocería if (r3 < 0.5) { fx = -fx; fz = -fz; }
           }
         }
         const giro = Math.atan2(fx, fz) + (k === F.TAXI || k === F.AUTOMOTORA ? 0 : (azar(x0, z0, 4) - 0.5) * (k === F.CHATARRA ? 0.2 : 0.035));
@@ -240,10 +240,10 @@ export class Estacionamientos {
         const x = x0 + f.ax * du + rx * lat, z = z0 + f.az * du + rz * lat;
         const ux = Math.sin(giro), uz = Math.cos(giro), y = hf.height(x, z, true), dy = hf.height(x + ux, z + uz, true) - hf.height(x - ux, z - uz, true);
         const sol = this.vida ? this.vida.autos.sol(x, y + 1.2, z) : 1, inc = Math.atan2(dy, 2);
-        out.push({ x, z, y: y - baja, fx: ux, fz: uz, giro, inc, mod, largo, alto, c0, c1, sol, sombra: true });
+        out.push({ x, z, y: y - baja, fx: ux, fz: uz, giro, inc, mod, largo, alto, c0, c1, sol, sombra: true, ruedas: k !== F.CHATARRA });
         if (k === F.CHATARRA && azar(x0, z0, 8) < 0.35) { // otro encima
-          const h = FICHA[mod].h * alto - 0.34, g2 = giro + (r2 - 0.5) * 0.3, m2 = elige('quieto', r3 * 0.9), cl = Math.min(1, 2.0 / FICHA[m2].l), col = color(['6E4A36', '8D8A80', '55636B', '7A3A22', '9A9DA0'][Math.floor(r1 * 5)]);
-          out.push({ x, z, y: y - baja + h - 0.2, fx: Math.sin(g2), fz: Math.cos(g2), giro: g2, inc, mod: m2, largo: cl, alto: 0.92, c0: col, c1: col, sol, sombra: false });
+          const h = FICHA[mod].h * alto - 0.24, g2 = giro + (r2 - 0.5) * 0.3, m2 = elige('quieto', r3 * 0.9), cl = Math.min(1, 2.0 / FICHA[m2].l), col = color(['6E4A36', '8D8A80', '55636B', '7A3A22', '9A9DA0'][Math.floor(r1 * 5)]);
+          out.push({ x, z, y: y - baja + h, ruedas: false, fx: Math.sin(g2), fz: Math.cos(g2), giro: g2, inc, mod: m2, largo: cl, alto: 0.92, c0: col, c1: col, sol, sombra: false });
         }
         if (++hechos % 12 === 0) yield;
       }
@@ -402,7 +402,7 @@ export class Estacionamientos {
         const g = autos[i], x = g.x - cx, y = g.y - cy, z = g.z - cz, d = Math.hypot(x, y + 1, z), pres = Math.min(nuevo, (R - d) / BORDE, 1); if (pres <= 0) continue;
         if (d > 16 && (x * f.x + (y + 1) * f.y + z * f.z) / d < ancho - 7 / d) continue;
         let nivel = d; if (d < 55) { if (cerca >= topeCerca) nivel = 56; else cerca++; }
-        flota.pon(g.mod, x, y, z, g.giro, g.inc, pres, g.sol, -1, g.c0, g.c1, g.largo, g.alto, 0, nivel); n++;
+        flota.pon(g.mod, x, y, z, g.giro, g.inc, pres, g.sol, g.ruedas ? -1 : -2, g.c0, g.c1, g.largo, g.alto, 0, nivel); n++;
         if (g.sombra && d < 90 && S.n < S.tope) { const F_ = FICHA[g.mod]; let j = S.n++ * 10; const s = S.a; s[j++] = x; s[j++] = y; s[j++] = z; s[j++] = g.giro; s[j++] = F_.l * g.largo - 0.1; s[j++] = F_.a - 0.06; s[j++] = F_.h * g.alto; s[j++] = pres * Math.min(1, (90 - d) / 30); s[j++] = g.sol; s[j] = Math.tan(g.inc); }
       }
     }
