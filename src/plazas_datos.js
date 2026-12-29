@@ -13,6 +13,7 @@ export const PLAZA = 0, PARQUE = 1;
 // marcas
 export const NOMBRE = 1, SUPUESTO = 2, SIN_SUELO = 4, CON_MURO = 8, CON_REJA = 16, ADENTRO = 32; // ADENTRO: está dentro de otro lugar
 // líneas
+export const SENDEROS = [0, 1, 2, 3]; // maicillo, pastelón, adocreto y asfalto
 export const MAICILLO = 0, PASTELON = 1, ADOCRETO = 2, ASFALTO = 3, MURO = 4, REJA = 5, SETO = 6, BOLARDOS = 7, AGUA = 8, HOYO = 9; // HOYO: ahí este lugar no pinta suelo (cementerio u otro lugar adentro)
 // cosas
 export const FAROL = 0, BANCA = 1, BASURERO = 2, ARBUSTO = 3, MACETERO = 4, MEDIDOR = 5, LETRERO = 6, BEBEDERO = 8, MESA = 9, CIRCULO = 10;

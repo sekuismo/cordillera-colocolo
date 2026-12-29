@@ -42,6 +42,7 @@ import { casasFuera } from './casas_fuera.js';
 import { Rieles } from './rieles.js';
 import { Aeropuerto } from './aeropuerto.js';
 import { Equipamiento } from './equipamiento.js';
+import { Plazas } from './plazas.js';
 import { Rio } from './rio.js';
 import { Paisaje, sinCasas } from './paisaje.js';
 import { Carve, makeBase, CLASSES as CARVE_CLASSES } from './carve.js';
@@ -513,6 +514,9 @@ vec3 CustomToneMapping(vec3 color) {
     if (equip) { const antes = estac.omite; estac.omite = (x, z) => antes(x, z) || !!equip.edificio(x, z, 0.5); } // ni autos dentro de un edificio nuevo
     const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return estac.choca(c[0], c[1], y); };
   }
+  // lo de adentro de plazas y parques (data/plazas/); ?plazas=0 lo apaga. Antes de jugar solo pide su índice.
+  const plazas = new URLSearchParams(location.search).get('plazas') !== '0' ? new Plazas({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
+  if (plazas) { scene.add(plazas.group); plazas.engancha({ player, props, veredas, canchas, estac, rieles, armas, plazaNunoa, puentePiso, cuadra }); }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
   const npcs = new Npcs({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, urban, audio });
@@ -699,6 +703,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (started) monumentos?.update(camera);
     if (started) equip?.update(camera);
     if (started) estac?.update(camera);
+    if (started) plazas?.update(camera);
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);
@@ -812,6 +817,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.aeropuerto = aeropuerto;
   window.__juego.equip = equip;
   window.__juego.estac = estac;
+  window.__juego.plazas = plazas;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
   activaCache(pedidosWorker);
