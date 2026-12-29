@@ -158,7 +158,7 @@ export class AlturaViva {
     if (this.conjuntos?.en(x, z, 0.2) && !this._propio(x, z, r)) return false;
     const P = this.props; // dentro de una casa o de otro edificio
     if (P?.real) {
-      const C = P.types[5].cell, m = P.real[5], i0 = Math.floor(x / C), j0 = Math.floor(z / C), n = Math.ceil(30 / C);
+      const C = P.types[5].cell, m = P.real[5], i0 = Math.floor(x / C), j0 = Math.floor(z / C), n = Math.ceil(80 / C); // un galpón largo puede tener el centro a 80 m
       for (let i = i0 - n; i <= i0 + n; i++) for (let j = j0 - n; j <= j0 + n; j++) {
         const l = m.get(i * 65536 + j); if (!l) continue;
         for (let k = 0; k < l.length; k += 5) {
