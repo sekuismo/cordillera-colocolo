@@ -392,7 +392,8 @@ vec3 CustomToneMapping(vec3 color) {
   renderer.extensions.get('KHR_parallel_shader_compile');
   previos.add(new THREE.Mesh(vacia, props.alamoCerca()), ...(conjuntos ? conjuntos.muestras() : []));
   const prepara = (g) => renderer.compileAsync(g, camera, scene); if (cuadra) cuadra.prepara = prepara;
-  const entera = renderer.compileAsync(new THREE.Mesh(vacia, props.casaEntera()), camera, scene).catch((e) => console.warn('[sombreadores]', e)).then(() => props.ponCasaEntera());
+  const enteras = new THREE.Group(); for (const m of props.casaEntera()) enteras.add(new THREE.Mesh(vacia, m));
+  const entera = renderer.compileAsync(enteras, camera, scene).catch((e) => console.warn('[sombreadores]', e)).then(() => props.ponCasaEntera());
   const hondas = new THREE.Group(); for (const m of [...props.profundas(), ...(props.profundas().length ? [city.profunda()] : [])]) hondas.add(new THREE.Mesh(vacia, m)); // muros y cierros de al lado, con la profundidad por píxel
   const profundas = renderer.compileAsync(hondas, camera, scene).catch((e) => console.warn('[sombreadores]', e)).then(() => { props.ponProfundas(); if (props.profundas().length) city.ponProfunda(); });
   const antes = [renderer.compileAsync(scene, camera), ...(sombras ? [sombras.previa(renderer)] : []), renderer.compileAsync(previos, camera, scene), renderer.compileAsync(speedfx.quadScene, speedfx.quadCam)];

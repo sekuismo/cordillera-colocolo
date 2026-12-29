@@ -70,13 +70,13 @@ export class Sombras {
     for (const [i, lejos] of Object.entries(TIPOS)) {
       const t = props.types[i], base = t.lods[0].mesh.material, fin = base.vertexShader.lastIndexOf('gl_Position = logDepth(');
       if (fin < 0) throw new Error('sombras: cambió el final del vértice de props.js');
-      const mat = new THREE.ShaderMaterial({ uniforms: { ...t.uniforms, ...this.u }, defines: { ...base.defines }, side: THREE.DoubleSide, fragmentShader: FRAG_ALTO,
-        vertexShader: 'uniform vec2 uCentro; uniform float uMedio, uCero, uGrueso; varying float vAltura, vSobre, vHoja;\n' + base.vertexShader.slice(0, fin) + VERT_FIN });
+      const hace = (defines) => new THREE.ShaderMaterial({ uniforms: { ...t.uniforms, ...this.u }, defines: { ...defines }, side: THREE.DoubleSide, fragmentShader: FRAG_ALTO,
+        vertexShader: 'uniform vec2 uCentro; uniform float uMedio, uCero, uGrueso; varying float vAltura, vSobre, vHoja;\n' + base.vertexShader.slice(0, fin) + VERT_FIN }), mat = hace(base.defines), mat2 = t.c2 ? hace({ ...base.defines, CASAS2: 1 }) : null; // las casas con ficha llevan su propia pendiente de techo
       t.lods.forEach((l) => { // mismos búferes de instancias; la copa, con la malla barata
         const o = l.mesh.geometry, m = (lejos && t.lods[1] ? t.lods[1].mesh.geometry : o), g = new THREE.InstancedBufferGeometry();
         for (const k of Object.keys(m.attributes)) if (!m.attributes[k].isInstancedBufferAttribute) g.setAttribute(k, m.attributes[k]);
         for (const k of Object.keys(o.attributes)) if (o.attributes[k].isInstancedBufferAttribute) g.setAttribute(k, o.attributes[k]);
-        g.setIndex(m.index); g.instanceCount = 0; const q = new THREE.Mesh(g, mat); q.frustumCulled = false; this.escena.add(q); this.mallas.push([q, o]);
+        g.setIndex(m.index); g.instanceCount = 0; const q = new THREE.Mesh(g, t.c2?.includes(l) ? mat2 : mat); q.frustumCulled = false; this.escena.add(q); this.mallas.push([q, o]);
       });
     }
     this.matMalla = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT_MALLA, fragmentShader: FRAG_ALTO, side: THREE.DoubleSide });

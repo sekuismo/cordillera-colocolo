@@ -13,6 +13,7 @@ import { tipoBajo, TIPOS_GLSL, MODULO } from './fachadas_tipos.js';
 import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
 import { PAREDES, COMUNES } from './pueblos.js';
 import { casaDe, pegadas, TECHO_GLSL, CASAS_GLSL } from './casas_tipos.js';
+import { APAGADO as SIN_CASAS2, casa2, clave as clave2, completa as completa2, piezas as piezas2, C2_VERT, C2_FRAG } from './casas_2.js';
 import { tonoVisto } from './muro_color.js';
 import { fichaDe } from './casas_fichas.js';
 import { MARCA, CARAS, antetecho, esLocal, LOCAL_VERT, LOCAL_GLSL } from './frentes_local.js';
@@ -96,6 +97,9 @@ uniform sampler2D uCoreAlb, uShadow;
 ${TECHO_GLSL}
 ${LOCAL_VERT}
 ${GALPON_VERT}
+#ifdef CASAS2
+${C2_VERT}
+#endif
 #endif
 #if TYPE == 3
 uniform vec4 uCopa[16]; // x, y: ancho abajo y arriba; z: aplanado vertical; w: caduca (tabla de especies, desde la 5)
@@ -129,7 +133,7 @@ varying vec2 vUv;
 flat varying float vVar; // semilla de la instancia: sin interpolar, o el hash de puertas y ventanas sale distinto en cada píxel (NVIDIA)
 varying float vShade, vAlong;
 void main() {
-  vec3 p = position;
+  vec3 p = position, nl = normal;
   vAlong = 0.0;
   vec2 fl = vec2(0.0);
   float fade = 1.0 - smoothstep(uRange * 0.72, uRange, length(iPR.xyz - uCamRel)); // se encoge al borde del alcance: sin "pop"
@@ -179,7 +183,14 @@ void main() {
     float kc = iSV.x < 0.0 ? floor(floor(max(0.0, floor(0.02 - iPR.w / 6.2831853)) / 200.0 + 0.001) - 9.5) : -1.0; // tipo de casa (casas_tipos.js); desde 19, fachada de local (frentes_local.js)
     bool deLocal = kc > 18.5;
     bool gal = iSV.x < 0.0 && iTipo > 0.5; vG = 0.0; // galpón (galpones.js)
+    #ifdef CASAS2 // casas con ficha (casas_2.js): van en su propia malla, y aquí no llega ningún local ni galpón
+    deLocal = gal = false; int c2 = int(iTipo + 0.5) - 2; vC2 = float(c2);
+    vCara2 = abs(normal.x) > 0.5 ? (normal.x > 0.0 ? 0.0 : 1.0) : normal.z > 0.0 ? 2.0 : 3.0;
+    #endif
     float hastial = (deLocal ? 0.0 : 1.0) * step(0.5, uv.x) * step(0.5, abs(normal.x)) * (iSV.x < 0.0 && (gal || mod(-iSV.x, 1000.0) < 80.0) ? 1.0 : 0.0); // solo de menos de 8 m: uno ancho y bajo pintado de muro parece techo de otro color
+    #ifdef CASAS2
+    hastial *= step(uv.x, 1.5); // las piezas de cerca no son hastial
+    #endif
     if (hastial > 0.5) p.x = sign(p.x) * 3.5;
     if (iSV.x < 0.0) { // edificio real (zones.js): el rectángulo de su huella, con sus pisos (o un estimado)
       float q = -iSV.x, L = floor(q / 1000.0) * 0.1, Wd = (q - floor(q / 1000.0) * 1000.0) * 0.1;
@@ -188,6 +199,9 @@ void main() {
       // Casas con techo a dos aguas; galpones y naves, con poca pendiente; de 3 pisos para arriba, techo plano.
       float roofK = floors > 2.5 ? 0.04 : Wd < 13.0 ? min(1.2, Wd / 5.4) * (0.7 + 0.55 * fract(iSV.y * 3.17)) : min(2.2, Wd * 0.07);
       roofK = techoTipo(kc < 0.0 ? 0 : kc > 14.5 ? (iSV.y >= 2.0 ? 3 : 5) : kc > 13.5 ? 5 : kc > 12.5 ? 1 : kc > 11.5 ? 2 : int(mod(kc, 6.0)) + 1, Wd, roofK); if (kc > 12.5 && kc < 13.5) H *= 1.3; // 12: la casa pareada de epoca.js
+      #ifdef CASAS2
+      roofK = pend2(c2, Wd);
+      #endif
       if (gal) { altoGalpon(L, Wd, iSV.y, H, roofK); vG = H - 0.5; if (uv.x > 0.5) p.xz = clamp(p.xz, -vec2(3.5 + 2.45 / L, 2.7 + 1.9 / Wd), vec2(3.5 + 2.45 / L, 2.7 + 1.9 / Wd)); } // alero de 35 cm: en 60 m de largo salía varios metros
       if (deLocal) { // muro a plomo hasta el antetecho y techo plano, sin alero
         float alto = H + 0.65 + 0.5 * fract(iSV.y * 5.7);
@@ -197,6 +211,10 @@ void main() {
       p *= fade * vec3(L / 7.0, 1.0, Wd / 5.4);
       vAlong = abs(normal.x) > 0.5 ? p.z : p.x; // metros a lo largo del muro: para repartir las ventanas
       if (gal) vPano = abs(normal.x) > 0.5 ? Wd : L; // largo de la cara
+      #ifdef CASAS2
+      vH2 = max(1.0, H - 0.5);
+      if (uv.x > 2.5) { pieza2(p, nl, uv.x, position, c2, L, Wd, H, roofK, floors); p *= fade; } // piezas de cerca
+      #endif
     } else {
       float tall = floor(iSV.y); // pisos extra: edificios en el centro de las ciudades
       p *= iSV.x * fade * vec3(1.0 + tall * 0.05, 1.0 + tall * 0.9, 1.0 + tall * 0.05);
@@ -256,10 +274,13 @@ void main() {
       if (vG < 0.1) vPano = (0.5 + (normal.z * position.x / 7.0 - normal.x * position.z / 5.4)) * n;
       if (vG < 0.1) vCod = tp + 16.0 * testero + 64.0 * floor(fract(iSV.y * 57.31) * 32.0) + 2048.0 * min(127.0, floor(largo / n * 20.0 + 0.5)) + 262144.0 * floor(iSV.y);
     } // el material viaja en las vueltas completas del giro (ver _step)
+    #ifdef CASAS2
+    vPano = vCara2 < 1.5 ? mod(-iSV.x, 1000.0) * 0.1 : floor(-iSV.x / 1000.0) * 0.1; // largo de esta cara
+    #endif
   #endif
   float c = cos(giro), s = sin(giro);
   p = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
-  vN = vec3(c * normal.x + s * normal.z, normal.y, -s * normal.x + c * normal.z);
+  vN = vec3(c * nl.x + s * nl.z, nl.y, -s * nl.x + c * nl.z);
   vec3 wp = p + iPR.xyz;
 ${MUROS_VERT}
   #if TYPE == 3 || TYPE == 9 || (TYPE == 6 && ALAMO_CERCA)
@@ -358,8 +379,12 @@ ${TIPOS_GLSL}
 const vec3 PAL[${PAREDES.length}] = vec3[${PAREDES.length}](${PAREDES.map((p) => `vec3(${p.map((c) => c.toFixed(3)).join(', ')})`).join(', ')});
 #ifndef BOCETO
 ${CASAS_GLSL}
+#ifdef CASAS2
+${C2_FRAG}
+#else
 ${LOCAL_GLSL}
 ${GALPON_GLSL}
+#endif
 #endif
 #endif
 void main() {
@@ -452,6 +477,33 @@ void main() {
   #elif TYPE == 4    // quisco: cactus columnar con costillas
     float rib = 0.72 + 0.28 * abs(sin(vUv.x * 37.7));
     col = vec3(0.075, 0.12, 0.06) * rib * (0.8 + 0.4 * v); wrap = 0.25;
+  #elif TYPE == 5 && defined(CASAS2) && !defined(BOCETO) // casas con ficha (casas_2.js). Programa propio: junto con las demás fachadas no cabía en los registros de una gráfica Intel
+    vec3 wall = PAL[int(min(v, 0.999) * 16.0)], roof = v < 0.45 ? vec3(0.30, 0.31, 0.32) : v < 0.7 ? vec3(0.25, 0.10, 0.065) : v < 0.88 ? vec3(0.21, 0.13, 0.09) : vec3(0.13, 0.13, 0.14);
+    int mat = int(vMat + 0.5) - 1, techoM = mat < 170 ? mat % 10 : (mat - 170) % 7, codigo = int(vTipo + 0.5), cod = int(vC2 + 0.5), f2 = cod & 31;
+    if (mat >= 0) { wall = PAL[mat < 170 ? mat / 10 : 17 + (mat - 170) / 7]; roof = uTecho[techoM] * (0.88 + 0.24 * fract(v * 41.0)); }
+    float tw = clamp(vUv.y * 4.1 / 2.7, 0.0, 1.0), fl = max(1.0, kind), aw = fwidth(vAlong) + 1e-4, aPie = fwidth(vPie.x), isWall = step(abs(N.y), 0.5);
+    if (mat >= 70 && mat < 184) { // tabla pintada
+      float junta = 1.0 - smoothstep(0.01, 0.035, min(fract(vAlong / 0.16), 1.0 - fract(vAlong / 0.16)) * 0.16);
+      wall *= 0.86 + 0.16 * (1.0 - junta) * (1.0 - smoothstep(0.04, 0.14, aw - 1e-4));
+    }
+    roof = mix(roof, vRoof.rgb * 0.62, vRoof.a * 0.85);
+    if (mat < 0) roof = mix(techoLiso2(f2, fract(v * 29.77)), vRoof.rgb * 0.62, vRoof.a * 0.85);
+    if ((vUv.x > 0.5 && vUv.x < 1.5) || (vUv.x > 2.5 && vUv.x < 5.5)) { // techo, losas y pilares: sin calcular la fachada
+      col = vUv.x > 2.5 ? color2(cod, vUv.x, roof, speck) : roof * (0.85 + 0.3 * speck) * techo2(cod, vAlong, vPie.x, aw, aPie);
+    } else if (vUv.x < 0.5 && vPie.y > 0.5 && vPie.x < 0.0 && isWall > 0.5) { // zócalo de piedra, el mismo de las demás casas
+      float hil = floor(vPie.x / 0.35), pz = (vAlong + hash(vec3(hil, floor(v * 97.0), 3.0)) * 0.6) / 0.62, jx = min(fract(pz), 1.0 - fract(pz)) * 0.62, jy = min(fract(vPie.x / 0.35), 1.0 - fract(vPie.x / 0.35)) * 0.35;
+      float junta = 1.0 - smoothstep(0.012, 0.03 + aw, min(jx, jy)), cerca = 1.0 - smoothstep(0.03, 0.15, aw);
+      col = vec3(0.20, 0.185, 0.16) * (0.8 + 0.25 * speck + cerca * 0.35 * (hash(vec3(floor(pz), hil, v * 31.0)) - 0.5)) * (1.0 - 0.4 * junta * cerca);
+    } else {
+      col = fachada2(cod, vAlong, vPano, tw, fl, v, aw, aPie, speck, (cod & 16384) != 0, wall, codigo >= 32 ? codigo / 8 - 3 : 0);
+      if (vUv.x > 2.5) col = color2(cod, vUv.x, roof, speck); // chimenea: usa el color del muro
+      else if (vUv.x > 1.5) { // hastial
+        col = gMuro * (0.94 + 0.12 * speck);
+        if (((C2_PIEZAS[f2] & 4) != 0 || C2_DET[f2].w == 1.0) && fract(v * 67.31) < (fl > 1.5 ? 0.25 : 0.5))
+          col = (fract(v * 23.17) < 0.7 ? vec3(0.20, 0.11, 0.06) : vec3(0.30, 0.26, 0.20)) * (0.85 + 0.3 * speck) * (1.0 - 0.45 * (1.0 - smoothstep(0.02, 0.1, aw)) * step(fract(vAlong / 0.24), 0.12));
+        if ((C2_MAS[f2] & 4) != 0) col = mix(col, vec3(0.06, 0.035, 0.022), max(t2(-0.08, 0.08, mod(vAlong, 1.1) - 0.08, aw), t2(-0.09, 0.09, mod(vPie.x, 1.0) - 0.09, aPie + 1e-3))); // entramado
+      }
+    }
   #elif TYPE == 5    // casas: muros estucados blancos, crema, ocre o adobe; techos de zinc (lo más común), teja o zinc oxidado
     // El color del muro sale de una paleta de 16 tonos (pueblos.js): la semilla de cada casa elige el suyo. Las casas
     // relevadas a mano traen la semilla que corresponde a su color real.
@@ -827,6 +879,7 @@ function geometries() {
     palma: palma(),
     quisco: merge([{ geo: col(0.17, 2.4, 0, -0.2, 0), ang: [0, 0] }, { geo: col(0.13, 1.3, 0.42, 0.5, 0.05), ang: [0.42, 0.05] }, { geo: col(0.12, 0.9, -0.3, 0.9, -0.22), ang: [-0.3, -0.22] }]),
     casa: merge([{ geo: walls, part: 0 }, { geo: roofGeo, part: 1 }]),
+    casaCerca: SIN_CASAS2 ? null : merge([{ geo: walls, part: 0 }, { geo: roofGeo, part: 1 }, ...piezas2(THREE)]), // casas_2.js
     reja: merge([{ geo: fence, part: 0 }]),
     alto: merge([{ geo: tallTrunk, part: 0 }, { geo: tallCrown, part: 1 }]),
     // Versiones livianas para lejos: icosaedro sin subdividir (20 caras) y tronco de 4 lados. A más de 100 m no se nota.
@@ -916,6 +969,7 @@ export class RiverIndex {
 }
 
 const CERO = [0, 0];
+const zonaDe = (x, z, S) => Math.floor(x / S) * 1024 + Math.floor(z / S);
 // Tono de muro y color de techo en un número bajo 199: tono * 10 + color. Desde el tono 17 quedan 28 lugares: cuatro tonos por siete colores (los de casa).
 const codigoMuro = (tono, color) => (tono < 17 ? tono * 10 + color : 170 + (tono - 17) * 7 + Math.min(6, color));
 export class Props {
@@ -937,7 +991,7 @@ export class Props {
       const uniforms = { ...env, ...this.satU, ...tabla.uniforms, uTecho: { value: Array.from({ length: 10 }, (_, k) => new THREE.Vector3(...((materiales && materiales.colores[k]) || [0.3, 0.31, 0.32]))) }, uNear: this.nearU, uCamRel: { value: new THREE.Vector3() }, uAnchor: { value: new THREE.Vector2() }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uRange: { value: range }, uCoreAlb: { value: coreAlb }, uShadow: { value: shadowTex }, uCamY: { value: 0 } };
       if (t.key === 'reja') uniforms.uRayas = rayas(); // muros_vivos.js
       const material = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, defines: { TYPE: i, ...(i === 6 ? { ALAMO_CERCA: 0 } : {}), ...(i === 5 ? { BOCETO: 1 } : {}) }, side: i === 0 || t.key === 'palma' ? THREE.DoubleSide : THREE.FrontSide });
-      const level = (geo) => { // un nivel de detalle = una malla instanciada con sus propios búferes
+      const level = (geo, mat = material) => { // un nivel de detalle = una malla instanciada con sus propios búferes
         const g = new THREE.InstancedBufferGeometry();
         for (const k of ['position', 'normal', 'uv', 'aC']) if (geo.attributes[k]) g.setAttribute(k, geo.attributes[k]);
         g.setIndex(geo.index);
@@ -946,13 +1000,19 @@ export class Props {
         g.setAttribute('iPR', iPR); g.setAttribute('iSV', iSV); g.instanceCount = 0;
         const iPie = t.key === 'casa' ? new THREE.InstancedBufferAttribute(new Float32Array(max), 1) : null; if (iPie) { iPie.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iPie', iPie); }
         const iTipo = t.key === 'casa' ? new THREE.InstancedBufferAttribute(new Float32Array(max), 1) : null; if (iTipo) { iTipo.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iTipo', iTipo); }
-        const mesh = new THREE.Mesh(g, material); mesh.frustumCulled = false; this.group.add(mesh);
+        const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; this.group.add(mesh);
         return { mesh, iPR, iSV, iPie, iTipo, n: 0 };
       };
       const lods = [level(geos[t.key])];
       if (t.lod && geos[t.key + 'Far']) lods.push(level(geos[t.key + 'Far']));
       if (CERCA && (t.key === 'casa' || t.key === 'reja')) lods.push(level(geos[t.key])); // las de al lado: pasan a profundidad por píxel en ponProfundas()
-      return { ...t, range, max, mesh: lods[0].mesh, lods, uniforms, cache: new Map(), cx: NaN, cz: NaN, ax: 0, az: 0 };
+      const junto = !t.lod && lods.length > 1;
+      let c2 = null; // las casas con ficha (casas_2.js), en su propia malla y con su propio programa: [de lejos, de cerca]
+      if (t.key === 'casa' && !SIN_CASAS2) {
+        const m2 = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, defines: { ...material.defines, CASAS2: 1 }, side: material.side });
+        c2 = [level(geos.casa, m2)]; if (junto) c2.push(level(geos.casaCerca, m2)); lods.push(...c2);
+      }
+      return { ...t, range, max, mesh: lods[0].mesh, lods, junto, c2, uniforms, cache: new Map(), cx: NaN, cz: NaN, ax: 0, az: 0 };
     });
   }
 
@@ -1132,7 +1192,8 @@ export class Props {
       if (rv && rv.hito) continue; // los hitos (la iglesia) se construyen aparte, a mano: hitos_pueblo.js
       if (rv && rv.pisos) floors = rv.pisos;
       // Tipo de casa (casas_tipos.js): por comuna, tamaño y si está pegada a otra. Los edificios relevados quedan como se vieron.
-      const casa = rv ? { tipo: 0, pisos: floors } : casaDe(sx, sz, { area: areaSemilla, pisos: floors, pegada: partido ? false : job.pegada(n), sinDato: !B[n + 5], u: hash2(Math.round(sx * 4), Math.round(sz * 4), 71), w: hash2(Math.round(sx * 4), Math.round(sz * 4), 72) });
+      const peg = !rv && !partido && job.pegada(n);
+      const casa = rv ? { tipo: 0, pisos: floors } : casaDe(sx, sz, { area: areaSemilla, pisos: floors, pegada: peg, sinDato: !B[n + 5], u: hash2(Math.round(sx * 4), Math.round(sz * 4), 71), w: hash2(Math.round(sx * 4), Math.round(sz * 4), 72) });
       const areaEpoca = partido ? areaSemilla : area, ficha = fichaDe(sx, sz);
       // Pisos del SII (epoca.js): mandan sobre el sorteo, sin cambiar el tipo ni el color. No en casas relevadas, rurales o con tono visto.
       const ps = !rv && !(zr && zr.casa) && this.epoca && casa.pisos <= 2 && areaEpoca >= 16 && areaEpoca <= 420 && tonoVisto(sx, sz) < 0 ? this.epoca.pisos(...(origen ? [origen[0], origen[1]] : [sx, sz])) : 0;
@@ -1152,8 +1213,9 @@ export class Props {
       const altoCasa = zr && zr.casa && floors < 2 ? 0.72 + r * 0.16 : Math.min(99, floors) + seed * 0.999;
       const gira = ficha && ficha.gira && L < 99, Lc = gira ? W : L, Wc = gira ? L : W; // gira: la cumbrera va por el otro lado de la huella
       // Galpón: no lo relevado, con ficha, partido a mano, con local o con color visto en foto.
+      let esG = false;
       if (this.esGalpon && L * W >= 150 && floors <= 2 && !rv && !ficha && !partido && cara < 0 && tonoVisto(sx, sz) < 0 && this.esGalpon(x, z)) {
-        const k = Math.fround(px + li[0]) + ',' + Math.fround(pz + li[1]); (this.galpones ||= new Set()).add(k); let l = (this.galponesZona ||= new Map()).get(job.key); if (!l) this.galponesZona.set(job.key, (l = [])); l.push(k);
+        const k = Math.fround(px + li[0]) + ',' + Math.fround(pz + li[1]); esG = true; (this.galpones ||= new Set()).add(k); let l = (this.galponesZona ||= new Map()).get(job.key); if (!l) this.galponesZona.set(job.key, (l = [])); l.push(k);
       }
       if (!this.tapada?.(px + li[0], pz + li[1]) && !this.vias?.some((v) => v.casa(px + li[0], pz + li[1], -B[n + 4], L, W))) // bajo un techo de bencinera, marquesina o copa no se dibuja casa (servicentros.js), ni sobre una vía, un andén o una pista
       push(5, px + li[0], pz + li[1], (gira ? -((B[n + 4] + Math.PI / 2) % Math.PI) : -B[n + 4]) - (vueltas + 200 * (tipoBajo(sx, sz, sl, sw, floors, !!rv) + 1)) * 2 * Math.PI, -(Math.min(3200, Math.round(Lc * 10)) * 1000 + Math.min(999, Math.round(Wc * 10))), altoCasa);
@@ -1165,6 +1227,13 @@ export class Props {
           const ang = (e / nG) * 6.283 + r * 1.7, d = rad + hash2(Math.round(x * 4), Math.round(z * 4), 61 + e) * 5.5;
           this._plantaAlamo(push, x + Math.cos(ang) * d, z + Math.sin(ang) * d, hash2(Math.round(x * 4), e, 63), zr);
         }
+      }
+      if (!SIN_CASAS2 && Math.max(L, W) > 60) { let l = (this.grandes ||= new Map()).get(job.key); if (!l) this.grandes.set(job.key, (l = [])); l.push(px + li[0], pz + li[1], -B[n + 4], -(Math.min(3200, Math.round(L * 10)) * 1000 + Math.min(999, Math.round(W * 10))), 0); }
+      // Tipo santiaguino (casas_2.js): lo relevado, con ficha, con local, galpones y zonas rurales con reglas propias quedan igual.
+      if (!SIN_CASAS2 && !rv && !ficha && cara < 0 && !(zr && zr.casa)) {
+        const gx = px + li[0], gz = pz + li[1], cl = this.epoca ? this.epoca.clase(origen ? origen[0] : sx, origen ? origen[1] : sz) & 31 : 0;
+        const cod = esG ? 0 : casa2(gx, gz, L, W, floors, peg, casa.epoca === 14 ? 5 : cl === 5 ? 0 : cl);
+        if (cod) { const k = zonaDe(gx, gz, this.zoneSize); let m = (this.casas2 ||= new Map()).get(k); if (!m) this.casas2.set(k, (m = new Map())); m.set(clave2(gx, gz), cod + (tonoVisto(sx, sz) >= 0 ? 16384 : 0)); }
       }
       // Cierro del antejardín: se arma después, por cuadra, cuando ya están las casas de la zona (ver _cierra).
       const cierre = (partido && origen[4] > 1 ? 'ninguno' : null) || (rv && rv.cierre) || cierreRural(x, z) || cierroVisto(x, z) || (casa.epoca === 13 ? 'ninguno' : null) || (cara >= 0 ? (hash2(Math.round((px + li[0]) * 4), Math.round((pz + li[1]) * 4), 57) < 0.16 ? 'reja' : 'ninguno') : null); // el local, como en _abreLocales; el adobe de fachada continua no tiene antejardín ni reja
@@ -1273,6 +1342,7 @@ export class Props {
   }
   dropZone(key) {
     this.esperan?.delete(key); for (const k of this.galponesZona?.get(key) || []) this.galpones.delete(k); this.galponesZona?.delete(key);
+    if (this.casas2) { const [i, j] = key.split('_'); this.casas2.delete(i * 1024 + +j); } this.grandes?.delete(key);
     for (const j of this.jobs) if (j.key === key) for (let k = 0; k < j.put.length; k += 2) this.real[j.put[k]].delete(j.put[k + 1]);
     this.jobs = this.jobs.filter((j) => j.key !== key);
     const put = this.zoneCells.get(key); if (!put) return;
@@ -1353,15 +1423,16 @@ export class Props {
   }
   // Las casas parten con un sombreador corto (BOCETO: muro, ventanas, puerta y techo) y pasan al completo cuando la tarjeta
   // termina de compilarlo: solo él tomaba más de la mitad de la primera apertura. main.js compila casaEntera() sin esperarlo.
-  casaEntera() { const b = this.types[5].mesh.material, { BOCETO, ...defines } = b.defines; return new THREE.ShaderMaterial({ uniforms: b.uniforms, vertexShader: b.vertexShader, fragmentShader: b.fragmentShader, defines, side: b.side }); }
+  _casas() { const t = this.types[5]; return [t.lods[0], ...(t.c2 ? [t.c2[0]] : [])]; } // las corrientes y las que tienen ficha
+  casaEntera() { return this._casas().map((l) => { const b = l.mesh.material, { BOCETO, ...defines } = b.defines; return new THREE.ShaderMaterial({ uniforms: b.uniforms, vertexShader: b.vertexShader, fragmentShader: b.fragmentShader, defines, side: b.side }); }); }
   // Casas y cierros a menos de CERCA_M metros van en una malla aparte, con la profundidad calculada en cada píxel (ver
   // COMMON_VERT). Parten con el mismo material que el resto; main.js compila estos sin esperarlos y después los pone.
   profundas() {
     if (!CERCA) return [];
-    return (this._hondas ||= [5, 8].map((i) => { const b = this.types[i].mesh.material, { BOCETO, ...defines } = b.defines; return new THREE.ShaderMaterial({ uniforms: b.uniforms, vertexShader: b.vertexShader, fragmentShader: b.fragmentShader, defines: { ...defines, PROFUNDO: 1 }, side: b.side }); }));
+    return (this._hondas ||= [...this._casas(), this.types[8].lods[0]].map((l) => { const b = l.mesh.material, { BOCETO, ...defines } = b.defines; return new THREE.ShaderMaterial({ uniforms: b.uniforms, vertexShader: b.vertexShader, fragmentShader: b.fragmentShader, defines: { ...defines, PROFUNDO: 1 }, side: b.side }); }));
   }
-  ponProfundas() { this.profundas().forEach((m, k) => { this.types[[5, 8][k]].lods[1].mesh.material = m; }); }
-  ponCasaEntera() { const m = this.types[5].mesh.material; if (m.defines.BOCETO) { delete m.defines.BOCETO; m.needsUpdate = true; } } // el programa ya existe: el cambio es inmediato
+  ponProfundas() { const t = this.types[5], l = [t.lods[1], ...(t.c2 ? [t.c2[1]] : []), this.types[8].lods[1]]; this.profundas().forEach((m, k) => { l[k].mesh.material = m; }); }
+  ponCasaEntera() { for (const l of this._casas()) { const m = l.mesh.material; if (m.defines.BOCETO) { delete m.defines.BOCETO; m.needsUpdate = true; } } } // el programa ya existe: el cambio es inmediato
   alamoCerca() { const b = this.types[6].mesh.material; return new THREE.ShaderMaterial({ uniforms: b.uniforms, vertexShader: b.vertexShader, fragmentShader: b.fragmentShader, defines: { ...b.defines, ALAMO_CERCA: 1 }, side: b.side }); } // para compilar esa variante antes del primer álamo
   _activaAlamoCerca() {
     if (this._alamoOn) return;
@@ -1615,7 +1686,7 @@ export class Props {
     const q = -lista[en + 3], v = lista[en + 4];
     return { x: lista[en], z: lista[en + 1], rot: lista[en + 2] % (2 * Math.PI), L: Math.floor(q / 1000) * 0.1, W: (q - Math.floor(q / 1000) * 1000) * 0.1, floors: Math.floor(v), semilla: v, alza: esLocal(lista[en + 2]) ? antetecho(v) : 0 };
   }
-  _tipos(c) { const o = new Float32Array(c.length / 6); if (this.galpones) for (let i = 0; i < c.length; i += 6) if (this.galpones.has(c[i] + ',' + c[i + 2])) o[i / 6] = 1; return o; }
+  _tipos(c) { const o = new Float32Array(c.length / 6); if (this.galpones) for (let i = 0; i < c.length; i += 6) if (this.galpones.has(c[i] + ',' + c[i + 2])) o[i / 6] = 1; if (this.casas2) for (let i = 0; i < c.length; i += 6) if (!o[i / 6]) { const q = this.casas2.get(zonaDe(c[i], c[i + 2], this.zoneSize))?.get(clave2(c[i], c[i + 2])); if (q) o[i / 6] = completa2(q, c[i], c[i + 2], c[i + 3], c[i + 4], this.streets, this.real[5], this.types[5].cell, this.veredas, this.grandes?.values()); } return o; }
   setSat(sat) { this.satU.uSat.value = sat.tex; this.satU.uSatA.value = sat.A; this.satU.uSatB.value = sat.B; }
 
   // Colisiones contra lo que tiene cuerpo: casas (caja orientada), troncos, quiscos y rocas grandes.
@@ -1717,7 +1788,7 @@ export class Props {
   _rebuild(t, ti, cx, cz) {
     t.cx = cx; t.cz = cz;
     const R = Math.ceil(t.range / t.cell), ax = (cx + 0.5) * t.cell, az = (cz + 0.5) * t.cell;
-    const cache = t.cache, lods = t.lods; let celdas = 0; const far2 = lods.length > 1 && t.lod ? t.lod * t.lod : Infinity, junto = !t.lod && lods.length > 1;
+    const cache = t.cache, lods = t.lods; let celdas = 0; const far2 = lods.length > 1 && t.lod ? t.lod * t.lod : Infinity, junto = t.junto;
     for (const l of lods) l.n = 0;
     for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
       if (dx * dx + dz * dz > (R + 0.5) * (R + 0.5)) continue;
@@ -1727,8 +1798,8 @@ export class Props {
         for (let i = 5; i < c.length; i += 6) { const k = Math.floor(c[i]); if (k === 0 || k === 4) { this._activaAlamoCerca(); break; } }
       }
       for (let i = 0; i < c.length; i += 6) {
-        const rx = c[i] - ax, rz = c[i + 2] - az, mata = ti === 3 && c[i + 5] >= this.mata0, l = rx * rx + rz * rz > (mata ? 2500 : far2) || (junto && Math.sqrt(rx * rx + rz * rz) < CERCA_M + (ti === 8 ? c[i + 4] * 0.5 : c[i + 4] < 0 ? Math.hypot(Math.floor(-c[i + 4] / 1000), -c[i + 4] % 1000) * 0.05 : 10)) ? lods[1] : lods[0], n = l.n;
-        if (n >= t.max || (mata && rx * rx + rz * rz > 22500)) continue; // de lejos una planta de antejardín no se ve: no gasta cupo de árboles
+        const rx = c[i] - ax, rz = c[i + 2] - az, mata = ti === 3 && c[i + 5] >= this.mata0, k = rx * rx + rz * rz > (mata ? 2500 : far2) || (junto && Math.sqrt(rx * rx + rz * rz) < CERCA_M + (ti === 8 ? c[i + 4] * 0.5 : c[i + 4] < 0 ? Math.hypot(Math.floor(-c[i + 4] / 1000), -c[i + 4] % 1000) * 0.05 : 10)) ? 1 : 0, dos = t.c2 && c.tipo && c.tipo[i / 6] > 1.5, l = dos ? t.c2[k] : lods[k], n = l.n;
+        if (n + (t.c2 ? (dos ? lods : t.c2)[k].n : 0) >= t.max || (mata && rx * rx + rz * rz > 22500)) continue; // de lejos una planta de antejardín no se ve: no gasta cupo de árboles
         const pr = l.iPR.array, sv = l.iSV.array;
         pr[n * 4] = rx; pr[n * 4 + 1] = c[i + 1]; pr[n * 4 + 2] = rz; pr[n * 4 + 3] = c[i + 3] + (c.vivo ? c.vivo[i / 6] : 0);
         sv[n * 2] = c[i + 4]; sv[n * 2 + 1] = c[i + 5]; if (c.pie) l.iPie.array[n] = c.pie[i / 6]; if (l.iTipo) l.iTipo.array[n] = c.tipo ? c.tipo[i / 6] : 0; l.n++;
