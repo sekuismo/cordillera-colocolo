@@ -50,7 +50,7 @@ export class Estacionados {
     const campos = [['iP', 4], ['iV', 4], ['iC', 4]];
     this.tandas = flota ? [] : TIPOS.map((t) => new Tanda(t.geo(), new THREE.ShaderMaterial({ uniforms: { ...env, uNoche }, vertexShader: V_VERT, fragmentShader: V_FRAG, defines: { EJE_A: '1.3', EJE_B: '1.32', RADIO_R: '0.32', ...t.def } }), MAX, campos));
     const q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1], 3)); q.setIndex([0, 1, 2, 0, 2, 3]);
-    this.sombras = new Tanda(q, sombra, MAX, [['iP', 4], ['iS', 4], ['iL', 2]]); this.sombras.mesh.renderOrder = 2;
+    this.sombras = new Tanda(q, sombra, MAX + 300, [['iP', 4], ['iS', 4], ['iL', 2]]); this.sombras.tope = MAX + 300; // 300 más para los de los estacionamientos (estacionamientos.js) this.sombras.mesh.renderOrder = 2;
     this.group.add(...this.tandas.map((t) => t.mesh), this.sombras.mesh);
     this.vacia();
   }
@@ -102,6 +102,7 @@ export class Estacionados {
   }
   // ¿Se puede estacionar un auto en (x, z) mirando hacia (ux, uz)? (nx, nz) va hacia la solera de su lado.
   _prohibido(G, x, z, ux, uz) {
+    if (this.estac?.reservado(x, z)) return true; // paradero de taxis (estacionamientos.js)
     const nx = -uz, nz = ux;
     for (const e of G.entradas) { // portón de su lado, paralelo y a la altura del auto
       const dx = e.x - x, dz = e.z - z, v = dx * nx + dz * nz;
@@ -275,6 +276,7 @@ export class Estacionados {
         if (d < 110 && S.n < MAX) { let j = S.n++ * 10; const s = S.a; s[j++] = x; s[j++] = y; s[j++] = z; s[j++] = g.giro; s[j++] = (F ? F.l : TIPOS[g.tipo].l) * g.largo - 0.1; s[j++] = F ? F.a - 0.06 : 0.82; s[j++] = (F ? F.h : 1.46) * g.alto; s[j++] = pres * Math.min(1, (110 - d) / 30); s[j++] = g.sol; s[j] = Math.tan(g.inc); }
       }
     }
+    this.estac?.dibuja(camera, S);
     for (const t of this.tandas) t.cierra(); S.cierra();
   }
   // Chocan como los demás autos.

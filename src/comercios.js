@@ -357,7 +357,7 @@ export class Comercios {
       P.set([x - O.x, y, z - O.z, yaw], n * 4); S.set([w, h, incl, espejo], n * 4); V.set([(rec[0] + 0.5) / AW, (rec[1] + 0.5) / AH, (rec[2] - 1) / AW, (rec[3] - 1) / AH], n * 4); n++;
     };
     for (const s of list.slice().sort((a, b) => (a.k === 'neutro') - (b.k === 'neutro'))) { // primero los que tienen rubro
-      const T = TIPOS[s.k]; if (!T) continue;
+      const T = TIPOS[s.k]; if (!T || this.omite?.(s.x, s.z)) continue; // ahí hay un edificio de uso público (equipamiento.js)
       const tipo = NOMBRES.indexOf(s.k), h = (Math.imul(s.x, 73856093) ^ Math.imul(s.z, 19349663) ^ (tipo * 83492791)) >>> 0, de = (k, q) => (h >>> k) % q;
       // ¿Ya hay un letrero con nombre de este mismo local?
       const suyo = s.osm ? carteles.findIndex((e) => e.s === s.osm) : this.nombres.findIndex((e) => { const d = Math.hypot(e.x - s.x, e.z - s.z); return d < 6 || (d < 18 && T[3].test(e.n)); }), nombrado = suyo >= 0;
