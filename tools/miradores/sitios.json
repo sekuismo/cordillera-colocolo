@@ -1,0 +1,79 @@
+[
+ {
+  "id": "terraza",
+  "n": "San Cristóbal, terraza Bellavista",
+  "x": 15385,
+  "z": 41732,
+  "alto": 2.5
+ },
+ {
+  "id": "pionono",
+  "n": "Pío Nono",
+  "x": 15330,
+  "z": 42445,
+  "alto": 2.5
+ },
+ {
+  "id": "lucia",
+  "n": "Santa Lucía, terraza Caupolicán",
+  "x": 14501,
+  "z": 43380,
+  "alto": 3
+ },
+ {
+  "id": "renca",
+  "n": "Cerro Renca",
+  "x": 8246,
+  "z": 37780,
+  "alto": 4
+ },
+ {
+  "id": "manquehue",
+  "n": "Manquehue",
+  "x": 20193,
+  "z": 33362,
+  "alto": 4
+ },
+ {
+  "id": "calan",
+  "n": "Calán",
+  "x": 24371,
+  "z": 38666,
+  "alto": 8
+ },
+ {
+  "id": "chena",
+  "n": "Chena",
+  "x": 6393,
+  "z": 60498,
+  "alto": 4
+ },
+ {
+  "id": "sanramon",
+  "n": "San Ramón",
+  "x": 33484,
+  "z": 48339,
+  "alto": 4
+ },
+ {
+  "id": "cumbre",
+  "n": "San Cristóbal, cumbre",
+  "x": 15540,
+  "z": 41625,
+  "alto": 14
+ },
+ {
+  "id": "blanco",
+  "n": "Cerro Blanco",
+  "x": 14325,
+  "z": 41010,
+  "alto": 14
+ },
+ {
+  "id": "condor",
+  "n": "Sobre el San Cristóbal, a vuelo de cóndor",
+  "x": 15700,
+  "z": 41700,
+  "alto": 180
+ }
+]
