@@ -491,14 +491,7 @@ export class Infra {
   // que podrían llegar (sus accesos se alejan del trazado), así la respuesta no depende de lo que ya esté calculado.
   _cuadro(x, z) {
     const C = 256, i = Math.floor(x / C), j = Math.floor(z / C), k = i * 8192 + j;
-    if (!this.alcance) {
-      this.alcance = new Map(); this.cuadros = new Map();
-      for (const b of this.bridges) {
-        const p = b.pts, m = b.foot ? 80 : 650; let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
-        for (let n = 0; n < p.length; n += 2) { x0 = Math.min(x0, p[n]); x1 = Math.max(x1, p[n]); z0 = Math.min(z0, p[n + 1]); z1 = Math.max(z1, p[n + 1]); }
-        for (let u = Math.floor((x0 - m) / C); u <= Math.floor((x1 + m) / C); u++) for (let v = Math.floor((z0 - m) / C); v <= Math.floor((z1 + m) / C); v++) { const q = u * 8192 + v, l = this.alcance.get(q); if (l) l.push(b); else this.alcance.set(q, [b]); }
-      }
-    }
+    this._alcance();
     let c = this.cuadros.get(k); if (c !== undefined) return c;
     c = null;
     for (const b of this.alcance.get(k) || []) {
@@ -514,6 +507,38 @@ export class Infra {
     this.cuadros.set(k, c);
     return c;
   }
+  // Qué puentes podrían llegar a cada cuadro de 256 m, con sus accesos. Sale solo de los trazados.
+  _alcance() {
+    if (this.alcance) return this.alcance;
+    const C = 256; this.alcance = new Map(); this.cuadros = new Map();
+    for (const b of this.bridges) {
+      const p = b.pts, m = b.foot ? 80 : 650; let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (let n = 0; n < p.length; n += 2) { x0 = Math.min(x0, p[n]); x1 = Math.max(x1, p[n]); z0 = Math.min(z0, p[n + 1]); z1 = Math.max(z1, p[n + 1]); }
+      for (let u = Math.floor((x0 - m) / C); u <= Math.floor((x1 + m) / C); u++) for (let v = Math.floor((z0 - m) / C); v <= Math.floor((z1 + m) / C); v++) { const q = u * 8192 + v, l = this.alcance.get(q); if (l) l.push(b); else this.alcance.set(q, [b]); }
+    }
+    return this.alcance;
+  }
+  // Los elevados con los que b se puede juntar: los que tienen un tramo cerca, de lado y de alto. Por pasos.
+  *_vecinos(b) {
+    if (b.vecinos) return;
+    const C = 256, A = this._alcance(), celdas = new Set(), otros = new Set();
+    for (let i = 0; i + 1 < b.st.length; i++) {
+      const a = b.st[i], c = b.st[i + 1], n = Math.max(1, Math.ceil(Math.hypot(c.x - a.x, c.z - a.z) / 64));
+      for (let j = 0; j <= n; j++) celdas.add(Math.floor((a.x + ((c.x - a.x) * j) / n) / C) * 8192 + Math.floor((a.z + ((c.z - a.z) * j) / n) / C));
+    }
+    for (const k of celdas) for (const o of A.get(k) || []) if (o !== b) otros.add(o);
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const q of b.st) { x0 = Math.min(x0, q.x); z0 = Math.min(z0, q.z); x1 = Math.max(x1, q.x); z1 = Math.max(z1, q.z); }
+    const out = [];
+    for (const o of otros) {
+      if (!o.st) yield* this.elevados.perfil(o, this._base);
+      if (!o.elev) continue;
+      const m = o.hw + b.hw + 2;
+      if (o.st.some((q, i) => { const r = o.st[i + 1]; return r && Math.max(q.x, r.x) > x0 - m && Math.min(q.x, r.x) < x1 + m && Math.max(q.z, r.z) > z0 - m && Math.min(q.z, r.z) < z1 + m; })) out.push(o);
+    }
+    b.vecinos = out.sort((a, c) => a.id - c.id);
+  }
+
   // ¿Un tablero, un relleno o un pilar corta algo de `alto` m parado en (x, z), de radio r?
   corta(x, z, r, alto) {
     if (!this.elevados) return false;
@@ -625,8 +650,7 @@ export class Infra {
     return false;
   }
 
-  // Con quiénes se puede juntar el tablero de b: su grupo y sus parejas.
-  _juntos(b) { return new Set([...b.grupo.puentes, ...(b.pares || [])].filter((o) => o !== b)); }
+  _juntos(b) { if (!b.vecinos) { const it = this._vecinos(b); while (!it.next().done); } return b.vecinos; }
   // ¿Cae (x, z), a la cota y, dentro de la calzada de otro tablero elevado? Ahí no van barandas ni muros: se juntan.
   _entre(a, c, t) {
     if (t <= 0) return a; if (t >= 1) return c;
@@ -659,7 +683,9 @@ export class Infra {
       for (let i = 0; i < st.length - 1; i++) {
         if (o === b && Math.abs(i - n) < 2) continue;
         const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z, l2 = ex * ex + ez * ez || 1e-6, t = ((x - a.x) * ex + (z - a.z) * ez) / l2;
-        if (t >= 0 && t <= 1 && Math.hypot(x - a.x - ex * t, z - a.z - ez * t) < lim && Math.abs(a.y + (c.y - a.y) * t - y) < 0.9) return true;
+        if (t < 0 || t > 1 || Math.hypot(x - a.x - ex * t, z - a.z - ez * t) >= lim) continue;
+        const alto = a.y + (c.y - a.y) * t - y; // la baranda (hasta 0,9 sobre su tablero) asomaría por esta calzada
+        if (alto > -0.7 && alto < 1.1) return true;
       }
     }
     return false;
@@ -900,7 +926,7 @@ export class Infra {
     const cx = Math.floor(key / 8192), cz = key - cx * 8192, ax = (cx + 0.5) * CHUNK, az = (cz + 0.5) * CHUNK, M = new Mesher(ax, az);
     for (const b of f.bridges) if (!b.st) { if (this.elevados) yield* this.elevados.perfil(b, this._base); this._profile(b); yield; }
     // los que se pueden montar sobre cada uno: sus perfiles también van antes de dibujarlo
-    if (this.elevados) for (const b of f.bridges) if (b.elev) for (const o of this._juntos(b)) if (!o.st) yield* this.elevados.perfil(o, this._base);
+    if (this.elevados) for (const b of f.bridges) if (b.elev) { yield* this._vecinos(b); yield; }
     for (const b of f.bridges) { const g = this._bridge(M, b); if (g) yield* g; yield; }
     for (const t of f.towers) { this._tower(M, t); yield; }
     for (const p of f.pipes) { this._pipe(M, p); yield; }
