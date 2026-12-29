@@ -71,7 +71,7 @@ function tablas(formas) {
       return [9, palma++];
     }
     if (f.tipo === 'copa' && copa < MAXC) {
-      u.uCopa.value[copa].set(f.ancho[0], f.ancho[1], f.aplana, f.caduco ? 1 : 0); u.uHoja.value[copa].set((f.huecos ?? 0.27) * (ARBOLADO ? 0.65 : 1), f.parches ? 1 : 0, f.flor && !f.pintas ? 1 : 0, f.cae ? -1 : f.pintas || 0);
+      u.uCopa.value[copa].set(f.ancho[0], f.ancho[1], f.aplana, f.caduco ? 1 : 0); u.uHoja.value[copa].set((f.huecos ?? 0.27) * (ARBOLADO ? 0.45 : 1), f.parches ? 1 : 0, f.flor && !f.pintas ? 1 : 0, f.cae ? -1 : f.pintas || 0);
       u.uVerdeA.value[copa].fromArray(f.verde[0]); u.uVerdeB.value[copa].fromArray(f.verde[1]); u.uOtono.value[copa].fromArray(f.flor || f.otono || f.verde[0]);
       return [3, copa++];
     }

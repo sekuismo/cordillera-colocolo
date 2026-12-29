@@ -13,7 +13,7 @@ export const COPA_VERT = /* glsl */ `
       float r = 0.12 * iSV.x * (anchura > 1.05 ? 0.55 : 1.0);
       p.xz *= min(1.0, 0.25 / max(r, 0.001)) * (position.y < 0.0 ? 1.3 : 1.0);
     } else {
-      if (!columna && !mata && kind > 2.5) p.y = max(p.y - max(0.0, alto - p.y) * 0.16, min(p.y, 0.25 * alto)); // copa algo más honda, sin mover la punta
+      if (!columna && !mata && kind > 2.5) p.y = max(p.y - max(0.0, alto - p.y) * 0.34, min(p.y, 0.25 * alto)); // copa algo más honda, sin mover la punta
       if (mod(floor(marcas / 4.0), 2.0) > 0.5) { // poda en V: se abre por donde pasan los cables (eje x, a lo largo de la calle)
         float sube = smoothstep(0.3 * alto, 0.95 * alto, p.y), lado = p.z < 0.0 ? -1.0 : 1.0;
         p.y = min(p.y, 0.5 * alto + abs(p.z) * 1.5 + 0.25 * fract(aC.w * 17.0));
@@ -30,7 +30,7 @@ export const COPA_VERT = /* glsl */ `
 // La mata: más grande y, en las especies colgantes, alargada hacia abajo.
 export const MATA_VERT = /* glsl */ `
   #ifdef ARBOLADO
-      vec2 grande = uHoja[int(kind)].w < -0.5 && kind > 4.5 ? vec2(0.95, 1.5) : vec2(1.3);
+      vec2 grande = uHoja[int(kind)].w < -0.5 && kind > 4.5 ? vec2(1.05, 1.6) : vec2(1.46);
   #else
       vec2 grande = vec2(1.0);
   #endif`;
@@ -71,12 +71,12 @@ export const COLOR_FRAG = /* glsl */ `
     } else {
       float pintas = kind > 4.5 ? uHoja[int(kind)].w : 0.0;
       if (pintas > 0.0 && vCard.z > 0.0 && fract(vCard.w * 11.7) < pintas) col = uOtono[int(kind)] * tonoHoja * (0.8 + 0.4 * speck) * uLeaf.x + col * (1.0 - uLeaf.x);
-      col = mix(col, vec3(dot(col, vec3(0.3, 0.6, 0.1))) * vec3(1.2, 1.08, 0.82), 0.3 * fract(vVar * 31.7) * uLeaf.x); // polvo del verano
+      col = mix(col, vec3(dot(col, vec3(0.3, 0.6, 0.1))) * vec3(1.14, 1.04, 0.86), 0.26 * fract(vVar * 31.7) * uLeaf.x); // polvo del verano
     }
   #endif`;
 
 // A contraluz la hoja se enciende de verde amarillo.
 export const LUZ_FRAG = /* glsl */ `
   #if defined(ARBOLADO) && TYPE == 3
-  if (vUv.x > 0.5) { float contra = max(dot(vRel / dcam, uSunDir), 0.0); c += col * vec3(1.5, 1.8, 0.6) * uSunColor * contra * contra * contra * vShade * mix(0.5, 1.0, caeSombra) * 0.55; }
+  if (vUv.x > 0.5) { float contra = max(dot(vRel / dcam, uSunDir), 0.0); c += col * vec3(1.5, 1.8, 0.6) * uSunColor * contra * contra * contra * vShade * mix(0.5, 1.0, caeSombra) * 0.3; }
   #endif`;
