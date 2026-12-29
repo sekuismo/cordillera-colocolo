@@ -17,6 +17,7 @@ const BLOCK = 128;                // m: bloques del índice espacial de tramos
 const BANK_MAX = 22;              // m: ancho máximo de un talud
 const BANK_RIO = 40;              // m: ídem en las gargantas donde el cauce va muy por debajo del DEM
 const B_RIO = Math.fround(1.7);   // segBank que marca un tramo del Mapocho (MURO_RIO)
+const FINO = 16;                  // m: celdas donde _query anota qué tramos del bloque alcanzan
 const HONDO = 512;                // m: celdas de la grilla de profundidad del tallado (Carve.hondura)
 const CORE_BLEND = 1500;          // igual que en heightfield.js
 const RIVER = 4, CANAL = 5;
@@ -124,6 +125,10 @@ export function makeBase(m, core, ctx) {
   return { base, grad };
 }
 
+// Arreglos de trabajo que se reutilizan (uno por casilla), agrandados cuando hace falta. Traen lo de la vez anterior.
+const PRESTADOS = [];
+function prestado(i, Tipo, n) { let a = PRESTADOS[i]; if (!a || a.length < n) a = PRESTADOS[i] = new Tipo(Math.max(1024, n * 2)); return a; }
+
 // Índice por bloques en formato CSR: off[b]..off[b+1] son los ítems cuya caja toca el bloque b.
 function blockIndex(n, nx, nz, box) {
   const cnt = new Uint32Array(nx * nz + 1), r = [0, 0, 0, 0];
@@ -147,7 +152,7 @@ export class Carve {
   constructor(d, base) {
     Object.assign(this, d); // P, H, segV, segK, segPlat, off, ids, B6, boff, bids, nx, nz
     this.base = base.base; this.grad = base.grad;
-    this._o = { D: 0, w: 0 }; this._cache = new Map();
+    this._o = { D: 0, w: 0 }; this._cache = new Map(); this._finos = new Map(); this._finoK = NaN; this._finoL = null;
   }
   data() {
     const { P, H, segV, segK, segPlat, segBank, hondo, hnx, off, ids, B6, boff, bids, nx, nz, flat, sube } = this;
@@ -297,12 +302,13 @@ export class Carve {
   }
 
   // Cota objetivo en cada vértice de una línea: el DEM muestreado cada pocos metros y suavizado a lo largo del trazado.
+  // Devuelve un arreglo que se reutiliza en la llamada siguiente: son cientos de miles de vías y pedir uno por cada una pesaba.
   _profile(pts, n, kind, hw) {
-    const out = new Float32Array(n), base = this.base;
-    const sv = new Float64Array(n);
+    const out = prestado(0, Float32Array, n), base = this.base;
+    const sv = prestado(1, Float64Array, n); sv[0] = 0;
     for (let i = 1; i < n; i++) sv[i] = sv[i - 1] + Math.hypot(pts[i * 2] - pts[i * 2 - 2], pts[i * 2 + 1] - pts[i * 2 - 1]);
     const L = sv[n - 1], m = Math.max(2, Math.ceil(L / PARAM[kind].step) + 1), ds = L / (m - 1) || 1;
-    const hb = new Float64Array(m), mark = new Uint8Array(m);
+    const hb = prestado(2, Float64Array, m), mark = prestado(3, Uint8Array, m); mark.fill(0, 0, m);
     for (let i = 0, seg = 0; i < m; i++) {
       const s = i * ds;
       while (seg < n - 2 && sv[seg + 1] < s) seg++;
@@ -328,7 +334,7 @@ export class Carve {
     const r = Math.max(1, Math.round(PARAM[kind].smooth / (2 * ds)));
     let hs = hb;
     for (let pass = 0; pass < 2; pass++) {
-      const acc = new Float64Array(m + 1), next = new Float64Array(m);
+      const acc = prestado(4, Float64Array, m + 1), next = prestado(5 + pass, Float64Array, m); acc[0] = 0;
       for (let i = 0; i < m; i++) acc[i + 1] = acc[i] + hs[i];
       for (let i = 0; i < m; i++) {
         const a = i - r, b = i + r;
@@ -351,7 +357,8 @@ export class Carve {
   // Suelo parejo bajo cada cuadra modelada (cuadra.js), a la altura de su calle: sin esto el cerro asoma en portales y antejardines.
   _explana(x, z, o) {
     if (this._exDe !== this.explanadas) this._reparte();
-    const cerca = this._ex.get(Math.floor(x / 64) * 65536 + Math.floor(z / 64)); if (!cerca) return o; // se pregunta miles de veces por cuadro: solo las cuadras de ahí
+    const k64 = Math.floor(x / 64) * 65536 + Math.floor(z / 64); if (k64 !== this._exK) { this._exK = k64; this._exL = this._ex.get(k64); } // los puntos vienen seguidos
+    const cerca = this._exL; if (!cerca) return o; // se pregunta miles de veces por cuadro: solo las cuadras de ahí
     for (const e of cerca) {
       const dx = x - e.o[0], dz = z - e.o[1], s = dx * e.u[0] + dz * e.u[1], d = dx * e.u[1] - dz * e.u[0];
       if (s < -2.4 || s > e.largo + 2.4 || d < e.calzada + 0.3 || d > e.hasta + 2.5 || (e.huecos || []).some(([a, b]) => s > a && s < b)) continue;
@@ -362,7 +369,7 @@ export class Carve {
     return o;
   }
   _reparte() { // cada cuadra, anotada en los cuadros de 64 m que toca, en el mismo orden
-    this._exDe = this.explanadas; this._ex = new Map();
+    this._exDe = this.explanadas; this._ex = new Map(); this._exK = NaN;
     for (const e of this.explanadas) {
       const X = [], Z = []; for (const s of [-5, e.largo + 5]) for (const d of [e.calzada - 3, e.hasta + 5]) { X.push(e.o[0] + s * e.u[0] + d * e.u[1]); Z.push(e.o[1] + s * e.u[1] - d * e.u[0]); }
       for (let i = Math.floor(Math.min(...X) / 64); i <= Math.floor(Math.max(...X) / 64); i++) for (let j = Math.floor(Math.min(...Z) / 64); j <= Math.floor(Math.max(...Z) / 64); j++) { const k = i * 65536 + j; if (!this._ex.has(k)) this._ex.set(k, []); this._ex.get(k).push(e); }
@@ -419,12 +426,36 @@ export class Carve {
     if (k > 0) { const wD = o.w * o.D * (1 - k); o.w = Math.max(o.w, k); o.D = wD / o.w; }
     return o;
   }
+  // Los tramos del bloque que pueden alcanzar algún punto de la celda de FINO metros de (x, z), en el mismo orden. Un bloque
+  // trae cientos y casi ninguno llega: la ventana pregunta un millón de puntos.
+  _cerca(x, z, blk) {
+    const fi = Math.floor(x / FINO), fj = Math.floor(z / FINO), key = fi * 65536 + fj;
+    if (key === this._finoK) return this._finoL;
+    let l = this._finos.get(key);
+    if (!l) {
+      const cx = (fi + 0.5) * FINO, cz = (fj + 0.5) * FINO, medio = FINO * Math.SQRT1_2 + RETIRO + 0.1; // media diagonal de la celda y holgura
+      const P = this.P, segV = this.segV, segPlat = this.segPlat, segBank = this.segBank, ids = this.ids, van = [];
+      for (let k = this.off[blk], a1 = this.off[blk + 1]; k < a1; k++) {
+        const s = ids[k], v = segV[s], ax = P[v * 2], az = P[v * 2 + 1], ex = P[v * 2 + 2] - ax, ez = P[v * 2 + 3] - az, r = segPlat[s] + segBank[s] + medio;
+        let t = ((cx - ax) * ex + (cz - az) * ez) / (ex * ex + ez * ez || 1e-9); t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const px = cx - ax - ex * t, pz = cz - az - ez * t;
+        if (px * px + pz * pz <= r * r) van.push(s);
+      }
+      if (this._finos.size > 20000) this._finos.clear();
+      this._finos.set(key, (l = Uint32Array.from(van)));
+    }
+    this._finoK = key; this._finoL = l;
+    return l;
+  }
   _query(x, z, o) {
     o.D = 0; o.w = 0;
     const bi = Math.floor(x / BLOCK), bj = Math.floor(z / BLOCK);
     if (bi < 0 || bj < 0 || bi >= this.nx || bj >= this.nz) return o;
-    const blk = bj * this.nx + bi, a0 = this.off[blk], a1 = this.off[blk + 1];
-    if (a0 === a1) return o;
+    const blk = bj * this.nx + bi;
+    if (this.off[blk] === this.off[blk + 1]) return o;
+    // Solo la ventana (puntos seguidos) usa las listas finas; los puntos sueltos del hilo principal recorren el bloque.
+    let ids = this.ids, k0 = this.off[blk], k1 = this.off[blk + 1];
+    if (this.dibujo) { ids = this._cerca(x, z, blk); k0 = 0; k1 = ids.length; if (!k1) return o; }
     // Máscaras de los puentes: sobre el tablero y cerca de él no se talla el camino; en los estribos, tampoco el río.
     let mRoad = 0, mEnd = 0, mMuro = 0;
     const B6 = this.B6;
@@ -437,9 +468,9 @@ export class Carve {
       if (fl & 1) mEnd = Math.max(mEnd, 1 - smooth(hw + 3, hw + 12, Math.hypot(x - ax, z - az)));
       if (fl & 2) mEnd = Math.max(mEnd, 1 - smooth(hw + 3, hw + 12, Math.hypot(x - ax - ex, z - az - ez)));
     }
-    const P = this.P, H = this.H, segV = this.segV, segK = this.segK, segPlat = this.segPlat, ids = this.ids;
+    const P = this.P, H = this.H, segV = this.segV, segK = this.segK, segPlat = this.segPlat;
     let b0 = NaN, S = 0, SD = 0, W = 0;
-    for (let k = a0; k < a1; k++) {
+    for (let k = k0; k < k1; k++) {
       const s = ids[k], v = segV[s], rio = segK[s] === CANAL && this.segBank[s] === B_RIO, plat = segPlat[s] + (rio && this.dibujo ? RETIRO : 0), reach = plat + this.segBank[s];
       const ax = P[v * 2], az = P[v * 2 + 1], ex = P[v * 2 + 2] - ax, ez = P[v * 2 + 3] - az;
       let t = ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9); t = t < 0 ? 0 : t > 1 ? 1 : t;
@@ -501,6 +532,10 @@ export class Carve {
     this.dibujo = false;
     const out = new Uint16Array(n2 * 4), g = [0, 0], base = this.base;
     const wd = (k) => W[k] * D[k];
+    // La cota base de cada vértice de la grilla se calcula una vez: la piden él y sus cuatro vecinos. (Con ox y s enteros,
+    // ox + i·s + s es exactamente la del vértice de al lado.)
+    const B = Number.isInteger(ox) && Number.isInteger(oz) && Number.isInteger(s) ? new Float64Array((N + 2) * (N + 2)).fill(NaN) : null;
+    const cota = B ? (i, j) => { const k = (j + 1) * (N + 2) + i + 1; let b = B[k]; if (b !== b) b = B[k] = base(ox + i * s, oz + j * s); return b; } : (i, j) => base(ox + i * s, oz + j * s);
     for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) {
       const w = W[k];
       // La pendiente del relieve tallado es ∇base + ∇(w·D). El shader ya tiene la pendiente suave del DEM (gS), así
@@ -512,8 +547,8 @@ export class Carve {
         if (w > 0) {
           const x = ox + i * s, z = oz + j * s;
           this.grad(x, z, g);
-          gx += w * ((base(x + s, z) - base(x - s, z)) / (2 * s) - g[0]);
-          gz += w * ((base(x, z + s) - base(x, z - s)) / (2 * s) - g[1]);
+          gx += w * ((cota(i + 1, j) - cota(i - 1, j)) / (2 * s) - g[0]);
+          gz += w * ((cota(i, j + 1) - cota(i, j - 1)) / (2 * s) - g[1]);
         }
       }
       out[k * 4] = toHalf(D[k]); out[k * 4 + 1] = toHalf(w); out[k * 4 + 2] = toHalf(gx); out[k * 4 + 3] = toHalf(gz);
