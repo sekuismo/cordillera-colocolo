@@ -1,5 +1,6 @@
 // Vistas desde los cerros en el juego real, con Chromium por software.
 //   node tools/miradores/capturas.mjs carpeta [--sitios a,b] [--az 0,90] [--mes 0.04] [--hora 15] [--q lo] [--url "&miradores=0"] [--fov 62] [--ancho 960]
+//   [--vistas cumbre:70,135/lucia:180] [--quieto 1] (sin gente ni autos y con el reloj detenido, para comparar píxeles)
 // Azimut: 0 = norte, creciendo hacia el este. Sale carpeta/<sitio>_<az>.png y carpeta/medidas.json.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -8,7 +9,10 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 
 const [salida, ...r] = process.argv.slice(2), op = (k, d) => { const i = r.indexOf('--' + k); return i < 0 ? d : r[i + 1]; };
 const todos = JSON.parse(fs.readFileSync(new URL('sitios.json', import.meta.url), 'utf8'));
-const sitios = op('sitios') ? op('sitios').split(',').map((id) => todos.find((s) => s.id === id)) : todos;
+const vistas = op('vistas') && op('vistas').split('/').map((v) => v.split(':'));
+const sitios = vistas ? vistas.map(([id, a]) => ({ ...todos.find((s) => s.id === id), azs: a.split(',').map(Number) }))
+  : op('sitios') ? op('sitios').split(',').map((id) => todos.find((s) => s.id === id)) : todos;
+const quieto = !!op('quieto');
 const azs = op('az', '0,90,180,270').split(',').map(Number), mes = +op('mes', 0.04), hora = +op('hora', 16), ANCHO = +op('ancho', 960), fov = +op('fov', 62), PUERTO = +op('puerto', 8140);
 fs.mkdirSync(salida, { recursive: true });
 const servidor = await servir(PUERTO, 'HEAD');
@@ -21,12 +25,13 @@ let pendientes = 0;
 pag.on('request', () => pendientes++); pag.on('requestfinished', () => pendientes--); pag.on('requestfailed', () => pendientes--);
 await pag.goto(`http://localhost:${PUERTO}/?q=${op('q', 'lo')}&sw=0${op('url', '')}`);
 await pag.waitForFunction(() => window.__juego && !document.querySelector('#start').hidden, null, { timeout: 600000, polling: 1000 });
-await pag.evaluate(({ mes, hora, fov }) => {
-  const J = window.__juego; J.renderer.setAnimationLoop(null); J.start(); J.ui.closeCard?.(); J.env.auto = false; J.env.forceStorm = false;
+await pag.evaluate(({ mes, hora, fov, quieto }) => {
+  const J = window.__juego; window.__quieto = quieto;
+  if (quieto) { const e = J.env.update.bind(J.env); J.env.update = (c) => e(c, 10, 0); J.vida.update = () => {}; J.npcs.update = () => {}; if (J.fauna) J.fauna.update = () => {}; } J.renderer.setAnimationLoop(null); J.start(); J.ui.closeCard?.(); J.env.auto = false; J.env.forceStorm = false;
   J.env.setYear(mes); J.env.setHour(hora);
   const sube = J.player.update.bind(J.player); window.__cam = null;
   J.player.update = (dt, now, input, io, cam) => { const v = window.__cam; if (!v) return sube(dt, now, input, io, cam); cam.position.set(...v.p); cam.lookAt(...v.a); cam.fov = fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return true; };
-}, { mes, hora, fov });
+}, { mes, hora, fov, quieto });
 
 const medidas = {};
 for (const s of sitios) {
@@ -49,10 +54,11 @@ for (const s of sitios) {
     await pag.waitForTimeout(350);
     iguales = pendientes <= 0 && firma === antes ? iguales + 1 : 0; antes = firma;
   }
-  for (const az of azs) {
+  for (const az of s.azs || (s.rumbo !== undefined && !op('az') ? [s.rumbo] : azs)) {
     const o = await pag.evaluate((az) => {
       const J = window.__juego, R = J.renderer; window.__ver(az);
       for (let k = 0; k < 3; k++) J.frame();
+      if (window.__quieto) { for (const g of [J.vida.group, J.npcs.group, J.fauna?.group, J.speedfx.group, J.env.precip, J.cat.root]) if (g) g.visible = false; }
       R.info.autoReset = false; R.info.reset(); J.frame(); const i = { ordenes: R.info.render.calls, tris: R.info.render.triangles }; R.info.autoReset = true;
       return { png: R.domElement.toDataURL('image/png'), ...i };
     }, az);

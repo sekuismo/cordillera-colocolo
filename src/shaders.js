@@ -277,7 +277,7 @@ vec3 techoLejos(float h, float barrio, float verde) { // h elige la cubierta; ba
 }`;
 const LEJOS_USO = /* glsl */ `
   float lejosW = uMirador * smoothstep(300.0, 800.0, dist);
-  float fa = length(dRx), fb = length(dRy), fp = mix(min(fa, fb), max(fa, fb), 0.22); // m por píxel (algo hacia el lado corto: el suelo se ve rasante)
+  float fa = length(dRx), fb = length(dRy), fp = mix(min(fa, fb), max(fa, fb), 0.14); // m por píxel (algo hacia el lado corto: el suelo se ve rasante)
   float urb = lejosW * max(step(0.75, suelo.g), IS(5.0)) * (1.0 - smoothstep(0.02, 0.06, s2));
   if (urb > 0.001) {
     vec2 q = vec2(xz.x * 0.995 - xz.y * 0.1, xz.y * 0.995 + xz.x * 0.1);
@@ -297,11 +297,15 @@ const LEJOS_USO = /* glsl */ `
     vec3 grueso = techoLejos(parcelHash(man + 57.0), barrio, verde);
     vec3 promedio = mix(vec3(0.165, 0.140, 0.122), vec3(0.085, 0.108, 0.058), verde * 0.75);
     vec3 m = mix(grueso, promedio, 0.45);
-    m = mix(m, promedio, smoothstep(45.0, 100.0, fp));
+    m = mix(m, promedio, smoothstep(55.0, 120.0, fp));
     m = mix(mix(medio, promedio, 0.22), m, smoothstep(10.0, 24.0, fp));
     m = mix(lote, m, smoothstep(3.5, 8.0, fp));
-    m *= 1.0 + (parcelHash(floor(q / vec2(410.0, 370.0)) + 3.0) - 0.5) * 0.30; // barrios más claros y más oscuros
-    m *= clamp(0.55 + 2.8 * lum3(foto), 0.75, 1.3);
+    // Barrios: cuadras arboladas, de teja, claras o apretadas. Es lo único que queda a muchos kilómetros.
+    vec2 bq = q + vec2(t0.w, t1.w) * 90.0;
+    float bh = parcelHash(floor(bq / vec2(520.0, 450.0)) + 3.0), bm = parcelHash(floor(bq / vec2(190.0, 270.0)) + 43.0);
+    vec3 tono = bh < 0.30 ? vec3(0.62, 0.86, 0.58) : bh < 0.45 ? vec3(1.14, 0.90, 0.80) : bh < 0.62 ? vec3(1.20, 1.21, 1.24) : bh < 0.80 ? vec3(0.76, 0.76, 0.78) : vec3(1.0);
+    m *= mix(vec3(1.0), tono, smoothstep(2.0, 12.0, fp) * 0.85 + 0.15) * (1.0 + (bm - 0.5) * 0.5 * (1.0 - smoothstep(60.0, 160.0, fp)));
+    m *= clamp(0.50 + 2.8 * lum3(foto), 0.70, 1.3);
     // Las calles de la trama entre manzanas (donde no llegan las de OpenStreetMap).
     vec2 ge = 0.5 - abs(fract(q / vec2(118.0, 92.0)) - 0.5);
     float calle = max(1.0 - smoothstep(0.05, 0.05 + fp / 118.0, ge.x), 1.0 - smoothstep(0.06, 0.06 + fp / 92.0, ge.y)) * (1.0 - smoothstep(12.0, 40.0, fp));

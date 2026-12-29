@@ -24,7 +24,7 @@ export function activa(hf, x, y, z, a = new Float64Array(8)) {
 // Densidad (1/m), borde (m s. n. m.) y tono de mañana de la capa según época, hora y cuánto hace que llovió (limpio 0..1).
 export function esmog(year, winter, hour, limpio) {
   const manana = suave(5, 7, hour) * (1 - suave(10, 13, hour)), primavera = suave(0.66, 0.72, year) * (1 - suave(0.84, 0.92, year));
-  const densidad = (3.2e-5 + 6.0e-5 * winter) * (0.85 + 0.5 * manana) * (1 - 0.35 * primavera) * (1 - 0.95 * limpio);
+  const densidad = (2.3e-5 + 6.8e-5 * winter) * (0.85 + 0.5 * manana) * (1 - 0.35 * primavera) * (1 - 0.95 * limpio);
   return [densidad, 1150 - 200 * winter - 60 * manana, manana];
 }
 
@@ -63,7 +63,7 @@ void main() {
 export class Miradores {
   constructor({ hf, env, shadowTex, manifest, skyline, extra = [] }) {
     Object.assign(this, { hf, env });
-    this.group = new THREE.Group(); this.limpio = 0; this._anillo = new Float64Array(8); this._t = 0; this._rel = 0; this.lista = []; this.stats = { torres: 0, miradores: 0, ms: 0 };
+    this.group = new THREE.Group(); this.limpio = 0; this._anillo = new Float64Array(8); this._t = 0; this._rel = 0; this.lista = []; this.stats = { torres: 0, miradores: 0 };
     const u = env.uniforms;
     // --- sombras de las torres: una sola malla instanciada que se llena de a poco
     const torres = [...(skyline || []).filter((t) => t[5] >= PISOS), ...extra];
@@ -77,7 +77,7 @@ export class Miradores {
     this.pend = { torres, k: 0, base, planta, pend };
     // --- miradores del mapa
     this.mat = new THREE.ShaderMaterial({ uniforms: { ...u, uShadow: { value: shadowTex }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) } }, vertexShader: SOLID_VERT, fragmentShader: SOLID_FRAG, side: THREE.DoubleSide });
-    this.malla = null; this.centro = [1e9, 1e9];
+    this.malla = null; this.obra = null; this.centro = [1e9, 1e9];
     fetch(new URL('../data/miradores.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) this.lista = d.m; }).catch((e) => console.warn('[miradores]', e));
   }
   _torres(fin) {
@@ -87,31 +87,35 @@ export class Miradores {
       p.base.array.set([x, hf.base(x, z), z, pisos * 3.1 + 1.5], k * 4);
       p.planta.array.set([L / 2, W / 2, co, si], k * 4);
       p.pend.array.set([(hf.base(x + 40, z) - hf.base(x - 40, z)) / 80, (hf.base(x, z + 40) - hf.base(x, z - 40)) / 80], k * 2);
-      if ((k & 31) === 31 && performance.now() > fin) break;
+      if ((k & 7) === 7 && performance.now() > fin) break;
     }
     if (p.k >= p.torres.length) { for (const a of [p.base, p.planta, p.pend]) a.needsUpdate = true; this.sombras.geometry.instanceCount = p.k; this.stats.torres = p.k; this.pend = null; }
   }
+  // Cambian los miradores de alrededor: la malla nueva se arma de a uno por vez (hasta `fin`) y reemplaza entera a la anterior.
   _miradores(x, z) {
     this.centro = [x, z];
     const cerca = this.lista.filter((m) => Math.hypot(m[0] - x, m[1] - z) < VE);
     const clave = cerca.map((m) => m[0]).join();
     if (clave === this.clave) return;
-    this.clave = clave;
+    this.clave = clave; this.stats.miradores = cerca.length;
+    this.obra = { x, z, cerca, i: 0, pos: [], nrm: [], col: [] };
+  }
+  _arma(fin) {
+    const o = this.obra, y = (px, pz) => this.hf.height(px, pz, true);
+    while (o.i < o.cerca.length) { piezas(o.cerca[o.i++], y, o.x, o.z, o.pos, o.nrm, o.col); if (performance.now() > fin) return; }
+    this.obra = null;
     if (this.malla) { this.group.remove(this.malla); this.malla.geometry.dispose(); this.malla = null; }
-    this.stats.miradores = cerca.length;
-    if (!cerca.length) return;
-    const t0 = performance.now(), pos = [], nrm = [], col = [], y = (px, pz) => this.hf.height(px, pz, true);
-    for (const m of cerca) piezas(m, y, x, z, pos, nrm, col);
+    if (!o.cerca.length) return;
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(o.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(o.nrm, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(o.col, 3));
     g.computeBoundingSphere();
-    const mesh = (this.malla = new THREE.Mesh(g, this.mat)); mesh.position.set(x, 0, z); mesh.updateMatrixWorld(); mesh.matrixAutoUpdate = false; this.group.add(mesh);
-    this.stats.ms = +(performance.now() - t0).toFixed(2);
+    const mesh = (this.malla = new THREE.Mesh(g, this.mat)); mesh.position.set(o.x, 0, o.z); mesh.updateMatrixWorld(); mesh.matrixAutoUpdate = false; this.group.add(mesh);
   }
   update(camera, dt) {
     const { x, y, z } = camera.position, env = this.env, u = env.uniforms;
-    if (this.pend) this._torres(performance.now() + turno.pide('miradores', 1.5, 0.5));
+    if (this.pend) this._torres(performance.now() + turno.pide('miradores', 1.2, 0.5));
     if (Math.abs(x - this.centro[0]) + Math.abs(z - this.centro[1]) > REHACE && this.lista.length) this._miradores(Math.round(x), Math.round(z));
+    if (this.obra) this._arma(performance.now() + turno.pide('miradoresMalla', 1, 0.5));
     // Lluvia reciente: la capa queda barrida y vuelve en un par de minutos de juego.
     this.limpio = Math.max(Math.min(1, env.storm * 1.6), this.limpio * Math.exp(-dt / 70));
     if ((this._t -= dt) <= 0 || Math.abs(y - this._y) > 20) {

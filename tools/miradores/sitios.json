@@ -75,5 +75,57 @@
   "x": 15700,
   "z": 41700,
   "alto": 180
+ },
+ {
+  "id": "mir1",
+  "n": "Mirador del mapa",
+  "x": 17600.2,
+  "z": 39440.7,
+  "alto": 2.4,
+  "rumbo": 105
+ },
+ {
+  "id": "mir2",
+  "n": "Mirador del mapa",
+  "x": 4841.0,
+  "z": 62808.0,
+  "alto": 2.4,
+  "rumbo": 180
+ },
+ {
+  "id": "mir3",
+  "n": "Mirador del mapa",
+  "x": 24286.8,
+  "z": 38564.3,
+  "alto": 2.4,
+  "rumbo": 285
+ },
+ {
+  "id": "calle1",
+  "n": "Alameda, a pie",
+  "x": 13849,
+  "z": 43670,
+  "alto": 1.7
+ },
+ {
+  "id": "calle2",
+  "n": "Providencia, a pie",
+  "x": 17242,
+  "z": 41740,
+  "alto": 1.7
+ },
+ {
+  "id": "calle3",
+  "n": "Ñuñoa, a pie",
+  "x": 18753,
+  "z": 44968,
+  "alto": 1.7
+ },
+ {
+  "id": "calle4",
+  "n": "Maipú, a pie",
+  "x": 3986,
+  "z": 51024,
+  "alto": 1.7
  }
 ]
