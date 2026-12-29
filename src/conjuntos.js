@@ -102,9 +102,12 @@ void main() {
     else col *= mix(0.9 + 0.1 * step(0.5, fu), 0.95, aa); // plancha ondulada
   }
   #endif
-  if (vLuz > 0.5) col *= 1.0 + uVar * (hash(floor(vW.xz / 1.7) + floor(vW.y / 2.7) * 3.7 + 11.0) - 0.5) * 2.0; // vidrios desparejos
+  if (vLuz > 0.99) col *= 1.0 + uVar * (hash(floor(vW.xz / 1.7) + floor(vW.y / 2.7) * 3.7 + 11.0) - 0.5) * 2.0; // vidrios desparejos
+  #ifndef CASA
+  else if (vLuz > 0.01) col *= 1.0 + 2.6 * vLuz * (1.0 - vLuz) * (hash(floor(vW.xz / 3.1) + floor(vW.y / 2.7) * 5.3 + 3.0) - 0.5); // ficha lisa de lejos: sus ventanas se adivinan
+  #endif
   vec3 N = normalize(vN); if (dot(N, vRel) > 0.0) N = -N; // caras dobles (piezas espejadas)
-  float lit = vLuz * step(0.58, hash(floor(vW.xz / 3.1) + floor(vW.y / 2.7) * 7.13));
+  float lit = step(1.0 - vLuz, hash(floor(vW.xz / 3.1) + floor(vW.y / 2.7) * 3.9 + 17.0)) * step(0.001, vLuz) * step(0.58, hash(floor(vW.xz / 3.1) + floor(vW.y / 2.7) * 7.13)); // vLuz: parte de vidrio (1 en una ventana)
   gl_FragColor = vec4(alumbra(col, N, dist, lit), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -507,8 +510,10 @@ const FAMILIAS = { block, torre };
 // normal hacia afuera), por largo o por número. Coordenadas: relativas al ancla del grupo (ax, az).
 const enPoligono = (x, z, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < ((P[j][0] - P[i][0]) * (z - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
 const aBorde = (x, z, P) => { let m = Infinity; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, az] = P[j], dx = P[i][0] - ax, dz = P[i][1] - az, L2 = dx * dx + dz * dz || 1, k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); m = Math.min(m, Math.hypot(x - ax - k * dx, z - az - k * dz)); } return m; };
+const FICHA_CERCA = 1200; // m: más allá, una ventana mide menos de un píxel
 function ficha(F, C, ax, az, y0) {
   const g = new Pieza(), P = F.contorno.map(([x, z]) => [x - ax, z - az]), N = P.length, hp = F.alto_piso, n = F.pisos, H = n * hp;
+  g.marcas = []; // dónde empieza cada lado, para sacar su versión de lejos
   const col = (k, d) => (k == null ? d : Array.isArray(k) ? k : C[k] || d), muro = col(F.muro), vid = col(F.ventana || 'ventana'), losa = F.losa ? col(F.losa) : null;
   const Z = F.zocalo || {}, hz = Z.alto ?? 0, rem = F.remate || {}, hpar = rem.parapeto ?? 0.9;
   let A2 = 0; for (let i = 0; i < N; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % N]; A2 += x1 * z2 - x2 * z1; }
@@ -517,6 +522,7 @@ function ficha(F, C, ax, az, y0) {
     const A = P[i], B = P[(i + 1) % N], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 0.05) continue;
     const d = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], nn = A2 > 0 ? [d[1], -d[0]] : [-d[1], d[0]], rumbo = ((Math.atan2(nn[0], -nn[1]) * 180) / Math.PI + 360) % 360;
     const R = { ...F.fachada }; // reglas del lado
+    g.marcas.push([i, g.luz.length, L, nn]);
     for (const r of F.lados || []) {
       const dif = r.hacia == null ? 0 : Math.min(...[].concat(r.hacia).map((h) => Math.abs(((rumbo - h + 540) % 360) - 180)));
       if (dif <= (r.tol ?? 45) && L >= (r.min ?? 0) && L <= (r.max ?? 1e9) && (!r.lados || r.lados.includes(i))) Object.assign(R, r);
@@ -529,7 +535,8 @@ function ficha(F, C, ax, az, y0) {
       g.quad(pt(t0, ya, o0), pt(t0, ya, o1), pt(t0, yb, o1), pt(t0, yb, o0), [-d[0], 0, -d[1]], c); g.quad(pt(t1, ya, o1), pt(t1, ya, o0), pt(t1, yb, o0), pt(t1, yb, o1), [d[0], 0, d[1]], c);
     };
     const mur = col(R.muro, muro), zc = { ...Z, ...(R.zocalo || {}) }, hzi = zc.alto ?? hz;
-    q(0, L, hzi, H, 0, mur); // muro
+    g.marcas[g.marcas.length - 1].push(hzi, R.min_ventanas);
+    q(0, L, hzi, H, 0, mur, R.luz_muro || 0); // muro
     for (const [f0, f1, c] of R.franjas || []) q(f0 * L, f1 * L, hzi, H + hpar, 0.12, col(c)); // franjas verticales hasta el parapeto (separadas del muro: la profundidad por vértice no distingue 2 cm a 50 m)
     for (const [f0, f1, c] of R.panos || []) q(f0 * L, f1 * L, hzi, H, 0.01, col(c)); // paños de otro color, con sus ventanas encima
     if (F.bandas) for (let y = F.bandas.desde ?? 0.5; y < H; y += 2 * F.bandas.alto) q(0, L, y, Math.min(H, y + F.bandas.alto), 0.04, col(F.bandas.color)); // hiladas de otro color
@@ -537,7 +544,7 @@ function ficha(F, C, ax, az, y0) {
     // zócalo: muro, vitrinas o cortinas por módulo, pilastras y marquesina
     const ro = -(zc.retiro || 0) - (zc.hundido || 0); // hundido: deja delante los letreros que ya existían // planta baja retirada bajo el volumen, con pilares a plomo
     if (hzi > 0) {
-      q(0, L, 0, hzi, 0.01 + ro, col(zc.color, mur));
+      q(0, L, 0, hzi, 0.01 + ro, col(zc.color, mur), zc.luz || 0);
       if (!zc.retiro && zc.hundido) g.quad(pt(0, hzi, ro), pt(L, hzi, ro), pt(L, hzi, 0), pt(0, hzi, 0), [0, -1, 0], col(zc.color, mur));
       if (zc.retiro) { g.quad(pt(0, hzi, ro), pt(L, hzi, ro), pt(L, hzi, 0), pt(0, hzi, 0), [0, -1, 0], col(zc.cielo, mur)); for (let t = 0; t <= L + 0.01; t += L / Math.max(1, Math.round(L / (zc.paso_pilar || 6)))) caja(Math.max(0, t - 0.3), Math.min(L, t + 0.3), 0, hzi, -0.6, zc.pilar_frente ?? 0, col(zc.pilar, mur)); }
       const Mz = zc.modulo || 4.5, kz = Math.max(1, Math.round(L / Mz)), mz = L / kz;
@@ -634,6 +641,7 @@ function ficha(F, C, ax, az, y0) {
     // parapeto (o baranda) con su canto
     q(0, L, H, H + hpar, 0, col(rem.color, mur)); g.quad(pt(0, H + hpar, 0), pt(L, H + hpar, 0), pt(L, H + hpar, -0.25), pt(0, H + hpar, -0.25), [0, 1, 0], col(rem.color, mur));
   }
+  g.marcas.push([-1, g.luz.length]);
   // techo plano
   const tri = THREE.ShapeUtils.triangulateShape(P.map(([x, z]) => new THREE.Vector2(x, z)), []), tc = col(rem.techo || 'techo');
   for (const [a, b, c] of tri) { const v = [a, b, c].map((k) => [P[k][0], y0 + H + 0.05, P[k][1]]); g.quad(v[0], v[1], v[2], v[2], [0, 1, 0], tc); }
@@ -688,6 +696,31 @@ function ficha(F, C, ax, az, y0) {
     else g.quad(V(-l, -w, yb), V(l, -w, yb), V(l, w, yb), V(-l, w, yb), [0, 1, 0], col(rem.techo || 'techo'));
   }
   return g;
+}
+
+// La misma ficha vista de lejos: igual contorno, alto, techo y cuerpos, pero cada lado liso, con el color medio de lo que tiene
+// pintado (muro, ventanas, balcones) en su zócalo y en su cuerpo, y con su parte de vidrio para las luces de la noche.
+function fichaLejos(F, C, ax, az, y0, g) {
+  const H = F.pisos * F.alto_piso, lados = [];
+  for (let k = 0; k < g.marcas.length - 1; k++) {
+    const [i, ini, L, nn, hz, min_ventanas] = g.marcas[k], fin = g.marcas[k + 1][1];
+    const franja = (ya, yb) => { // el primer paño es el fondo; el resto lo tapa según su superficie
+      const A = L * (yb - ya); let base = null, s = 0; const o = [0, 0, 0, 0]; if (A <= 0) return null;
+      for (let v = ini; v < fin; v += 6) {
+        const p = v * 3; if (g.nrm[p] * nn[0] + g.nrm[p + 2] * nn[1] < 0.98) continue;
+        const u = Math.hypot(g.pos[p + 3] - g.pos[p], g.pos[p + 5] - g.pos[p + 2]), a = g.pos[p + 1] - y0, b = g.pos[p + 7] - y0, h = Math.min(b, yb) - Math.max(a, ya); if (h <= 0) continue;
+        if (!base) { base = [g.col[p], g.col[p + 1], g.col[p + 2], g.luz[v]]; continue; }
+        const w = (u * h) / A; s += w; for (let q = 0; q < 3; q++) o[q] += w * g.col[p + q]; o[3] += w * g.luz[v];
+      }
+      if (!base) return null; const m = s > 1 ? 1 / s : 1, r = Math.max(0, 1 - s); return base.map((c, q) => c * r + o[q] * m);
+    };
+    const abajo = franja(0, Math.min(hz, H)), arriba = franja(hz, H), l = { lados: [i], min_ventanas };
+    if (arriba) { l.muro = arriba.slice(0, 3); l.luz_muro = arriba[3]; }
+    l.zocalo = abajo ? { alto: hz, tipo: 'muro', color: abajo.slice(0, 3), luz: abajo[3] } : { alto: hz };
+    lados.push(l);
+  }
+  const cuerpos = (F.cuerpos || []).map(({ ventanas_corridas, columna, bandas, huecos, reloj, cornisa, cruz, ...c }) => c);
+  return ficha({ ...F, fachada: { tipo: 'ciega' }, zocalo: {}, losa: null, bandas: null, adornos: [], remate: { ...F.remate, color: F.remate?.color ?? F.muro }, lados, cuerpos }, C, ax, az, y0);
 }
 
 export class Conjuntos {
@@ -1055,7 +1088,7 @@ export class Conjuntos {
     const item = { mesh, eds, geoPropia: true, matPropia: false }; this.lejos.push(item); rec.lejos.push(item);
   }
   _fichas(v, rec) {
-    const hf = this.hf, mat = this._matDe(v, rec, false), ox = rec.ox, oz = rec.oz;
+    const hf = this.hf, mat = this._matDe(v, rec, false), ox = rec.ox, oz = rec.oz, lisa = new Pieza(), partes = [];
     for (const F of v.fichas) {
       const P = F.contorno, N = P.length; let y0 = Infinity, cx = 0, cz = 0;
       for (const [x, z] of P) { y0 = Math.min(y0, hf.height(x, z)); cx += x / N; cz += z / N; }
@@ -1063,13 +1096,14 @@ export class Conjuntos {
       let L = 0, r = 0; for (let i = 0; i < N; i++) { const [a, b] = P[i], [c, d] = P[(i + 1) % N], l = Math.hypot(c - a, d - b); if (l > L) { L = l; r = Math.atan2(d - b, c - a); } }
       const nt = [Math.cos(r), Math.sin(r)], ns = [-nt[1], nt[0]], T = P.map(([x, z]) => (x - cx) * nt[0] + (z - cz) * nt[1]), S = P.map(([x, z]) => (x - cx) * ns[0] + (z - cz) * ns[1]);
       const t0 = Math.min(...T), t1 = Math.max(...T), s0 = Math.min(...S), s1 = Math.max(...S), altoBase = F.pisos * F.alto_piso + (F.remate?.parapeto ?? 0.9), alto = F.alto_total ?? altoBase;
-      const ed = { x: cx + nt[0] * (t0 + t1) / 2 + ns[0] * (s0 + s1) / 2, z: cz + nt[1] * (t0 + t1) / 2 + ns[1] * (s0 + s1) / 2, largo: t1 - t0, ancho: s1 - s0, rumbo: r, poly: P, y0, cerca: 1e9, i: this.ed.length, villa: v.id, alto };
+      const ed = { x: cx + nt[0] * (t0 + t1) / 2 + ns[0] * (s0 + s1) / 2, z: cz + nt[1] * (t0 + t1) / 2 + ns[1] * (s0 + s1) / 2, largo: t1 - t0, ancho: s1 - s0, rumbo: r, poly: P, y0, cerca: FICHA_CERCA, i: this.ed.length, villa: v.id, alto };
       this.ed.push(ed); rec.eds.push(ed); this.cerca.push(2); this._ponRejilla(ed);
-      const g = ficha(F, v.colores, ox, oz, y0).geometria(), mesh = new THREE.InstancedMesh(g, mat, 1);
+      const pz = ficha(F, v.colores, ox, oz, y0), pl = fichaLejos(F, v.colores, ox, oz, y0, pz), g = pz.geometria(), mesh = new THREE.InstancedMesh(g, mat, 1);
+      partes.push([ed, lisa.luz.length, pl.luz.length]); for (const k of ['pos', 'nrm', 'col', 'luz', 'pat']) for (const q of pl[k]) lisa[k].push(q);
       mesh.position.set(ox, 0, oz);
       mesh.setMatrixAt(0, new THREE.Matrix4()); mesh.name = `${v.id}:${F.numero}`;
       this.group.add(mesh); this.trisFichas = (this.trisFichas || 0) + g.attributes.position.count / 3;
-      rec.mallas.push({ mesh, lista: [[ed, new THREE.Matrix4()]], geoPropia: true });
+      const im = { mesh, lista: [[ed, new THREE.Matrix4()]], geoPropia: true }; this.mallas.push(im); rec.mallas.push(im);
       const k = Math.max(1, Math.round((t1 - t0) / 3)), w = (t1 - t0) / k;
       for (let j = 0; j < k; j++) {
         const a = t0 + j * w, b = a + w; let lo = Infinity, hi = -Infinity;
@@ -1090,6 +1124,11 @@ export class Conjuntos {
         this.bloques.push(bl); rec.bloques.push(bl);
       }
     }
+    // Todas las versiones de lejos del conjunto van en una malla; su índice lleva solo las que están lejos.
+    const gl = lisa.geometria(), ix = new THREE.BufferAttribute(new (lisa.luz.length > 65535 ? Uint32Array : Uint16Array)(lisa.luz.length), 1); gl.setIndex(ix);
+    const ml = new THREE.InstancedMesh(gl, mat, 1); ml.setMatrixAt(0, new THREE.Matrix4()); ml.position.set(ox, 0, oz); ml.name = `${v.id}:lisas`; ml.visible = false;
+    gl.computeBoundingSphere(); gl.setDrawRange(0, 0); this.group.add(ml);
+    const il = { mesh: ml, partes, geoPropia: true }; this.lejos.push(il); rec.lejos.push(il);
   }
   _ponQuita(v) {
     for (const q of v.quita_viejas) {
@@ -1167,14 +1206,19 @@ export class Conjuntos {
       }
     }
     const cambia = new Set();
-    for (const e of this.ed) { const k = Math.hypot(e.x - c.x, e.z - c.z, (e.y0 - c.y) * 0.5) < e.cerca ? 1 : 0; if (this.cerca[e.i] !== k) { this.cerca[e.i] = k; cambia.add(e.villa ?? -1); } }
+    for (const e of this.ed) { const k = Math.hypot(e.x - c.x, e.z - c.z, (e.y0 - c.y) * 0.5) < e.cerca ? 1 : 0; if (this.cerca[e.i] !== k) { this.cerca[e.i] = k; cambia.add(e); } }
     if (!cambia.size) return;
     for (const { mesh, lista, ch } of this.mallas) {
-      if (ch || !lista) continue;
+      if (ch || !lista || !lista.some(([e]) => cambia.has(e))) continue;
       let n = 0; for (const [e, m] of lista) if (this.cerca[e.i]) { mesh.setMatrixAt(n, m); n++; }
       mesh.count = n; mesh.boundingSphere = null; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true;
     }
-    for (const { mesh, eds } of this.lejos) {
+    for (const { mesh, eds, partes } of this.lejos) {
+      if (partes) {
+        if (!partes.some(([e]) => cambia.has(e))) continue;
+        const g = mesh.geometry, ix = g.index; let n = 0; for (const [e, a, k] of partes) if (!this.cerca[e.i]) for (let j = 0; j < k; j++) ix.array[n++] = a + j;
+        ix.needsUpdate = true; g.setDrawRange(0, n); mesh.visible = n > 0; continue;
+      }
       let n = 0; const par = mesh.geometry.attributes.aPar;
       for (const e of eds) if (!this.cerca[e.i]) {
         const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo); const m = new THREE.Matrix4().makeRotationY(Math.atan2(-uz, ux)); m.setPosition(e.x - mesh.position.x, e.y0, e.z - mesh.position.z); m.multiply(new THREE.Matrix4().makeScale(e.largo, e.alto, e.ancho));
