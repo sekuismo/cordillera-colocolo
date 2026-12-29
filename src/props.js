@@ -1370,7 +1370,7 @@ export class Props {
   _viste(x, z, giro, sc, vk) {
     const c = this._cls(x, z); if (c !== 5 && c !== 12) return giro;
     const h = sc * 2.65 * (0.9 + ((vk * 5.7) % 1) * 0.35), st = this.streets && this.streets.nearest(x, z, 16);
-    return viste(x, z, giro, h, st, this.grupo ? this.grupo(x, z) : 1, this.idForma.get('3:' + Math.floor(vk)), () => !!this.buildingNear(x, z, 0.75, 24));
+    return viste(x, z, giro, h, st, this.grupo ? this.grupo(x, z) : 1, this.idForma.get('3:' + Math.floor(vk)), () => !!this.buildingNear(x, z, 0.75, 24) || this.streets.pisa(x, z, 0.68)); // la taza, ni en una casa ni en otra calzada
   }
   // Plantas del frente de las casas (cierros.js, jardin), con la malla de hojas de los árboles y la copa hasta el suelo: la 4 queda
   // detrás del cierro, ya corrido al fondo de la vereda; la 5, en la franja, si la hay y no está pavimentada. Nunca dentro de una

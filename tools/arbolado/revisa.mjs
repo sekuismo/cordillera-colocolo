@@ -2,7 +2,7 @@
 // ancho las copas, dónde van las tazas y cuánto cuesta. Un pedazo por proceso:
 //   node tools/arbolado/revisa.mjs huella <de> <n> salida.json      (pedazo «de» de «n» de las 950 zonas)
 //   node tools/arbolado/revisa.mjs junta salida*.json
-//   node tools/arbolado/revisa.mjs tiempo <zona...>
+//   node tools/arbolado/revisa.mjs tiempo <zona...>   o   tiempo pedazo <de> <n>
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { montar } from '../huella/arnes.mjs';
@@ -46,13 +46,15 @@ if (modo === 'tiempo') { // lo que cuesta vestir los árboles de cada celda, y q
   const J = await montar({ repo }), P = J.props, ms = [], orig = P.dropZone.bind(P), v = P._viste; let gasto = 0, tazas = 0, calzada = 0, casa = 0, arboles = 0;
   P._viste = function (x, z, ...q) {
     const t = performance.now(), giro = v.call(this, x, z, ...q); gasto += performance.now() - t; arboles++;
-    if (Math.floor(giro / (2 * Math.PI) / 16) % 2 === 1) { tazas++; const st = this.streets.nearest(x, z, 16); if (st && st.d - st.hw < 0.6) calzada++; if (this.buildingNear(x, z, 0.6, 24)) casa++; }
+    if (Math.floor(giro / (2 * Math.PI) / 16) % 2 === 1) { tazas++; const st = this.streets.nearest(x, z, 16); if (this.streets.pisa(x, z, 0.6)) calzada++; if (this.buildingNear(x, z, 0.6, 24)) casa++; }
     return giro;
   };
+  const dc = P._deCalle; let gastoDe = 0, deCalle = 0; P._deCalle = function (...q) { const t = performance.now(), e = dc.apply(this, q); gastoDe += performance.now() - t; deCalle++; return e; };
   P.dropZone = (k) => { const C = P.types[3].cell; for (const c of P.real[3].keys()) { const i = Math.round(c / 65536); gasto = 0; P._realCell(3, i, c - i * 65536); ms.push(gasto); } orig(k); };
-  for (const k of r) await J.zona(k, { cierros: true });
+  const lista = r[0] === 'pedazo' ? fs.readdirSync(repo + '/data/zones/bin').filter((f) => f.endsWith('.bin')).map((f) => f.slice(0, -4)).sort().filter((_, i) => i % +r[2] === +r[1]) : r;
+  for (const k of lista) await J.zona(k, { cierros: true });
   ms.sort((a, b) => a - b);
-  console.log(JSON.stringify({ zonas: r.length, celdas: ms.length, arboles, p50: +ms[ms.length >> 1].toFixed(3), p95: +ms[Math.floor(ms.length * 0.95)].toFixed(3), max: +ms.at(-1).toFixed(2), tazas, tazasEnCalzada: calzada, tazasEnCasa: casa }));
+  console.log(JSON.stringify({ zonas: lista.length, celdas: ms.length, arboles, p50: +ms[ms.length >> 1].toFixed(3), p95: +ms[Math.floor(ms.length * 0.95)].toFixed(3), max: +ms.at(-1).toFixed(2), tazas, tazasEnCalzada: calzada, tazasEnCasa: casa, elegirEspecieMicrosegundos: +((gastoDe / deCalle) * 1000).toFixed(2) }));
 }
 if (modo === 'junta') {
   const t = { zonas: 0, arboles: 0, distintos: 0, casas: 0 }, esp = {};
