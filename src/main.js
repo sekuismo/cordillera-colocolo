@@ -419,6 +419,11 @@ vec3 CustomToneMapping(vec3 color) {
     player.roofAt = (x, z) => Math.max(roofAt ? roofAt(x, z) : -Infinity, techo(x, z));
   }
   { const { collide, deck } = player; player.collide = (x, z, y) => { const c = collide(x, z, y); const p = armas.choca(c[0], c[1], y); return plazaNunoa.choca(p[0], p[1], y); }; player.deck = (x, z) => Math.max(deck(x, z), armas.piso(x, z), plazaNunoa.piso(x, z)); }
+  if (infra && infra.elevados) { // pasos sobre nivel: muros, pilares y barandas
+    const { collide, airWalls } = player;
+    player.collide = (x, z, y) => { const c = collide(x, z, y), h = infra.choque(c[0], c[1], y, player.x, player.z); return h ? [h.x, h.z] : c; };
+    player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls && airWalls(x, z, y, nx, nz, r), h = infra.vuela(x, z, y, c ? c.x : nx, c ? c.z : nz, r); return h || c; };
+  }
   { // cierros de antejardín: atajan a quien va por debajo de su altura, también en un cuadro largo
     const { collide, airWalls } = player;
     player.collide = (x, z, y) => { const c = collide(x, z, y); return props.chocaCierro(c[0], c[1], y); };

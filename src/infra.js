@@ -9,6 +9,7 @@ import { Elevados } from './puentes.js';
 
 const CHUNK = 4096, BUILD = 5500, DROP = 8000, HASH = 128, MURO = 256;
 const PASO_MS = 3; // ms por cuadro para armar puentes, torres y tubos
+const ENTERO = [[0, 1]];
 const PUENTES = typeof location === 'undefined' || new URLSearchParams(location.search).get('puentes') !== '0'; // pasos sobre nivel (puentes.js)
 // Colores en espacio lineal (0–255): el asfalto es el mismo de los caminos pintados sobre el terreno.
 const CONCRETE = [74, 72, 67], ASPHALT = [17, 17, 19], STEEL = [52, 54, 56], WOOD = [46, 31, 18], RAIL = [26, 28, 29], PIPE = [40, 50, 43], MAST = [20, 28, 25];
@@ -255,6 +256,7 @@ export class Infra {
       }
     }
     this.HASH = HASH;
+    this.solidos = new Map(); // muros, barandas y pilares de los elevados ya dibujados, por celdas de 16 m
     this._base = (o) => o.base || (o.base = this._perfilBase(o));
     this.elevados = PUENTES && calles && calles.tramos ? new Elevados(this, calles, agua || [], manifest) : null;
     // --- alta tensión: cada vértice de la línea es una torre; se orienta según la bisectriz del trazado
@@ -452,7 +454,10 @@ export class Infra {
       for (const b of list) {
         if (b._q === this._tick) continue; b._q = this._tick;
         const st = this._profile(b), lim = (b.hw + b.walk + 0.25) ** 2;
-        let cerca = lim, mio = -Infinity;
+        // Para quien pregunta desde una cota (tope), la nota de cada tramo: de los que quedan a un paso de ella manda el eje más
+        // cercano (si no, el que venía subiendo se iba quedando en el plano); si ninguno, el más parecido. Vale entre tableros
+        // (calzadas gemelas, rampas que se juntan) y dentro del mismo (escaleras dobladas). Sin tope, el más cercano.
+        let cerca = lim, mio = -Infinity, nota = Infinity;
         for (let k = 0; k < st.length - 1; k++) {
           const a = st[k], c = st[k + 1], ex = c.x - a.x, ez = c.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez || 1e-6)));
           const px = x - a.x - ex * t, pz = z - a.z - ez * t, d2 = px * px + pz * pz;
@@ -464,14 +469,14 @@ export class Infra {
           const y = a.y + (c.y - a.y) * t;
           if (!b.elev) { best = Math.max(best, y); continue; }
           if (dx !== undefined && Math.abs(ex * dx + ez * dz) < 0.8 * Math.sqrt((ex * ex + ez * ez) * (dx * dx + dz * dz))) continue;
-          if (d2 <= cerca) { cerca = d2; mio = y; }
+          if (tope === Infinity) { if (d2 <= cerca) { cerca = d2; mio = y; } continue; }
+          if (y > tope) continue;
+          const salto = Math.abs(y - tope + 1.3), n = salto <= 0.35 ? salto + Math.sqrt(d2) : 100 + salto;
+          if (n < nota) { nota = n; mio = y; }
         }
-        // Con dos tableros encima (calzadas gemelas, rampas que se juntan): de los que quedan a un paso de la cota del que
-        // pregunta, el de eje más cercano (si no, el que venía subiendo se iba quedando en el plano); si ninguno, el más parecido.
-        if (mio === -Infinity || mio > tope) continue;
-        if (tope === Infinity) { alto = Math.max(alto, mio); continue; }
-        const salto = Math.abs(mio - tope + 1.3), nota = salto <= 0.35 ? salto + Math.sqrt(cerca) : 100 + salto;
-        if (nota < dif) { dif = nota; alto = mio; }
+        if (mio === -Infinity) continue;
+        if (tope === Infinity) alto = Math.max(alto, mio);
+        else if (nota < dif) { dif = nota; alto = mio; }
       }
     }
     this._tick = (this._tick | 0) + 1;
@@ -493,6 +498,58 @@ export class Infra {
         const px = x - a.x - ex * t, pz = z - a.z - ez * t;
         if (px * px + pz * pz <= lim) { g ??= this.hf.height(x, z, true); if (a.y + (c.y - a.y) * t - b.elev.T < g + alto) return true; }
       }
+    }
+    return false;
+  }
+
+  // ---- choques de los pasos sobre nivel ----
+  _pared(ax, az, bx, bz, lo0, lo1, hi0, hi1, b, que) {
+    const l = Math.hypot(bx - ax, bz - az); if (l < 0.05) return;
+    this._anotaSolido({ pared: true, b, que, ax, az, tx: (bx - ax) / l, tz: (bz - az) / l, l, lo0, lo1, hi0, hi1, x: (ax + bx) / 2, z: (az + bz) / 2 }, l / 2);
+  }
+  _anotaSolido(o, r) {
+    const C = 16;
+    for (let i = Math.floor((o.x - r - 1) / C); i <= Math.floor((o.x + r + 1) / C); i++) for (let j = Math.floor((o.z - r - 1) / C); j <= Math.floor((o.z + r + 1) / C); j++) {
+      const k = i * 65536 + j, l = this.solidos.get(k); if (l) l.push(o); else this.solidos.set(k, [o]);
+    }
+  }
+  // Saca (x, z), a la altura y, de pilares, muros y barandas. (px, pz): dónde estaba; una pared solo devuelve hacia ese lado,
+  // así nadie queda atrapado. Devuelve null si no toca nada.
+  choque(x, z, y, px, pz, r = 0.32) {
+    const l = this.solidos.get(Math.floor(x / 16) * 65536 + Math.floor(z / 16)); if (!l) return null;
+    let hit = null;
+    for (const o of l) {
+      if (!o.pared) {
+        const u = (x - o.x) * o.tx + (z - o.z) * o.tz, w = (z - o.z) * o.tx - (x - o.x) * o.tz, eu = o.la + r - Math.abs(u), ew = o.an + r - Math.abs(w);
+        if (eu <= 0 || ew <= 0 || y > o.y1 - 0.3 || y < o.y0 - 2) continue;
+        const nx = eu < ew ? o.tx * Math.sign(u || 1) : -o.tz * Math.sign(w || 1), nz = eu < ew ? o.tz * Math.sign(u || 1) : o.tx * Math.sign(w || 1), e = Math.min(eu, ew);
+        x += nx * e; z += nz * e; hit = { x, z, nx, nz }; continue;
+      }
+      const t = (x - o.ax) * o.tx + (z - o.az) * o.tz; if (t < 0 || t > o.l) continue;
+      const f = t / o.l; if (y < o.lo0 + (o.lo1 - o.lo0) * f || y > o.hi0 + (o.hi1 - o.hi0) * f) continue;
+      const s1 = (z - o.az) * o.tx - (x - o.ax) * o.tz, s0 = (pz - o.az) * o.tx - (px - o.ax) * o.tz;
+      if (Math.abs(s0) < 0.01 || Math.abs(s0) > 2.5) continue;
+      const lado = Math.sign(s0), lejos = Math.min(r, Math.abs(s0)); // si ya estaba pegado, no lo corre de un tirón
+      if (s1 * lado >= lejos) continue;
+      if (o.que === 'baranda' && this._adentro(x, z, y)) continue;
+      const e = lejos - s1 * lado, nx = -o.tz * lado, nz = o.tx * lado;
+      x += nx * e; z += nz * e; hit = { x, z, nx, nz };
+    }
+    return hit;
+  }
+  vuela(x, z, y, qx, qz, r = 0.6) { // el mismo choque barrido de a 40 cm, para el que vuela o va muy rápido
+    const n = Math.max(1, Math.ceil(Math.hypot(qx - x, qz - z) / 0.4));
+    let px = x, pz = z;
+    for (let i = 1; i <= n; i++) { const cx = x + ((qx - x) * i) / n, cz = z + ((qz - z) * i) / n, c = this.choque(cx, cz, y, px, pz, r); if (c) return c; px = cx; pz = cz; }
+    return null;
+  }
+
+  // ¿Asomaría por otra parte más baja del mismo tablero? (escaleras devueltas y accesos en lazo)
+  _atraviesaPropio(b, k) {
+    const st = b.st;
+    for (let i = 0; i < st.length - 1; i++) {
+      const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z, t = Math.max(0, Math.min(1, ((k.x - a.x) * ex + (k.z - a.z) * ez) / (ex * ex + ez * ez || 1e-6))), y = a.y + (c.y - a.y) * t;
+      if (y < k.top - 0.3 && y > k.y0 + 0.3 && Math.hypot(k.x - a.x - ex * t, k.z - a.z - ez * t) < b.hw + Math.max(k.la, k.an) + 0.3) return true;
     }
     return false;
   }
@@ -521,12 +578,51 @@ export class Infra {
   // Con quiénes se puede juntar el tablero de b: su grupo y sus parejas.
   _juntos(b) { return new Set([...b.grupo.puentes, ...(b.pares || [])].filter((o) => o !== b)); }
   // ¿Cae (x, z), a la cota y, dentro de la calzada de otro tablero elevado? Ahí no van barandas ni muros: se juntan.
-  _enOtro(b, x, z, y) {
-    for (const o of this._juntos(b)) {
-      const st = this._profile(o), lim = o.hw - 0.4; if (!o.elev) continue;
+  _entre(a, c, t) {
+    if (t <= 0) return a; if (t >= 1) return c;
+    const l = Math.hypot(c.x - a.x, c.z - a.z) || 1;
+    return { x: a.x + (c.x - a.x) * t, z: a.z + (c.z - a.z) * t, y: a.y + (c.y - a.y) * t, s: a.s + (c.s - a.s) * t, tx: (c.x - a.x) / l, tz: (c.z - a.z) / l, m: 1 };
+  }
+  // Partes [desde, hasta] (de 0 a 1) del costado de a-c que no caen dentro de otra calzada.
+  _fuera(b, a, c, off, i) {
+    const n = Math.max(1, Math.ceil((c.s - a.s) / 2)), out = [];
+    for (let j = 0; j < n; j++) {
+      const t = (j + 0.5) / n, m = this._entre(a, c, t);
+      if (this._enOtro(b, m.x - m.tz * off, m.z + m.tx * off, m.y, i)) continue;
+      const u = out[out.length - 1];
+      if (u && u[1] >= j / n - 1e-6) u[1] = (j + 1) / n; else out.push([j / n, (j + 1) / n]);
+    }
+    return out;
+  }
+  // ¿Pasa cerca del tramo a-c otra calzada elevada (de otro puente o de otra parte de este) a una altura parecida?
+  _hayJunta(b, a, c, ow) {
+    const x0 = Math.min(a.x, c.x), x1 = Math.max(a.x, c.x), z0 = Math.min(a.z, c.z), z1 = Math.max(a.z, c.z), y0 = Math.min(a.y, c.y) - 0.9, y1 = Math.max(a.y, c.y) + 0.9;
+    const toca = (p, q, m) => Math.min(p.x, q.x) - m < x1 && Math.max(p.x, q.x) + m > x0 && Math.min(p.z, q.z) - m < z1 && Math.max(p.z, q.z) + m > z0 && Math.min(p.y, q.y) < y1 && Math.max(p.y, q.y) > y0;
+    for (const o of this._juntos(b)) { const st = this._profile(o); if (!o.elev) continue; for (let i = 0; i < st.length - 1; i++) if (toca(st[i], st[i + 1], o.hw + ow)) return true; }
+    for (let i = 0; i < b.st.length - 1; i++) { const p = b.st[i], q = b.st[i + 1]; if (Math.max(p.s, q.s) < a.s - 3 * ow || Math.min(p.s, q.s) > c.s + 3 * ow) { if (toca(p, q, 2 * ow)) return true; } }
+    return false;
+  }
+  // ¿Cae (x, z), a la cota y, dentro de la calzada de otro tablero elevado o de otra parte del mismo (lejos del tramo n)?
+  _enOtro(b, x, z, y, n) {
+    for (const o of [b, ...this._juntos(b)]) {
+      const st = this._profile(o), lim = o.hw - 0.25; if (!o.elev) continue;
       for (let i = 0; i < st.length - 1; i++) {
+        if (o === b && Math.abs(i - n) < 2) continue;
         const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z, l2 = ex * ex + ez * ez || 1e-6, t = ((x - a.x) * ex + (z - a.z) * ez) / l2;
         if (t >= 0 && t <= 1 && Math.hypot(x - a.x - ex * t, z - a.z - ez * t) < lim && Math.abs(a.y + (c.y - a.y) * t - y) < 0.9) return true;
+      }
+    }
+    return false;
+  }
+  // ¿Queda (x, z) bien adentro de alguna calzada elevada a la altura y? Ahí una baranda no ataja (empalmes).
+  _adentro(x, z, y) {
+    const cx = Math.floor(x / HASH), cz = Math.floor(z / HASH);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (const o of this.hash.get((cx + dx) * 8192 + cz + dz) || []) {
+      const st = o.st; if (!o.elev) continue;
+      const lim = o.hw - 0.45;
+      for (let i = 0; i < st.length - 1; i++) {
+        const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z, l2 = ex * ex + ez * ez || 1e-6, t = ((x - a.x) * ex + (z - a.z) * ez) / l2;
+        if (t >= 0 && t <= 1 && Math.hypot(x - a.x - ex * t, z - a.z - ez * t) < lim && Math.abs(a.y + (c.y - a.y) * t - y) < 0.6) return true;
       }
     }
     return false;
@@ -537,22 +633,27 @@ export class Infra {
     const st = b.st, hf = this.hf, { T, escalera, pilas } = b.elev, foot = b.foot, hw = b.hw, ow = hw + b.walk;
     const pt = (q, side, dy = 0, off = hw) => [q.x - q.tz * side * off * q.m, q.y + dy, q.z + q.tx * side * off * q.m];
     const suelo = (p) => hf.height(p[0], p[2], true);
+    const choca = !b.choques; // lo que se dibuja es lo que choca; se anota una sola vez
+    if (choca) b.choques = true;
     for (let i = 0; i < st.length - 1; i++) {
       const a = st[i], c = st[i + 1], gradas = foot && escalera && Math.abs(c.y - a.y) > 0.2 * (c.s - a.s);
       if (gradas) M.quad(pt(a, 1), pt(a, -1), pt(c, -1), pt(c, 1), CONCRETE, 9, hw, -hw, a.y, c.y);
       else M.quad(pt(a, 1), pt(a, -1), pt(c, -1), pt(c, 1), foot ? CONCRETE : ASPHALT, foot ? 0 : 1, hw, -hw, a.s, c.s, hw);
       const losa = foot ? T : 0.45;
       M.quad(pt(a, 1, -losa, ow), pt(c, 1, -losa, ow), pt(c, -1, -losa, ow), pt(a, -1, -losa, ow), CONCRETE);
-      for (const side of [1, -1]) {
-        if (this._enOtro(b, (a.x + c.x) / 2 - ((a.tz + c.tz) / 2) * side * ow, (a.z + c.z) / 2 + ((a.tx + c.tx) / 2) * side * ow, (a.y + c.y) / 2)) continue; // ahí se junta con otro tablero: sin baranda
+      // barandas; donde el tablero se junta con otro (o consigo mismo) se cortan los trozos (de 2 m) que caen adentro
+      const junta = this._hayJunta(b, a, c, ow);
+      for (const side of [1, -1]) for (const [t0, t1] of junta ? this._fuera(b, a, c, side * ow, i) : ENTERO) {
+        const d = this._entre(a, c, t0), e = this._entre(a, c, t1);
+        if (choca) { const off = foot ? hw : hw + 0.2, A = pt(d, side, 0, off), C = pt(e, side, 0, off); this._pared(A[0], A[2], C[0], C[2], d.y - 0.4, e.y - 0.4, d.y + 0.95, e.y + 0.95, b, 'baranda'); }
         if (foot) {
-          M.quad(pt(a, side, -losa, ow), pt(c, side, -losa, ow), pt(c, side, 0, ow), pt(a, side, 0, ow), STEEL);
-          M.quad(pt(a, side), pt(c, side), pt(c, side, 1.1), pt(a, side, 1.1), STEEL, 8, a.s, c.s, 0, 1); continue;
+          M.quad(pt(d, side, -losa, ow), pt(e, side, -losa, ow), pt(e, side, 0, ow), pt(d, side, 0, ow), STEEL);
+          M.quad(pt(d, side), pt(e, side), pt(e, side, 1.1), pt(d, side, 1.1), STEEL, 8, d.s, e.s, 0, 1); continue;
         }
         // canto de la losa y barrera de hormigón en una cara, su cara interior y, debajo, una viga por lado
-        M.quad(pt(a, side, -losa, ow), pt(c, side, -losa, ow), pt(c, side, 0.9, ow), pt(a, side, 0.9, ow), CONCRETE);
-        M.quad(pt(a, side), pt(c, side), pt(c, side, 0.9, ow), pt(a, side, 0.9, ow), SIDEWALK);
-        M.quad(pt(a, side, -T, hw * 0.62), pt(c, side, -T, hw * 0.62), pt(c, side, -losa, hw * 0.62), pt(a, side, -losa, hw * 0.62), SIDEWALK);
+        M.quad(pt(d, side, -losa, ow), pt(e, side, -losa, ow), pt(e, side, 0.9, ow), pt(d, side, 0.9, ow), CONCRETE);
+        M.quad(pt(d, side), pt(e, side), pt(e, side, 0.9, ow), pt(d, side, 0.9, ow), SIDEWALK);
+        M.quad(pt(d, side, -T, hw * 0.62), pt(e, side, -T, hw * 0.62), pt(e, side, -losa, hw * 0.62), pt(d, side, -losa, hw * 0.62), SIDEWALK);
       }
       if (!foot) { // donde el relleno es bajo, muros de contención hasta el suelo (no sobre una calzada que cruce)
         const ha = a.y - T - a.g, hc = c.y - T - c.g;
@@ -561,12 +662,16 @@ export class Infra {
           if (this._enOtro(b, (A[0] + C[0]) / 2, (A[2] + C[2]) / 2, (a.y + c.y) / 2)) continue;
           if (this.elevados.enAgua((A[0] + C[0]) / 2, (A[2] + C[2]) / 2, 1.8)) continue; // el cauce y sus muros quedan libres
           M.quad([A[0], suelo(A) - 0.5, A[2]], [C[0], suelo(C) - 0.5, C[2]], C, A, CONCRETE);
+          // el muro ataja a quien queda más de medio metro bajo el tablero (desde más arriba se sube)
+          const sa = suelo(A), sc = suelo(C);
+          if (choca && Math.max(a.y - 0.5 - sa, c.y - 0.5 - sc) > 0.1) this._pared(A[0], A[2], C[0], C[2], sa - 1, sc - 1, a.y - 0.5, c.y - 0.5, b, "muro");
         }
       }
     }
     for (const q of [st[0], st[st.length - 1]]) M.quad(pt(q, 1, -T, ow), pt(q, -1, -T, ow), pt(q, -1, 0, ow), pt(q, 1, 0, ow), CONCRETE);
     for (const k of pilas) {
-      if (this._atraviesa(b, k)) continue;
+      if (this._atraviesa(b, k) || this._atraviesaPropio(b, k)) continue;
+      if (choca) this._anotaSolido({ b, x: k.x, z: k.z, tx: k.tx, tz: k.tz, la: k.la, an: k.an, y0: k.y0, y1: k.top }, Math.max(k.la, k.an) * 1.5);
       M.box(k.x, k.y0, k.z, k.tx, k.tz, k.la, k.an, k.top - k.y0, CONCRETE);
       if (k.viga) M.box(k.cx, k.top - 0.15, k.cz, k.tx, k.tz, 0.55, hw * 0.9, 0.7, CONCRETE); // cabezal sobre las columnas
     }
