@@ -16,11 +16,14 @@ test('juega la primera misión, pierde, reintenta y vuelve al modo libre', async
   await page.locator('#historia').click();
   await espera(habla, 'parte la escena inicial'); await calla();
   await espera(accion, 'la bici'); await page.locator('#h-accion').click();
+  const pedalea = () => window.__juego.historia.montado && window.__juego.historia.queda > 100; // se sube y parte el reloj en el cuadro siguiente al clic
+  await espera(pedalea, 'parte el reloj');
   await test.step('sin tiempo se pierde y se reintenta', async () => {
     await page.evaluate(() => { window.__juego.historia.queda = 0.2; });
     await expect(page.locator('#h-fin')).toBeVisible(); await page.locator('#h-fin [data-h="otra"]').click(); await expect(page.locator('#h-fin')).toBeHidden();
   });
   await espera(accion, 'la bici otra vez'); await page.locator('#h-accion').click();
+  await espera(pedalea, 'parte el reloj otra vez');
   await page.keyboard.press('KeyT'); expect(await page.evaluate(() => window.__juego.player.animal.id), 'en la historia no se cambia de animal').toBe('enbici');
   await va('tranza'); await espera(habla, 'el encargo'); await calla();
   await va('casa'); await espera(accion, 'dejar la bici'); await page.locator('#h-accion').click();
