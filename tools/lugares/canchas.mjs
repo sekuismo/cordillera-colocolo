@@ -199,7 +199,8 @@ for (const o of canchas) {
       const nx = uz, nz = -ux, [ex, ez] = local(o, mx + nx, mz + nz), fuera = Math.abs(ex) > L / 2 || Math.abs(ez) > W / 2 ? 1 : -1;
       let libre = 0; for (const e of [0.5, 1, 1.6]) { const X = mx + nx * fuera * e, Z = mz + nz * fuera * e; if (!O.casa(X, Z, 0.3) && !O.cierro(X, Z, 0.35) && !enCancha(X, Z, -0.1)) libre++; }
       const k2 = O.calle(mx, mz);
-      cand.push({ l, k, p: -libre * 1000 + (k2 ? k2[0] : 100) + azar(mx, mz, 3) });
+      // en los fondos están el arco y el aro, y en las esquinas los focos: mejor un costado largo, lejos de la esquina
+      cand.push({ l, k, p: -libre * 1000 + (l % 2 ? 600 : 0) + (k === 0 || k === n - 1 ? 300 : 0) + (k2 ? k2[0] : 100) + azar(mx, mz, 3) });
     }
     mask.push(M);
   });

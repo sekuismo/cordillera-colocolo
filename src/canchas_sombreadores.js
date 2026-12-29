@@ -148,12 +148,13 @@ export const AGUA_VERT = /* glsl */ `
 ${COMMON_VERT}
 attribute vec4 iSitio;  // x, y, z (desde el origen de la malla), rumbo
 attribute vec3 iMedida; // medio largo, medio ancho, forma + alto del canto / 16
+attribute vec2 iCaida;  // pendiente del espejo a lo largo y a lo ancho (solo en ladera)
 varying vec3 vRel, vN; varying vec2 vXZ, vP; flat varying vec3 vMedida;
 void main() {
   float forma = floor(iMedida.z), canto = fract(iMedida.z) * 16.0;
   vec2 h = iMedida.xy + 0.4, q = position.xz * h;
   float co = cos(iSitio.w), si = sin(iSitio.w);
-  vec3 p = vec3(iSitio.x + q.x * co - q.y * si, iSitio.y + position.y * canto, iSitio.z + q.x * si + q.y * co);
+  vec3 p = vec3(iSitio.x + q.x * co - q.y * si, iSitio.y + position.y * canto + dot(iCaida, q), iSitio.z + q.x * si + q.y * co);
   vec3 wp = (modelMatrix * vec4(p, 1.0)).xyz;
   vRel = wp - cameraPosition; vXZ = wp.xz; vP = q; vMedida = vec3(iMedida.xy, forma);
   vN = vec3(normal.x * co - normal.z * si, normal.y, normal.x * si + normal.z * co);

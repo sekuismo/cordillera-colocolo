@@ -204,7 +204,7 @@ export class Canchas {
     const hf = this.hf, co = Math.cos(o.a), si = Math.sin(o.a);
     const [fl, fw, nc, paso] = o.clase === F.CANCHA ? campo(o) : [o.L, o.W, 0, o.W];
     const tipo = (o.clase === F.CANCHA ? o.juego : 15) + 16 * o.suelo + 256 * nc;
-    const paso1 = Math.max(2, Math.min(3.2, o.L / 20));
+    const paso1 = Math.max(1.8, Math.min(2.4, o.L / 24));
     const V = []; // u, v, y
     if (o.p) { // contorno libre: triángulos partidos hasta que sean chicos
       const c = [];
@@ -235,7 +235,7 @@ export class Canchas {
           const liso = a && b ? (h(p - a, q - b) + h(p + a < 0 || p + a > mu ? p - a : p + a, q + b < 0 || q + b > mv ? q - b : q + b)) / 2 : a ? (h(p - a, q) + h(Math.max(0, Math.min(mu, p + a)), q)) / 2 : (h(p, q - b) + h(p, Math.max(0, Math.min(mv, q + b)))) / 2;
           const e = h(p, q) - liso; if (e > sube) sube = e;
         }
-        G[i * (nv + 1) + j] = h(i * 2, j * 2) + Math.min(0.1, sube);
+        G[i * (nv + 1) + j] = h(i * 2, j * 2) + Math.min(0.05, sube);
       }
       yield;
     }
@@ -244,7 +244,7 @@ export class Canchas {
     const [P, N, C, T, Pa] = this.suelo.at.map((q) => q.array);
     let v = k;
     const pon = (u, w, y, nx, ny, nz) => {
-      P[v * 3] = o.x + u * co - w * si - this.ox; P[v * 3 + 1] = y + 0.05; P[v * 3 + 2] = o.z + u * si + w * co - this.oz;
+      P[v * 3] = o.x + u * co - w * si - this.ox; P[v * 3 + 1] = y + 0.04; P[v * 3 + 2] = o.z + u * si + w * co - this.oz;
       N[v * 3] = nx * 127; N[v * 3 + 1] = ny * 127; N[v * 3 + 2] = nz * 127;
       C[v * 4] = u; C[v * 4 + 1] = w; C[v * 4 + 2] = fl; C[v * 4 + 3] = fw; T[v] = tipo; Pa[v] = paso; v++;
     };
@@ -271,16 +271,16 @@ export class Canchas {
     cara([-1, 0, 1], [-1, -1, 1], [1, -1, 1], [1, 0, 1], [0, 0, 1]); cara([1, 0, -1], [1, -1, -1], [-1, -1, -1], [-1, 0, -1], [0, 0, -1]);
     cara([1, 0, 1], [1, -1, 1], [1, -1, -1], [1, 0, -1], [1, 0, 0]); cara([-1, 0, -1], [-1, -1, -1], [-1, -1, 1], [-1, 0, 1], [-1, 0, 0]);
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    this.iSitio = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.iMedida = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
-    this.iSitio.setUsage(THREE.DynamicDrawUsage); this.iMedida.setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute('iSitio', this.iSitio); g.setAttribute('iMedida', this.iMedida); g.instanceCount = 0;
+    this.iSitio = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.iMedida = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); this.iCaida = new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2);
+    for (const a of [this.iSitio, this.iMedida, this.iCaida]) a.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('iSitio', this.iSitio); g.setAttribute('iMedida', this.iMedida); g.setAttribute('iCaida', this.iCaida); g.instanceCount = 0;
     this.maxAgua = max; this.porAgua = false; this.ax = this.az = 1e9;
     const m = new THREE.Mesh(g, material); m.frustumCulled = false; m.visible = false; m.matrixAutoUpdate = false;
     return m;
   }
   // La altura de cada piscina se mide una vez (de a pocas por cuadro) y la lista se rehace al moverse.
   _listaAgua(x, z, fin = performance.now() + 1.5) {
-    const R = this.rAgua, S = this.iSitio.array, D = this.iMedida.array;
+    const R = this.rAgua, S = this.iSitio.array, D = this.iMedida.array, I = this.iCaida.array;
     let n = 0, falta = false;
     for (let i = Math.floor((x - R) / CELDA); i <= Math.floor((x + R) / CELDA) && n < this.maxAgua; i++) for (let j = Math.floor((z - R) / CELDA); j <= Math.floor((z + R) / CELDA) && n < this.maxAgua; j++) {
       const l = this.celdas.get(i * 65536 + j); if (!l) continue;
@@ -291,18 +291,27 @@ export class Canchas {
         if (o.y === undefined) {
           if (performance.now() > fin) { falta = true; continue; }
           if (this.omite && this.omite(o.x, o.z)) { o.fuera = true; continue; }
-          const co = Math.cos(o.a), si = Math.sin(o.a), a = o.L / 2 + 0.4, b = o.W / 2 + 0.4;
-          let lo = this.hf.height(o.x, o.z, true), hi = lo;
-          for (let e = 0; e < 4; e++) { const u = e & 1 ? a : -a, v = e & 2 ? b : -b, h = this.hf.height(o.x + u * co - v * si, o.z + u * si + v * co, true); if (h < lo) lo = h; if (h > hi) hi = h; }
-          o.y = hi + 0.05; o.canto = Math.min(15, hi - lo + 0.2);
+          this._asienta(o);
         }
         S[n * 4] = o.x - this.ox; S[n * 4 + 1] = o.y; S[n * 4 + 2] = o.z - this.oz; S[n * 4 + 3] = o.a;
-        D[n * 3] = o.L / 2; D[n * 3 + 1] = o.W / 2; D[n * 3 + 2] = o.forma + o.canto / 16;
+        D[n * 3] = o.L / 2; D[n * 3 + 1] = o.W / 2; D[n * 3 + 2] = o.forma + o.canto / 16; I[n * 2] = o.gu; I[n * 2 + 1] = o.gv;
         n++;
       }
     }
     this.porAgua = falta; this.agua.geometry.instanceCount = n; this.agua.visible = n > 0; this.stats.piscinas = n;
-    for (const a of [this.iSitio, this.iMedida]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
+    for (const a of [this.iSitio, this.iMedida, this.iCaida]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
+  }
+
+  // Cómo queda apoyada una piscina: a nivel, por encima del suelo y con un canto hasta abajo. En ladera, donde el canto pasaría
+  // de 60 cm, el espejo se inclina lo justo (en la realidad habría una terraza, que el relieve del juego no tiene).
+  _asienta(o) {
+    const co = Math.cos(o.a), si = Math.sin(o.a), a = o.L / 2 + 0.4, b = o.W / 2 + 0.4, h = [];
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) h.push(this.hf.height(o.x + i * a * co - j * b * si, o.z + i * a * si + j * b * co, true));
+    const du = (h[6] + h[7] + h[8] - h[0] - h[1] - h[2]) / (6 * a), dv = (h[2] + h[5] + h[8] - h[0] - h[3] - h[6]) / (6 * b), k = Math.max(0, 1 - 0.6 / (Math.max(...h) - Math.min(...h) || 1));
+    o.gu = du * k; o.gv = dv * k;
+    let lo = Infinity, hi = -Infinity;
+    for (let i = -1, n = 0; i <= 1; i++) for (let j = -1; j <= 1; j++, n++) { const d = h[n] - o.gu * i * a - o.gv * j * b; if (d < lo) lo = d; if (d > hi) hi = d; }
+    o.y = hi + 0.05; o.canto = Math.min(15, hi - lo + 0.15);
   }
 
   // ---------- choques ----------

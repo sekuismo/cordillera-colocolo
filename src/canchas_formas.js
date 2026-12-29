@@ -116,7 +116,8 @@ export function* cancha(M, o, hf, liviano) {
   const red = (u, v, ancho, h0, h1) => { // red transversal
     const a = v - ancho / 2, b = v + ancho / 2;
     barra(P(u, a, -0.05), P(u, a, h1 + 0.05), 0.08, GRIS); barra(P(u, b, -0.05), P(u, b, h1 + 0.05), 0.08, GRIS);
-    pano(u, a, u, b, h0, h1, BLANCO, RED); barra(P(u, a, h1), P(u, b, h1), 0.05, BLANCO);
+    const k = Math.ceil(ancho / 2.5); // por tramos, siguiendo el suelo
+    for (let i = 0; i < k; i++) { const p = a + (ancho * i) / k, q = a + (ancho * (i + 1)) / k; pano(u, p, u, q, h0, h1, BLANCO, RED); barra(P(u, p, h1), P(u, q, h1), 0.05, BLANCO); }
   };
   if (!o.p && o.L > 9 && o.W > 6) {
     if (o.juego === F.FUTBOL) {
@@ -163,7 +164,7 @@ export function pieza(M, o, hf) {
   const PS = (u, v, h) => [X(u, v), Y(u, v) + h, Z(u, v)]; // sigue el suelo
   const barra = (a, b, g, c) => M.barra(a, b, g, c);
   const caja = (u, v, l, a, h0, h1, c) => M.caja(X(u, v), Z(u, v), co, si, l, a, y + h0, y + h1, c);
-  const c = JUEGO[o.v % 4], c2 = JUEGO[(o.v + 2) % 4], c3 = JUEGO[(o.v + 1) % 4];
+  const c = JUEGO[o.v % 4], c2 = JUEGO[(o.v + 2) % 4], c3 = JUEGO[(o.v + 1) % 4], ini = M.a.length;
   if (o.tipo === F.TORRE) { // plataforma con techito, escalera y resbalín amarillo
     for (const u of [-1.9, -0.7]) for (const v of [-0.6, 0.6]) barra(P(u, v, -0.2), P(u, v, 2.55), 0.1, c);
     caja(-1.3, 0, 1.3, 1.3, 1.12, 1.24, c2);
@@ -235,6 +236,8 @@ export function pieza(M, o, hf) {
         barra(P(-0.4, -0.33, 1.15), P(-0.4, -0.33, 2), 0.08, a); barra(P(-0.4, 0.33, 1.15), P(-0.4, 0.33, 2), 0.08, a); barra(P(-0.4, -0.33, 2), P(-0.4, 0.33, 2), 0.05, b);
     }
   }
+  // La pieza va nivelada a la altura de su centro: en pendiente, lo que toca el suelo se alarga hasta él.
+  if (o.tipo !== F.SOMBRA && o.tipo !== F.BARANDA) for (let i = ini; i < M.a.length; i += 12) if (M.a[i + 1] - y < 0.13) M.a[i + 1] = Math.min(M.a[i + 1], hf.height(M.a[i] + M.ox, M.a[i + 2] + M.oz, true) - 0.03);
 }
 
 // ---------- lo que detiene ----------

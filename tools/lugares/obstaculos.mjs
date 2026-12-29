@@ -122,13 +122,16 @@ export async function obstaculos(repo, huella) {
     cierro: (x, z, m) => cierros.en(x, z).some((s) => aTramo(x, z, s.ax, s.az, s.bx, s.bz) < m),
     urbano: (x, z) => x > URBANO[0] - 5 && x < URBANO[2] + 5 && z > URBANO[1] - 5 && z < URBANO[3] + 5,
     ocupado: (x, z) => O.calzada(x, z) || O.vereda(x, z) || O.casa(x, z) || O.urbano(x, z),
-    // la calle más cercana (no los pasillos): [distancia, ux, uz] o null
+    // la calle más cercana (no los pasillos): [distancia, ux, uz, px, pz, medio ancho] o null
     calle(x, z) {
       let m = null;
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const s of calles.en(x + i * G, z + j * G)) {
         if (!s.calle) continue;
         const d = aTramo(x, z, s.ax, s.az, s.bx, s.bz);
-        if (!m || d < m[0]) { const l = Math.hypot(s.bx - s.ax, s.bz - s.az) || 1; m = [d, (s.bx - s.ax) / l, (s.bz - s.az) / l]; }
+        if (!m || d < m[0]) {
+          const l = Math.hypot(s.bx - s.ax, s.bz - s.az) || 1, ux = (s.bx - s.ax) / l, uz = (s.bz - s.az) / l, t = Math.max(0, Math.min(l, (x - s.ax) * ux + (z - s.az) * uz));
+          m = [d, ux, uz, s.ax + ux * t, s.az + uz * t, s.hw];
+        }
       }
       return m;
     },
