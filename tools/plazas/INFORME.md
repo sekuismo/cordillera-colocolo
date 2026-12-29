@@ -38,7 +38,7 @@ contra la calzada.
 ## Qué es supuesto
 - Del mapa son los contornos, los senderos que existen, los nombres y los muebles que OSM marca. **Todo lo demás es supuesto**:
   formas, colores, cuántas cosas, cada cuánto y dónde.
-- **2.780 plazas no tienen ningún sendero en el mapa y se les inventó uno o dos** (`arma.mjs --sin-supuestos` lo apaga).
+- **2.510 plazas no tienen ningún sendero en el mapa y se les inventó uno o dos** (`arma.mjs --sin-supuestos` lo apaga).
 - El pasto va sobre todo el contorno del mapa, aunque en la realidad esa plaza pueda ser de tierra o pavimento.
 - Sin suelo: 199 en cerro y 1 recinto enorme.
 
@@ -48,7 +48,7 @@ contra la calzada.
 - Con la foto satelital (bloqueada aquí): el pasto la va a tapar dentro de las plazas.
 - No se comparó con fotos.
 - Choques en el juego: solo las 23 bancas de una plaza. Que los 33 lugares con reja o muro tengan entrada se revisó por programa.
-- Las mediciones de órdenes, triángulos y tiempo son de antes de sumar ferias y gente de `main`.
+- Las mediciones de órdenes, triángulos y tiempo son de antes de sumar las ferias, la gente y el poniente (Peñaflor, Talagante) de `main`.
 
 ## 14 puntos para comparar (rumbo: 0 = norte, crece hacia el este)
 | vista | nombre en el mapa | x | z | rumbo |
