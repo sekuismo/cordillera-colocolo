@@ -3,7 +3,7 @@
 name: pruebas
 on:
   push:
-    branches: [main, claude/project-thread-6vnfhc]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
