@@ -232,7 +232,7 @@ function alto(e, b, tp) {
   switch (e.cls) {
     case 'colegio': return tp === 1 ? de(n || 1, 3.1) : de(n || (A < 120 ? 1 : A < 300 ? (r < 0.5 ? 1 : 2) : r < 0.7 ? 2 : r < 0.95 ? 3 : 4), 3.1);
     case 'templo': return tp === 2 ? [h || 5.2, 1] : tp === 3 ? [h || 3.6, 1] : tp === 1 ? [h || (A > 500 ? 8 : A > 200 ? 6 : 4.2), n || 1] : [h || (A > 250 ? 4.6 : 3.4), n || 1];
-    case 'bomberos': return de(n || 2, 3.3, 1.4);
+    case 'bomberos': return de(n || 2, 3.1, 0.9);
     case 'policia': return de(n || (A < 200 ? 1 : 2), 3.1);
     case 'salud': return tp === 1 ? de(n || (A > 1500 ? 4 : A > 400 ? 3 : 2), 3.4, 0.8) : de(n || (A > 700 && r < 0.6 ? 2 : 1), 3.3, 0.6);
     case 'tienda': return tp === 1 ? [h || (n ? n * 4.5 + 1 : A > 8000 ? 15 : 12), n || 3] : tp === 3 ? [h || (n ? n * 4.5 + 1 : 13), n || 3] : [h || (n > 1 ? n * 4 + 2 : A > 2500 ? 9 : A > 900 ? 7.5 : 5.5), n || 1];

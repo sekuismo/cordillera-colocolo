@@ -31,7 +31,7 @@ for (const s of sitios) {
   const a = s.p[s.f], b = s.p[(s.f + 1) % s.p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
   let g = 0; for (let i = 0, j = s.p.length - 1; i < s.p.length; j = i++) g += s.p[j][0] * s.p[i][1] - s.p[i][0] * s.p[j][1];
   const k = g > 0 ? 1 : -1, nx = ((b[1] - a[1]) / L) * k, nz = (-(b[0] - a[0]) / L) * k, mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
-  const d = s.d || Math.max(14, Math.min(34, s.dist + 5, 12 + L * 0.6)), lado = s.lado ?? d * 0.45;
+  const d = s.d || Math.max(14, Math.min(34, s.dist + 5, 12 + L * 0.6)), lado = s.lado ?? (op('frente') ? 0 : d * 0.45);
   const desde = s.desde || [mx + nx * d - nz * lado, mz + nz * d + nx * lado], hacia = s.hacia || [mx, mz];
   await pag.evaluate(({ desde, hacia }) => { const J = window.__juego; J.player.teleport(desde[0], desde[1], Math.atan2(hacia[0] - desde[0], hacia[1] - desde[1])); J.env.setHour(15); }, { desde, hacia });
   let antes = '', iguales = 0;
@@ -57,12 +57,16 @@ for (const s of sitios) {
     J.renderer.info.autoReset = false; J.renderer.info.reset();
     J.renderer.render(J.scene, c);
     const i = J.renderer.info.render; const out = { calls: i.calls, tris: i.triangles, equip: J.equip?.stats, png: J.renderer.domElement.toDataURL('image/png') };
+    if (J.equip) { // lo propio: el mismo cuadro con la malla apagada
+      J.equip.group.visible = false; J.renderer.info.reset(); J.renderer.render(J.scene, c); J.equip.group.visible = true;
+      out.propias = out.calls - i.calls; out.trisPropios = out.tris - i.triangles;
+    }
     J.renderer.info.autoReset = true;
     return out;
   }, { desde, hacia });
   fs.writeFileSync(`${salida}/${s.nombre}.png`, Buffer.from(r.png.split(',')[1], 'base64'));
-  medidas[s.nombre] = { calls: r.calls, tris: r.tris, equip: r.equip };
-  console.log(s.nombre, s.n, '| órdenes', r.calls, 'tris', r.tris, r.equip ? 'equip ' + Math.round(r.equip.tris) : '');
+  medidas[s.nombre] = { calls: r.calls, tris: r.tris, equip: r.equip, propias: r.propias, trisPropios: r.trisPropios };
+  console.log(s.nombre, s.n, '| órdenes', r.calls, 'tris', r.tris, r.equip ? 'equip ' + Math.round(r.equip.tris) + ' propias ' + r.propias + ' ' + r.trisPropios : '');
 }
 console.log('pedidos de data/equip antes de jugar:', antesDeJugar.join(' '), '| total:', pedidos.length);
 console.log('avisos:', [...new Set(avisos)].slice(0, 12));
