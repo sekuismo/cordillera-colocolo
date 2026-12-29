@@ -132,6 +132,8 @@ for (const q of P) {
   for (const e of [st[0], st[st.length - 1]]) {
     let mejor = e.y - hf.height(e.x, e.z, true) - 0.14;
     for (const w of puentes(e.x, e.z, e.x, e.z)) if (w[5] !== q.i && dSeg(e.x, e.z, w[0], w[1], w[2], w[3]) < 0.7) mejor = Math.min(mejor, Math.abs(yEn(perfil(P[w[5]]), e.x, e.z).y - e.y));
+    // o la punta queda sobre otro tablero a la misma cota (ahí se juntan dos accesos)
+    if (mejor > 0.35) for (const j of [...q.b.pares.map((o) => o.id), ...[...puentes(e.x, e.z, e.x, e.z)].map((w) => w[5])]) { if (j === q.i) continue; const o = P[j], r = yEn(perfil(o), e.x, e.z); if (r.d <= o.b.hw + o.b.walk) mejor = Math.min(mejor, Math.abs(r.y - e.y)); }
     if (mejor > 0.35) escalones.push({ i: q.i, donde: 'punta', paso: mejor, lat: q.lat, lon: q.lon });
   }
   // pilares: las cuatro esquinas y el centro de cada uno, contra toda calzada que no sea el pintado del propio puente

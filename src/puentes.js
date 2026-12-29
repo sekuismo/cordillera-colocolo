@@ -76,6 +76,8 @@ export class Elevados {
         }
       }
     });
+    B.forEach((b) => { const p = b.pts, n = p.length; b.medio = [(p[0] + p[n - 2]) / 2, (p[1] + p[n - 1]) / 2]; b.pares = b.camino = null; });
+    this.vehiculares = B.filter((b) => !b.foot);
     const grupos = new Map();
     B.forEach((b, i) => { const r = raiz(i); let g = grupos.get(r); if (!g) grupos.set(r, (g = { puentes: [], estado: 0 })); g.puentes.push(b); b.grupo = g; });
   }
@@ -144,7 +146,7 @@ export class Elevados {
           if (sen < 0.342 || s < 2 || s > L - 2) continue;
           const x = ax + (bx - ax) * c[0], z = az + (bz - az) * c[0];
           if ([[q[i], q[i + 1]], [q[i + 2], q[i + 3]]].some(([u, w]) => Math.hypot(u - x, w - z) < 0.7 && enEje(u, w, 0.7))) continue; // unidos en un nodo
-          const bajo = this.infra._profile(o);
+          const bajo = o.crudo ? o.crudo.st : this.infra._base(o);
           let d = 1e9, y = 0; for (const e of bajo) { const h = Math.hypot(e.x - x, e.z - z); if (h < d) { d = h; y = e.y; } }
           out.push({ s, medio: Math.min(40, (o.hw + o.walk + ow * Math.abs(tx * ux + tz * uz)) / sen), piso: y });
         }
@@ -168,14 +170,125 @@ export class Elevados {
     });
   }
 
-  // Resuelve de una vez el grupo de b y deja el perfil (b.st) de todos sus puentes. base(o): el perfil de siempre.
+  // Por dónde podría ir un vehicular con sus accesos: el trazado y la calle que sigue desde cada punta, cada 6 m.
+  _camino(b) {
+    if (b.camino) return b.camino;
+    const out = [], p = b.pts, n = p.length;
+    const pon = (ax, az, bx, bz) => { const l = Math.hypot(bx - ax, bz - az); if (l < 0.05) return; const m = Math.ceil(l / 6); for (let j = 0; j <= m; j++) out.push(ax + ((bx - ax) * j) / m, az + ((bz - az) * j) / m, (bx - ax) / l, (bz - az) / l); };
+    for (let k = 0; k + 3 < n; k += 2) pon(p[k], p[k + 1], p[k + 2], p[k + 3]);
+    for (let [x, z, ux, uz] of [[p[0], p[1], p[0] - p[2], p[1] - p[3]], [p[n - 2], p[n - 1], p[n - 2] - p[n - 4], p[n - 1] - p[n - 3]]]) {
+      const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
+      for (let s = 0, k = 0; s < LARGO_MAX && k < 80; k++) {
+        const sig = this._sigue(x, z, ux, uz), bx = sig ? sig.bx : x + ux * (LARGO_MAX - s), bz = sig ? sig.bz : z + uz * (LARGO_MAX - s), d = Math.hypot(bx - x, bz - z); if (d < 0.05) break;
+        const f = Math.min(1, (LARGO_MAX - s) / d), ex = x + (bx - x) * f, ez = z + (bz - z) * f;
+        pon(x, z, ex, ez); s += d * f; ux = (bx - x) / d; uz = (bz - z) / d; x = ex; z = ez;
+      }
+    }
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (let i = 0; i < out.length; i += 4) { x0 = Math.min(x0, out[i]); z0 = Math.min(z0, out[i + 1]); x1 = Math.max(x1, out[i]); z1 = Math.max(z1, out[i + 1]); }
+    out.caja = [x0, z0, x1, z1];
+    return (b.camino = out);
+  }
+  // Las parejas de b: los vehiculares cuyo camino se monta con el suyo. Por pasos.
+  *parejas(b) {
+    if (b.pares) return b.pares;
+    if (b.foot) return (b.pares = []);
+    const mio = this._camino(b), mapa = new Map(), C = 24, [x0, z0, x1, z1] = mio.caja, M = 2 * LARGO_MAX + 100;
+    for (let i = 0; i < mio.length; i += 4) { const k = Math.floor(mio[i] / C) * 65536 + Math.floor(mio[i + 1] / C); let l = mapa.get(k); if (!l) mapa.set(k, (l = [])); l.push(i); }
+    const cerca = this.vehiculares.filter((o) => o !== b && o.medio[0] > x0 - M && o.medio[0] < x1 + M && o.medio[1] > z0 - M && o.medio[1] < z1 + M);
+    const pares = [];
+    let hecho = 0;
+    for (const o of cerca) {
+      if (!o.camino) { this._camino(o); if (++hecho % 6 === 0) yield; }
+      const q = o.camino, ancho = (b.hw + o.hw) * 0.85 + 0.5;
+      if (q.caja[0] > x1 + ancho || q.caja[2] < x0 - ancho || q.caja[1] > z1 + ancho || q.caja[3] < z0 - ancho) continue;
+      busca: for (let j = 0; j < q.length; j += 4) {
+        const cx = Math.floor(q[j] / C), cz = Math.floor(q[j + 1] / C);
+        for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const i of mapa.get((cx + dx) * 65536 + cz + dz) || []) {
+          if (Math.abs(q[j] - mio[i]) < ancho && Math.abs(q[j + 1] - mio[i + 1]) < ancho && Math.hypot(q[j] - mio[i], q[j + 1] - mio[i + 1]) < ancho && Math.abs(q[j + 2] * mio[i + 2] + q[j + 3] * mio[i + 3]) > 0.9) { pares.push(o); break busca; }
+        }
+      }
+    }
+    return (b.pares ||= pares);
+  }
+
+  // El perfil definitivo de b (b.st, b.elev). Primero el "crudo" de su grupo y de sus parejas; donde dos tableros quedan
+  // montados a distinta cota, los dos toman la más alta. Solo mira perfiles crudos: el orden no cambia el resultado.
   resolver(b, base) {
+    if (!this._crudo(b, base)) { b.st = base(b); return; }
+    const cr = b.crudo, otros = [];
+    const it = this.parejas(b); while (!it.next().done);
+    for (const o of b.pares) { const c = this._crudo(o, base); if (c && (c.elev || cr.elev)) otros.push({ o, st: c.st }); }
+    let st = cr.st, elev = cr.elev;
+    if (otros.length && !b.style && !b.cajon && (elev || !this._conAgua(b))) {
+      const r = this._iguala(b, st, otros);
+      if (r) { st = r; elev ||= { T: T_VEH, escalera: false }; b.walk = BORDE_VEH; }
+    }
+    b.st = st;
+    if (!elev) return;
+    let s = 0; st.forEach((q, i) => { if (i) s += Math.hypot(q.x - st[i - 1].x, q.z - st[i - 1].z); q.s = s; });
+    b.L = s; this._anota(b, st); // los accesos pueden salir de los cuadros del trazado
+    b.elev = { ...elev, pilas: this._pilas(b, st, elev.T) };
+  }
+  _crudo(b, base) {
     const g = b.grupo;
     while (!g.listo) {
-      if (g.corre) { b.st = base(b); return; } // cruce de ida y vuelta entre dos grupos: vale el perfil base
+      if (g.corre) return null; // cruce de ida y vuelta entre dos grupos: vale el perfil base
       this._avanza(g, base);
     }
-    if (!b.st) b.st = base(b);
+    return b.crudo;
+  }
+  // Donde otro tablero va montado sobre este y más alto (menos de 4,5 m: no son dos niveles), sube a su cota, y baja de ahí
+  // con 12 %. Si eso pasa en el acceso, el acceso termina ahí: de ese punto sigue el otro tablero. Devuelve el perfil nuevo
+  // o null si no cambia.
+  _iguala(b, st, otros) {
+    const fino = [];
+    for (let i = 0; i + 1 < st.length; i++) {
+      const a = st[i], c = st[i + 1], n = Math.max(1, Math.ceil(Math.hypot(c.x - a.x, c.z - a.z) / 3));
+      for (let j = 0; j < n; j++) { const t = j / n, q = j ? a : a; fino.push({ x: a.x + (c.x - a.x) * t, z: a.z + (c.z - a.z) * t, y: a.y + (c.y - a.y) * t, g: a.g + (c.g - a.g) * t, tx: j ? (c.x - a.x) / Math.hypot(c.x - a.x, c.z - a.z) : q.tx, tz: j ? (c.z - a.z) / Math.hypot(c.x - a.x, c.z - a.z) : q.tz, m: j ? 1 : a.m || 1 }); }
+    }
+    fino.push({ ...st[st.length - 1], m: st[st.length - 1].m || 1 });
+    let cambia = false;
+    const p = b.pts, enTraza = (q) => { for (let k = 0; k + 3 < p.length; k += 2) if (dSeg(q.x, q.z, p[k], p[k + 1], p[k + 2], p[k + 3]) < 0.6) return true; return false; };
+    for (const q of fino) q.y0 = q.y;
+    for (const { o, st: e } of otros) {
+      const ancho = (b.hw + o.hw) * 0.85 + 0.5;
+      for (const q of fino) {
+        let mejor = ancho, y = -Infinity;
+        for (let k = 0; k + 1 < e.length; k++) {
+          const a = e[k], c = e[k + 1], ex = c.x - a.x, ez = c.z - a.z, l2 = ex * ex + ez * ez || 1e-9, t = ((q.x - a.x) * ex + (q.z - a.z) * ez) / l2;
+          if (t < 0 || t > 1) continue;
+          const d = Math.hypot(q.x - a.x - ex * t, q.z - a.z - ez * t);
+          if (d < mejor && Math.abs(ex * q.tx + ez * q.tz) > 0.9 * Math.sqrt(l2)) { mejor = d; y = a.y + (c.y - a.y) * t; }
+        }
+        if (y > q.y0 - 0.05 && y < q.y0 + 4.5 && mejor < o.hw + 0.4) q.junta = true; // aquí el otro cubre a este
+        if (y > q.y + 0.05 && y < q.y0 + 4.5) { q.y = y; cambia = true; }
+      }
+    }
+    // el acceso se corta donde se junta con otro tablero
+    let i0 = fino.findIndex(enTraza), i1 = fino.length - 1;
+    while (i1 > 0 && !enTraza(fino[i1])) i1--;
+    if (i0 >= 0) {
+      let a = 0, z = fino.length - 1;
+      for (let i = i0; i >= 0; i--) if (fino[i].junta && (i < i0 || i0 > 0)) { a = i; break; }
+      for (let i = i1; i < fino.length; i++) if (fino[i].junta && (i > i1 || i1 < fino.length - 1)) { z = i; break; }
+      if (a > 0 || z < fino.length - 1) { fino.splice(z + 1); fino.splice(0, a); cambia = true; }
+    }
+    if (!cambia) return null;
+    let s = 0; fino.forEach((q, i) => { if (i) s += Math.hypot(q.x - fino[i - 1].x, q.z - fino[i - 1].z); q.s = s; });
+    for (let i = 1; i < fino.length; i++) fino[i].y = Math.max(fino[i].y, fino[i - 1].y - 0.12 * (fino[i].s - fino[i - 1].s));
+    for (let i = fino.length - 2; i >= 0; i--) fino[i].y = Math.max(fino[i].y, fino[i + 1].y - 0.12 * (fino[i + 1].s - fino[i].s));
+    return this._ralea(fino);
+  }
+  // Fuera las estaciones que no cambian nada: en línea recta en planta y en alto.
+  _ralea(st) {
+    const out = [st[0]];
+    for (let i = 1; i < st.length - 1; i++) {
+      const a = out[out.length - 1], q = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z, l2 = ex * ex + ez * ez || 1e-9, t = ((q.x - a.x) * ex + (q.z - a.z) * ez) / l2;
+      if (l2 > 24 * 24 || q.m !== 1 || Math.abs((q.x - a.x) * ez - (q.z - a.z) * ex) / Math.sqrt(l2) > 0.05 || Math.abs(a.y + (c.y - a.y) * t - q.y) > 0.04 || Math.abs(a.g + (c.g - a.g) * t - q.g) > 0.4) out.push(q);
+    }
+    out.push(st[st.length - 1]);
+    return out;
   }
   // Un paso del cálculo de un grupo. Lo usa infra.js para repartirlo entre cuadros.
   _avanza(g, base) {
@@ -257,7 +370,7 @@ export class Elevados {
       for (const d of datos) d.b.motivo = sol ? d.motivo : motivo;
       if (sol) this._aplica(sol, T);
     }
-    for (const d of datos) if (!d.b.st || !d.b.elev) d.b.st = d.st;
+    for (const d of datos) d.b.crudo ||= { st: d.st, elev: null };
   }
 
   // El grafo del grupo: un nodo por estación (donde se unen dos, uno solo), con los vecinos y la distancia a cada uno.
@@ -345,6 +458,19 @@ export class Elevados {
     return false;
   }
 
+  // El tramo de calle que continúa desde (px, pz) en la dirección (ux, uz), o null.
+  _sigue(px, pz, ux, uz) {
+    let sig = null;
+    for (const t of this.calles.tramos(px, pz, 2)) {
+      if (t.hw < 2) continue;
+      for (const [ax, az, bx, bz] of [[t.x0, t.z0, t.x0 + t.tx * t.len, t.z0 + t.tz * t.len], [t.x0 + t.tx * t.len, t.z0 + t.tz * t.len, t.x0, t.z0]]) {
+        if (Math.hypot(ax - px, az - pz) > 1.2) continue;
+        const dot = ((bx - ax) * ux + (bz - az) * uz) / t.len; if (dot > 0.7 && (!sig || dot > sig.dot)) sig = { dot, bx, bz };
+      }
+    }
+    return sig;
+  }
+
   // Acceso vehicular: sigue la calle que continúa desde la punta. Va a la altura del tablero hasta pasar las calles que
   // cruzan y de ahí baja con la pendiente dada hasta el suelo.
   _calle(b, x, z, tx, tz, y0, p, max, T) {
@@ -354,14 +480,7 @@ export class Elevados {
     const propio = (t) => Math.abs(t.tx * ux + t.tz * uz) > 0.87; // lo paralelo es esta misma calle o la otra calzada
     for (let paso = 0; paso < 200; paso++) {
       if (resto < 0.05) {
-        let sig = null;
-        for (const t of this.calles.tramos(px, pz, 2)) {
-          if (t.hw < 2) continue;
-          for (const [ax, az, bx, bz] of [[t.x0, t.z0, t.x0 + t.tx * t.len, t.z0 + t.tz * t.len], [t.x0 + t.tx * t.len, t.z0 + t.tz * t.len, t.x0, t.z0]]) {
-            if (Math.hypot(ax - px, az - pz) > 1.2) continue;
-            const dot = ((bx - ax) * ux + (bz - az) * uz) / t.len; if (dot > 0.7 && (!sig || dot > sig.dot)) sig = { dot, bx, bz };
-          }
-        }
+        const sig = this._sigue(px, pz, ux, uz);
         if (sig) { resto = Math.hypot(sig.bx - px, sig.bz - pz); ux = (sig.bx - px) / resto; uz = (sig.bz - pz) / resto; }
         else resto = max; // sin calle que seguir: recto
       }
@@ -440,18 +559,9 @@ export class Elevados {
         if (a.fin) st = st.concat(a.pts);
         else st = a.pts.slice().reverse().map((q) => ({ ...q, tx: -q.tx, tz: -q.tz })).concat(st);
       }
-      // fuera las estaciones que no cambian nada: en línea recta en planta y en alto
-      const out = [st[0]];
-      for (let i = 1; i < st.length - 1; i++) {
-        const a = out[out.length - 1], q = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z, l2 = ex * ex + ez * ez || 1e-9, t = ((q.x - a.x) * ex + (q.z - a.z) * ez) / l2;
-        if (l2 > 24 * 24 || q.m !== 1 || Math.abs((q.x - a.x) * ez - (q.z - a.z) * ex) / Math.sqrt(l2) > 0.05 || Math.abs(a.y + (c.y - a.y) * t - q.y) > 0.04 || Math.abs(a.g + (c.g - a.g) * t - q.g) > 0.4) out.push(q);
-      }
-      out.push(st[st.length - 1]);
-      let s = 0; out.forEach((q, i) => { if (i) s += Math.hypot(q.x - out[i - 1].x, q.z - out[i - 1].z); q.s = s; });
       const b = d.b;
       if (b.foot) b.hw = HW_PEA; b.walk = b.foot ? 0 : BORDE_VEH;
-      b.L = s; b.st = out; this._anota(b, out); // los accesos pueden salir de los cuadros del trazado
-      b.elev = { T, escalera: !!escalera, pilas: this._pilas(b, out, T) };
+      b.crudo = { st: this._ralea(st), elev: { T, escalera: !!escalera } };
     }
   }
 

@@ -466,9 +466,12 @@ export class Infra {
           if (dx !== undefined && Math.abs(ex * dx + ez * dz) < 0.8 * Math.sqrt((ex * ex + ez * ez) * (dx * dx + dz * dz))) continue;
           if (d2 <= cerca) { cerca = d2; mio = y; }
         }
-        // Con dos tableros encima (calzadas gemelas, rampas que se juntan) vale el más parecido a la cota del que pregunta.
+        // Con dos tableros encima (calzadas gemelas, rampas que se juntan): de los que quedan a un paso de la cota del que
+        // pregunta, el de eje más cercano (si no, el que venía subiendo se iba quedando en el plano); si ninguno, el más parecido.
         if (mio === -Infinity || mio > tope) continue;
-        if (tope === Infinity) alto = Math.max(alto, mio); else if (Math.abs(mio - tope + 1.3) < dif) { dif = Math.abs(mio - tope + 1.3); alto = mio; }
+        if (tope === Infinity) { alto = Math.max(alto, mio); continue; }
+        const salto = Math.abs(mio - tope + 1.3), nota = salto <= 0.35 ? salto + Math.sqrt(cerca) : 100 + salto;
+        if (nota < dif) { dif = nota; alto = mio; }
       }
     }
     this._tick = (this._tick | 0) + 1;
@@ -717,7 +720,7 @@ export class Infra {
   // Lo mismo por pasos: un puente (su perfil o su malla) o una torre a la vez, para que update() lo reparta entre cuadros.
   *_arma(key, f) {
     const cx = Math.floor(key / 8192), cz = key - cx * 8192, ax = (cx + 0.5) * CHUNK, az = (cz + 0.5) * CHUNK, M = new Mesher(ax, az);
-    if (this.elevados) for (const b of f.bridges) yield* this.elevados.asegura(b.grupo, this._base);
+    if (this.elevados) for (const b of f.bridges) { yield* this.elevados.asegura(b.grupo, this._base); for (const o of yield* this.elevados.parejas(b)) yield* this.elevados.asegura(o.grupo, this._base); }
     for (const b of f.bridges) if (!b.st) { this._profile(b); yield; }
     for (const b of f.bridges) { this._bridge(M, b); yield; }
     for (const t of f.towers) { this._tower(M, t); yield; }
