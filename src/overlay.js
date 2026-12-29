@@ -267,7 +267,7 @@ export class Overlay {
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', quad); g.setIndex(index); g.setAttribute('iPaso', new THREE.InstancedBufferAttribute(p, 4)); g.setAttribute('iTipo', new THREE.InstancedBufferAttribute(t, 1)); g.instanceCount = j - i;
       const m = new THREE.Mesh(g, this.pasoMat); m.frustumCulled = false; m.renderOrder = 1; // después de las líneas, y solo sobre el rojo: el resto de los canales queda como estaba
       m.onBeforeRender = (r) => r.getContext().colorMask(true, false, false, false); m.onAfterRender = (r) => r.getContext().colorMask(true, true, true, true);
-      this.scene.add(m); this.pasos.push({ mesh: m, x0: cx * CELL, z0: cz * CELL, p }); i = j;
+      this.scene.add(m); this.pasos.push({ mesh: m, x0: cx * CELL, z0: cz * CELL, p, tipo: t }); i = j;
     }
     this.centers[0][0] = this.centers[4][0] = NaN; // que se vuelvan a dibujar las dos capas donde se notan
   }
