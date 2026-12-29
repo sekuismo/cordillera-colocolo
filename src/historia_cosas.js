@@ -1,0 +1,124 @@
+// Lo que la historia pone en la calle: cómo va vestido cada personaje, la bicicleta y la micro que se toma.
+// Las personas y la micro usan las mismas mallas que la gente y el tránsito (gente.js, autos2.js); aquí solo se dice quién es quién.
+import * as THREE from 'three';
+import { SOLID_VERT, SOLID_FRAG } from './roadside.js';
+import { P } from './gente.js';
+import { color } from './vida.js';
+import { eligeMicro } from './autos2.js';
+
+export const POSE = P;
+const dirA = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
+const enAngulo = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+// ---------- personas ----------
+// arriba: 0 polera, 1 camisa, 2 camisa de manga larga. abajo: 0 jeans, 1 pantalón, 3 falda. chaleco 3: el de colegio, azul oscuro.
+const base = { sexo: 'h', corte: 'corto', arriba: 0, abajo: 0, chaleco: 0, mochila: false, barba: false, jockey: false, mono: null, cs: ['2F3E57', '2F3F5C', '17120F', 'B98663', 'E8E6E0', '17181A', 'EDEDEA'], manga: 0.36, pierna: 0.975, alto: 1, semilla: 0.4, escala: 1 };
+const uniforme = { arriba: 2, abajo: 1, chaleco: 3, manga: 0.95, cs: ['EDEBE6', '33363A', '17120F', 'B98663', '17181A', '2B3348', 'EDEDEA'] };
+export const QUIEN = {
+  juanchelo: { ...base, ...uniforme, corte: 'volumen', mochila: true, alto: 0.98, semilla: 0.31, escala: 0.97 },
+  josefina: { ...base, ...uniforme, sexo: 'm', corte: 'largo', mochila: true, alto: 0.94, semilla: 0.72, escala: 0.95, cs: ['EDEBE6', '33363A', '2E2018', 'C99B7C', '17181A', '6E2F31', 'EDEDEA'] },
+  flaco: { ...base, corte: 'rapado', jockey: true, barba: true, manga: 0.95, alto: 1.03, semilla: 0.12, cs: ['23252A', '26324A', '17120F', 'A87250', 'E8E6E0', '17181A', 'B5232A'] },
+  alumno1: { ...base, ...uniforme, corte: 'rapado', mochila: true, alto: 0.95, semilla: 0.55, cs: ['EDEBE6', '33363A', '241A14', 'A87250', '17181A', '4E5A40', 'EDEDEA'] },
+  alumna2: { ...base, ...uniforme, sexo: 'm', corte: 'corto', mono: 'cola', alto: 0.92, semilla: 0.9, cs: ['EDEBE6', '33363A', '17120F', 'BF8F6E', '17181A', '17181A', 'EDEDEA'] },
+};
+// Devuelve una persona lista para vida.elenco. sol y altura del suelo los pone quien la mueve.
+export function persona(id, x = 0, z = 0, yaw = 0) {
+  const o = QUIEN[id], c = o.cs.map(color), falda = o.abajo === 3;
+  c.push(o.arriba | (o.abajo << 3) | (o.mochila ? 32 : 0) | (o.barba ? 256 : 0) | (o.chaleco << 10));
+  const q = { sexo: o.sexo, rol: null, corte: o.corte, mono: o.mono, jockey: o.jockey, casco: false, mochila: o.mochila, cartera: false, bolsa: false, audi: false, bici: false, falda, telefono: false, cruza: false,
+    c, manga: o.manga, pierna: o.pierna, cabeza: 1, lean: 0.03, brazada: 0.32, vaiven: 0.8, escala: o.escala, semilla: o.semilla, grueso: 0, edad: 'joven', p: [null, null, null], v: null };
+  return { id, x, y: 0, z, yaw, cara: yaw, dir: yaw, fase: 0, ciclo: 0, alto: o.alto, ancho: 1, pres: 1, sol: 1, v: 0, wx: 0, wz: 0, debe: 0, est: null, fase2: 0, mano: 0, pose: undefined, fino: true, q,
+    c0: c[0], c1: c[1], c2: c[2], c3: c[3], acc: 4 }; // estos cinco, solo para la figura antigua (?gente=0)
+}
+
+// ---------- la bicicleta ----------
+const RUEDA = 0.33, EJES = [0.53, -0.5]; // radio y dónde va cada eje, a lo largo (m)
+function tubo(a, b, r, lados = 6) {
+  const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), g = new THREE.CylinderGeometry(r, r, d.length(), lados, 1);
+  g.translate(0, d.length() / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())); g.translate(...a); return g;
+}
+function junta(partes, mat) {
+  const p = [], n = [], c = [];
+  for (const [g0, col] of partes) {
+    const g = g0.index ? g0.toNonIndexed() : g0; p.push(...g.attributes.position.array); n.push(...g.attributes.normal.array);
+    for (let i = 0; i < g.attributes.position.count; i++) c.push(...col); g0.dispose(); g.dispose();
+  }
+  const g = new THREE.BufferGeometry(); for (const [k, a] of [['position', p], ['normal', n], ['color', c]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3));
+  const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m;
+}
+export class Bici {
+  constructor({ env, shadowTex, manifest }) {
+    const mat = new THREE.ShaderMaterial({ uniforms: { ...env, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uShadow: { value: shadowTex } }, vertexShader: SOLID_VERT.replace('vN = normal;', 'vN = mat3(modelMatrix) * normal;'), fragmentShader: SOLID_FRAG, side: THREE.DoubleSide });
+    const ROJO = [0.36, 0.035, 0.03], NEGRO = [0.018, 0.018, 0.02], METAL = [0.32, 0.33, 0.35], CAJA = [0, 0.3, 0], ASIENTO = [0, 0.84, -0.22], TIJA = [0, 0.94, -0.25], CUELLO = [0, 0.86, 0.36], ABAJO = [0, 0.68, 0.41];
+    const marco = [[tubo(ASIENTO, CUELLO, 0.018), ROJO], [tubo(CAJA, ABAJO, 0.02), ROJO], [tubo(CAJA, TIJA, 0.016), ROJO], [tubo(CUELLO, ABAJO, 0.022), ROJO], [tubo(CUELLO, [0, 1.02, 0.32], 0.014), METAL]];
+    for (const s of [-1, 1]) {
+      marco.push([tubo([s * 0.05, 0.68, 0.41], [s * 0.055, RUEDA, EJES[0]], 0.012), ROJO], [tubo([s * 0.02, 0.3, -0.02], [s * 0.055, RUEDA, EJES[1]], 0.01), ROJO], [tubo([s * 0.02, 0.8, -0.215], [s * 0.055, RUEDA, EJES[1]], 0.009), ROJO]);
+      marco.push([tubo([0, 1.02, 0.32], [s * 0.2, 1.05, 0.33], 0.012), METAL], [tubo([s * 0.19, 1.05, 0.33], [s * 0.31, 1.04, 0.29], 0.017), NEGRO]);
+    }
+    const sillin = new THREE.BoxGeometry(0.14, 0.05, 0.27); sillin.translate(0, 0.955, -0.24); marco.push([sillin, NEGRO]);
+    const rueda = () => {
+      const llanta = new THREE.TorusGeometry(RUEDA - 0.018, 0.02, 6, 28), aro = new THREE.TorusGeometry(RUEDA - 0.045, 0.008, 4, 24), l = [[llanta, NEGRO], [aro, METAL], [tubo([0, 0, -0.05], [0, 0, 0.05], 0.018), METAL]];
+      for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; l.push([tubo([0, 0, k % 2 ? 0.02 : -0.02], [Math.cos(a) * (RUEDA - 0.05), Math.sin(a) * (RUEDA - 0.05), 0], 0.0028, 3), METAL]); }
+      for (const [g] of l) g.rotateY(Math.PI / 2); return junta(l, mat);
+    };
+    this.ruedas = EJES.map((z) => { const m = rueda(); m.position.set(0, RUEDA, z); return m; });
+    const biela = []; const plato = new THREE.CylinderGeometry(0.085, 0.085, 0.008, 18); plato.rotateZ(Math.PI / 2); plato.translate(0.035, 0, 0); biela.push([plato, METAL]);
+    for (const s of [-1, 1]) { biela.push([tubo([s * 0.055, 0, 0], [s * 0.07, -s * 0.165, 0], 0.011), METAL]); const q = new THREE.BoxGeometry(0.09, 0.022, 0.085); q.translate(s * 0.12, -s * 0.165, 0); biela.push([q, NEGRO]); }
+    this.biela = junta(biela, mat); this.biela.position.set(...CAJA);
+    this.root = new THREE.Group(); this.root.rotation.order = 'YXZ'; this.root.add(junta(marco, mat), ...this.ruedas, this.biela); this.root.name = 'bici';
+    this.pedal = 0; this.x = this.z = this.y = this.yaw = 0; this.montada = false;
+  }
+  // Estacionada: queda apoyada en su pata.
+  deja(x, y, z, yaw) { Object.assign(this, { x, y, z, yaw, montada: false }); this.root.position.set(x, y, z); this.root.rotation.set(0, yaw, 0.13); this.root.visible = true; }
+  // Con alguien arriba. empuja: va pedaleando (si no, rueda sola). inclina: hacia el lado de la curva.
+  anda(dt, x, y, z, yaw, v, empuja, inclina, pend) {
+    Object.assign(this, { x, y, z, yaw, montada: true }); this.root.visible = true; this.root.position.set(x, y, z); this.root.rotation.set(-pend, yaw, inclina);
+    for (const r of this.ruedas) r.rotation.x += (v * dt) / RUEDA;
+    if (empuja) this.pedal = (this.pedal + ((v * dt) / 4.6) * Math.PI * 2) % (Math.PI * 2);
+    this.biela.rotation.x = this.pedal;
+  }
+}
+
+// ---------- la micro ----------
+const VMAX = 12.5, ACELERA = 1.15, FRENA = 1.5, LADO = 1.7; // m/s, m/s² y m/s² que se aguantan en una curva sin que se caiga la gente
+export class Micro {
+  constructor(vida, linea) {
+    this.vida = vida; this.autos = vida.autos; this.P = linea;
+    const s = [0], n = linea.length; for (let k = 1; k < n; k++) s.push(s[k - 1] + Math.hypot(linea[k][0] - linea[k - 1][0], linea[k][1] - linea[k - 1][1]));
+    this.s_ = s; this.L = s[n - 1];
+    // Tope de velocidad en cada punto: el de la curva (medida en 8 m) y, hacia atrás, lo que alcanza a frenar.
+    const v = new Float32Array(n).fill(VMAX);
+    for (let k = 1; k < n - 1; k++) { const a = this.pto(s[k] - 4), b = this.pto(s[k]), c = this.pto(s[k] + 4), g = Math.abs(enAngulo(dirA(b, c) - dirA(a, b))); if (g > 0.02) v[k] = Math.max(2.6, Math.min(VMAX, Math.sqrt((LADO * 4) / g))); }
+    for (let k = n - 2; k >= 0; k--) v[k] = Math.min(v[k], Math.sqrt(v[k + 1] ** 2 + 2 * FRENA * (s[k + 1] - s[k])));
+    this.tope = v; this.k = 1; this.pega = 0; this.meta = 0;
+    const g = (this.g = { m: 1, x: 0, y: 0, z: 0, fx: 0, fz: 1, wx: 0, wz: 0, debe: 0, d: 0, pres: 0, sol: 1, freno: 0, inc: 0, v: 0, s: 0, via: {}, e: {}, sig: null });
+    this.autos.flota ? this.autos._viste(g, eligeMicro(0.1), 0.62, 0.5) : Object.assign(g, { c0: 0, c1: 0, largo: 1, alto: 1, andado: 0 });
+    vida.autos.propios.push(g); this.pon(6);
+  }
+  _k(s) { let k = this.k ?? 1; const S = this.s_; if (k >= S.length || S[k - 1] > s) k = 1; while (k < S.length - 1 && S[k] < s) k++; return k; }
+  pto(s) { const S = this.s_, k = this._k(s), t = (s - S[k - 1]) / (S[k] - S[k - 1] || 1), a = this.P[k - 1], b = this.P[k]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
+  pon(s) { this.g.s = s; this.g.v = 0; this.k = 1; this._ubica(1); }
+  _ubica(q) {
+    const g = this.g, A = this.autos, a = this.pto(g.s + 3), b = this.pto(g.s - 3), l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
+    g.fx = (a[0] - b[0]) / l; g.fz = (a[1] - b[1]) / l; g.x = (a[0] + b[0]) / 2; g.z = (a[1] + b[1]) / 2;
+    const ya = A._y(a[0], a[1], g.fx, g.fz, g.y || undefined), yb = A._y(b[0], b[1], g.fx, g.fz, g.y || undefined); g.y += ((ya + yb) / 2 - g.y) * q; g.inc += (Math.atan2(ya - yb, 6) - g.inc) * q; g.sol = this.vida._sol(g.x, g.y + 1.2, g.z);
+    this.k = Math.max(1, this._k(g.s - 6));
+  }
+  // Avanza hacia `hasta` (metros sobre su recorrido) y se detiene ahí. true: ya llegó.
+  avanza(dt, hasta, camara) {
+    const g = this.g, falta = hasta - g.s; let v = Math.min(this.tope[this._k(g.s)], Math.sqrt(2 * FRENA * Math.max(0, falta)));
+    // Los autos de adelante: los sigue; si uno queda pegado o encima, ese auto se va.
+    let hueco = 60;
+    for (const o of this.autos.lista) {
+      const dx = o.x - g.x, dz = o.z - g.z; if (dx * dx + dz * dz > 2200) continue; const a = dx * g.fx + dz * g.fz, l = Math.abs(dx * g.fz - dz * g.fx), cs = o.fx * g.fx + o.fz * g.fz;
+      if (Math.abs(a) < 7.5 && l < 1.6) { if (!o.fijo) o.fin = true; continue; }
+      if (a > 0 && l < 1.9 && cs > 0.4) { const h = a - 6 - 2.4; if (h < hueco) { hueco = h; if (this.pega > 3 && h < 8 && !o.fijo) { o.fin = true; this.pega = 0; } } }
+    }
+    v = Math.min(v, Math.sqrt(2 * FRENA * Math.max(0, hueco - 2))); this.pega = g.v < 1 && falta > 3 ? this.pega + dt : 0;
+    const antes = g.v; g.v = v > g.v ? Math.min(v, g.v + ACELERA * dt) : Math.max(v, g.v - 3.2 * dt); if (falta < 0.15) g.v = 0;
+    g.freno += ((g.v < antes - 0.004 || g.v < 0.1 ? 1 : 0) - g.freno) * Math.min(1, dt * 8); g.s = Math.min(hasta, g.s + g.v * dt); g.andado += g.v * dt; g.pres = Math.min(1, g.pres + dt);
+    this._ubica(1 - Math.exp(-dt * 9)); if (camara) g.d = Math.hypot(g.x - camara.x, g.z - camara.z);
+    return falta < 0.6 && g.v < 0.4;
+  }
+  quita() { const l = this.autos.propios, i = l.indexOf(this.g); if (i >= 0) l.splice(i, 1); }
+}

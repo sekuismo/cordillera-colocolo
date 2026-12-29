@@ -97,7 +97,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-29a';
+const VERSION = '2026-12-29b';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -421,7 +421,7 @@ vec3 CustomToneMapping(vec3 color) {
   const labels = new Labels($('#labels'), data.labels, hf, manifest, quality.maxLabels);
   const { renombres } = corregirCumbres(labels, manifest); // altitudes y posiciones revisadas de las cumbres emblemáticas
   labels.add(HITOS.map((h) => ({ name: h.n, x: h.x, z: h.z, y: h.top + 8, note: h.nota })));
-  player.collide = (x, z, y) => { const v = vida.choca(x, z, y, 0.1 + 0.25 * player.size), p = player.onDeck && y > hf.height(v[0], v[1]) + 3.5 ? v : props.collide(v[0], v[1]), // arriba de un paso sobre nivel no chocan las casas ni los árboles de abajo
+  player.collide = (x, z, y) => { const v = vida.choca(x, z, y, 0.1 + 0.25 * (player.animal.cuerpo ?? player.size)), p = player.onDeck && y > hf.height(v[0], v[1]) + 3.5 ? v : props.collide(v[0], v[1]), // arriba de un paso sobre nivel no chocan las casas ni los árboles de abajo
        c = hitos.choca(p[0], p[1], y); return urban ? urban.collide(c[0], c[1], y) : c; };
   // ¿Hay camino de vehículos bajo las patas? (calles, rutas y huellas; los senderos no cuentan.) Turbo e Híper dependen de esto.
   player.road = (x, z) => { if (urban && urban.dentro(x, z)) return urban.via(x, z); const s = props.streets.nearest(x, z, 16); return !!s && s.d < s.hw + 4.5; };
@@ -580,11 +580,19 @@ vec3 CustomToneMapping(vec3 color) {
     const zoom = player.camDist / player.animal.camDist; // conserva el acercamiento relativo que traía la cámara
     player.setAnimal(a); player.camDist = a.camDist * zoom; terrain.uniforms.uCatR.value = a.scale;
   };
+  // El modo historia (historia.js) pone su propio personaje; con null vuelve un animal.
+  const ponPersonaje = (modelo, a) => {
+    if (!modelo) return setAnimal(a);
+    if (!modelo.root.parent) scene.add(modelo.root);
+    for (const k in models) models[k].root.visible = false;
+    cat = modelo; player.setAnimal(a); terrain.uniforms.uCatR.value = 0.5;
+  };
   const ui = new UI({ manifest, player, labels, terrain, env, input, quality, border: data.lines.border, audio, onAnimal: setAnimal, sat, streetNames });
   const progress = (ui.progress = new Progress({ manifest, player, labels, hf, audio, ui, renombres }));
   const mirador = (progress.mirador = new Mirador({ labels, ui, audio, hf, player, progress }));
   const senderos = (ui.senderos = new Senderos({ labels, ui, audio, player, hf, progress }));
   input.on('KeyF', () => {
+    if (ui.historia) return ui.historia.boton();
     if (mirador.active) return mirador.mark();
     const c = progress.summitHere();
     if (!c) return ui.toast('El desafío del mirador se juega parado en una cumbre que ya subiste', 2800);
@@ -636,6 +644,7 @@ vec3 CustomToneMapping(vec3 color) {
   new Caida({ ui, input, player });
   const ability = () => {
     if (!started) return;
+    if (ui.historia) return ui.historia.boton(); // X en el control
     const now = performance.now() / 1000, a = player.animal;
     if (!player.useAbility(now)) { audio.play('error', { gain: 0.5 }); return; }
     audio.play('ability');
@@ -702,7 +711,7 @@ vec3 CustomToneMapping(vec3 color) {
     turno.empieza(dt, player.x, player.z);
     const io = input.poll(dt);
     let fp = false;
-    if (started) fp = player.update(dt, performance.now() / 1000, input, io, camera);
+    if (started) fp = ui.historia ? ui.historia.mueve(dt, io, camera) : player.update(dt, performance.now() / 1000, input, io, camera);
     else { // portada: la cámara gira lento alrededor del gato
       player.camYaw += dt * 0.05;
       player.update(dt, 0, idle, { lookX: 0, lookY: 0, zoom: 0, jump: false }, camera);
@@ -722,9 +731,12 @@ vec3 CustomToneMapping(vec3 color) {
     // La sombra de contacto solo existe cerca del suelo: un cóndor a 300 m no deja una mancha bajo él.
     terrain.uniforms.uCatPos.value.set(player.x - camera.position.x, agl > 6 ? 1e6 : groundY - camera.position.y, player.z - camera.position.z);
     const nowS = performance.now() / 1000;
-    if ((beacon.visible = nowS < beaconUntil)) {
+    const faro = ui.historia?.faro;
+    if ((beacon.visible = ui.historia ? !!faro : nowS < beaconUntil)) {
+      if (faro) beacon.position.copy(faro);
       const s = Math.min(60, Math.max(1, Math.hypot(beacon.position.x - camera.position.x, beacon.position.z - camera.position.z) / 500)); // de lejos se ensancha, para no perderse
       beacon.scale.set(s, 2600, s); beacon.material.uniforms.uFade.value = Math.min(1, (beaconUntil - nowS) / 1.5);
+      if (faro) { const d = Math.hypot(faro.x - player.x, faro.z - player.z), a = 0.07 * Math.max(1, d / 60); beacon.scale.set(a, 260, a); beacon.material.uniforms.uFade.value = Math.min(1, Math.max(0, (d - 5) / 15)); } // delgada, y de cerca se apaga
     }
     // Sonido: el estado del mundo que escucha el animal. El agua cercana se muestrea dos veces por segundo.
     if ((waterTick -= dt) <= 0) {
@@ -732,7 +744,7 @@ vec3 CustomToneMapping(vec3 color) {
       for (let i = 0; i < 8; i++) { const a = i * 0.785, r = i & 1 ? 40 : 16; if (agua.hay(player.x + Math.cos(a) * r, player.z + Math.sin(a) * r)) n++; }
       water = Math.max(player.swimming ? 1 : 0, n / 8) * Math.max(0, 1 - agl / 120);
     }
-    snd.animal = player.animal.id; snd.speed = player.speed; snd.grounded = player.grounded; snd.flying = player.flying; snd.flap = player.flap; snd.swimming = player.swimming;
+    snd.animal = player.animal.persona ? 'puma' : player.animal.id; snd.speed = player.animal.ruedas || ui.historia?.viaje ? 0 : player.speed; // la persona pisa con el paso pesado snd.grounded = player.grounded; snd.flying = player.flying; snd.flap = player.flap; snd.swimming = player.swimming;
     snd.altitude = player.y; snd.snow = player.y > env.snowLine + 120; snd.water = water; snd.storm = env.storm; snd.rain = env.storm > 0.3 && !env.snowingHere ? env.storm : 0;
     snd.night = city.uniforms.uNight.value; snd.rush = player.rush; snd.menu = !started; snd.slide = player.slide;
     snd.city = !!(urban && urban.dentro(player.x, player.z));
@@ -791,9 +803,8 @@ vec3 CustomToneMapping(vec3 color) {
     }
 
     if (started) {
-      progress.update(dt);
-      senderos.update(dt);
-      mirador.update(dt, camera);
+      if (ui.historia) ui.historia.update(dt);
+      else { progress.update(dt); senderos.update(dt); mirador.update(dt, camera); }
       signs.update(dt, player.x, player.z, camera);
       comercios.update(dt, player.x, player.z, camera);
       if (player.offroad && (offT -= dt) <= 0) { offT = 9; ui.toast('Turbo e Híper solo corren por caminos: el cerro se sube a pata', 3200); }
@@ -891,12 +902,26 @@ vec3 CustomToneMapping(vec3 color) {
     started = true; pendingResize = true; ui.toggle(null); menu.cierra(); $('#hud').hidden = false; audio.start(); audio.play('discover', { gain: 0.6 });
     recorrido.comienza(); ui.intro(); recorrido.presenta(); canvas.focus();
   });
+  // Modo historia: se baja la primera vez que se aprieta su botón.
+  let historia = null, entrando = false;
+  menu.alHistoria = async () => {
+    if (started || entrando) return;
+    entrando = true;
+    try {
+      const { Historia } = await import('./historia.js'); if (started) return;
+      historia ||= new Historia({ ui, labels, player, input, audio, env, hf, vida, props, equip, zones, scene, manifest, shadows, pone: ponPersonaje });
+      started = true; pendingResize = true; ui.toggle(null); menu.cierra(); $('#hud').hidden = false; audio.start(); canvas.focus();
+      historia.entra(); window.__juego.historia = historia;
+    } catch (e) { console.warn('[historia]', e); if (menu.espera) menu._espera(false); $('#status').textContent = 'No se pudo abrir el modo historia: revisa tu conexión y prueba de nuevo.'; }
+    entrando = false;
+  };
   // Desde la pausa: guarda dónde quedó y vuelve al menú, sin recargar la página.
   ui.alMenu = () => {
-    pausa.sigue(); if (mirador.q) mirador.end(true); ui.death(null); ui.queue.length = 0; ui.closeCard();
+    const libre = !ui.historia; pausa.sigue(); if (!libre) historia.sale();
+    if (mirador.q) mirador.end(true); ui.death(null); ui.queue.length = 0; ui.closeCard();
     ui.started = started = false; pendingResize = true; player.firstPerson = input.auto = false; $('#hud').hidden = true;
-    recorrido.alMenu(); menu.abre();
+    recorrido.alMenu(libre); menu.abre();
   };
-  if (menu.queda(ui)) $('#start').click(); // apretó Jugar mientras cargaba
+  if (menu.queda(ui)) menu.modo === 'historia' ? menu.alHistoria() : $('#start').click(); // apretó Jugar mientras cargaba
 }
 boot().catch(fail);

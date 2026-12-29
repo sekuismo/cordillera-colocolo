@@ -71,6 +71,7 @@ export class Player {
     this.trickP = 0; this.trickY = 0; this._tp = 0; this._ty = 0; this.tricking = false; this.boostT = 0;
     // Esfuerzo y peligro. stamina: aguante 0..1 (subir y correr lo gastan; descansar lo devuelve; en altura rinde menos).
     // road(x, z): ¿hay camino de vehículos ahí? Turbo e Híper solo funcionan sobre uno. free: modo paseo, sin nada de esto.
+    this.tope = SPEEDS.length - 1;          // la marcha más alta que se puede usar (la historia no deja viajar)
     this.stamina = 1; this.exhausted = false; this.road = null; this.offroad = false; this.free = false;
     this.dead = 0; this.fallTop = 0; this.safe = []; this._safeT = 0; // últimos puntos seguros, para volver tras una caída fatal
     // (nombre, valor): 'jump', 'jump2', 'land' (velocidad del impacto), 'tumble' (ídem), 'boom' (1 Turbo, 2 Híper), 'air' (segundos de vuelo)
@@ -132,7 +133,7 @@ export class Player {
 
     // --- movimiento relativo a la cámara, con aceleración limitada (sin tirones al cambiar de marcha)
     this.swimming = this.grounded && !this.onDeck && this._agua();
-    let level = Math.min(SPEEDS.length - 1, this.level + (input.boost ? 1 : 0));
+    let level = Math.min(this.tope, this.level + (input.boost ? 1 : 0));
     // Turbo e Híper son marchas de camino: fuera de uno, el cerro se sube a pata (lo más rápido es la Carrera).
     this.offroad = level >= 3 && !flying && !this.free && !!this.road && !this.road(this.x, this.z);
     if (this.offroad) level = 2;
@@ -155,7 +156,7 @@ export class Player {
     if (flying && Math.abs(m.x) + Math.abs(m.y) < 0.05) { const v = frenada ? Math.min(table[0], top) : table[0]; tx = Math.sin(this.heading) * v; tz = Math.cos(this.heading) * v; }
     if (tumbling || this.dead > 0) tx = tz = 0; // rodando no manda nadie
     // Pirueta: con Truco apretado en el aire, las direcciones dejan de dirigir y pasan a girar el cuerpo.
-    const tricking = (this.tricking = !this.grounded && !A.fly && !tumbling && !!input.descend);
+    const tricking = (this.tricking = !this.grounded && !A.fly && !A.persona && !tumbling && !!input.descend);
     if (tricking) { tx = this.vx; tz = this.vz; }
     this._tp += ((tricking ? m.y * 10 : 0) - this._tp) * (1 - Math.exp(-dt * 9)); this._ty += ((tricking ? -m.x * 11 : 0) - this._ty) * (1 - Math.exp(-dt * 9));
     if (!this.grounded) { this.trickP += this._tp * dt; this.trickY += this._ty * dt; }

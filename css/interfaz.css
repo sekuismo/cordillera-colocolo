@@ -18,6 +18,7 @@
 #opciones > button:disabled { color: var(--dim); cursor: default; background: none; }
 #opciones > #start, #opciones > #antes { margin-bottom: 10px; padding: 11px 14px; background: var(--ochre); color: #1c1407; font: 800 32px/1.1 var(--titulo); text-transform: uppercase; }
 #opciones > #start:hover, #opciones > #antes:hover { background: #ffd970; }
+#opciones > #historia { margin-bottom: 10px; border: 2px solid var(--ochre); padding: 8px 14px; font-weight: 800; text-transform: uppercase; }
 #opciones > #antes:disabled { background: rgba(255, 255, 255, .16); color: var(--dim); }
 #opciones > :focus-visible, #espera-vuelve:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .elige { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; cursor: pointer; text-align: center; padding: 5px 0; }
@@ -37,15 +38,15 @@ body.en-menu #labels { display: none; } body.en-menu .panel { z-index: 41; top: 
   #sombra { background: linear-gradient(rgba(13, 18, 22, .55), rgba(13, 18, 22, .1) 24%, rgba(13, 18, 22, .1) 40%, rgba(13, 18, 22, .9) 66%); }
   #intro h1 { font-size: clamp(56px, 19vw, 120px); margin-bottom: 0; }
   #opciones, #espera { margin-top: auto; } #opciones { width: 100%; max-width: 520px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-  #opciones > #start, #opciones > #antes, .elige { grid-column: 1 / 4; } #opciones > button { text-align: center; } #pie { margin-top: 0; padding-top: 12px; }
+  #opciones > #start, #opciones > #antes, #opciones > #historia, .elige { grid-column: 1 / 4; } #opciones > :is(#start, #antes, #historia) { margin-bottom: 0; } #opciones > button { text-align: center; } #pie { margin-top: 0; padding-top: 12px; }
 }
 @media (orientation: portrait) and (max-height: 640px) { #intro h1 { font-size: 14vw; } }
 /* Horizontal y bajo: título a la izquierda, opciones en dos columnas. */
-@media (max-height: 500px) and (orientation: landscape) {
+@media (max-height: 600px) and (orientation: landscape) {
   #intro { padding-top: calc(12px + var(--sat)); padding-bottom: calc(8px + var(--sab)); }
   #intro h1 { font-size: min(17vh, 60px); margin-bottom: 8px; } #intro h1 br { display: none; }
   #opciones { width: min(400px, 56vw); display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-  #opciones > #start, #opciones > #antes { grid-column: 1 / 4; margin-bottom: 0; font-size: 26px; padding: 8px 14px; } #elige-animal { grid-column: 1 / 4; } #elige-lugar { grid-column: 1 / 4; }
+  #opciones > #start, #opciones > #antes { grid-column: 1 / 3; margin-bottom: 0; font-size: 26px; padding: 8px 14px; } #opciones > #historia { grid-column: 3 / 4; margin: 0; padding: 4px 8px; font-size: 19px; text-align: center; } #elige-animal { grid-column: 1 / 4; } #elige-lugar { grid-column: 1 / 4; }
   .elige { padding: 0; font-size: 21px; } #opciones > button { font-size: 21px; min-height: 44px; } #pie { padding-top: 6px; }
 }
 
