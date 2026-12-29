@@ -14,7 +14,9 @@ export const test = base.extend({
     page.on('console', (m) => { const t = m.text(); if ((m.type() === 'error' || m.type() === 'warning') && !AJENOS.some((r) => r.test(t))) problemas.push(`consola (${m.type()}): ${t.slice(0, 400)} ${m.location().url || ''}`); });
     page.on('pageerror', (e) => problemas.push(`excepción: ${e.message}`));
     page.on('crash', () => problemas.push('la página se cayó'));
-    page.on('requestfailed', (r) => problemas.push(`pedido fallido: ${r.url().slice(0, 200)} (${r.failure()?.errorText})`));
+    page.on('requestfailed', async (r) => { const s = await r.response().then((x) => x?.status()).catch(() => 'x'); console.log('DIAG', Math.round(performance.now()), r.resourceType(), s, JSON.stringify(r.timing()), r.url().slice(-30)); problemas.push(`pedido fallido: ${r.url().slice(0, 200)} (${r.failure()?.errorText})`); });
+    page.on('framenavigated', (f) => console.log('DIAG nav', Math.round(performance.now()), f.url()));
+    page.on('load', () => console.log('DIAG load', Math.round(performance.now())));
     page.on('response', (r) => {
       if (r.status() < 400) return;
       if (CONOCIDOS.some((c) => c.test(r.url()))) info.annotations.push({ type: 'conocido', description: `HTTP ${r.status()} ${new URL(r.url()).pathname}` });
