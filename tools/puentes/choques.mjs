@@ -10,10 +10,16 @@ const { infra, hf } = await juego(path.resolve(path.dirname(fileURLToPath(import
 for (const [k, f] of infra.features) infra._build(k, f);
 const paso = (p, dx, dz) => { // un cuadro de 1/60 s del jugador a pie
   let x = p.x + dx, z = p.z + dz; const c = infra.choque(x, z, p.y, p.x, p.z); if (c) { x = c.x; z = c.z; }
+  // sobre un puente el jugador no se sale por el costado (player.js): resbala a lo largo del borde
+  if (p.y > hf.height(p.x, p.z, true) + 0.05) {
+    const fuera = (a, b) => infra.deckAt(a, b, undefined, undefined, p.y + 1.3) < p.y - 1.2 && hf.height(a, b) < p.y - 1.2;
+    if (fuera(x, z)) { if (!fuera(x, p.z)) z = p.z; else if (!fuera(p.x, z)) x = p.x; else { x = p.x; z = p.z; } }
+  }
   const g = hf.height(x, z, true), d = infra.deckAt(x, z, undefined, undefined, p.y + 1.3);
   p.x = x; p.z = z; p.y = d > g && p.y > d - 1.3 ? d : g;
 };
 const culpable = (p, q) => { const d = Math.hypot(q.x - p.x, q.z - p.z) || 1, x = p.x + ((q.x - p.x) / d) * 0.12, z = p.z + ((q.z - p.z) / d) * 0.12; for (const o of infra.solidos.get(Math.floor(x / 16) * 65536 + Math.floor(z / 16)) || []) { const l = infra.solidos, m = new Map([[Math.floor(x / 16) * 65536 + Math.floor(z / 16), [o]]]); infra.solidos = m; const h = infra.choque(x, z, p.y, p.x, p.z); infra.solidos = l; if (h) return [o.b.id, o.pared ? o.que : 'pilar']; } return null; };
+const sobre = (b, p) => b.st.some((a, i) => { const c = b.st[i + 1]; if (!c) return false; const ex = c.x - a.x, ez = c.z - a.z, t = ((p.x - a.x) * ex + (p.z - a.z) * ez) / (ex * ex + ez * ez || 1e-9); return t >= 0 && t <= 1 && Math.hypot(p.x - a.x - ex * t, p.z - a.z - ez * t) < b.hw - 0.3 && Math.abs(a.y + (c.y - a.y) * t - p.y) < 0.4; });
 const trabados = [];
 let recorridos = 0;
 for (const b of infra.bridges) {
@@ -44,7 +50,7 @@ for (const l of infra.solidos.values()) for (const o of l) {
     const p = { x: ox + nx * lejos, z: oz + nz * lejos, y: 0 };
     if (tipo === 'baranda') p.y = o.lo0 / 2 + o.lo1 / 2 + 0.4; else p.y = hf.height(p.x, p.z, true);
     if (o.pared) { const lo = (o.lo0 + o.lo1) / 2, hi = (o.hi0 + o.hi1) / 2; if (p.y < lo + 0.1 || p.y > hi - 0.3) continue; } else if (p.y > o.y1 - 1 || p.y < o.y0 - 1) continue;
-    if (tipo === 'baranda') { const d = infra.deckAt(p.x, p.z, undefined, undefined, p.y + 1.3); if (Math.abs(d - p.y) > 0.4) continue; } // solo desde un lado que tiene tablero
+    if (tipo === 'baranda') { const d = infra.deckAt(p.x, p.z, undefined, undefined, p.y + 1.3); if (Math.abs(d - p.y) > 0.4 || !sobre(o.b, p)) continue; } // solo desde el lado de su propio tablero
     n[tipo]++;
     for (let k = 0; k < 40; k++) paso(p, -nx * 0.06, -nz * 0.06);
     const s = (p.x - ox) * nx + (p.z - oz) * nz;
