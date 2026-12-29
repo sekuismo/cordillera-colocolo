@@ -75,6 +75,7 @@ export function leer(buf) {
       }
     }
   }
+  for (const [c, l] of celdas) celdas.set(c, l.slice()); // al tamaño justo: estas listas ya no crecen
   return celdas;
 }
 

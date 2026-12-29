@@ -158,6 +158,7 @@ export class Postes {
         const k = a * 65536 + b, c = this.vias.get(k); if (c) c.push(s); else this.vias.set(k, [s]);
       }
     }
+    for (const [k, c] of this.vias) this.vias.set(k, c.slice()); // al tamaño justo
   }
   // ¿Este tramo es de una autopista? Cerca de su trazado y en el mismo sentido (las calles que la cruzan sí llevan postes).
   autopista(x, z, tx, tz) {

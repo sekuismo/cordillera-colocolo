@@ -843,6 +843,7 @@ export class RiverIndex {
           }
       }
     }
+    for (const [key, a] of this.map) this.map.set(key, a.slice()); // al tamaño justo
   }
   near(x, z) {
     const a = this.map.get(Math.floor(x / this.cell) * 65536 + Math.floor(z / this.cell)); if (!a) return null;

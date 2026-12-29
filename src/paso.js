@@ -17,6 +17,7 @@ export const cargaPaso = () => (pide ||= fetch(new URL('../data/interiores.bin',
       }
     }
   }
+  for (const [c, l] of m) m.set(c, l.slice()); // al tamaño justo
   cubetas = m;
 }).catch((e) => { console.warn('[paso]', e); cubetas = new Map(); }));
 // Las cubetas se reparten en celdas chicas recién cuando se preguntan.
