@@ -7,10 +7,26 @@ const f = (n) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 // Profundidad logarítmica en el vértice: con near 0,3 m y far 600 km, un z-buffer lineal de 24 bits
 // tiene ~500 m de error a 50 km. Como toda la geometría está teselada en proporción a la distancia,
 // alcanza con hacerlo por vértice y no se pierde el early-Z.
+// Con una excepción: una cara larga que pasa al lado de la cámara (el muro de una casa, una pandereta, un letrero). Ahí
+// interpolar entre vértices la deja decenas de metros más atrás de donde está, o la corta: el suelo y lo del fondo se
+// pintaban encima y al muro le faltaban pedazos. Esos materiales llevan PROFUNDO y calculan la profundidad en cada píxel.
 export const COMMON_VERT = /* glsl */ `
 uniform float uLogF;
+#ifdef PROFUNDO
+varying float vHondo;
+vec4 logDepth(vec4 p) { vHondo = 1.0 + p.w; p.z = 0.0; return p; }
+#else
 vec4 logDepth(vec4 p) { p.z = (log2(max(1e-6, 1.0 + p.w)) * uLogF - 1.0) * p.w; return p; }
+#endif
 `;
+export const PROFUNDO_FRAG = /* glsl */ `
+#ifdef PROFUNDO
+uniform float uLogF;
+varying float vHondo;
+#define HONDURA gl_FragDepth = log2(max(1e-6, vHondo)) * uLogF * 0.5;
+#else
+#define HONDURA
+#endif`;
 
 export const ATMOS_GLSL = /* glsl */ `
 uniform vec3 uSunDir, uSunColor, uSkyZenith, uSkyHorizon, uAmbient, uFogColor;

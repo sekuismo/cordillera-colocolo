@@ -2,7 +2,7 @@
 // real; ver tools/build_zones.mjs) y los hitos reconocibles, modelados a su tamaño real. Todo va en una sola malla estática
 // que se dibuja a cualquier distancia: desde el cerro de Ramón, la Costanera son unos 30 píxeles de alto.
 import * as THREE from 'three';
-import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
+import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
 import { CENTROS, dibujarCentro, Solidos } from './centros_ski.js';
 import { tipoDe, levanta, TIPOS_GLSL } from './fachadas_tipos.js';
 import { APARTE } from './san_jose.js';
@@ -21,6 +21,8 @@ export const HITOS = [
 
 // Caras que no se mandan (ver _caras): cuánto se puede mover la cámara, en planta y en altura, sin rehacer las listas (m).
 const PASO = 25, PASO_Y = 2, PASO_MAX = 400, PASO_Y_MAX = 100; // volando crecen: rehacerlas toma unos 3 ms y así son a lo más dos por segundo
+const CUPO = 6000; // triángulos que caben en la lista de lo que está al lado
+const CERCA = 35; // m: las caras a menos de esto (más PASO) se dibujan aparte, con la profundidad por píxel (ver COMMON_VERT)
 const BAJO_BASE = 800; // m: hasta aquí, desde más abajo de su base un edificio (en ladera) podría mostrar el interior
 
 // Huellas en L o con patio que, hechas rectángulo, pisan una calle de autos (Américo Vespucio, La Dehesa, Pérez Freire…): se ven, pero no chocan, para no taparla.
@@ -40,12 +42,14 @@ void main() {
 }`;
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
+${PROFUNDO_FRAG}
 uniform float uCamY, uNight;
 varying vec3 vRel, vN, vCol, vInfo;
 flat varying float vCod;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 ${TIPOS_GLSL}
 void main() {
+  HONDURA
   vec3 N = normalize(vN);
   float dist = length(vRel);
   vec3 V = vRel / dist, col = vCol;
@@ -234,14 +238,23 @@ export class City {
       const m = new THREE.Mesh(q, this.mesh.material); this.mesh.add(m); m.updateMatrixWorld(); m.matrixAutoUpdate = false;
       m.userData = { todo: new Uint32Array(l), planos: this._planos(P.array, g.attributes.normal.array, l) };
     }
+    this.trozos = [...this.mesh.children]; this.cerca = null;
     this.desde = new THREE.Vector3(0, -1e9, 0); // dónde estaba la cámara al armar las listas
     this.paso = PASO; this.pasoY = PASO_Y; this._hecha = -1e9;
     g.setDrawRange(0, 0); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -1e9, 0), 0); // la malla completa queda de dueña de los datos (sombras.js los lee) y no se dibuja
   }
-  // Por cada triángulo: su plano (normal hacia afuera y distancia), la altura de su punto más bajo y un punto en planta.
+  // El material de lo que está al lado: main.js lo compila sin esperarlo y después lo pone.
+  profunda() { return (this._honda ||= new THREE.ShaderMaterial({ defines: { PROFUNDO: 1 }, uniforms: this.uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide })); }
+  ponProfunda() {
+    const g = new THREE.BufferGeometry(), A = this.mesh.geometry.attributes; for (const k in A) g.setAttribute(k, A[k]);
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(CUPO * 3), 1)); g.index.setUsage(THREE.DynamicDrawUsage); g.setDrawRange(0, 0);
+    const m = (this.cerca = new THREE.Mesh(g, this.profunda())); m.frustumCulled = false; m.visible = false; this.mesh.add(m); m.updateMatrixWorld(); m.matrixAutoUpdate = false;
+    this.desde.y = -1e9; // se arman de nuevo las listas
+  }
+  // Por cada triángulo: su plano (normal hacia afuera y distancia), la altura de su punto más bajo, un punto en planta y hasta dónde llega desde él.
   _planos(P, N, l) {
-    const out = new Float32Array((l.length / 3) * 7);
-    for (let t = 0, o = 0; t < l.length; t += 3, o += 7) {
+    const out = new Float32Array((l.length / 3) * 8);
+    for (let t = 0, o = 0; t < l.length; t += 3, o += 8) {
       const a = 3 * l[t], b = 3 * l[t + 1], c = 3 * l[t + 2];
       const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
@@ -249,7 +262,7 @@ export class City {
       nx /= m; ny /= m; nz /= m;
       out[o] = nx; out[o + 1] = ny; out[o + 2] = nz; out[o + 3] = nx * P[a] + ny * P[a + 1] + nz * P[a + 2];
       out[o + 4] = l[t] < this.abiertos ? Infinity : Math.min(P[a + 1], P[b + 1], P[c + 1]);
-      out[o + 5] = P[a]; out[o + 6] = P[a + 2];
+      out[o + 5] = P[a]; out[o + 6] = P[a + 2]; out[o + 7] = Math.max(Math.hypot(ux, uz), Math.hypot(vx, vz));
     }
     return out;
   }
@@ -258,19 +271,22 @@ export class City {
   // terreno (lo que de cerca no está asegurado en una ladera, y ahí se mandan igual).
   // Los márgenes hacen que la lista siga sirviendo mientras la cámara se mueva menos que paso y pasoY.
   _caras(c) {
-    const x = c.x - this.ax, y = c.y, z = c.z - this.az, { paso, pasoY } = this, lejos = -(paso + pasoY);
-    for (const m of this.mesh.children) {
+    const x = c.x - this.ax, y = c.y, z = c.z - this.az, { paso, pasoY, cerca } = this, lejos = -(paso + pasoY);
+    const R = cerca && paso <= PASO ? CERCA + PASO : -1e9, junto = cerca && cerca.geometry.index.array; let nj = 0; // viajando rápido no hay nada al lado
+    for (const m of this.trozos) {
       const { todo, planos } = m.userData, idx = m.geometry.index, a = idx.array;
       let n = 0;
-      for (let t = 0, o = 0; t < todo.length; t += 3, o += 7) {
+      for (let t = 0, o = 0; t < todo.length; t += 3, o += 8) {
         const base = planos[o + 4];
         if (planos[o] * x + planos[o + 1] * y + planos[o + 2] * z - planos[o + 3] < lejos && base < Infinity
           && (y > base + pasoY || Math.abs(planos[o + 5] - x) + Math.abs(planos[o + 6] - z) > BAJO_BASE + paso)) continue;
+        if (R > 0 && nj < CUPO * 3 && Math.hypot(planos[o + 5] - x, planos[o + 6] - z) < R + planos[o + 7] && Math.abs(planos[o] * x + planos[o + 1] * y + planos[o + 2] * z - planos[o + 3]) < R) { junto[nj++] = todo[t]; junto[nj++] = todo[t + 1]; junto[nj++] = todo[t + 2]; continue; }
         a[n++] = todo[t]; a[n++] = todo[t + 1]; a[n++] = todo[t + 2];
       }
       m.geometry.setDrawRange(0, n); m.visible = n > 0;
       idx.clearUpdateRanges(); idx.addUpdateRange(0, n); idx.needsUpdate = true;
     }
+    if (cerca) { const idx = cerca.geometry.index; cerca.geometry.setDrawRange(0, nj); cerca.visible = nj > 0; idx.clearUpdateRanges(); idx.addUpdateRange(0, nj); idx.needsUpdate = true; }
     this.desde.copy(c);
   }
   update(camera, sunElevation) {

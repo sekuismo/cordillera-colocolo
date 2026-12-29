@@ -22,7 +22,7 @@ void main() {
   #ifdef CON_UV
     vU = uv;
   #endif
-  gl_Position = logDepth(projectionMatrix * viewMatrix * w); vW = 1.0 + gl_Position.w;
+  gl_Position = logDepth(projectionMatrix * viewMatrix * w); vW = 1.0 + gl_Position.w; gl_Position.z = 0.0;
 }`;
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}

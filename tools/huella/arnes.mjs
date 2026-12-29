@@ -72,7 +72,7 @@ export async function montar({ repo, capa = null, busqueda = '', silencio = true
       props._work(1e9);
     }
     const r = { key, bruto, error, casas: 0, sha: {}, n: {} };
-    for (const [n, k] of [['arbol', 3], ['casa', 5], ['alto', 6], ['cierro', 8], ['palma', 9]]) { const p = plano(props.real[k]); r.n[n] = p.length / 5; r.sha[n] = sha(p); if (k === CASA) { r.casas = p.length / 5; if (quiereDatos) r.datos = p; } if (k === 8 && quiereDatos) r.rejas = p; }
+    for (const [n, k] of [['arbol', 3], ['casa', 5], ['alto', 6], ['cierro', 8], ['palma', 9]]) { const p = plano(props.real[k]); r.n[n] = p.length / 5; r.sha[n] = sha(p); if (k === CASA) { r.casas = p.length / 5; if (quiereDatos) r.datos = p; } if (k === 8 && quiereDatos) r.rejas = p; if ((k === 3 || k === 6 || k === 9) && quiereDatos) (r.plantas ||= {})[n] = p; }
     if (quiereDatos) r.lotes = casas[0] || [];
     r.sha.lotes = sha(JSON.stringify(casas));
     const ed = conjuntos ? conjuntos.ed.map((e) => JSON.stringify([e.x, e.z, e.largo, e.ancho, e.rumbo, e.y0, e.alto, e.n, e.hp, e.fam, e.poly, e.villa])).sort() : []; r.n.conjunto = ed.length; r.sha.conjunto = sha(ed.join('\n'));

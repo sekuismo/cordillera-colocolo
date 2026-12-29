@@ -1,13 +1,13 @@
 // Capturas de cruces en el juego real, con Chromium por software.
 //   node tools/puentes/capturas.mjs sitios.jsonl carpeta [--sin]   (--sin: con ?puentes=0)
 // Cada línea de sitios.jsonl: { nombre, x, z, ux, uz, hw } (punto del cruce y dirección de la calzada que pasa por abajo).
-// Por sitio salen dos imágenes: desde la calzada mirando el puente, y desde arriba del tablero.
+// Por sitio salen tres imágenes: desde la calzada mirando el puente, desde arriba del tablero y desde el aire.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { servir } from '../pruebas_gpu/servidor.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
-const [lista, salida, ...resto] = process.argv.slice(2), SIN = resto.includes('--sin'), PUERTO = SIN ? 8131 : 8132;
+const [lista, salida, ...resto] = process.argv.slice(2), SIN = resto.includes('--sin'), PUERTO = +process.env.PUERTO || (SIN ? 8131 : 8132);
 const sitios = fs.readFileSync(lista, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 fs.mkdirSync(salida, { recursive: true });
 const servidor = await servir(PUERTO, 'HEAD');
@@ -33,7 +33,7 @@ for (const s of sitios) {
     await pag.waitForTimeout(300);
     iguales = pendientes <= 0 && firma === antes ? iguales + 1 : 0; antes = firma;
   }
-  for (const vista of ['abajo', 'arriba']) {
+  for (const vista of ['abajo', 'arriba', 'aire']) {
     const png = await pag.evaluate(({ s, vista }) => {
       const J = window.__juego, c = J.camera, hf = J.hf;
       for (let k = 0; k < 2; k++) J.frame(); // deja todo armado; después la cámara se pone a mano
@@ -42,6 +42,10 @@ for (const s of sitios) {
         // sobre la calzada, del lado derecho, mirando el puente
         const d = 38, lado = -Math.min(2.5, s.hw * 0.4), x = s.x - s.ux * d - s.uz * lado, z = s.z - s.uz * d + s.ux * lado;
         desde = [x, hf.height(x, z, true) + 2.2, z]; hacia = [s.x, hf.height(s.x, s.z, true) + 3.5, s.z];
+      } else if (vista === 'aire') {
+        // desde un costado y en altura, para ver el conjunto: pilares, rampas y empalmes
+        const x = s.x - s.ux * 75 - s.uz * 60, z = s.z - s.uz * 75 + s.ux * 60;
+        desde = [x, hf.height(s.x, s.z, true) + 55, z]; hacia = [s.x, hf.height(s.x, s.z, true) + 3, s.z];
       } else {
         const b = J.infra.bridges[s.i], st = J.infra._profile(b);
         let q = 0, m = 1e9; st.forEach((e, i) => { const d = Math.hypot(e.x - s.x, e.z - s.z); if (d < m) { m = d; q = i; } });
@@ -55,6 +59,7 @@ for (const s of sitios) {
       for (let k = 0; k < 3; k++) J.overlay.update(J.renderer, c.position);
       J.terrain.update(c); J.roadside.update(c); J.objetos?.update(c); J.props.update(c, 0);
       J.cat.group && (J.cat.group.visible = false);
+      J.vida && (J.vida.group.visible = false); // el tráfico se dibuja relativo a la cámara del último cuadro: aquí saldría flotando
       J.renderer.render(J.scene, c);
       return J.renderer.domElement.toDataURL('image/png');
     }, { s, vista });

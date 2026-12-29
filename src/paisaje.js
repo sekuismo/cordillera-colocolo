@@ -127,6 +127,28 @@ export class Paisaje {
 
   _y(x, z) { return this.hf.height(x, z, true); }
 
+  // Las rampas medidas a mano corren y ensanchan el final de algunos tramos.
+  _rampas(v, st, L) {
+    for (const r of RAMPAS) for (const [fin, p] of [[0, v.pts[0]], [1, v.pts[v.pts.length - 1]]]) {
+      if (v.sigue[fin] || Math.hypot(p[0] - r.x, p[1] - r.z) > 20) continue;
+      for (const q of st) {
+        const w = Math.max(0, Math.min(1, (r.desde - (fin ? L - q.s : q.s)) / (r.desde - r.entero))); if (!w) continue;
+        q.x -= q.tz * r.corre * w; q.z += q.tx * r.corre * w; q.hw = v.hw + (r.hw - v.hw) * w;
+      }
+    }
+  }
+  // Dónde van las pilas de los viaductos, solo en planta (sin calcular rasantes): los pasos sobre nivel corren las suyas.
+  pilasPlanta() {
+    const out = [];
+    for (const v of this.viaductos) {
+      const st = stations(v.pts, 6), L = st[st.length - 1].s;
+      for (const q of st) q.hw = v.hw;
+      this._rampas(v, st, L);
+      for (const [marca, off] of v.pilas) { const q = this._en({ st }, Math.abs(marca)), [x, , z] = side({ ...q, y: 0 }, off, 0); out.push([x, z]); }
+    }
+    return out;
+  }
+
   // Rasante y pilas de un viaducto; se calculan una vez.
   _perfil(v) {
     const g = this._perfilPartes(v); let r; while (!(r = g.next()).done);
@@ -147,13 +169,7 @@ export class Paisaje {
       }
       q.g = g[i]; q.hw = v.hw;
     }
-    for (const r of RAMPAS) for (const [fin, p] of [[0, v.pts[0]], [1, v.pts[v.pts.length - 1]]]) {
-      if (v.sigue[fin] || Math.hypot(p[0] - r.x, p[1] - r.z) > 20) continue;
-      for (const q of st) {
-        const w = Math.max(0, Math.min(1, (r.desde - (fin ? L - q.s : q.s)) / (r.desde - r.entero))); if (!w) continue;
-        q.x -= q.tz * r.corre * w; q.z += q.tx * r.corre * w; q.hw = v.hw + (r.hw - v.hw) * w;
-      }
-    }
+    this._rampas(v, st, L);
     yield;
     if (v.perfil) return v.perfil;
     // Cruces con puentes ya dibujados: si no quedan separados en altura, el viaducto sube y pasa por encima. El puente no se toca.

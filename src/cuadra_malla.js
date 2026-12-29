@@ -14,7 +14,7 @@ varying float vW;
 flat varying float vCapa;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0); vRel = w.xyz - cameraPosition; vP = position; vXZ = w.xz; vN = normal; vCol = aCol.rgb * aCol.rgb; vCapa = floor(aCol.a * 255.0 + 0.5); vU = uv;
-  gl_Position = logDepth(projectionMatrix * viewMatrix * w); vW = 1.0 + gl_Position.w;
+  gl_Position = logDepth(projectionMatrix * viewMatrix * w); vW = 1.0 + gl_Position.w; gl_Position.z = 0.0;
 }`;
 const FRAG = /* glsl */ `
 precision highp sampler2DArray;

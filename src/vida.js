@@ -167,7 +167,7 @@ void main() {
   vec2 q = position.xz * r + max(vec2(0.0), sign(position.xz * u)) * u;
   float co = cos(iP.w), si = sin(iP.w); vQ = vec2(si * q.x + co * q.y, co * q.x - si * q.y); vF = vec2(si * u.x + co * u.y, co * u.x - si * u.y); vS = iS; vSol = iL.x;
   vRel = iP.xyz + vec3(q.x, 0.03 + vQ.x * iL.y, q.y);
-  gl_Position = iS.w <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : hondo(projectionMatrix * viewMatrix * vec4(vRel + cameraPosition, 1.0), 0.994); vZ = 1.0 + gl_Position.w * 0.994;
+  gl_Position = iS.w <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : hondo(projectionMatrix * viewMatrix * vec4(vRel + cameraPosition, 1.0), 0.994); vZ = 1.0 + gl_Position.w * 0.994; gl_Position.z = 0.0;
 }`;
 const S_FRAG = /* glsl */ `
 ${ATMOS_GLSL}
@@ -236,7 +236,7 @@ void main() {
   p = vec3(p.x, cp * p.y + sp * p.z, cp * p.z - sp * p.y); n = vec3(n.x, cp * n.y + sp * n.z, cp * n.z - sp * n.y);
   vRel = iP.xyz + vec3(co * p.x + si * p.z, p.y, co * p.z - si * p.x); vN = vec3(co * n.x + si * n.z, n.y, co * n.z - si * n.x);
   vA = tinta(iC.x); vB = tinta(iC.y); vM = aM; vE = iV;
-  gl_Position = iV.y <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : hondo(projectionMatrix * viewMatrix * vec4(vRel + cameraPosition, 1.0), 0.997); vZ = 1.0 + gl_Position.w * 0.997;
+  gl_Position = iV.y <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : hondo(projectionMatrix * viewMatrix * vec4(vRel + cameraPosition, 1.0), 0.997); vZ = 1.0 + gl_Position.w * 0.997; gl_Position.z = 0.0;
 }`;
 export const V_FRAG = /* glsl */ `
 ${ATMOS_GLSL}
@@ -477,9 +477,10 @@ class Rodado {
     }
     return (e.v_ = { carriles });
   }
-  // (dx, dz): hacia dónde va; lo que pasa bajo un paso sobre nivel no se sube a su tablero.
-  _y(x, z, dx, dz) { const y = this.hf.height(x, z, true); return this.infra ? Math.max(y, Math.min(y + (this.infra.elevados ? 14 : 9), this.infra.deckAt(x, z, dx, dz))) : y; }
-  _camino(P, e) { const s = [0]; for (let k = 1; k < P.length; k++) s.push(s[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); return { P, s, L: s[s.length - 1], y: P.map(([x, z], k) => { const a = P[Math.max(0, k - 1)], b = P[Math.min(P.length - 1, k + 1)]; return this._y(x, z, b[0] - a[0], b[1] - a[1]); }), e }; }
+  // (dx, dz): hacia dónde va; antes: a qué altura venía. Con las dos, lo que pasa bajo un paso sobre nivel no se sube a su
+  // tablero y lo que va por él sigue su pendiente sin saltar a otro.
+  _y(x, z, dx, dz, antes) { const y = this.hf.height(x, z, true), e = this.infra && this.infra.elevados; return this.infra ? Math.max(y, Math.min(y + (e ? 60 : 9), this.infra.deckAt(x, z, dx, dz, e && antes !== undefined ? antes + 1.3 : Infinity))) : y; }
+  _camino(P, e) { const s = [0]; for (let k = 1; k < P.length; k++) s.push(s[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); return { P, s, L: s[s.length - 1], y: P.reduce((l, [x, z], k) => { const a = P[Math.max(0, k - 1)], b = P[Math.min(P.length - 1, k + 1)]; l.push(this._y(x, z, b[0] - a[0], b[1] - a[1], l[k - 1])); return l; }, []), e }; }
   _pto(c, s, g) { let k = g.k || 1; if (k >= c.s.length) k = c.s.length - 1; while (k < c.s.length - 1 && s > c.s[k]) k++; while (k > 1 && s < c.s[k - 1]) k--; g.k = k; const l = c.s[k] - c.s[k - 1] || 1e-6, t = (s - c.s[k - 1]) / l, a = c.P[k - 1], b = c.P[k]; g.px = a[0] + (b[0] - a[0]) * t; g.pz = a[1] + (b[1] - a[1]) * t; g.py = c.y[k - 1] + (c.y[k] - c.y[k - 1]) * Math.min(1, Math.max(0, t)); }
   // Por dónde sigue: solo hacia adelante o doblando desde la pista que corresponde; nunca en U ni a la izquierda contra el tránsito.
   _sigue(e, c, m) {
@@ -584,7 +585,7 @@ class Rodado {
       }
       this._pto(g.via, g.s, g); let ux = g.px - g.rx, uz = g.pz - g.rz; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l; g.rx = g.px - ux * K.D; g.rz = g.pz - uz * K.D; // el eje trasero sigue al delantero
       const x = g.px - ux * K.eje, z = g.pz - uz * K.eje; g.wx = (x - g.x) / dt; g.wz = (z - g.z) / dt; g.x = x; g.z = z; g.fx = ux; g.fz = uz;
-      if ((g.mira -= dt) <= 0 && (g.v > 0.05 || g.mira < -1)) { g.mira = g.d < 80 ? 0.1 : 0.35; const a = this._y(g.px, g.pz, g.fx, g.fz), b = this._y(g.rx, g.rz, g.fx, g.fz); g.yq = b + ((a - b) * (K.D - K.eje)) / K.D; g.iq = Math.atan2(a - b, K.D); g.solq = this.sol(x, g.y + 1.2, z); }
+      if ((g.mira -= dt) <= 0 && (g.v > 0.05 || g.mira < -1)) { g.mira = g.d < 80 ? 0.1 : 0.35; const a = this._y(g.px, g.pz, g.fx, g.fz, g.py > g.yq + 1.3 ? g.py : g.yq), b = this._y(g.rx, g.rz, g.fx, g.fz, a); g.yq = b + ((a - b) * (K.D - K.eje)) / K.D; g.iq = Math.atan2(a - b, K.D); g.solq = this.sol(x, g.y + 1.2, z); }
       const q = 1 - Math.exp(-dt * 8); g.y += (g.yq - g.y) * q; g.inc += (g.iq - g.inc) * q; g.sol += (g.solq - g.sol) * q;
     }
   }
@@ -627,7 +628,7 @@ const empuja = (extras, x, z, y) => extras.some((f) => { const q = f(x, z, y); r
 export class Vida {
   constructor({ hf, manifest, env, urban, props, shadows, skyline, urbanData, infra, paisaje, liviano, pasos }) {
     this.parte = liviano ? 0.55 : 1; this.maxg = Math.round(MAXG * this.parte); // en el teléfono, menos gente y vehículos
-    Object.assign(this, { hf, urban, props, shadows, paisaje }); const m = manifest;
+    Object.assign(this, { hf, urban, props, shadows, paisaje, infra }); const m = manifest;
     this.extras = []; this.piso = null; // otros que chocan, (x, z, y) -> [x, z]: la iglesia de San José, las cuadras hechas en Blender
     this.group = new THREE.Group(); this.cuadros = new Map(); this.gente = []; this.obra = null; this.ax = this.az = NaN; this.vx = this.vz = this.estreno = 0; this.cuadro = 0; this.version = 0;
     this.zonas = ZONAS.map((z) => ({ ...z, x0: (z.r[0] - m.core.west) * m.mPerDegLon, z0: (m.core.north - z.r[1]) * m.mPerDegLat, x1: (z.r[2] - m.core.west) * m.mPerDegLon, z1: (m.core.north - z.r[3]) * m.mPerDegLat }));
@@ -751,6 +752,8 @@ export class Vida {
     // Pilas y cuerpos de estación de los viaductos.
     for (const p of pilas(this.paisaje, ox, oz, ox + NB * C, oz + NB * C)) caja(p.x, p.z, p.l / 2, p.a / 2, Math.atan2(-p.tz, p.tx));
     if (this.extras.length) for (let j = 0; j < NB; j++) { const z = oz + (j + 0.5) * C; for (let i = 0; i < NB; i++) { if (!crudo[j * NB + i]) continue; const x = ox + (i + 0.5) * C; if (empuja(this.extras, x, z, this.hf.height(x, z) + 0.5)) crudo[j * NB + i] = 0; } if (j % 16 === 15) yield; }
+    // Rellenos, pilares y tableros bajos de los pasos sobre nivel: por ahí no se camina.
+    if (this.infra) for (let j = 0; j < NB; j++) { const z = oz + (j + 0.5) * C; for (let i = 0; i < NB; i++) if (crudo[j * NB + i] && this.infra.corta(ox + (i + 0.5) * C, z, 0.3, 1.8)) crudo[j * NB + i] = 0; if (j % 16 === 15) yield; }
     // Postes del tendido, con la misma regla con que los reparte roadside.js: cada 38 m, a 1,3 m de la calzada.
     for (const [ax, az, bx, bz, hw] of tramos) { const L = Math.hypot(bx - ax, bz - az); if (L < 2) continue; const tx = (bx - ax) / L, tz = (bz - az) / L, a0 = ax * tx + az * tz; for (let q = Math.ceil(a0 / 38); q <= Math.floor((a0 + L) / 38); q++) { const d = q * 38 - a0; disco(ax + tx * d - tz * (hw + 1.3), az + tz * d + tx * (hw + 1.3), 0.12, 0); } }
     yield;

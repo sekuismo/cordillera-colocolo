@@ -9,7 +9,7 @@
 //              lo nativo es siempre verde: esa es la gracia del bosque esclerófilo.
 import * as THREE from 'three';
 import { tipoBajo, TIPOS_GLSL, MODULO } from './fachadas_tipos.js';
-import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
+import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
 import { PAREDES, COMUNES } from './pueblos.js';
 import { casaDe, pegadas, TECHO_GLSL, CASAS_GLSL } from './casas_tipos.js';
 import { tonoVisto } from './muro_color.js';
@@ -77,6 +77,8 @@ function tablas(formas) {
 // Radio (m) y densidad máxima de construcciones alrededor de cada localidad OSM, según su tipo.
 const URBAN = { ciudad: [4500, 1], pueblo: [950, 0.85], barrio: [1500, 0.8], villa: [430, 0.7], caserio: [150, 0.5] };
 
+// ?profundo=0: como antes, todas las casas y cierros con la profundidad por vértice.
+const CERCA = !(typeof location !== 'undefined' && /[?&]profundo=0/.test(location.search)), CERCA_M = 30 + 10.6; // m; 10,6 es la media diagonal de la celda de 15
 const VERT = /* glsl */ `
 ${COMMON_VERT}
 ${MUROS_VARY}
@@ -307,6 +309,7 @@ ${MUROS_VERT}
 
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
+${PROFUNDO_FRAG}
 uniform vec3 uCamRel;
 uniform float uCamY, uNear;
 ${MUROS_VARY}
@@ -360,6 +363,7 @@ void main() {
   // La cámara en tercera persona se mete a cada rato dentro de un arbusto o una copa: lo que queda a menos de
   // ~2 m se deshace en un tramado en vez de tapar toda la pantalla.
   // Arbustos y copas, además, se deshacen en todo el tramo entre la cámara y el animal (uNear): nunca lo tapan.
+  HONDURA
   float dcam = length(vRel);
   #if TYPE == 2 || TYPE == 3 || TYPE == 6 || TYPE == 9
     float nearD = max(2.3, uNear);
@@ -944,6 +948,7 @@ export class Props {
       };
       const lods = [level(geos[t.key])];
       if (t.lod && geos[t.key + 'Far']) lods.push(level(geos[t.key + 'Far']));
+      if (CERCA && (t.key === 'casa' || t.key === 'reja')) lods.push(level(geos[t.key])); // las de al lado: pasan a profundidad por píxel en ponProfundas()
       return { ...t, range, max, mesh: lods[0].mesh, lods, uniforms, cache: new Map(), cx: NaN, cz: NaN, ax: 0, az: 0 };
     });
   }
@@ -1294,6 +1299,7 @@ export class Props {
       const m = ti !== 5 && !fijo && this.veredas ? this.veredas.mover(ti, x, z) : null;
       let px = m ? m[0] : x, pz = m ? m[1] : z;
       if (ti === 6 && Math.floor(l[k + 4]) === 4) { const q = this._apartaCalle(px, pz); px = q[0]; pz = q[1]; }
+      if (this.cortado?.(ti, px, pz, l[k + 2], l[k + 3], l[k + 4])) continue; // lo atraviesa un paso sobre nivel (infra.js)
       if ((ti === 3 || ti === 6 || ti === 9) && this.sinArbol?.(x, z)) continue; // dentro de una cancha, una piscina o un juego (canchas.js)
       if ((ti === 3 || ti === 6 || ti === 9) && !this.fijos?.has(x + ',' + z) && !this.plantado?.(x, z)) { // en medio de una entrada: al costado (paso.js)
         const q = alLado(px, pz, (X, Z) => this._cabeAlLado(X, Z)); if (q === false) continue; if (q) [px, pz] = q;
@@ -1337,6 +1343,13 @@ export class Props {
   // Las casas parten con un sombreador corto (BOCETO: muro, ventanas, puerta y techo) y pasan al completo cuando la tarjeta
   // termina de compilarlo: solo él tomaba más de la mitad de la primera apertura. main.js compila casaEntera() sin esperarlo.
   casaEntera() { const b = this.types[5].mesh.material, { BOCETO, ...defines } = b.defines; return new THREE.ShaderMaterial({ uniforms: b.uniforms, vertexShader: b.vertexShader, fragmentShader: b.fragmentShader, defines, side: b.side }); }
+  // Casas y cierros a menos de CERCA_M metros van en una malla aparte, con la profundidad calculada en cada píxel (ver
+  // COMMON_VERT). Parten con el mismo material que el resto; main.js compila estos sin esperarlos y después los pone.
+  profundas() {
+    if (!CERCA) return [];
+    return (this._hondas ||= [5, 8].map((i) => { const b = this.types[i].mesh.material, { BOCETO, ...defines } = b.defines; return new THREE.ShaderMaterial({ uniforms: b.uniforms, vertexShader: b.vertexShader, fragmentShader: b.fragmentShader, defines: { ...defines, PROFUNDO: 1 }, side: b.side }); }));
+  }
+  ponProfundas() { this.profundas().forEach((m, k) => { this.types[[5, 8][k]].lods[1].mesh.material = m; }); }
   ponCasaEntera() { const m = this.types[5].mesh.material; if (m.defines.BOCETO) { delete m.defines.BOCETO; m.needsUpdate = true; } } // el programa ya existe: el cambio es inmediato
   alamoCerca() { const b = this.types[6].mesh.material; return new THREE.ShaderMaterial({ uniforms: b.uniforms, vertexShader: b.vertexShader, fragmentShader: b.fragmentShader, defines: { ...b.defines, ALAMO_CERCA: 1 }, side: b.side }); } // para compilar esa variante antes del primer álamo
   _activaAlamoCerca() {
@@ -1680,7 +1693,7 @@ export class Props {
   _rebuild(t, ti, cx, cz) {
     t.cx = cx; t.cz = cz;
     const R = Math.ceil(t.range / t.cell), ax = (cx + 0.5) * t.cell, az = (cz + 0.5) * t.cell;
-    const cache = t.cache, lods = t.lods; let celdas = 0; const far2 = lods.length > 1 ? t.lod * t.lod : Infinity;
+    const cache = t.cache, lods = t.lods; let celdas = 0; const far2 = lods.length > 1 && t.lod ? t.lod * t.lod : Infinity, junto = !t.lod && lods.length > 1;
     for (const l of lods) l.n = 0;
     for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
       if (dx * dx + dz * dz > (R + 0.5) * (R + 0.5)) continue;
@@ -1690,7 +1703,7 @@ export class Props {
         for (let i = 5; i < c.length; i += 6) { const k = Math.floor(c[i]); if (k === 0 || k === 4) { this._activaAlamoCerca(); break; } }
       }
       for (let i = 0; i < c.length; i += 6) {
-        const rx = c[i] - ax, rz = c[i + 2] - az, mata = ti === 3 && c[i + 5] >= this.mata0, l = rx * rx + rz * rz > (mata ? 2500 : far2) ? lods[1] : lods[0], n = l.n;
+        const rx = c[i] - ax, rz = c[i + 2] - az, mata = ti === 3 && c[i + 5] >= this.mata0, l = rx * rx + rz * rz > (mata ? 2500 : far2) || (junto && Math.sqrt(rx * rx + rz * rz) < CERCA_M + (ti === 8 ? c[i + 4] * 0.5 : c[i + 4] < 0 ? Math.hypot(Math.floor(-c[i + 4] / 1000), -c[i + 4] % 1000) * 0.05 : 10)) ? lods[1] : lods[0], n = l.n;
         if (n >= t.max || (mata && rx * rx + rz * rz > 22500)) continue; // de lejos una planta de antejardín no se ve: no gasta cupo de árboles
         const pr = l.iPR.array, sv = l.iSV.array;
         pr[n * 4] = rx; pr[n * 4 + 1] = c[i + 1]; pr[n * 4 + 2] = rz; pr[n * 4 + 3] = c[i + 3] + (c.vivo ? c.vivo[i / 6] : 0);

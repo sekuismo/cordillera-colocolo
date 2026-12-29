@@ -84,7 +84,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26gx';
+const VERSION = '2026-12-26gy';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -218,7 +218,17 @@ vec3 CustomToneMapping(vec3 color) {
   // El teleférico del San Cristóbal lo dibuja paisaje.js: aquí se vacía (sin correr los índices) para que no salga dos veces.
   const propio = (l) => { const t = data.paisaje && data.paisaje.teleferico && data.paisaje.teleferico.linea; return !!t && [0, 1, l.length - 2, l.length - 1].every((k, i) => Math.abs(l[k] - t[i < 2 ? i : t.length - 4 + i]) < 100); };
   const infra = data.infra ? new Infra({ hf, manifest, env: env.uniforms, data: { ...data.infra, lifts: data.infra.lifts.map((l) => (propio(l) ? [] : l)) }, shadowTex: shadows.tex, cauces: data.lines.canal, agua: [data.lines.river, data.lines.canal], calles: props.streets, noise: tex.noise }) : null;
+  if (infra && infra.elevados) props.cortado = (ti, x, z, giro, medida, v) => { // lo que un paso sobre nivel atraviesa no se dibuja ni choca
+    if (ti === 5) { // casa: el mismo rectángulo con que choca (props.collide)
+      const k = 1 + Math.floor(v) * 0.05, q = -medida, hx = medida < 0 ? Math.floor(q / 1000) * 0.05 : 3.5 * medida * k, hz = medida < 0 ? (q - Math.floor(q / 1000) * 1000) * 0.05 : 2.7 * medida * k;
+      return infra.cortaRect(x, z, giro, hx - 0.3, hz - 0.3, 2.7 * Math.max(1, Math.floor(v)) + 0.6);
+    }
+    if (ti === 8) return infra.cortaRect(x, z, giro, medida / 2, 0.1, 1.9); // paño de cierro
+    if (ti === 3 || ti === 6 || ti === 9) return infra.corta(x, z, Math.min(1.5, 0.3 * medida), 2.6 * medida); // árbol y su copa
+    return infra.corta(x, z, 0.3, 1.2);
+  };
   const paisaje = infra && data.paisaje ? new Paisaje({ hf, data: data.paisaje, infra }) : null;
+  if (paisaje && infra.elevados) infra.elevados.evita(paisaje.pilasPlanta());
   const estaciones = [...((infra && infra.estaciones) || []), ...(paisaje ? paisaje.estaciones : [])];
   estaciones.push(...city.huellas); // los hitos de la ciudad tampoco comparten lugar con casas
   if (zones && estaciones.length) { const poner = zones.onBin; zones.onBin = (key, d) => { const q = sinCasas(d, estaciones); zones.luego(key, () => poner(key, q)); }; }
@@ -236,6 +246,7 @@ vec3 CustomToneMapping(vec3 color) {
   const sombras = (qs ? qs !== '0' : quality.tier === 'hi') && Sombras.puede(renderer) ? new Sombras({ env: env.uniforms, props, city, conjuntos, n: quality.tier === 'hi' ? 1024 : 512, lado: quality.tier === 'hi' ? 512 : 320 }) : null;
   if (conjuntos) pastoVillas(tex.land, manifest, conjuntos.indice.filter((m) => m.pasto));
   if (conjuntos) { scene.add(conjuntos.group); signs.muro = (x, z) => conjuntos.muro(x, z); }
+  signs.solidos = () => city.solidos; // torres y villas: para saber si un letrero se ve desde la calle
   if (infra) scene.add(infra.group);
   // guardavías y barreras de hormigón de autopistas y enlaces; ?defensas=0 las apaga
   const defensas = new URLSearchParams(location.search).get('defensas') !== '0' ? new Defensas({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, deck: infra && ((x, z) => infra.deckAt(x, z)), liviano: quality.tier !== 'hi' }) : null;
@@ -317,6 +328,8 @@ vec3 CustomToneMapping(vec3 color) {
   previos.add(new THREE.Mesh(vacia, props.alamoCerca()), ...(conjuntos ? conjuntos.muestras() : []));
   const prepara = (g) => renderer.compileAsync(g, camera, scene); if (cuadra) cuadra.prepara = prepara;
   const entera = renderer.compileAsync(new THREE.Mesh(vacia, props.casaEntera()), camera, scene).catch((e) => console.warn('[sombreadores]', e)).then(() => props.ponCasaEntera());
+  const hondas = new THREE.Group(); for (const m of [...props.profundas(), ...(props.profundas().length ? [city.profunda()] : [])]) hondas.add(new THREE.Mesh(vacia, m)); // muros y cierros de al lado, con la profundidad por píxel
+  const profundas = renderer.compileAsync(hondas, camera, scene).catch((e) => console.warn('[sombreadores]', e)).then(() => { props.ponProfundas(); if (props.profundas().length) city.ponProfunda(); });
   const antes = [renderer.compileAsync(scene, camera), ...(sombras ? [sombras.previa(renderer)] : []), renderer.compileAsync(previos, camera, scene), renderer.compileAsync(speedfx.quadScene, speedfx.quadCam)];
   // Antes de que corra el primer cuadro (la vegetación y los puentes ya se colocan sobre el relieve tallado).
   const ci = await carveReady;
@@ -421,6 +434,11 @@ vec3 CustomToneMapping(vec3 color) {
     player.roofAt = (x, z) => Math.max(roofAt ? roofAt(x, z) : -Infinity, techo(x, z));
   }
   { const { collide, deck } = player; player.collide = (x, z, y) => { const c = collide(x, z, y); const p = armas.choca(c[0], c[1], y); return plazaNunoa.choca(p[0], p[1], y); }; player.deck = (x, z) => Math.max(deck(x, z), armas.piso(x, z), plazaNunoa.piso(x, z)); }
+  if (infra && infra.elevados) { // pasos sobre nivel: muros, pilares y barandas
+    const { collide, airWalls } = player;
+    player.collide = (x, z, y) => { const c = collide(x, z, y), h = infra.choque(c[0], c[1], y, player.x, player.z); return h ? [h.x, h.z] : c; };
+    player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls && airWalls(x, z, y, nx, nz, r), h = infra.vuela(x, z, y, c ? c.x : nx, c ? c.z : nz, r); return h || c; };
+  }
   { // cierros de antejardín: atajan a quien va por debajo de su altura, también en un cuadro largo
     const { collide, airWalls } = player;
     player.collide = (x, z, y) => { const c = collide(x, z, y); return props.chocaCierro(c[0], c[1], y); };

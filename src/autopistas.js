@@ -3,7 +3,7 @@
 // salida, azul para las pistas que siguen. Tres mallas: estructuras, caras de los letreros (una lámina de casillas que se
 // pintan de a poco) y pantallas (instanciadas). Lo cercano se arma en trozos de pocos milisegundos.
 import * as THREE from 'three';
-import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
+import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
 import { sube } from './sube.js';
 
 const PIEZA = 3, CELDA = 128, PLAZO = 3, CUPO_P = 2600; // m, m, ms por cuadro, paños de pantalla
@@ -44,9 +44,11 @@ void main() {
 }`;
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
+${PROFUNDO_FRAG}
 uniform vec2 uCoreSize; uniform sampler2D uShadow;
 varying vec3 vRel, vN, vCol; varying vec2 vXZ;
 void main() {
+  HONDURA
   vec3 col = vCol, N = normalize(vN); if (dot(N, vRel) > 0.0) N = -N;
   float luz = vCol.r > 0.9 && vCol.b < 0.1 ? 0.9 : 0.0; // el ámbar del letrero variable alumbra
   ${LUZ}
@@ -63,9 +65,11 @@ void main() {
 }`;
 const FRAG_L = /* glsl */ `
 ${ATMOS_GLSL}
+${PROFUNDO_FRAG}
 uniform vec2 uCoreSize; uniform sampler2D uShadow, tMap;
 varying vec3 vRel, vN, vCol; varying vec2 vXZ, vUv;
 void main() {
+  HONDURA
   vec4 t = texture2D(tMap, max(vUv, vec2(0.0)));
   vec3 col = vUv.x < 0.0 ? vCol : t.rgb, N = normalize(vN);
   float luz = 0.12; // lámina reflectante: no se apaga del todo en la sombra
@@ -212,10 +216,10 @@ export class Autopistas {
       const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.visible = false; this.group.add(m); return m;
     };
     this.max = liviano ? 30000 : 60000; this.maxL = 900;
-    this.estr = malla([['position', 3], ['normal', 3], ['color', 3]], this.max, new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }));
-    this.caras = malla([['position', 3], ['normal', 3], ['color', 3], ['uv', 2]], this.maxL, new THREE.ShaderMaterial({ uniforms: { ...uniforms, tMap: { value: this.tex } }, vertexShader: VERT_L, fragmentShader: FRAG_L, side: THREE.DoubleSide }));
+    this.estr = malla([['position', 3], ['normal', 3], ['color', 3]], this.max, new THREE.ShaderMaterial({ defines: { PROFUNDO: 1 }, uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }));
+    this.caras = malla([['position', 3], ['normal', 3], ['color', 3], ['uv', 2]], this.maxL, new THREE.ShaderMaterial({ defines: { PROFUNDO: 1 }, uniforms: { ...uniforms, tMap: { value: this.tex } }, vertexShader: VERT_L, fragmentShader: FRAG_L, side: THREE.DoubleSide }));
     const gp = pano(); this.iC = new THREE.InstancedBufferAttribute(new Float32Array(CUPO_P * 3), 3); gp.setAttribute('iC', this.iC);
-    this.pant = new THREE.InstancedMesh(gp, new THREE.ShaderMaterial({ uniforms, vertexShader: VERT_P, fragmentShader: FRAG, side: THREE.DoubleSide }), CUPO_P);
+    this.pant = new THREE.InstancedMesh(gp, new THREE.ShaderMaterial({ defines: { PROFUNDO: 1 }, uniforms, vertexShader: VERT_P, fragmentShader: FRAG, side: THREE.DoubleSide }), CUPO_P);
     this.pant.count = 0; this.pant.visible = false; this.pant.frustumCulled = false; this.pant.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(this.pant);
     this.cx = this.cz = 1e9; this.rumbo = 9; this.falta = false; this.cerca = []; this.fwd = new THREE.Vector3();
     fetch(new URL('../data/autopistas.bin', import.meta.url))

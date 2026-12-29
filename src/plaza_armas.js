@@ -43,7 +43,7 @@ attribute vec3 aT; // tipo de superficie y dos coordenadas propias
 varying vec3 vRel, vN, vCol, vT; varying vec2 vL, vXZ; varying float vW;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0); vRel = w.xyz - cameraPosition; vL = position.xz; vXZ = w.xz; vN = normal; vCol = color; vT = aT;
-  gl_Position = logDepth(projectionMatrix * viewMatrix * w); vW = 1.0 + gl_Position.w;
+  gl_Position = logDepth(projectionMatrix * viewMatrix * w); vW = 1.0 + gl_Position.w; gl_Position.z = 0.0;
 }`;
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}

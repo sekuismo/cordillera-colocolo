@@ -3,7 +3,7 @@
 // (data/casas_vivas.bin: grilla de 500 m). Qué casa lleva qué, y sus medidas y colores, son sorteo fijo según su posición: no es un
 // dato de cada casa. Todo va en una sola malla (una llamada de dibujo) que se rehace de a poco al caminar.
 import * as THREE from 'three';
-import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
+import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
 import { DE_FICHA } from './casas_fichas.js';
 
 const PASO = 14, PLAZO = 1.2;              // m caminados para rehacer; ms por cuadro
@@ -30,9 +30,11 @@ void main() {
 }`;
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
+${PROFUNDO_FRAG}
 uniform vec2 uCoreSize; uniform sampler2D uShadow;
 varying vec3 vRel, vN, vCol; varying vec2 vXZ; varying float vU;
 void main() {
+  HONDURA
   float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraDe(vRel);
   vec3 N = normalize(vN); if (dot(N, vRel) > 0.0) N = -N;
   vec3 amb = mix(uAmbient, vec3(dot(uAmbient, vec3(0.333))), 0.6);
@@ -238,7 +240,7 @@ export class CasasVivas {
     const uniforms = { ...env, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uShadow: { value: shadowTex } };
     const geo = new THREE.BufferGeometry(), at = (n) => { const a = new THREE.BufferAttribute(new Float32Array(this.max * 3), 3); a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(n, a); return a; };
     this.at = [at('position'), at('normal'), at('color')]; geo.setDrawRange(0, 0);
-    this.malla = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }));
+    this.malla = new THREE.Mesh(geo, new THREE.ShaderMaterial({ defines: { PROFUNDO: 1 }, uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }));
     this.malla.frustumCulled = false; this.malla.visible = false; this.group = new THREE.Group(); this.group.add(this.malla);
     this.celdas = new WeakMap(); this.propias = new Map(); this.obra = null; this.cx = this.cz = 1e9; this.sello = ''; this.cuando = 0; this.ms = 0; this.stats = { casas: 0, con: 0, tris: 0, ms: 0 };
     this.atras = [0, 1, 2].map(() => new Float32Array(this.max * 3));

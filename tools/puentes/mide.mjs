@@ -132,6 +132,8 @@ for (const q of P) {
   for (const e of [st[0], st[st.length - 1]]) {
     let mejor = e.y - hf.height(e.x, e.z, true) - 0.14;
     for (const w of puentes(e.x, e.z, e.x, e.z)) if (w[5] !== q.i && dSeg(e.x, e.z, w[0], w[1], w[2], w[3]) < 0.7) mejor = Math.min(mejor, Math.abs(yEn(perfil(P[w[5]]), e.x, e.z).y - e.y));
+    // o la punta queda sobre otro tablero a la misma cota (ahí se juntan dos accesos)
+    if (mejor > 0.35) for (const j of [...q.b.pares.map((o) => o.id), ...[...puentes(e.x, e.z, e.x, e.z)].map((w) => w[5])]) { if (j === q.i) continue; const o = P[j], r = yEn(perfil(o), e.x, e.z); if (r.d <= o.b.hw + o.b.walk) mejor = Math.min(mejor, Math.abs(r.y - e.y)); }
     if (mejor > 0.35) escalones.push({ i: q.i, donde: 'punta', paso: mejor, lat: q.lat, lon: q.lon });
   }
   // pilares: las cuatro esquinas y el centro de cada uno, contra toda calzada que no sea el pintado del propio puente
@@ -149,6 +151,9 @@ for (const q of P) {
     }
   }
 }
+// pilares en el agua o en la orilla (el ancho del cauce más 1,5 m de muro)
+const pilaresEnAgua = [];
+for (const q of P) { if (!q.b.elev) continue; for (const k of q.b.elev.pilas) for (const t of agua(k.x, k.z, k.x, k.z)) if (dSeg(k.x, k.z, t[0], t[1], t[2], t[3]) < t[4] + 1.5) { pilaresEnAgua.push({ i: q.i, x: k.x, z: k.z }); break; } }
 // puentes unidos (la punta de uno sobre un vértice de otro): los dos tableros deben llegar a la misma cota
 for (const q of P) {
   const st = perfil(q), p = q.b.pts;
@@ -205,13 +210,15 @@ const porTrozo = new Map();
 for (const [k, f] of infra.features) { const c = infra._build(k, f); tris += c.tris; porTrozo.set(k, c.objects.length); }
 
 const bajos = cruces.filter((c) => c.libre < 4.5);
-const agua45 = P.filter((q) => q.conAgua || q.cajon || q.estilo).map((q) => [q.i, sha(perfil(q).map((e) => [e.x, e.z, e.y].map((v) => v.toFixed(3))))]);
+// intocables: solo cruzan agua (sin calzada ni puente debajo), Cajón del Maipo o relevados a mano (CRITERIO2.md)
+const conCruce = new Set(cruces.map((c) => c.q));
+const agua45 = P.filter((q) => (q.conAgua && !conCruce.has(q)) || q.cajon || q.estilo).map((q) => [q.i, sha(perfil(q).map((e) => [e.x, e.z, e.y].map((v) => v.toFixed(3))))]);
 const res = {
   puentes: P.length, peatonales: P.filter((q) => q.foot).length, noSeTocan: agua45.length, elevados: P.filter((q) => q.b.elev).length,
   cruces: cruces.length, crucesPuente: cruces.filter((c) => c.tipo === 'puente').length, bajos: bajos.length,
   bajosPeatonal: bajos.filter((c) => c.q.foot).length, bajosVehicular: bajos.filter((c) => !c.q.foot).length,
   bajosEnIntocables: bajos.filter((c) => c.q.conAgua || c.q.cajon || c.q.estilo).length,
-  accesosBajos: accesosBajos.length, escalones: escalones.length, caminataMal: caminata.length, pilaresEnCalzada: pilaresEnCalzada.length, triangulos: tris, ordenesMax: Math.max(...porTrozo.values()), ordenes: [...porTrozo.values()].reduce((a, b) => a + b, 0),
+  accesosBajos: accesosBajos.length, escalones: escalones.length, caminataMal: caminata.length, pilaresEnCalzada: pilaresEnCalzada.length, pilaresEnAgua: pilaresEnAgua.length, triangulos: tris, ordenesMax: Math.max(...porTrozo.values()), ordenes: [...porTrozo.values()].reduce((a, b) => a + b, 0),
   seg: +((performance.now() - t0) / 1000).toFixed(1),
 };
 const iC = process.argv.indexOf('--antes');

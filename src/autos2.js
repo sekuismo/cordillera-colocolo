@@ -181,7 +181,7 @@ void main() {
   p = vec3(p.x, cp * p.y + sp * p.z, cp * p.z - sp * p.y); n = vec3(n.x, cp * n.y + sp * n.z, cp * n.z - sp * n.y);
   vRel = iP.xyz + vec3(co * p.x + si * p.z, p.y, co * p.z - si * p.x); vN = vec3(co * n.x + si * n.z, n.y, co * n.z - si * n.x);
   vA = tinta(iC.x); vB = tinta(iC.y); vE = iV;
-  gl_Position = iV.y <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : hondo(projectionMatrix * viewMatrix * vec4(vRel + cameraPosition, 1.0), 0.997); vZ = 1.0 + gl_Position.w * 0.997;
+  gl_Position = iV.y <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : hondo(projectionMatrix * viewMatrix * vec4(vRel + cameraPosition, 1.0), 0.997); vZ = 1.0 + gl_Position.w * 0.997; gl_Position.z = 0.0;
 }`;
 
 const frag = (atmos, luz, trama) => /* glsl */ `

@@ -43,7 +43,7 @@ void main() {
   #endif
   gl_Position = logDepth(projectionMatrix * modelViewMatrix * vec4(p, w.w));
   #ifndef CASA
-  vDepth = 1.0 + gl_Position.w;
+  vDepth = 1.0 + gl_Position.w; gl_Position.z = 0.0;
   #endif
 }`;
 // Lejos: una caja por edificio; el color sale del piso y de la cara (losa blanca, antepecho, ventana; testero de piedra).

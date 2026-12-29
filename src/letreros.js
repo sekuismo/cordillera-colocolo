@@ -6,7 +6,7 @@
 // encontró foto manda el manual (estilo 0). Tamaño real: nada está agrandado.
 // Todo va en dos mallas instanciadas (planchas y postes) y una lámina de casillas que se pintan de a poco.
 import * as THREE from 'three';
-import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
+import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
 import { sube } from './sube.js';
 
 const ZONE = 4096, COLS = 8, ROWS = 16, CW = 256, CH = 128, TILES = COLS * ROWS;
@@ -48,12 +48,14 @@ const LUZ = /* glsl */ `
   #include <colorspace_fragment>`;
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
+${PROFUNDO_FRAG}
 uniform sampler2D tMap;
 uniform float uCamY;
 varying vec2 vF, vB;
 varying vec3 vRel, vN;
 varying float vAtras;
 void main() {
+  HONDURA
   bool cara = gl_FrontFacing, lisa = !cara && vAtras < 0.0;
   vec4 t = texture2D(tMap, cara || lisa ? vF : vB);
   if (lisa) t.a = texture2D(tMap, vF).a; // el dorso tiene la misma silueta
@@ -76,9 +78,11 @@ void main() {
 }`;
 const FRAG_P = /* glsl */ `
 ${ATMOS_GLSL}
+${PROFUNDO_FRAG}
 uniform float uCamY;
 varying vec3 vRel, vN, vC;
 void main() {
+  HONDURA
   vec3 col = vC, N = normalize(vN);
   ${LUZ}
 }`;
@@ -174,7 +178,7 @@ export class Letreros {
     const malla = (base, max, attrs, vertexShader, fragmentShader, side) => {
       const geo = new THREE.InstancedBufferGeometry(); for (const a of ['position', 'normal', 'uv']) geo.setAttribute(a, base.attributes[a]); geo.setIndex(base.index); geo.instanceCount = 0;
       for (const [n, s] of attrs) geo.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(max * s), s));
-      const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader, fragmentShader, side })); m.frustumCulled = false; this.group.add(m); return m;
+      const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ defines: { PROFUNDO: 1 }, uniforms: this.uniforms, vertexShader, fragmentShader, side })); m.frustumCulled = false; this.group.add(m); return m;
     };
     this.group = new THREE.Group(); this.group.visible = false;
     this.planchas = malla(new THREE.PlaneGeometry(1, 1), MAXP, [['iPR', 4], ['iST', 4], ['iM', 1]], VERT, FRAG, THREE.DoubleSide);

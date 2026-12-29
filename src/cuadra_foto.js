@@ -10,7 +10,7 @@ varying vec3 vRel, vN, vCol, vP; varying vec2 vU, vXZ; varying float vW, vCapa;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0); vRel = w.xyz - cameraPosition; vP = position; vXZ = w.xz; vN = normal; vU = uv;
   vCapa = floor(aCol.a * 255.0 + 0.5); vCol = pow(aCol.rgb, vec3(2.2));
-  gl_Position = logDepth(projectionMatrix * viewMatrix * w); vW = 1.0 + gl_Position.w;
+  gl_Position = logDepth(projectionMatrix * viewMatrix * w); vW = 1.0 + gl_Position.w; gl_Position.z = 0.0;
 }`;
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}

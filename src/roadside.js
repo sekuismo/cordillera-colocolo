@@ -4,7 +4,7 @@
 // terreno. Se arma por celdas de 2 km cerca de la cámara, de a poco (un par de milisegundos por cuadro), y se suelta
 // al alejarse.
 import * as THREE from 'three';
-import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
+import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
 import { CELL } from './overlay.js';
 import { Postes } from './postes.js';
 import { barreras } from './barreras.js';
@@ -55,11 +55,13 @@ void main() {
 }`;
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
+${PROFUNDO_FRAG}
 uniform vec2 uCoreSize;
 uniform sampler2D uShadow;
 varying vec3 vRel, vN, vCol;
 varying vec2 vXZ;
 void main() {
+  HONDURA
   float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraDe(vRel), dist = length(vRel);
   vec3 N = normalize(vN);
   vec3 c = vCol * (uSunColor * max(dot(N, uSunDir), 0.0) * shade + mix(uAmbient, vec3(dot(uAmbient, vec3(0.333))), 0.55) * (0.6 + 0.4 * N.y)); // ambiente menos azul, como en las casas
@@ -83,7 +85,7 @@ export class Roadside {
     this.hf = hf; this.cls = cls; this.group = new THREE.Group(); this.cells = new Map(); this.job = null;
     this.src = new Map(); for (const c of overlay.cells) this.src.set(Math.round(c.x0 / CELL) + ',' + Math.round(c.z0 / CELL), c);
     const u = { ...env, uShadow: { value: shadowTex }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) } };
-    this.mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
+    this.mat = new THREE.ShaderMaterial({ defines: { PROFUNDO: 1 }, uniforms: u, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
     this.postes = new Postes(this);
     this.stats = { rails: 0, poles: 0 };
     this.zonas = new Set((manifest.zones && manifest.zones.bin) || []);

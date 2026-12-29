@@ -5,7 +5,7 @@
 // data/vereda_viva/ (tools/calles/vereda_viva.py) suma basureros y bancas (Mapillary y OpenStreetMap), quioscos (OpenStreetMap,
 // vistos en foto) y los perros y palomas, que dibuja fauna_calle.js.
 import * as THREE from 'three';
-import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
+import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
 
 const ZONA = 4096, CELDA = 128, RENUEVA = 24, PLAZO = 2; // m, m caminados para rehacer, ms por cuadro
 const SEMAFORO = 0, PEATONAL = 1, GRIFO = 2, LOMO = 3, REFUGIO = 4, VALLA = 5;
@@ -27,9 +27,11 @@ void main() {
 }`;
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
+${PROFUNDO_FRAG}
 uniform vec2 uCoreSize; uniform sampler2D uShadow;
 varying vec3 vRel, vN, vCol; varying vec2 vXZ; varying float vLuz;
 void main() {
+  HONDURA
   float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraDe(vRel);
   vec3 N = normalize(vN); if (dot(N, vRel) > 0.0) N = -N;
   vec3 amb = mix(uAmbient, vec3(dot(uAmbient, vec3(0.333))), 0.6);
@@ -187,7 +189,7 @@ export class ObjetosCalle {
     const uniforms = { ...env, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uShadow: { value: shadowTex } };
     const geo = new THREE.BufferGeometry(), at = (n, s) => { const a = new THREE.BufferAttribute(new Float32Array(this.max * s), s); a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(n, a); return a; };
     this.at = [at('position', 3), at('normal', 3), at('color', 3), at('luz', 1)]; geo.setDrawRange(0, 0);
-    this.malla = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }));
+    this.malla = new THREE.Mesh(geo, new THREE.ShaderMaterial({ defines: { PROFUNDO: 1 }, uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }));
     this.malla.frustumCulled = false; this.malla.visible = false; this.group = new THREE.Group(); this.group.add(this.malla);
     this.cx = this.cz = 1e9; this.cuando = 0;
     this.ocultos = new Set(); this.postes = null; this.omite = null; this.vereda = null; // postes: () => celdas del camino; omite: donde una cuadra ya trae lo suyo

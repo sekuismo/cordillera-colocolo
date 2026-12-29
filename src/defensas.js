@@ -2,7 +2,7 @@
 // rasante de la calzada, con los cortes ya hechos en cruces, entradas y salidas. Dos mallas instanciadas (una por tipo): solo lo
 // que está cerca de la cámara, y las alturas se calculan de a poco, por cuadros de 128 m. A pie atajan; se pasan saltando.
 import * as THREE from 'three';
-import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
+import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
 
 const CELDA = 128, PASO = 4, CUPO = 9000, RENUEVA = 48, PLAZO = 1.5; // m, m, piezas por tipo, m caminados para rehacer, ms por cuadro
 export const ALTO = [0.75, 0.82], ANCHO = [0.08, 0.28];         // alto y medio ancho (m): guardavía, hormigón
@@ -20,9 +20,11 @@ void main() {
 }`;
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
+${PROFUNDO_FRAG}
 uniform vec2 uCoreSize; uniform sampler2D uShadow;
 varying vec3 vRel, vN, vCol; varying vec2 vXZ;
 void main() {
+  HONDURA
   float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraDe(vRel);
   vec3 N = normalize(vN); if (dot(N, vRel) > 0.0) N = -N; // la cara que se ve
   // ambiente menos azul y más parejo, como en los postes: el hormigón en sombra se ve gris claro, no pizarra
@@ -83,7 +85,7 @@ export class Defensas {
   constructor({ hf, manifest, env, shadowTex, deck, liviano }) {
     this.hf = hf; this.deck = deck; this.R = liviano ? 260 : 450; this.celdas = null; this.hechas = new Map(); this.stats = { piezas: [0, 0], tris: 0 };
     const uniforms = { ...env, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uShadow: { value: shadowTex } };
-    const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
+    const mat = new THREE.ShaderMaterial({ defines: { PROFUNDO: 1 }, uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
     this.group = new THREE.Group();
     this.mallas = [0, 1].map((t) => { const m = new THREE.InstancedMesh(pieza(t), mat, CUPO); m.count = 0; m.visible = false; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(m); return m; });
     this.cx = this.cz = 1e9; this.falta = false;

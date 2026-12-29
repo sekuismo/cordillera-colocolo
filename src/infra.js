@@ -9,6 +9,7 @@ import { Elevados } from './puentes.js';
 
 const CHUNK = 4096, BUILD = 5500, DROP = 8000, HASH = 128, MURO = 256;
 const PASO_MS = 3; // ms por cuadro para armar puentes, torres y tubos
+const ENTERO = [[0, 1]];
 const PUENTES = typeof location === 'undefined' || new URLSearchParams(location.search).get('puentes') !== '0'; // pasos sobre nivel (puentes.js)
 // Colores en espacio lineal (0–255): el asfalto es el mismo de los caminos pintados sobre el terreno.
 const CONCRETE = [74, 72, 67], ASPHALT = [17, 17, 19], STEEL = [52, 54, 56], WOOD = [46, 31, 18], RAIL = [26, 28, 29], PIPE = [40, 50, 43], MAST = [20, 28, 25];
@@ -106,6 +107,7 @@ void main() {
   }
   float ndl = max(dot(N, uSunDir), 0.0);
   vec3 c = col * (uSunColor * ndl * vShade + uAmbient * (0.6 + 0.4 * N.y));
+  c += col * (dot(uSunColor, vec3(0.333)) * 0.13 + dot(uAmbient, vec3(0.333)) * 0.3) * max(-N.y, 0.0); // bajo un tablero llega la luz que rebota en la calle
   if (kind > 2.5 && kind < 5.5) c += uSunColor * pow(max(dot(reflect(vRel / dist, N), uSunDir), 0.0), 22.0) * 0.22 * vShade; // acero pintado
   c = applyFog(c, cameraPosition.y, vRel, dist);
   gl_FragColor = vec4(c, 1.0);
@@ -255,6 +257,8 @@ export class Infra {
       }
     }
     this.HASH = HASH;
+    this.solidos = new Map(); // muros, barandas y pilares de los elevados ya dibujados, por celdas de 16 m
+    this._base = (o) => o.base || (o.base = this._perfilBase(o));
     this.elevados = PUENTES && calles && calles.tramos ? new Elevados(this, calles, agua || [], manifest) : null;
     // --- alta tensión: cada vértice de la línea es una torre; se orienta según la bisectriz del trazado
     for (const [kv, flat] of data.power) {
@@ -408,7 +412,7 @@ export class Infra {
   _profile(b) {
     if (b.st) return b.st;
     if (!this.elevados) return (b.st = this._perfilBase(b));
-    this.elevados.resolver(b, (o) => o.base || (o.base = this._perfilBase(o))); // los que cruzan calzadas suben (puentes.js)
+    this.elevados.resolver(b, this._base); // los que cruzan calzadas suben (puentes.js)
     return b.st;
   }
   _perfilBase(b) {
@@ -451,7 +455,11 @@ export class Infra {
       for (const b of list) {
         if (b._q === this._tick) continue; b._q = this._tick;
         const st = this._profile(b), lim = (b.hw + b.walk + 0.25) ** 2;
-        let cerca = lim, mio = -Infinity;
+        if (dx !== undefined && b.foot && b.elev) continue; // los vehículos no se suben a las pasarelas
+        // Para quien pregunta desde una cota (tope), la nota de cada tramo: de los que quedan a un paso de ella manda el eje más
+        // cercano (si no, el que venía subiendo se iba quedando en el plano); si ninguno, el más parecido. Vale entre tableros
+        // (calzadas gemelas, rampas que se juntan) y dentro del mismo (escaleras dobladas). Sin tope, el más cercano.
+        let cerca = lim, mio = -Infinity, nota = Infinity;
         for (let k = 0; k < st.length - 1; k++) {
           const a = st[k], c = st[k + 1], ex = c.x - a.x, ez = c.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez || 1e-6)));
           const px = x - a.x - ex * t, pz = z - a.z - ez * t, d2 = px * px + pz * pz;
@@ -463,30 +471,161 @@ export class Infra {
           const y = a.y + (c.y - a.y) * t;
           if (!b.elev) { best = Math.max(best, y); continue; }
           if (dx !== undefined && Math.abs(ex * dx + ez * dz) < 0.8 * Math.sqrt((ex * ex + ez * ez) * (dx * dx + dz * dz))) continue;
-          if (d2 <= cerca) { cerca = d2; mio = y; }
+          if (tope === Infinity) { if (d2 <= cerca) { cerca = d2; mio = y; } continue; }
+          if (y > tope) continue;
+          const salto = Math.abs(y - tope + 1.3), n = salto <= 0.35 ? salto + Math.sqrt(d2) : 100 + salto;
+          if (n < nota) { nota = n; mio = y; }
         }
-        // Con dos tableros encima (calzadas gemelas, rampas que se juntan) vale el más parecido a la cota del que pregunta.
-        if (mio === -Infinity || mio > tope) continue;
-        if (tope === Infinity) alto = Math.max(alto, mio); else if (Math.abs(mio - tope + 1.3) < dif) { dif = Math.abs(mio - tope + 1.3); alto = mio; }
+        if (mio === -Infinity) continue;
+        if (tope === Infinity) alto = Math.max(alto, mio);
+        else if (nota < dif) { dif = nota; alto = mio; }
       }
     }
     this._tick = (this._tick | 0) + 1;
+    // Quien va por un tablero elevado sigue en él: no lo saca de ahí un puente bajo que pase por encima o al lado.
+    if (tope !== Infinity && alto > -Infinity && (best > tope || Math.abs(alto - tope + 1.3) <= 0.35)) return alto;
     return Math.max(best, alto);
   }
 
-  // ¿Queda (x, z) bajo un tablero elevado, o en él, a menos de `alto` m del suelo? Para no plantar ahí postes ni letreros.
-  tapa(x, z, alto = 12) {
-    if (!this.elevados) return false;
-    const cx = Math.floor(x / HASH), cz = Math.floor(z / HASH);
-    let g;
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (const b of this.hash.get((cx + dx) * 8192 + cz + dz) || []) {
-      const st = this._profile(b); if (!b.elev) continue;
-      const lim = (b.hw + b.walk + 0.5) ** 2;
-      for (let i = 0; i < st.length - 1; i++) {
-        const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez || 1e-6)));
-        const px = x - a.x - ex * t, pz = z - a.z - ez * t;
-        if (px * px + pz * pz <= lim) { g ??= this.hf.height(x, z, true); if (a.y + (c.y - a.y) * t - b.elev.T < g + alto) return true; }
+  // ---- lo que cortan los pasos sobre nivel ----
+  // Por cuadros de 256 m: los tramos y pilares de los elevados que pasan por ahí. La primera vez se calculan todos los puentes
+  // que podrían llegar (sus accesos se alejan del trazado), así la respuesta no depende de lo que ya esté calculado.
+  _cuadro(x, z) {
+    const C = 256, i = Math.floor(x / C), j = Math.floor(z / C), k = i * 8192 + j;
+    this._alcance();
+    let c = this.cuadros.get(k); if (c !== undefined) return c;
+    c = null;
+    for (const b of this.alcance.get(k) || []) {
+      this._profile(b); if (!b.elev) continue;
+      const st = b.st, m = b.hw + b.walk + 8;
+      for (let n = 0; n + 1 < st.length; n++) {
+        const a = st[n], d = st[n + 1];
+        if (Math.max(a.x, d.x) < i * C - m || Math.min(a.x, d.x) > (i + 1) * C + m || Math.max(a.z, d.z) < j * C - m || Math.min(a.z, d.z) > (j + 1) * C + m) continue;
+        (c ||= { tramos: [], pilas: [] }).tramos.push({ b, a, c: d });
       }
+      for (const q of b.elev.pilas) if (q.x > i * C - 8 && q.x < (i + 1) * C + 8 && q.z > j * C - 8 && q.z < (j + 1) * C + 8) (c ||= { tramos: [], pilas: [] }).pilas.push(q);
+    }
+    this.cuadros.set(k, c);
+    return c;
+  }
+  // Qué puentes podrían llegar a cada cuadro de 256 m, con sus accesos. Sale solo de los trazados.
+  _alcance() {
+    if (this.alcance) return this.alcance;
+    const C = 256; this.alcance = new Map(); this.cuadros = new Map();
+    for (const b of this.bridges) {
+      const p = b.pts, m = b.foot ? 80 : 650; let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (let n = 0; n < p.length; n += 2) { x0 = Math.min(x0, p[n]); x1 = Math.max(x1, p[n]); z0 = Math.min(z0, p[n + 1]); z1 = Math.max(z1, p[n + 1]); }
+      for (let u = Math.floor((x0 - m) / C); u <= Math.floor((x1 + m) / C); u++) for (let v = Math.floor((z0 - m) / C); v <= Math.floor((z1 + m) / C); v++) { const q = u * 8192 + v, l = this.alcance.get(q); if (l) l.push(b); else this.alcance.set(q, [b]); }
+    }
+    return this.alcance;
+  }
+  // Los elevados con los que b se puede juntar: los que tienen un tramo cerca, de lado y de alto. Por pasos.
+  *_vecinos(b) {
+    if (b.vecinos) return;
+    const C = 256, A = this._alcance(), celdas = new Set(), otros = new Set();
+    for (let i = 0; i + 1 < b.st.length; i++) {
+      const a = b.st[i], c = b.st[i + 1], n = Math.max(1, Math.ceil(Math.hypot(c.x - a.x, c.z - a.z) / 64));
+      for (let j = 0; j <= n; j++) celdas.add(Math.floor((a.x + ((c.x - a.x) * j) / n) / C) * 8192 + Math.floor((a.z + ((c.z - a.z) * j) / n) / C));
+    }
+    for (const k of celdas) for (const o of A.get(k) || []) if (o !== b) otros.add(o);
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const q of b.st) { x0 = Math.min(x0, q.x); z0 = Math.min(z0, q.z); x1 = Math.max(x1, q.x); z1 = Math.max(z1, q.z); }
+    const out = [];
+    for (const o of otros) {
+      if (!o.st) yield* this.elevados.perfil(o, this._base);
+      if (!o.elev) continue;
+      const m = o.hw + b.hw + 2;
+      if (o.st.some((q, i) => { const r = o.st[i + 1]; return r && Math.max(q.x, r.x) > x0 - m && Math.min(q.x, r.x) < x1 + m && Math.max(q.z, r.z) > z0 - m && Math.min(q.z, r.z) < z1 + m; })) out.push(o);
+    }
+    b.vecinos = out.sort((a, c) => a.id - c.id);
+  }
+
+  // ¿Un tablero, un relleno o un pilar corta algo de `alto` m parado en (x, z), de radio r?
+  corta(x, z, r, alto) {
+    if (!this.elevados) return false;
+    const c = this._cuadro(x, z); if (!c) return false;
+    let g;
+    for (const { b, a, c: d } of c.tramos) {
+      const lim = b.hw + b.walk + r, ex = d.x - a.x, ez = d.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez || 1e-6)));
+      const px = x - a.x - ex * t, pz = z - a.z - ez * t; if (px * px + pz * pz > lim * lim) continue;
+      g ??= this.hf.height(x, z, true);
+      const y = a.y + (d.y - a.y) * t; if (y - b.elev.T >= g + alto) continue;
+      // al nivel del suelo sobre el trazado de siempre no cambia nada: solo cuenta lo que se levantó o el acceso nuevo
+      if (y - g > 0.6 || !this._enTraza(b, a.x + ex * t, a.z + ez * t)) return true;
+    }
+    return c.pilas.some((q) => Math.abs((x - q.x) * q.tx + (z - q.z) * q.tz) < q.la + r && Math.abs((z - q.z) * q.tx - (x - q.x) * q.tz) < q.an + r);
+  }
+  _enTraza(b, x, z) {
+    const p = b.pts;
+    for (let k = 0; k + 3 < p.length; k += 2) {
+      const ex = p[k + 2] - p[k], ez = p[k + 3] - p[k + 1], t = Math.max(0, Math.min(1, ((x - p[k]) * ex + (z - p[k + 1]) * ez) / (ex * ex + ez * ez || 1e-9)));
+      if (Math.hypot(x - p[k] - ex * t, z - p[k + 1] - ez * t) < 0.6) return true;
+    }
+    return false;
+  }
+  // Una casa o un paño de cierro: rectángulo de semilados hx (a lo largo, rumbo `giro`) y hz. ¿Algo lo corta?
+  cortaRect(x, z, giro, hx, hz, alto) {
+    if (!this.elevados) return false;
+    const R = Math.hypot(hx, hz);
+    if (!this._cuadro(x, z) && !this._cuadro(x - R, z - R) && !this._cuadro(x + R, z + R) && !this._cuadro(x - R, z + R) && !this._cuadro(x + R, z - R)) return false;
+    const co = Math.cos(giro), si = Math.sin(giro), nx = Math.max(1, Math.ceil((2 * hx) / 1.8)), nz = Math.max(1, Math.ceil((2 * hz) / 1.8));
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) {
+      const u = -hx + (2 * hx * i) / nx, w = -hz + (2 * hz * j) / nz;
+      if (this.corta(x + co * u + si * w, z - si * u + co * w, 0, alto)) return true;
+    }
+    return false;
+  }
+  // ¿Queda (x, z) bajo un tablero elevado, o en él, a menos de `alto` m del suelo? Para no plantar ahí postes ni letreros.
+  tapa(x, z, alto = 12) { return this.corta(x, z, 0.5, alto); }
+
+  // ---- choques de los pasos sobre nivel ----
+  _pared(ax, az, bx, bz, lo0, lo1, hi0, hi1, b, que) {
+    const l = Math.hypot(bx - ax, bz - az); if (l < 0.05) return;
+    this._anotaSolido({ pared: true, b, que, ax, az, tx: (bx - ax) / l, tz: (bz - az) / l, l, lo0, lo1, hi0, hi1, x: (ax + bx) / 2, z: (az + bz) / 2 }, l / 2);
+  }
+  _anotaSolido(o, r) {
+    const C = 16;
+    for (let i = Math.floor((o.x - r - 1) / C); i <= Math.floor((o.x + r + 1) / C); i++) for (let j = Math.floor((o.z - r - 1) / C); j <= Math.floor((o.z + r + 1) / C); j++) {
+      const k = i * 65536 + j, l = this.solidos.get(k); if (l) l.push(o); else this.solidos.set(k, [o]);
+    }
+  }
+  // Saca (x, z), a la altura y, de pilares, muros y barandas. (px, pz): dónde estaba; una pared solo devuelve hacia ese lado,
+  // así nadie queda atrapado. Devuelve null si no toca nada.
+  choque(x, z, y, px, pz, r = 0.32) {
+    const l = this.solidos.get(Math.floor(x / 16) * 65536 + Math.floor(z / 16)); if (!l) return null;
+    let hit = null;
+    for (const o of l) {
+      if (!o.pared) {
+        const u = (x - o.x) * o.tx + (z - o.z) * o.tz, w = (z - o.z) * o.tx - (x - o.x) * o.tz, eu = o.la + r - Math.abs(u), ew = o.an + r - Math.abs(w);
+        if (eu <= 0 || ew <= 0 || y > o.y1 - 0.3 || y < o.y0 - 2) continue;
+        const nx = eu < ew ? o.tx * Math.sign(u || 1) : -o.tz * Math.sign(w || 1), nz = eu < ew ? o.tz * Math.sign(u || 1) : o.tx * Math.sign(w || 1), e = Math.min(eu, ew);
+        x += nx * e; z += nz * e; hit = { x, z, nx, nz }; continue;
+      }
+      const t = (x - o.ax) * o.tx + (z - o.az) * o.tz; if (t < 0 || t > o.l) continue;
+      const f = t / o.l; if (y < o.lo0 + (o.lo1 - o.lo0) * f || y > o.hi0 + (o.hi1 - o.hi0) * f) continue;
+      const s1 = (z - o.az) * o.tx - (x - o.ax) * o.tz, s0 = (pz - o.az) * o.tx - (px - o.ax) * o.tz;
+      if (Math.abs(s0) < 0.01 || Math.abs(s0) > 2.5) continue;
+      const lado = Math.sign(s0), lejos = Math.min(r, Math.abs(s0)); // si ya estaba pegado, no lo corre de un tirón
+      if (s1 * lado >= lejos) continue;
+      if (o.que === 'baranda' && this._adentro(x, z, y)) continue;
+      const e = lejos - s1 * lado, nx = -o.tz * lado, nz = o.tx * lado;
+      x += nx * e; z += nz * e; hit = { x, z, nx, nz };
+    }
+    return hit;
+  }
+  vuela(x, z, y, qx, qz, r = 0.6) { // el mismo choque barrido de a 40 cm, para el que vuela o va muy rápido
+    const n = Math.max(1, Math.ceil(Math.hypot(qx - x, qz - z) / 0.4));
+    let px = x, pz = z;
+    for (let i = 1; i <= n; i++) { const cx = x + ((qx - x) * i) / n, cz = z + ((qz - z) * i) / n, c = this.choque(cx, cz, y, px, pz, r); if (c) return c; px = cx; pz = cz; }
+    return null;
+  }
+
+  // ¿Asomaría por otra parte más baja del mismo tablero? (escaleras devueltas y accesos en lazo)
+  _atraviesaPropio(b, k) {
+    const st = b.st;
+    for (let i = 0; i < st.length - 1; i++) {
+      const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z, t = Math.max(0, Math.min(1, ((k.x - a.x) * ex + (k.z - a.z) * ez) / (ex * ex + ez * ez || 1e-6))), y = a.y + (c.y - a.y) * t;
+      if (y < k.top - 0.3 && y > k.y0 + 0.3 && Math.hypot(k.x - a.x - ex * t, k.z - a.z - ez * t) < b.hw + Math.max(k.la, k.an) + 0.3) return true;
     }
     return false;
   }
@@ -512,45 +651,112 @@ export class Infra {
     return false;
   }
 
+  _juntos(b) { if (!b.vecinos) { const it = this._vecinos(b); while (!it.next().done); } return b.vecinos; }
+  // ¿Cae (x, z), a la cota y, dentro de la calzada de otro tablero elevado? Ahí no van barandas ni muros: se juntan.
+  _entre(a, c, t) {
+    if (t <= 0) return a; if (t >= 1) return c;
+    const l = Math.hypot(c.x - a.x, c.z - a.z) || 1;
+    return { x: a.x + (c.x - a.x) * t, z: a.z + (c.z - a.z) * t, y: a.y + (c.y - a.y) * t, s: a.s + (c.s - a.s) * t, tx: (c.x - a.x) / l, tz: (c.z - a.z) / l, m: 1 };
+  }
+  // Partes [desde, hasta] (de 0 a 1) del costado de a-c que no caen dentro de otra calzada.
+  _fuera(b, a, c, off, i) {
+    const n = Math.max(1, Math.ceil((c.s - a.s) / 2)), out = [];
+    for (let j = 0; j < n; j++) {
+      const t = (j + 0.5) / n, m = this._entre(a, c, t);
+      if (this._enOtro(b, m.x - m.tz * off, m.z + m.tx * off, m.y, i)) continue;
+      const u = out[out.length - 1];
+      if (u && u[1] >= j / n - 1e-6) u[1] = (j + 1) / n; else out.push([j / n, (j + 1) / n]);
+    }
+    return out;
+  }
+  // ¿Pasa cerca del tramo a-c otra calzada elevada (de otro puente o de otra parte de este) a una altura parecida?
+  _hayJunta(b, a, c, ow) {
+    const x0 = Math.min(a.x, c.x), x1 = Math.max(a.x, c.x), z0 = Math.min(a.z, c.z), z1 = Math.max(a.z, c.z), y0 = Math.min(a.y, c.y) - 2, y1 = Math.max(a.y, c.y) + 1.1;
+    const toca = (p, q, m) => Math.min(p.x, q.x) - m < x1 && Math.max(p.x, q.x) + m > x0 && Math.min(p.z, q.z) - m < z1 && Math.max(p.z, q.z) + m > z0 && Math.min(p.y, q.y) < y1 && Math.max(p.y, q.y) > y0;
+    for (const o of this._juntos(b)) { const st = this._profile(o); if (!o.elev) continue; for (let i = 0; i < st.length - 1; i++) if (toca(st[i], st[i + 1], o.hw + ow)) return true; }
+    for (let i = 0; i < b.st.length - 1; i++) { const p = b.st[i], q = b.st[i + 1]; if (Math.max(p.s, q.s) < a.s - 3 * ow || Math.min(p.s, q.s) > c.s + 3 * ow) { if (toca(p, q, 2 * ow)) return true; } }
+    return false;
+  }
+  // ¿Cae (x, z), a la cota y, dentro de la calzada de otro tablero elevado o de otra parte del mismo (lejos del tramo n)?
+  _enOtro(b, x, z, y, n) {
+    for (const o of [b, ...this._juntos(b)]) {
+      const st = this._profile(o), lim = o.hw - 0.25; if (!o.elev) continue;
+      for (let i = 0; i < st.length - 1; i++) {
+        if (o === b && Math.abs(i - n) < 2) continue;
+        const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z, l2 = ex * ex + ez * ez || 1e-6, t = ((x - a.x) * ex + (z - a.z) * ez) / l2;
+        if (t < 0 || t > 1 || Math.hypot(x - a.x - ex * t, z - a.z - ez * t) >= lim) continue;
+        const alto = a.y + (c.y - a.y) * t - y; // la baranda (hasta 0,9 sobre su tablero) asomaría por esta calzada
+        if (alto > -2.0 && alto < 1.1) return true;
+      }
+    }
+    return false;
+  }
+  // ¿Queda (x, z) bien adentro de alguna calzada elevada a la altura y? Ahí una baranda no ataja (empalmes).
+  _adentro(x, z, y) {
+    const cx = Math.floor(x / HASH), cz = Math.floor(z / HASH);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (const o of this.hash.get((cx + dx) * 8192 + cz + dz) || []) {
+      const st = o.st; if (!o.elev) continue;
+      const lim = o.hw - 0.45;
+      for (let i = 0; i < st.length - 1; i++) {
+        const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z, l2 = ex * ex + ez * ez || 1e-6, t = ((x - a.x) * ex + (z - a.z) * ez) / l2;
+        if (t >= 0 && t <= 1 && Math.hypot(x - a.x - ex * t, z - a.z - ez * t) < lim && Math.abs(a.y + (c.y - a.y) * t - y) < 0.6) return true;
+      }
+    }
+    return false;
+  }
+
   // Paso sobre nivel: tablero con vigas, barandas, muros en los rellenos bajos y pilares (todo en la misma malla).
-  _elevado(M, b) {
+  *_elevado(M, b) { // por pasos: los viaductos largos no caben en uno
     const st = b.st, hf = this.hf, { T, escalera, pilas } = b.elev, foot = b.foot, hw = b.hw, ow = hw + b.walk;
     const pt = (q, side, dy = 0, off = hw) => [q.x - q.tz * side * off * q.m, q.y + dy, q.z + q.tx * side * off * q.m];
     const suelo = (p) => hf.height(p[0], p[2], true);
+    const choca = !b.choques; // lo que se dibuja es lo que choca; se anota una sola vez
+    if (choca) b.choques = true;
     for (let i = 0; i < st.length - 1; i++) {
+      if (i && i % 6 === 0) yield;
       const a = st[i], c = st[i + 1], gradas = foot && escalera && Math.abs(c.y - a.y) > 0.2 * (c.s - a.s);
       if (gradas) M.quad(pt(a, 1), pt(a, -1), pt(c, -1), pt(c, 1), CONCRETE, 9, hw, -hw, a.y, c.y);
       else M.quad(pt(a, 1), pt(a, -1), pt(c, -1), pt(c, 1), foot ? CONCRETE : ASPHALT, foot ? 0 : 1, hw, -hw, a.s, c.s, hw);
       const losa = foot ? T : 0.45;
       M.quad(pt(a, 1, -losa, ow), pt(c, 1, -losa, ow), pt(c, -1, -losa, ow), pt(a, -1, -losa, ow), CONCRETE);
-      for (const side of [1, -1]) {
+      // barandas; donde el tablero se junta con otro (o consigo mismo) se cortan los trozos (de 2 m) que caen adentro
+      const junta = this._hayJunta(b, a, c, ow);
+      for (const side of [1, -1]) for (const [t0, t1] of junta ? this._fuera(b, a, c, side * ow, i) : ENTERO) {
+        const d = this._entre(a, c, t0), e = this._entre(a, c, t1);
+        if (choca) { const off = foot ? hw : hw + 0.2, A = pt(d, side, 0, off), C = pt(e, side, 0, off); this._pared(A[0], A[2], C[0], C[2], d.y - 0.4, e.y - 0.4, d.y + 0.95, e.y + 0.95, b, 'baranda'); }
         if (foot) {
-          M.quad(pt(a, side, -losa, ow), pt(c, side, -losa, ow), pt(c, side, 0, ow), pt(a, side, 0, ow), STEEL);
-          M.quad(pt(a, side), pt(c, side), pt(c, side, 1.1), pt(a, side, 1.1), STEEL, 8, a.s, c.s, 0, 1); continue;
+          M.quad(pt(d, side, -losa, ow), pt(e, side, -losa, ow), pt(e, side, 0, ow), pt(d, side, 0, ow), STEEL);
+          M.quad(pt(d, side), pt(e, side), pt(e, side, 1.1), pt(d, side, 1.1), STEEL, 8, d.s, e.s, 0, 1); continue;
         }
         // canto de la losa y barrera de hormigón en una cara, su cara interior y, debajo, una viga por lado
-        M.quad(pt(a, side, -losa, ow), pt(c, side, -losa, ow), pt(c, side, 0.9, ow), pt(a, side, 0.9, ow), CONCRETE);
-        M.quad(pt(a, side), pt(c, side), pt(c, side, 0.9, ow), pt(a, side, 0.9, ow), SIDEWALK);
-        M.quad(pt(a, side, -T, hw * 0.62), pt(c, side, -T, hw * 0.62), pt(c, side, -losa, hw * 0.62), pt(a, side, -losa, hw * 0.62), SIDEWALK);
+        M.quad(pt(d, side, -losa, ow), pt(e, side, -losa, ow), pt(e, side, 0.9, ow), pt(d, side, 0.9, ow), CONCRETE);
+        M.quad(pt(d, side), pt(e, side), pt(e, side, 0.9, ow), pt(d, side, 0.9, ow), SIDEWALK);
+        M.quad(pt(d, side, -T, hw * 0.62), pt(e, side, -T, hw * 0.62), pt(e, side, -losa, hw * 0.62), pt(d, side, -losa, hw * 0.62), SIDEWALK);
       }
       if (!foot) { // donde el relleno es bajo, muros de contención hasta el suelo (no sobre una calzada que cruce)
         const ha = a.y - T - a.g, hc = c.y - T - c.g;
         if (Math.min(ha, hc) < 2.2 && Math.max(ha, hc) > -0.7) for (const side of [1, -1]) {
           const A = pt(a, side, -0.45, ow - 0.05), C = pt(c, side, -0.45, ow - 0.05);
+          if (this._enOtro(b, (A[0] + C[0]) / 2, (A[2] + C[2]) / 2, (a.y + c.y) / 2)) continue;
+          if (this.elevados.enAgua((A[0] + C[0]) / 2, (A[2] + C[2]) / 2, 1.8)) continue; // el cauce y sus muros quedan libres
           M.quad([A[0], suelo(A) - 0.5, A[2]], [C[0], suelo(C) - 0.5, C[2]], C, A, CONCRETE);
+          // el muro ataja a quien queda más de medio metro bajo el tablero (desde más arriba se sube)
+          const sa = suelo(A), sc = suelo(C);
+          if (choca && Math.max(a.y - 0.5 - sa, c.y - 0.5 - sc) > 0.1) this._pared(A[0], A[2], C[0], C[2], sa - 1, sc - 1, a.y - 0.5, c.y - 0.5, b, "muro");
         }
       }
     }
     for (const q of [st[0], st[st.length - 1]]) M.quad(pt(q, 1, -T, ow), pt(q, -1, -T, ow), pt(q, -1, 0, ow), pt(q, 1, 0, ow), CONCRETE);
     for (const k of pilas) {
-      if (this._atraviesa(b, k)) continue;
+      if (this._atraviesa(b, k) || this._atraviesaPropio(b, k)) continue;
+      if (choca) this._anotaSolido({ b, x: k.x, z: k.z, tx: k.tx, tz: k.tz, la: k.la, an: k.an, y0: k.y0, y1: k.top }, Math.max(k.la, k.an) * 1.5);
       M.box(k.x, k.y0, k.z, k.tx, k.tz, k.la, k.an, k.top - k.y0, CONCRETE);
       if (k.viga) M.box(k.cx, k.top - 0.15, k.cz, k.tx, k.tz, 0.55, hw * 0.9, 0.7, CONCRETE); // cabezal sobre las columnas
     }
   }
 
   _bridge(M, b) {
-    const st = this._profile(b); if (b.elev) return this._elevado(M, b);
+    const st = this._profile(b); if (b.elev) return this._elevado(M, b); // un generador: lo recorre _arma
     const hw = b.hw, foot = b.foot, T = foot ? 0.3 : Math.min(2.2, Math.max(0.9, b.L / 26)), S = b.style || {};
     const ow = hw + b.walk; // borde exterior del tablero: la calzada más la vereda
     const pt = (q, side, dy = 0, off = hw) => [q.x - q.tz * side * off, q.y + dy, q.z + q.tx * side * off];
@@ -706,24 +912,29 @@ export class Infra {
     M.quad(P(0.5, -2.7, -w), P(0.5, -2.7, w), P(0, -2.75, w), P(0, -2.75, -w), ASIENTO); M.quad(P(0, -2.75, -w), P(0, -2.75, w), P(-0.15, -1.9, w), P(-0.15, -1.9, -w), ASIENTO);
   }
 
-  _malla(M) {
+  _malla(M) { const it = this._mallaPasos(M); for (;;) { const p = it.next(); if (p.done) return p.value; } }
+  // Un atributo por paso: en las celdas grandes, pasar todo de una vez se sale del cuadro.
+  *_mallaPasos(M) {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(M.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M.nrm, 3));
-    g.setAttribute('color', new THREE.Uint8BufferAttribute(M.col, 3, true)); g.setAttribute('aInfo', new THREE.Float32BufferAttribute(M.info, 4));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(M.pos, 3)); yield;
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(M.nrm, 3)); yield;
+    g.setAttribute('color', new THREE.Uint8BufferAttribute(M.col, 3, true)); g.setAttribute('aInfo', new THREE.Float32BufferAttribute(M.info, 4)); yield;
     g.computeBoundingSphere(); return g;
   }
   _build(key, f) { const it = this._arma(key, f); for (;;) { const p = it.next(); if (p.done) return p.value; } }
   // Lo mismo por pasos: un puente (su perfil o su malla) o una torre a la vez, para que update() lo reparta entre cuadros.
   *_arma(key, f) {
     const cx = Math.floor(key / 8192), cz = key - cx * 8192, ax = (cx + 0.5) * CHUNK, az = (cz + 0.5) * CHUNK, M = new Mesher(ax, az);
-    for (const b of f.bridges) if (!b.st) { this._profile(b); yield; }
-    for (const b of f.bridges) { this._bridge(M, b); yield; }
+    for (const b of f.bridges) if (!b.st) { if (this.elevados) yield* this.elevados.perfil(b, this._base); this._profile(b); yield; }
+    // los que se pueden montar sobre cada uno: sus perfiles también van antes de dibujarlo
+    if (this.elevados) for (const b of f.bridges) if (b.elev) { yield* this._vecinos(b); yield; }
+    for (const b of f.bridges) { const g = this._bridge(M, b); if (g) yield* g; yield; }
     for (const t of f.towers) { this._tower(M, t); yield; }
     for (const p of f.pipes) { this._pipe(M, p); yield; }
     for (const p of f.lifts) { this._lift(M, p); yield; }
     const c = { objects: [], tris: M.pos.length / 9 };
     const place = (o) => { o.position.set(ax, 0, az); o.updateMatrixWorld(); o.matrixAutoUpdate = false; this.group.add(o); c.objects.push(o); };
-    if (M.pos.length) place(new THREE.Mesh(this._malla(M), this.mat));
+    if (M.pos.length) place(new THREE.Mesh(yield* this._mallaPasos(M), this.mat));
     if (M.lp.length) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(M.lp, 3)); g.setAttribute('aFade', new THREE.Float32BufferAttribute(M.lf, 1));

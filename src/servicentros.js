@@ -4,7 +4,7 @@
 // Todo lo cercano va junto en una sola malla (una llamada de dibujo) que se arma de a poco al caminar: completa de cerca,
 // simple de lejos. También dice qué casas no se dibujan (quedaban bajo un techo) y dónde se abren los cierros.
 import * as THREE from 'three';
-import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
+import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
 
 const ZONA = 4096, CELDA = 128, RENUEVA = 30, PLAZO = 2; // m, m caminados para rehacer, ms por cuadro
 // Hasta dónde se ve cada cosa (m): completo, simple. Calidad alta y liviana.
@@ -22,9 +22,11 @@ void main() {
 }`;
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
+${PROFUNDO_FRAG}
 uniform vec2 uCoreSize; uniform sampler2D uShadow;
 varying vec3 vRel, vN, vCol; varying vec2 vXZ; varying float vLuz;
 void main() {
+  HONDURA
   float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraDe(vRel);
   vec3 N = normalize(vN); if (dot(N, vRel) > 0.0) N = -N;
   vec3 amb = mix(uAmbient, vec3(dot(uAmbient, vec3(0.333))), 0.6);
@@ -355,7 +357,7 @@ export class Servicentros {
     const uniforms = { ...env, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uShadow: { value: shadowTex } };
     const geo = new THREE.BufferGeometry(), at = (n, T, s, norm) => { const a = new THREE.BufferAttribute(new T(this.max * s), s, norm); a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(n, a); return a; };
     this.at = [at('position', Float32Array, 3), at('normal', Int8Array, 4, true), at('tinte', Uint8Array, 4, true)]; geo.setDrawRange(0, 0);
-    this.malla = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }));
+    this.malla = new THREE.Mesh(geo, new THREE.ShaderMaterial({ defines: { PROFUNDO: 1 }, uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }));
     this.malla.frustumCulled = false; this.malla.visible = false; this.group = new THREE.Group(); this.group.add(this.malla);
     // se arma en estos, de a poco, y al terminar se copia a la malla de una vez
     this.borrador = [new Float32Array(this.max * 3), new Int8Array(this.max * 4), new Uint8Array(this.max * 4)];
