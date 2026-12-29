@@ -26,6 +26,7 @@ import { zonaRural, cierreRural } from './zonas_rurales.js';
 import { hilera } from './hileras.js';
 import { zocalo } from './zocalos.js';
 import { cargaGalpones, GALPON_VERT, GALPON_GLSL } from './galpones.js';
+import { menosDe } from './dist.js';
 
 const TYPES = [
   { key: 'pasto', cell: 6, range: 60, per: 14, max: 9000 },
@@ -837,10 +838,14 @@ const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
 
 // ¿Cae (x, z) en alguna caja [x0, z0, x1, z1] o franja { puntos, ancho } de la zona?
 function enZona(Z, x, z) {
-  for (const [x0, z0, x1, z1] of Z.cajas) if (x >= x0 && x < x1 && z >= z0 && z < z1) return true;
-  for (const { puntos: p, ancho } of Z.lineas) for (let i = 0; i + 1 < p.length; i++) {
-    const dx = p[i + 1][0] - p[i][0], dz = p[i + 1][1] - p[i][1], t = Math.min(1, Math.max(0, ((x - p[i][0]) * dx + (z - p[i][1]) * dz) / (dx * dx + dz * dz)));
-    if (Math.hypot(x - p[i][0] - dx * t, z - p[i][1] - dz * t) < ancho) return true;
+  const C = Z.cajas, N = Z.lineas; // por índice y sin Math.hypot: se pregunta por cada árbol y casa, y dejaba basura
+  for (let k = 0; k < C.length; k++) { const c = C[k]; if (x >= c[0] && x < c[2] && z >= c[1] && z < c[3]) return true; }
+  for (let k = 0; k < N.length; k++) {
+    const p = N[k].puntos, ancho = N[k].ancho;
+    for (let i = 0; i + 1 < p.length; i++) {
+      const dx = p[i + 1][0] - p[i][0], dz = p[i + 1][1] - p[i][1], t = Math.min(1, Math.max(0, ((x - p[i][0]) * dx + (z - p[i][1]) * dz) / (dx * dx + dz * dz)));
+      if (menosDe(x - p[i][0] - dx * t, z - p[i][1] - dz * t, ancho)) return true;
+    }
   }
   return false;
 }
@@ -1555,17 +1560,20 @@ export class Props {
   buildingNear(x, z, max, alcance = max + 40) {
     if (!this.real) return null;
     const C = this.types[5].cell, m = this.real[5], n = Math.ceil(alcance / C);
-    let best = null, bd = max;
+    let lista = null, en = 0, bd = max;
     for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) {
       const l = m.get((Math.floor(x / C) + dx) * 65536 + Math.floor(z / C) + dz); if (!l) continue;
       for (let k = 0; k < l.length; k += 5) {
         const q = -l[k + 3], L = Math.floor(q / 1000) * 0.1, W = (q - Math.floor(q / 1000) * 1000) * 0.1, rot = l[k + 2] % (2 * Math.PI), co = Math.cos(rot), si = Math.sin(rot);
-        const ox = x - l[k], oz = z - l[k + 1], lx = co * ox - si * oz, lz = si * ox + co * oz;
-        const d = Math.hypot(Math.max(Math.abs(lx) - L / 2, 0), Math.max(Math.abs(lz) - W / 2, 0));
-        if (d < bd) { bd = d; best = { x: l[k], z: l[k + 1], rot, L, W, floors: Math.floor(l[k + 4]), semilla: l[k + 4], alza: esLocal(l[k + 2]) ? antetecho(l[k + 4]) : 0 }; }
+        const ox = x - l[k], oz = z - l[k + 1], lx = co * ox - si * oz, lz = si * ox + co * oz, a = Math.max(Math.abs(lx) - L / 2, 0), b = Math.max(Math.abs(lz) - W / 2, 0);
+        if (a * a + b * b > bd * bd * 1.000001) continue; // Math.hypot deja basura en cada llamada: solo para las que pueden ganar (dist.js)
+        const d = Math.hypot(a, b);
+        if (d < bd) { bd = d; lista = l; en = k; }
       }
     }
-    return best;
+    if (!lista) return null;
+    const q = -lista[en + 3], v = lista[en + 4];
+    return { x: lista[en], z: lista[en + 1], rot: lista[en + 2] % (2 * Math.PI), L: Math.floor(q / 1000) * 0.1, W: (q - Math.floor(q / 1000) * 1000) * 0.1, floors: Math.floor(v), semilla: v, alza: esLocal(lista[en + 2]) ? antetecho(v) : 0 };
   }
   _tipos(c) { const o = new Float32Array(c.length / 6); if (this.galpones) for (let i = 0; i < c.length; i += 6) if (this.galpones.has(c[i] + ',' + c[i + 2])) o[i / 6] = 1; return o; }
   setSat(sat) { this.satU.uSat.value = sat.tex; this.satU.uSatA.value = sat.A; this.satU.uSatB.value = sat.B; }
