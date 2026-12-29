@@ -238,7 +238,7 @@ const HEX = {
 
 export class Gente {
   constructor({ vida, env, uNoche, comun, atmos, luz, trama, liviano }) {
-    this.vida = vida; this.nivel = NIVEL[liviano ? 'lo' : 'hi'];
+    this.vida = vida; this.liviano = !!liviano; this.nivel = NIVEL[liviano ? 'lo' : 'hi'];
     this.C = Object.fromEntries(Object.entries(HEX).map(([k, l]) => [k, l.map(color)]));
     const g = new THREE.InstancedBufferGeometry(), idx = [], W = CU + 1;
     for (let j = 0; j < CV; j++) for (let i = 0; i < CU; i++) { const o = j * W + i; idx.push(o, o + 1, o + W + 1, o, o + W + 1, o + W); }
@@ -339,7 +339,7 @@ export class Gente {
     const M = this.piezas, x = L.sexo, de = (n) => (M[n] ? M[n] : [0, 0]);
     const arma = (nivel) => {
       const l = [];
-      if (nivel === 2) { l.push(de('lejos')); if (L.falda) l.push(de('faldaLejos')); }
+      if (nivel === 2) { const [o, k] = de('lejos'); l.push([o, this.liviano ? k - 1 : k]); if (L.falda) l.push(de('faldaLejos')); } // en liviana, de lejos sin el parche de los brazos
       else {
         const u = nivel ? '1' : '';
         l.push(de(x + nivel)); if (!L.casco) l.push(de(L.corte + u));
