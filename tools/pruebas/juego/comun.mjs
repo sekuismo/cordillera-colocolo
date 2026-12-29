@@ -93,7 +93,8 @@ export const test = base.extend({
         const b = await J.estado();
         return { avanzo: Math.hypot(b.x - a.x, b.z - a.z), alto };
       },
-      foto: (nombre) => page.screenshot({ path: new URL(`../resultados/laminas/${nombre}.jpg`, import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), type: 'jpeg', quality: 70 }),
+      // En modo foto del juego, para que las fichas no tapen lo que se quiere ver.
+      foto: async (nombre) => { await page.evaluate(() => document.body.classList.add('photo')); await page.screenshot({ path: new URL(`../resultados/laminas/${nombre}.jpg`, import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), type: 'jpeg', quality: 70 }); await page.evaluate(() => document.body.classList.remove('photo')); },
     };
     await use(J);
     const gl = await page.evaluate(() => window.__juego?.renderer.getContext().getError() ?? 0).catch(() => 0);
