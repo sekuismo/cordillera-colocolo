@@ -6,7 +6,7 @@
 // queda en el aire y cae donde le toque. Las laderas empinadas le cuestan, las muy empinadas lo hacen resbalar, y un
 // aterrizaje demasiado fuerte termina rodando. No hay motor de física: todo sale de consultar la función de altura.
 import * as THREE from 'three';
-import { ANIMALS } from './animals.js';
+import { ANIMALS, NUEVO } from './animals.js';
 
 // Cada marcha triplica (aprox.) a la anterior: el cambio se siente, pero no es un latigazo.
 export const SPEEDS = [
@@ -23,6 +23,14 @@ const TRAVEL_G = 2.4; // en Turbo e Híper la gravedad pesa más: se vuela sobre
 
 const lerpAngle = (a, b, t) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * t; };
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const difAng = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+// Térmicas naturales del cóndor: columnas de unos 70 m en una de cada tres celdas de 420 m, siempre en el mismo lugar.
+function termica(x, z) {
+  const i = Math.floor(x / 420), j = Math.floor(z / 420), h = (k) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
+  if (h(0) > 0.34) return 0;
+  const d = Math.hypot(x - (i + 0.25 + 0.5 * h(1)) * 420, z - (j + 0.25 + 0.5 * h(2)) * 420);
+  return 1 - smooth(35, 90, d);
+}
 
 export class Player {
   constructor(hf, manifest) {
@@ -55,6 +63,9 @@ export class Player {
     this.tumble = 0; this.tumbleDur = 1; this.spin = 0; // segundos que quedan rodando tras una mala caída, y el giro del cuerpo
     this.kick = 0; this.bump = 0; this._band = 0;       // golpes de cámara: al entrar en velocidad de viaje y al aterrizar
     this.airTime = 0;                       // segundos seguidos en el aire (un salto largo se celebra)
+    this._muro = [0, 0]; this._muroT = 0;   // normal del último muro tocado y cuánto se recuerda: contra él no se empuja
+    this._om = 0;                           // cóndor: velocidad de viraje (rad/s), que entra y sale de a poco
+    this._camVy = 0; this._brazo = 1; this._pica = 0;// cámara: velocidad del resorte vertical y largo libre del brazo (0..1)
     // Piruetas (felinos): en el aire, con Truco apretado, adelante/atrás da mortales y los costados giran el cuerpo.
     // trickP y trickY son los ángulos acumulados (rad); al aterrizar se cuenta lo que se alcanzó a completar.
     this.trickP = 0; this.trickY = 0; this._tp = 0; this._ty = 0; this.tricking = false; this.boostT = 0;
@@ -102,6 +113,7 @@ export class Player {
     this.vx = this.vz = this.vy = 0; this.grounded = true; this.heading = this.camYaw = yaw;
     this.tumble = 0; this.spin = 0; this.slide = 0; this.airTime = 0; this.trickP = this.trickY = this._tp = this._ty = 0;
     this.dead = 0; this.safe.length = 0; this._safeT = 0;
+    this._muroT = 0; this._om = 0; this._camVy = 0; this._brazo = 1;
   }
   update(dt, now, input, io, camera) {
     const hf = this.hf;
@@ -119,7 +131,7 @@ export class Player {
     }
 
     // --- movimiento relativo a la cámara, con aceleración limitada (sin tirones al cambiar de marcha)
-    this.swimming = this.grounded && !this.onDeck && hf.slope2(this.x, this.z) < 2.5e-5;
+    this.swimming = this.grounded && !this.onDeck && this._agua();
     let level = Math.min(SPEEDS.length - 1, this.level + (input.boost ? 1 : 0));
     // Turbo e Híper son marchas de camino: fuera de uno, el cerro se sube a pata (lo más rápido es la Carrera).
     this.offroad = level >= 3 && !flying && !this.free && !!this.road && !this.road(this.x, this.z);
@@ -130,10 +142,17 @@ export class Player {
     if (this.boostT > 0) this.boostT -= dt; // el impulso que deja una pirueta bien aterrizada
     let top = table[level] * (this.swimming && level < 3 ? 0.45 : 1) * (surge ? 1.75 : 1) * (this.boostT > 0 && level < 3 ? 1.3 : 1);
     if (this.exhausted && !travel) top = Math.min(top, table[0] * (flying ? 1 : 0.85)); // sin aliento: al paso
+    let alto = 1e3, frenada = false; // cóndor: metros sobre lo que tiene debajo, y si viene bajando a posarse
+    if (NUEVO && flying) {
+      const g = hf.height(this.x, this.z), r = this.roofAt ? this.roofAt(this.x, this.z) : -Infinity;
+      alto = this.y - (r > g && this.y > r - 1.3 ? r : g);
+      frenada = !input.jumpHeld && !(this.thermal > 0) && level < 3 && (input.descend || (this.vy < 0 && alto < 3));
+      if (frenada) top = Math.min(top, 4 + (top - 4) * smooth(2, 16, alto));
+    }
     const sy = Math.sin(this.camYaw), cy = Math.cos(this.camYaw), m = input.move;
     let tx = (sy * m.y - cy * m.x) * top, tz = (cy * m.y + sy * m.x) * top;
     // Volando sin tocar nada, el cóndor no se detiene en el aire: sigue planeando hacia donde iba.
-    if (flying && Math.abs(m.x) + Math.abs(m.y) < 0.05) { tx = Math.sin(this.heading) * table[0]; tz = Math.cos(this.heading) * table[0]; }
+    if (flying && Math.abs(m.x) + Math.abs(m.y) < 0.05) { const v = frenada ? Math.min(table[0], top) : table[0]; tx = Math.sin(this.heading) * v; tz = Math.cos(this.heading) * v; }
     if (tumbling || this.dead > 0) tx = tz = 0; // rodando no manda nadie
     // Pirueta: con Truco apretado en el aire, las direcciones dejan de dirigir y pasan a girar el cuerpo.
     const tricking = (this.tricking = !this.grounded && !A.fly && !tumbling && !!input.descend);
@@ -166,16 +185,53 @@ export class Player {
     this._impulso = aletea ? 3 : this._impulso - dt;
     if (flying && this._impulso > 0 && !tumbling && !input.descend) [tx, tz] = this._ladera(tx, tz, aletea, m.x); else this._lado = 0;
 
+    const M = A.mov;
+    if (this._muroT > 0) this._muroT -= dt;
+    if (NUEVO && this._muroT > 0 && !flying && !travel) { // apoyado en un muro: lo que iba contra él no empuja y todo va a lo largo
+      const [ux, uz] = this._muro, contra = tx * ux + tz * uz;
+      if (contra < 0) {
+        tx -= ux * contra; tz -= uz * contra;
+        if (this.collide) { // mientras el muro siga ahí se le recuerda: si no, el animal se despega y vuelve a chocar a saltitos
+          const qx = this.x - ux * 0.05, qz = this.z - uz * 0.05, q = this.collide(qx, qz, this.y);
+          if ((q[0] - qx) * ux + (q[1] - qz) * uz > 0.015) this._muroT = 0.12;
+        }
+      }
+    }
+    // En el suelo la velocidad no se invierte: se dobla. Volando, el cóndor vira inclinado y no pierde el vuelo.
+    const dobla = NUEVO && this.grounded && !flying && !slipping && !tumbling && !travel && this.speed < 30;
+    const vira = NUEVO && flying && !this._lado && !(this.graze > 0) && !tumbling && this.speed > 3 && Math.hypot(tx, tz) > 0.5;
     const dvx = tx - this.vx, dvz = tz - this.vz, dv = Math.hypot(dvx, dvz);
-    if (dv > 1e-6) {
+    if (dobla) {
+      const T = Math.hypot(tx, tz), v = this.speed, quiere = T > 0.05 ? Math.atan2(tx, tz) : null;
+      let rumbo = v > 0.6 ? Math.atan2(this.vx, this.vz) : quiere ?? this.heading, meta = T;
+      if (quiere !== null) {
+        const e = difAng(rumbo, quiere), max = (M.giro / (1 + Math.max(0, v - 8) / 22)) * dt;
+        rumbo += THREE.MathUtils.clamp(e, -max, max);
+        meta = T * (Math.abs(e) > 1.75 ? 0.2 : Math.max(0.4, Math.cos(e))); // en una media vuelta frena mientras gira
+      }
+      const frena = meta < v - 0.5;
+      const paso = (Math.max(top, v, 4) / gear.ramp) * (frena ? 1.8 * M.freno : M.arranque) * (surge ? 2 : 1) * ctrl * dt;
+      const nv = v + THREE.MathUtils.clamp(meta - v, -paso, paso);
+      this.vx = Math.sin(rumbo) * nv; this.vz = Math.cos(rumbo) * nv;
+    } else if (vira) {
+      const v = this.speed, rumbo = Math.atan2(this.vx, this.vz), e = difAng(rumbo, Math.atan2(tx, tz)), max = THREE.MathUtils.clamp(11.5 / Math.max(v, 11), 0.65, 1.05);
+      const lado = Math.abs(e) > 3 ? Math.sign(this._om) || 1 : Math.sign(e);
+      this._om += (lado * Math.min(max, Math.abs(e) * 2.2) - this._om) * (1 - Math.exp(-dt * 4));
+      const paso = (Math.max(top, v, 4) / gear.ramp) * 0.7 * (frenada ? 0.5 : 1) * dt, nv = v + THREE.MathUtils.clamp(Math.hypot(tx, tz) - v, -paso, paso);
+      this.vx = Math.sin(rumbo + this._om * dt) * nv; this.vz = Math.cos(rumbo + this._om * dt) * nv;
+    } else if (dv > 1e-6) {
+      this._om = 0;
       const braking = Math.hypot(tx, tz) < this.speed - 0.5;
-      let step = Math.max(top, this.speed, 4) / gear.ramp * (braking ? 1.8 : 1) * (this.grounded ? 1 : flying ? 0.7 : travel ? 0.8 : 0.35) * (surge ? 2 : 1) * ctrl * dt;
+      let step = Math.max(top, this.speed, 4) / gear.ramp * (braking ? 1.8 : 1) * (this.grounded ? 1 : flying ? 0.7 : travel ? 0.8 : NUEVO ? M.aire : 0.35) * (surge ? 2 : 1) * ctrl * dt;
       if (tumbling) step = (this.grounded ? 9 : 1) * dt; // solo lo frena el roce contra el suelo
       const f = Math.min(1, step / dv); this.vx += dvx * f; this.vz += dvz * f;
     }
     this.speed = Math.hypot(this.vx, this.vz);
     // Con la nariz contra un muro el cuerpo gira más lento: si no, la nariz y el muro se empujan por turnos y el animal tiembla.
-    if (this.speed > 0.25 && !tumbling) this.heading = lerpAngle(this.heading, Math.atan2(this.vx, this.vz), 1 - Math.exp(-dt * (this._roce > 0 ? 3 : 10)));
+    if (NUEVO && !tumbling) {
+      const T = Math.hypot(tx, tz), quiere = this.speed > 0.6 ? Math.atan2(this.vx, this.vz) : T > 0.3 && !flying && !(this.dead > 0) ? Math.atan2(tx, tz) : null;
+      if (quiere !== null) { const e = difAng(this.heading, quiere), max = M.giro * dt; this.heading += THREE.MathUtils.clamp(e * (1 - Math.exp(-dt * (this._roce > 0 ? 3 : 18))), -max, max); }
+    } else if (!NUEVO && this.speed > 0.25 && !tumbling) this.heading = lerpAngle(this.heading, Math.atan2(this.vx, this.vz), 1 - Math.exp(-dt * (this._roce > 0 ? 3 : 10)));
     // Si no estás arrastrando para mirar, la cámara se acomoda detrás del gato: así se puede manejar solo con A/D o el joystick.
     if (!fp && this.speed > 0.5 && m.y > -0.2 && now - input.lastLook > 1.2 && input.pointers.size === 0)
       this.camYaw = lerpAngle(this.camYaw, this.heading, 1 - Math.exp(-dt * (0.9 + Math.abs(m.x) * 1.3)));
@@ -185,7 +241,9 @@ export class Player {
     // En marcha de viaje nunca lo bota: solo pierde lo que iba contra el muro. (ux, uz) es la normal, hacia afuera.
     const golpe = (ux, uz) => {
       const vn = -(this.vx * ux + this.vz * uz);
-      if (vn > A.crash && !travel && !tumbling) {
+      this._muro[0] = ux; this._muro[1] = uz; this._muroT = 0.12;
+      // Solo lo bota el golpe casi de frente (más de 64° contra el muro): de refilón resbala.
+      if (vn > A.crash && (!NUEVO || vn > 0.9 * Math.hypot(this.vx, this.vz)) && !travel && !tumbling) {
         this.vx = (this.vx + ux * vn * 1.5) * 0.45; this.vz = (this.vz + uz * vn * 1.5) * 0.45; // rebota y pierde casi todo el impulso
         this.tumble = this.tumbleDur = Math.min(1.9, 0.7 + (vn - A.crash) * 0.06); this.surge = 0; this.boostT = 0;
         if (this.grounded) { this.vy = 3.2; this.grounded = false; }
@@ -278,11 +336,14 @@ export class Player {
       const agl = this.y - ground, stall = 1 - smooth(4, 10, this.speed);
       const ridge = agl < 260 ? 2.6 * smooth(0.03, 0.25, hf.slope2(this.x, this.z)) * (1 - agl / 260) : 0;
       const flapping = input.jumpHeld && !this.exhausted; // sin aliento no hay aleteo: solo queda planear
-      const sink = flapping && this.graze > 0 ? 0 : stall * 7; // frenado contra un muro, aletear igual lo sube hasta el techo
-      const want = (flapping ? 7.5 : 0) - (input.descend ? 15 : 0) - 0.9 - sink + ridge + (this.thermal > 0 ? 17 : 0);
-      this.vy += (want - this.vy) * (1 - Math.exp(-dt * 2.2));
+      const posa = NUEVO && frenada && alto < 16; // posándose: baja cada vez más despacio y sin desplomarse por ir lento
+      const sink = (flapping && this.graze > 0) || posa ? 0 : stall * 7; // frenado contra un muro, aletear igual lo sube hasta el techo
+      const aire = NUEVO && !input.descend && agl > 30 && agl < 700 && level < 3 ? 3.2 * termica(this.x, this.z) : 0;
+      const pica = input.descend ? (NUEVO ? Math.min(15, 1.2 + 0.9 * Math.max(0, agl)) : 15) : 0;
+      const want = (flapping ? 7.5 : 0) - pica - 0.9 - sink + ridge + aire + (this.thermal > 0 ? 17 : 0);
+      this.vy += ((posa ? -Math.min(15, 1.5 + 0.9 * Math.max(0, agl)) : want) - this.vy) * (1 - Math.exp(-dt * (posa ? 4 : 2.2)));
       this.y = Math.min(CEILING, this.y + this.vy * dt);
-      this.flap = flapping ? 1 : stall > 0.5 && !(this.thermal > 0) ? 0.7 : 0; // en la térmica sube con las alas quietas, como los de verdad
+      this.flap = flapping ? 1 : posa && alto < 3.5 ? 0.8 : stall > 0.5 && !posa && !(this.thermal > 0) ? 0.7 : 0; // en la térmica sube con las alas quietas, como los de verdad
       if (this.y <= ground) {
         this.y = ground;
         if (input.jumpHeld || this.thermal > 0) this.vy = Math.max(this.vy, 0); // sigue queriendo volar: roza el suelo y continúa
@@ -298,7 +359,10 @@ export class Player {
       if (ny <= follow) {
         if (!wasG) this._land(travel);
         // Subir a un tablero bajo o ser corrido por un choque no es una rampa: ese escalón no puede lanzarlo por el aire.
-        this.vy = Math.min((follow - this.y) / Math.max(dt, 1e-3), this.onDeck ? 0 : 2 + this.speed * 2); this.y = follow; this.grounded = true; this.flap = 0;
+        const grada = NUEVO && follow - this.y > this.speed * dt * 1.2 + 0.04;
+        this.vy = Math.min((follow - this.y) / Math.max(dt, 1e-3), this.onDeck || grada ? 0 : 2 + this.speed * 2); this.y = follow; this.grounded = true; this.flap = 0;
+      } else if (NUEVO && wasG && this.vy <= 0 && ny - follow < 0.32 && this.speed < 24) {
+        this.y = follow; this.vy = 0; // una solera o una grada se bajan pisando, no saltando
       } else {
         this.y = ny;
         const c = this.airWalls && this.airWalls(this.x, this.z, ny, this.x, this.z, 0.38); if (c) { this.x = c.x; this.z = c.z; } // al caer junto a un techo, el muro empieza recién ahora
@@ -330,7 +394,11 @@ export class Player {
     if (this.onDeck) this.normal.set(0, 1, 0); else hf.normal(this.x, this.z, this.normal, 0.45 * Math.max(1, this.size));
 
     // --- cámara
-    this.camY += (this.y - this.camY) * (1 - Math.exp(-dt * 14));
+    if (NUEVO) { // resorte críticamente amortiguado: los escalones entran suaves y sin rebote
+      const w = 2 * Math.LN2 / (this.grounded ? 0.07 : 0.05), j0 = this.camY - this.y, j1 = this._camVy + j0 * w, e = Math.exp(-w * dt);
+      this.camY = e * (j0 + j1 * dt) + this.y; this._camVy = e * (this._camVy - j1 * w * dt);
+      const tope = 1.2 * this.size + 0.3; if (Math.abs(this.camY - this.y) > tope) { this.camY = this.y + Math.sign(this.camY - this.y) * tope; this._camVy = this.vy; }
+    } else this.camY += (this.y - this.camY) * (1 - Math.exp(-dt * 14));
     const sp = Math.min(1, this.speed / 180);
     // Viaje rápido (Turbo e Híper): el campo de visión se abre, la cámara se queda atrás al acelerar y alcanza
     // después, se inclina en las curvas y vibra un poco. `rush` va de 0 (hasta Carrera) a 1 (Híper a fondo).
@@ -364,17 +432,59 @@ export class Player {
         if (h > tgtY + (cyy - tgtY) * f) cyy = Math.min(tgtY + (h - tgtY) / f, cyy + dist);
       }
       camera.position.set(cx, cyy, cz);
+      if (NUEVO && dist < 25 && !travel) this._brazoLibre(dt, camera.position);
+      else { this._brazo = 1; this._pica = 0; }
       const shake = this.rush * this.rush * 0.05 + this.kick * 0.14 + this.bump * 0.05;
       if (shake > 0.001) { // vibración: dos senos desfasados por eje
         const a = shake * Math.min(1, dist / 6);
         camera.position.x += (Math.sin(now * 47) + Math.sin(now * 71.3)) * a; camera.position.y += (Math.sin(now * 53.7) + Math.sin(now * 83.1)) * a * 0.7;
       }
     }
-    camera.lookAt(this._t.set(camera.position.x + lx, camera.position.y - sn, camera.position.z + lz));
+    const pica = NUEVO && !fp && this._pica > 0.001 ? Math.min(1.45, this.camPitch + this._pica) : null; // cámara acortada: mira desde más arriba
+    if (pica === null) camera.lookAt(this._t.set(camera.position.x + lx, camera.position.y - sn, camera.position.z + lz));
+    else camera.lookAt(this._t.set(camera.position.x + Math.sin(this.camYaw) * Math.cos(pica), camera.position.y - Math.sin(pica), camera.position.z + Math.cos(this.camYaw) * Math.cos(pica)));
     if (Math.abs(this.roll) > 1e-4) camera.rotateZ(this.roll);
     if (Math.abs(camera.fov - this.fov) > 0.05) { camera.fov = this.fov; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
     return fp;
+  }
+  // Brazo de la cámara: se camina desde el lomo hasta donde quiere ir; si hay muro, techo, casa o cerro, se acorta al
+  // tiro (nunca se mira a través de algo) y se vuelve a estirar de a poco.
+  _brazoLibre(dt, c) {
+    const px = this.x, pz = this.z, py = this.camY + 0.42 * this.size;
+    let dx = c.x - px, dy = c.y - py, dz = c.z - pz; const L = Math.hypot(dx, dy, dz);
+    if (L < 0.5) return;
+    // Además del brazo se tientan dos a los lados: así se empieza a acortar antes de que la esquina llegue, sin saltos.
+    const lado = (a) => { const co = Math.cos(a), si = Math.sin(a); return this._alcance(px, py, pz, dx * co + dz * si, dy, dz * co - dx * si, L, 0.45, false); };
+    const libre = this._alcance(px, py, pz, dx, dy, dz, L, 0.22, true);
+    const largo = (v) => (v >= L ? 1 : Math.max(Math.min(0.15, L), v - 0.1) / L);
+    const k = largo(libre), suave = Math.min(k, 0.5 * k + 0.5 * largo(lado(0.3)), 0.5 * k + 0.5 * largo(lado(-0.3)));
+    let b = this._brazo + (suave - this._brazo) * (1 - Math.exp(-dt * (suave < this._brazo ? 14 : 3)));
+    this._brazo = b = Math.min(b, k); // por suave que sea, nunca queda al otro lado de un muro
+    c.set(px + dx * b, py + dy * b, pz + dz * b);
+    // Muy cerca, el animal llenaría la pantalla o quedaría cortado: la cámara sube y lo mira desde arriba.
+    let sube = smooth(0, 1, 1 - (b * L) / (2.2 * this.size)) * 0.8 * this.size;
+    if (sube > 0.01 && this.airWalls && this.airWalls(c.x, c.z, c.y + sube, c.x, c.z, 0.18)) sube = 0;
+    c.y += sube; this._pica = Math.atan2(sube, Math.max(b * L, 0.5 * this.size)) * 0.8;
+  }
+  // Metros libres desde el lomo en la dirección (dx, dy, dz), de largo L.
+  // `conCasas`: preguntar además a los choques de empuje, que son lo caro: solo en el brazo y cada ~0,45 m.
+  _alcance(px, py, pz, dx, dy, dz, L, cada, conCasas) {
+    const hf = this.hf, n = Math.min(48, Math.ceil(L / cada));
+    let casas = conCasas && !!this.collide, visto = 0.6; // metros hasta donde ya se preguntó
+    if (casas) { const q = this.collide(px, pz, this.y); casas = Math.hypot(q[0] - px, q[1] - pz) < 0.45; } // metido en una casa (un cóndor que aterrizó ahí) no hay nada que medir
+    let ax = px, az = pz;
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, x = px + dx * t, y = py + dy * t, z = pz + dz * t, g = hf.height(x, z);
+      let tapa = y < g + 0.12 || (!!this.roofAt && y < this.roofAt(x, z) + 0.15);
+      if (!tapa && this.airWalls && this.airWalls(ax, az, y, x, z, 0.18)) tapa = true;
+      if (!tapa && casas && t * L > visto && y < g + 3.2) { // las casas de barrio solo saben empujar: si empujan fuerte, se está dentro
+        visto = t * L + 0.4; const q = this.collide(x, z, y); if (Math.hypot(q[0] - x, q[1] - z) > 0.45) tapa = true;
+      }
+      if (tapa) return ((i - 1) / n) * L;
+      ax = x; az = z;
+    }
+    return L;
   }
   // Vuelo contra una ladera que sube más rápido que el cóndor: en vez de rozarla hasta quedar posado, vira y la sigue de costado
   // sin perder velocidad, ganando altura con el viento que la remonta. Solo cerca del suelo, aleteando y hasta 3 s después: planeando o bajando con C se posa donde quiera.
@@ -402,6 +512,8 @@ export class Player {
     this.teleport(x, z, yaw); this.stamina = 0.6; this.exhausted = false;
     this.emit('respawn', 0);
   }
+  // main.js pone `agua(x, z)` con los ríos y lagunas de los datos; sin él (bancos de prueba) vale lo de antes: relieve plano.
+  _agua() { return this.agua ? this.agua(this.x, this.z) : this.hf.slope2(this.x, this.z) < 2.5e-5; }
   // Aterrizaje. Lo que duele no es la velocidad de caída sino la componente contra el suelo: caer sobre una ladera
   // que baja en el mismo sentido es mucho más suave que caer de plano. Pasado el aguante del animal, rueda.
   _land(travel) {
@@ -410,7 +522,7 @@ export class Player {
     this.bump = Math.min(1, impact / 16);
     this.emit('land', impact);
     // Caída fatal: en la montaña, pasado cierto golpe no hay segunda oportunidad. El agua amortigua.
-    const drop = this.fallTop - this.y, wet = !this.onDeck && this.hf.slope2(this.x, this.z) < 2.5e-5;
+    const drop = this.fallTop - this.y, wet = !this.onDeck && this._agua();
     if (!this.free && !wet && drop > 9 && impact > this.animal.lethal) {
       this.dead = 3.6; this.tumble = this.tumbleDur = 3.6; this.vx *= 0.35; this.vz *= 0.35; this.surge = 0; this.boostT = 0;
       this.trickP = this.trickY = this._tp = this._ty = 0;
@@ -425,7 +537,7 @@ export class Player {
       this.emit('bail', impact); return;
     }
     if (tried && (flips || halves)) { this.boostT = 2.5; this.emit('trick', { flips, halves, air }); }
-    const water = !this.onDeck && this.hf.slope2(this.x, this.z) < 2.5e-5; // el agua amortigua
+    const water = !this.onDeck && this._agua(); // el agua amortigua
     if (!travel && !water && impact > this.animal.hard) {
       this.tumble = this.tumbleDur = Math.min(2.4, 0.75 + (impact - this.animal.hard) * 0.07);
       this.vx *= 0.6; this.vz *= 0.6; this.surge = 0;
