@@ -316,8 +316,9 @@ export class Postes {
     if (a.H > 10 && b.H > 10) for (const z of [-0.85, 0, 0.85]) hilo(-0.03, z, 0.009, 0.8, 1, 0, 1);
   }
   // Reparte lo de la celda en trozos y entrega sus mallas.
-  termina(J, place) {
+  *termina(J, place) { // generador (roadside._finish): cede entre trozos
     const E = J.ps; if (!E) return null; this.cierra(J);
+    yield;
     const trozos = new Map(), t = (x, z) => { const k = Math.floor(x / TROZO) + ',' + Math.floor(z / TROZO); let q = trozos.get(k); if (!q) trozos.set(k, (q = { a: [], b: [], c: [] })); return q; };
     for (const p of E.lista) { const q = t(p.x - J.x0, p.z - J.z0); q.a.push(p.x - J.x0, p.y, p.z - J.z0, p.H); q.b.push(p.ax, p.az, p.brazo, p.marcas); }
     const C = E.cables; for (let i = 0; i < C.length; i += 10) { const q = t((C[i] + C[i + 3]) / 2, (C[i + 2] + C[i + 5]) / 2); for (let k = 0; k < 10; k++) q.c.push(C[i + k]); }
@@ -328,7 +329,9 @@ export class Postes {
       g.boundingSphere = caja.getBoundingSphere(new THREE.Sphere()); g.boundingSphere.radius += 16;
       const o = new THREE.Mesh(g, mat); o.visible = false; o.userData = { ve, clase, x: J.x0 + g.boundingSphere.center.x, z: J.z0 + g.boundingSphere.center.z, r: g.boundingSphere.radius }; place(o); o.frustumCulled = true;
     };
+    yield;
     for (const { a, b, c } of trozos.values()) {
+      yield;
       if (a.length) {
         const iA = new THREE.InstancedBufferAttribute(new Float32Array(a), 4), iB = new THREE.InstancedBufferAttribute(new Float32Array(b), 4), n = a.length / 4;
         malla({ ...this.tpl, iA, iB }, n, a, 4, this.matPoste, VE_POSTE, 'poste'); malla({ position: this.quad, iA, iB }, n, a, 4, this.matHalo, VE_HALO, 'halo');

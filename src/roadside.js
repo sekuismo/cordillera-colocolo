@@ -89,14 +89,17 @@ export class Roadside {
     this.zonas = new Set((manifest.zones && manifest.zones.bin) || []);
   }
   update(camera) {
+    const t0 = performance.now();
     if (this.veredas) this.veredas.update(camera);
     barreras(this, camera);
     const cx = camera.position.x, cz = camera.position.z;
     this.postes.mira(camera);
     if (!this.postes.listo) return; // primero hay que saber dónde van las autopistas
     if (!this.conPaso) { this.pidePaso ||= cargaPaso().then(() => { this.conPaso = true; }); return; } // y las vías interiores
-    // sigue con la celda que se está armando
-    if (this.job) { if (this._work(this.job, 2.2)) { this._finish(this.job); this.job = null; } return; }
+    // sigue con la celda que se está armando, con lo que dejaron las veredas y defensas de este cuadro
+    const ms = Math.max(0.7, Math.min(2.2, 3.5 - (performance.now() - t0)));
+    if (this.cerrando) { const fin = performance.now() + ms; let r; do r = this.cerrando.next(); while (!r.done && performance.now() < fin); if (r.done) this.cerrando = null; return; }
+    if (this.job) { if (this._work(this.job, ms)) { this.cerrando = this._finish(this.job); this.job = null; } return; }
     for (const [key, c] of this.cells) {
       if (Math.max(c.x0 - cx, cx - c.x0 - CELL, c.z0 - cz, cz - c.z0 - CELL) > DROP) { for (const o of c.objects) { this.group.remove(o); o.geometry.dispose(); } this.cells.delete(key); }
     }
@@ -126,7 +129,11 @@ export class Roadside {
   }
   _work(J, ms) {
     const t0 = performance.now(), hf = this.hf;
-    if (J.i === 0 && J.casas && !J.galpones) { J.galpones = true; this._galpones(J.x0, J.z0); }
+    if (J.i === 0 && J.casas && J.galpones !== true) {
+      J.galpones ||= this._galpones(J.x0, J.z0);
+      while (!J.galpones.next().done) if (performance.now() - t0 > ms) return false;
+      J.galpones = true;
+    }
     while (J.i < J.n) {
       const i = J.i++, hw = J.wc[i * 2], ch = J.wc[i * 2 + 1];
       if (ch > 0.9 || hw < 1.5 || (hw < 1.8 && Math.floor(J.pis[i] / 256) % 2 === 1)) continue; // solo calzadas (no huellas, ríos ni senderos); los pasajes, sin defensas
@@ -138,20 +145,24 @@ export class Roadside {
       // --- postes con luminaria y cables en las calles y avenidas de la ciudad (postes.js); no en autopistas. Sin las casas
       // cargadas no se sabe dónde caben: esa celda se rehace, con sus postes, cuando llegan.
       // (+4096, calle de ciudad, también lleva; solo las calzadas agregadas, +2048, quedan sin postes)
-      if (Math.floor(f / 2048) % 2 === 0 && hw <= 12 && (this.cls(x0 + dx / 2, z0 + dz / 2) === 5 || this._campo(J, x0 + dx / 2, z0 + dz / 2, hw)) && !this.postes.autopista(x0 + dx / 2, z0 + dz / 2, tx, tz)) {
+      if (J.d === undefined && Math.floor(f / 2048) % 2 === 0 && hw <= 12 && (this.cls(x0 + dx / 2, z0 + dz / 2) === 5 || this._campo(J, x0 + dx / 2, z0 + dz / 2, hw)) && !this.postes.autopista(x0 + dx / 2, z0 + dz / 2, tx, tz)) {
         if (!J.casas) J.pendiente = true; else if (!this.postes.tramo(J, x0, z0, dx, dz, len, hw, t0 + ms)) { J.i--; return false; }
       }
       if (teniaBorde || (hw >= 3.2 && !sinDefensas)) {
         // --- defensas camineras: donde, al lado de la berma, el terreno cae más de un par de metros
-        for (let d = STEP / 2; d < len; d += STEP) for (const s of [-1, 1]) {
+        for (let d = J.d ?? STEP / 2; d < len; d += STEP) {
+          if (d !== J.d && performance.now() - t0 > ms) { J.d = d; J.i--; return false; } // los tramos largos, por partes
+          for (const s of [-1, 1]) {
           const px = x0 + tx * d, pz = z0 + tz * d, ex = px + nx * s * (hw + 1.0), ez = pz + nz * s * (hw + 1.0);
           const ox = px + nx * s * (hw + 7.5), oz = pz + nz * s * (hw + 7.5), he = hf.height(ex, ez, true), drop = he - hf.height(ox, oz, true);
           if ((drop < CAIDA && !conservaDefensa(hf, ex, ez, ox, oz, nx * s, nz * s)) || (this.ciudad !== undefined && this.ciudad(ex, ez) && !caidaReal(hf, ex, ez, nx * s, nz * s))) continue;
           this._box(J, ex - J.x0, he + 0.62, ez - J.z0, STEP + 0.05, 0.3, 0.07, yaw, STEEL);   // la doble onda, simplificada a una viga
           this._box(J, ex - J.x0, he + 0.32, ez - J.z0, 0.1, 0.72, 0.12, yaw, STEEL);          // su poste
           J.rails++;
+          }
         }
       }
+      J.d = undefined;
       if (performance.now() - t0 > ms) return false;
     }
     return true;
@@ -176,10 +187,11 @@ export class Roadside {
     }
   }
   // Los galpones de la celda (hay de más de 300 m), una sola vez: buscarlos alrededor de cada poste era lo más caro. Mismo formato que buildingNear (props.js).
-  _galpones(x0, z0) {
+  *_galpones(x0, z0) { // generador: con muchas casas pasaba de 10 ms
     this.galpones.clear(); const p = this.props; if (!p || !p.real) return;
     const C = p.types[5].cell, m = p.real[5];
     for (let i = Math.floor((x0 - 450) / C); i <= (x0 + CELL + 450) / C; i++) for (let j = Math.floor((z0 - 450) / C); j <= (z0 + CELL + 450) / C; j++) {
+      if (!(j & 15)) yield;
       const l = m.get(i * 65536 + j); if (!l) continue;
       for (let k = 0; k < l.length; k += 5) { const q = -l[k + 3], a = Math.floor(q / 1000), L = a * 0.1, W = (q - a * 1000) * 0.1; if (L * L + W * W > 3200) this._anota(this.galpones, l[k], l[k + 1], L, W, l[k + 2] % (2 * Math.PI)); }
     }
@@ -209,17 +221,19 @@ export class Roadside {
     if (!c.espera || this._faltanCasas(c.x0, c.z0)) return false;
     const [faltan, vienen] = this._faltanVeredas(c.x0, c.z0); return !vienen && (!c.casas || faltan < c.sinVeredas);
   }
-  _finish(J) {
-    const viejo = this.cells.get(J.key); // una celda rehecha con las casas ya cargadas reemplaza a la anterior
-    if (viejo) { for (const o of viejo.objects) { this.group.remove(o); o.geometry.dispose(); } this.stats.rails -= viejo.rails; this.stats.poles -= viejo.poles; }
+  *_finish(J) { // generador: las mallas se arman de a poco y entran todas juntas, en el mismo cambio en que salen las viejas
     const c = { x0: J.x0, z0: J.z0, objects: [], rails: J.rails, poles: J.poles, casas: J.casas, sinVeredas: J.sinVeredas, espera: (!J.casas || J.sinVeredas > 0) && (J.poles > 0 || !!J.pendiente) };
-    const place = (o) => { o.position.set(J.x0, 0, J.z0); o.updateMatrixWorld(); o.matrixAutoUpdate = false; this.group.add(o); c.objects.push(o); };
+    const place = (o) => { o.position.set(J.x0, 0, J.z0); o.updateMatrixWorld(); o.matrixAutoUpdate = false; c.objects.push(o); };
     if (J.pos.length) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(J.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(J.nrm, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(J.col, 3));
       place(new THREE.Mesh(g, this.mat));
+      yield;
     }
-    c.postes = this.postes.termina(J, place);
+    c.postes = yield* this.postes.termina(J, place);
+    const viejo = this.cells.get(J.key); // una celda rehecha con las casas ya cargadas reemplaza a la anterior
+    if (viejo) { for (const o of viejo.objects) { this.group.remove(o); o.geometry.dispose(); } this.stats.rails -= viejo.rails; this.stats.poles -= viejo.poles; }
+    for (const o of c.objects) this.group.add(o);
     this.cells.set(J.key, c); this.stats.rails += J.rails; this.stats.poles += J.poles;
   }
 }
