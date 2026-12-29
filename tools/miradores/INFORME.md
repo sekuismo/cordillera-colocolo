@@ -39,7 +39,6 @@ quita contraste. A ojo se gana en 2 a 4 km (se leen techos); a 8 km o más la me
 
 ## Qué no se hizo o no se probó
 - No se midió en una gráfica Intel ni en un teléfono. Por software, con miradores cada cuadro tarda entre 1 y 7 % más.
-- No se probó con la foto aérea (bloqueada aquí). Con ella, de cerca manda la foto y el efecto pesa menos.
 - No se probó volando ni caminando seguido: que nada aparezca de golpe está resuelto con transiciones, no visto en movimiento.
 - Sin senderos, ciclistas ni antenas nuevas: senderos y antenas ya estaban; no tengo ciclistas de cerro en el mapa.
 - Overpass está bloqueado aquí: solo se usó el OpenStreetMap que ya venía en el repositorio.
@@ -68,3 +67,19 @@ quita contraste. A ojo se gana en 2 a 4 km (se leen techos); a 8 km o más la me
 
 ## Programas
 `capturas.mjs` (vistas), `activa.mjs` (dónde se prende), `genera.mjs` (datos de miradores), `revisa.mjs` (choques y tiempos).
+
+## Con la foto aérea (29-12, con `main` al día)
+
+Se comparó `?miradores=0` contra miradores con la foto en vivo de Esri en 4 vistas (cumbre 70 y 180, Renca 135, Manquehue 180).
+
+- La foto cubre unos 4 km alrededor. Ahí ya se ven techos y calles de verdad: miradores casi no aporta, y mezclaba un 30 % de
+  lotes sorteados encima. **Corregido**: donde hay foto, lotes y matorral sorteados se retiran del todo.
+- Más allá de la foto es donde ayuda: los llanos color arena pasan a leerse como ciudad (Manquehue +11 % de detalle).
+- El esmog aclara lo lejano. Detalle en la franja de ciudad, contra `?miradores=0`: cumbre 180 −6 %, cumbre 70 −4 %,
+  Renca −7 % (antes de corregir, −12 %), Manquehue +11 %. La meta 2 (+25 %) sigue sin cumplirse.
+- Armado, repetido en Node: máximo 3,4 ms en un cuadro. La meta 7 (2 ms) sigue sin cumplirse.
+- 950 zonas iguales a `main`; 0 choques en 676 piezas; 15 de 15 pruebas de publicación.
+
+**Falta en Intel** (Google Chrome, nada más abierto; unos 15 minutos). San Cristóbal, Renca y Manquehue:
+
+    node tools/mide_real.mjs --apaga miradores=0 --lugares "15540,41625,70;15540,41625,180;8246,37780,135;20193,33362,180"

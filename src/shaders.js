@@ -310,10 +310,10 @@ const LEJOS_USO = /* glsl */ `
     vec2 ge = 0.5 - abs(fract(q / vec2(118.0, 92.0)) - 0.5);
     float calle = max(1.0 - smoothstep(0.05, 0.05 + fp / 118.0, ge.x), 1.0 - smoothstep(0.06, 0.06 + fp / 92.0, ge.y)) * (1.0 - smoothstep(12.0, 40.0, fp));
     m = mix(m, mix(vec3(0.075, 0.072, 0.070), vec3(0.040, 0.066, 0.028), step(0.62, parcelHash(floor(q / vec2(944.0, 92.0)) + 71.0))), calle * 0.7); // algunas, arboladas
-    alb = mix(alb, m, urb * 0.9 * (1.0 - 0.7 * sat));
+    alb = mix(alb, m, urb * 0.9 * inv); // con foto aérea manda la foto: nada inventado encima
   }
   // Cerros: matorral y espinos en la umbría y las quebradas, pasto más claro en los filos.
-  float silvestre = clamp(IS(0.0) + IS(1.0) + IS(2.0) + IS(3.0) + IS(6.0) * 0.4, 0.0, 1.0) * lejosW * (1.0 - smoothstep(2200.0, 2800.0, y));
+  float silvestre = clamp(IS(0.0) + IS(1.0) + IS(2.0) + IS(3.0) + IS(6.0) * 0.4, 0.0, 1.0) * lejosW * inv * (1.0 - smoothstep(2200.0, 2800.0, y));
   if (silvestre > 0.001 && w >= 1.0 && s2 > 0.004) {
     vec2 ex = vec2(90.0, 0.0) / uCoreSize.x, ez = vec2(0.0, 90.0) / uCoreSize.y;
     float div = unpackSlope(textureLod(uCoreNrm, uvC + ex, 0.0).rg).x - unpackSlope(textureLod(uCoreNrm, uvC - ex, 0.0).rg).x
