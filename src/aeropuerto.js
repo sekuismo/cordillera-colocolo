@@ -195,8 +195,9 @@ export class Aeropuerto {
   casa(x, z, rot, L, W) {
     if (!this.datos) return false;
     const co = Math.cos(rot), si = Math.sin(rot);
-    for (const [u, v] of [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]]) {
-      const lx = (u * L) / 2, lz = (v * W) / 2;
+    const n = Math.max(2, Math.ceil(L / 1.5)), m = Math.max(2, Math.ceil(W / 1.5)); // toda la planta, cada 1,5 m como mucho
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
+      const lx = (i / n - 0.5) * L, lz = (j / m - 0.5) * W;
       if (this.arbol(x + co * lx + si * lz, z - si * lx + co * lz, 2)) return true;
     }
     return false;

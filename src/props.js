@@ -1139,14 +1139,13 @@ export class Props {
       const co = this.corre ? this.corre.en(job.key, origen ? origen[0] : x, origen ? origen[1] : z) : CERO, px = x + co[0], pz = z + co[1]; // la huella viene corrida (corre.js): se dibuja en su lugar y se busca por su centro original
       const li = this.canal ? this.canal.libra(px, pz, -B[n + 4], L / 2, W / 2) : CERO; if (!li) continue; // encima de un cauce entre muros no hay casas
       if (this.falsa?.(px + li[0], pz + li[1])) continue; // era la losa de una cancha o una piscina (casas_fuera.js)
-      if (this.vias?.some((v) => v.casa(px + li[0], pz + li[1], -B[n + 4], L, W))) continue; // sobre la vía, un andén o una pista
       const altoCasa = zr && zr.casa && floors < 2 ? 0.72 + r * 0.16 : Math.min(99, floors) + seed * 0.999;
       const gira = ficha && ficha.gira && L < 99, Lc = gira ? W : L, Wc = gira ? L : W; // gira: la cumbrera va por el otro lado de la huella
       // Galpón: no lo relevado, con ficha, partido a mano, con local o con color visto en foto.
       if (this.esGalpon && L * W >= 150 && floors <= 2 && !rv && !ficha && !partido && cara < 0 && tonoVisto(sx, sz) < 0 && this.esGalpon(x, z)) {
         const k = Math.fround(px + li[0]) + ',' + Math.fround(pz + li[1]); (this.galpones ||= new Set()).add(k); let l = (this.galponesZona ||= new Map()).get(job.key); if (!l) this.galponesZona.set(job.key, (l = [])); l.push(k);
       }
-      if (!this.tapada?.(px + li[0], pz + li[1])) // bajo un techo de bencinera, marquesina o copa no se dibuja casa (servicentros.js)
+      if (!this.tapada?.(px + li[0], pz + li[1]) && !this.vias?.some((v) => v.casa(px + li[0], pz + li[1], -B[n + 4], L, W))) // bajo un techo de bencinera, marquesina o copa no se dibuja casa (servicentros.js), ni sobre una vía, un andén o una pista
       push(5, px + li[0], pz + li[1], (gira ? -((B[n + 4] + Math.PI / 2) % Math.PI) : -B[n + 4]) - (vueltas + 200 * (tipoBajo(sx, sz, sl, sw, floors, !!rv) + 1)) * 2 * Math.PI, -(Math.min(3200, Math.round(Lc * 10)) * 1000 + Math.min(999, Math.round(Wc * 10))), altoCasa);
       if (zr && zr.alamos && hf.base(x, z) <= 2600) {
         const g0 = (zr.alamos.grupo || [2, 4])[0], g1 = (zr.alamos.grupo || [2, 4])[1];

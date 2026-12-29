@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 
-export const PLAZO = 1.8, COCHES = 40, BARRERAS = 16; // ms por cuadro, cosas que se mueven, barreras a la vez
+export const PLAZO = 1.4, COCHES = 40, BARRERAS = 16; // ms por cuadro, cosas que se mueven, barreras a la vez
 // tipos de suelo
 export const RIPIO = 0, PANO = 1, PISTA = 2, RODAJE = 3, LOSA = 4, TIERRA = 5, ANDEN = 6, PINTURA = 7, AMARILLO = 8, HELI = 9, HORMIGON = 10;
 // clases de cosas

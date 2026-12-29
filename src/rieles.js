@@ -101,7 +101,7 @@ export class Rieles {
     for (const dd of d.e) {
       const p = puntos(dd, ox, oz), cx = p.reduce((s, q) => s + q[0], 0) / p.length, cz = p.reduce((s, q) => s + q[1], 0) / p.length, o = { p, cx, cz };
       const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]);
-      this.planos.pon(o, Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)); this._cuadro(cx, cz).andenes.push(o);
+      this.planos.pon(o, Math.min(...xs) - 3, Math.min(...zs) - 3, Math.max(...xs) + 3, Math.max(...zs) + 3); this._cuadro(cx, cz).andenes.push(o);
     }
     for (const dd of d.n || []) {
       const p = puntos(dd, ox, oz), o = { p, cx: p.reduce((s, q) => s + q[0], 0) / p.length, cz: p.reduce((s, q) => s + q[1], 0) / p.length, nave: true };
@@ -219,7 +219,15 @@ export class Rieles {
   // Dónde se pisa: ripio, andén o paño. -Infinity si no hay nada que pisar.
   piso(x, z) {
     let y = -Infinity;
-    for (const o of this.planos.en(x, z) || []) if (!o.nave && dentro(o.p, x, z)) y = Math.max(y, this._altoAnden(o, x, z));
+    for (const o of this.planos.en(x, z) || []) {
+      if (o.nave) continue;
+      if (dentro(o.p, x, z)) y = Math.max(y, this._altoAnden(o, x, z));
+      else for (const G of this._eje(o).gradas) { // por las gradas se sube desde el suelo
+        const u = (x - G.x) * G.dx + (z - G.z) * G.dz, v = -(x - G.x) * G.dz + (z - G.z) * G.dx;
+        if (u < -0.3 || u > 2.7 || Math.abs(v) > G.medio) continue;
+        const g = this.hf.height(x, z, true); y = Math.max(y, g + (this._altoAnden(o, G.x, G.z) - g) * Math.max(0, Math.min(1, 1 - (u - 0.2) / 2.4)));
+      }
+    }
     const q = this._via(x, z, 4.5);
     if (q) {
       const c = this._cota(q.s, q.t);
@@ -305,13 +313,12 @@ export class Rieles {
   }
   *_arma(p, lod) {
     const M = new Molde(), ox = p.ox, oz = p.oz;
-    let n = 0;
-    for (const [s, t0, t1] of p.vias) { this._tramo(M, s, t0, t1, lod, ox, oz); if (++n % 2 === 0) yield; }
+    for (const [s, t0, t1] of p.vias) yield* this._tramo(M, s, t0, t1, lod, ox, oz);
     if (lod < 2) {
       for (const o of p.postes) { this._poste(M, o, ox, oz); yield; }
       for (const o of p.cierros) this._cierro(M, o, ox, oz);
       yield;
-      for (const o of p.andenes) { if (o.nave) this._nave(M, o, ox, oz, lod); else this._anden(M, o, ox, oz, lod); yield; }
+      for (const o of p.andenes) { if (o.nave) this._nave(M, o, ox, oz, lod); else yield* this._anden(M, o, ox, oz, lod); yield; }
       for (const c of p.cruces) { this._cruce(M, c, ox, oz, lod); yield; }
       for (const o of p.carros) {
         const y = this.alto(o.x, o.z), m = moldeCoche(o.tipo, o.color, SOLIDO, 0, lod > 0), co = Math.cos(o.a), si = Math.sin(o.a);
@@ -331,7 +338,7 @@ export class Rieles {
   }
 
   // Ripio, rieles y catenaria entre t0 y t1 de un tramo.
-  _tramo(M, s, t0, t1, lod, ox, oz) {
+  *_tramo(M, s, t0, t1, lod, ox, oz) {
     const f = s.via.f, madera = f & MADERA ? 1 : 0, L = madera + (f & PATIO ? 2 : 0);
     const paso = lod === 2 ? 24 : lod === 1 ? 12 : 6;
     let n = Math.max(1, Math.ceil((t1 - t0) / paso));
@@ -386,7 +393,9 @@ export class Rieles {
         if (k % 2 === 0) M.cable(W(b, 5.5), W(b, comba(b)), 0.006, HILO);
       }
       a = b;
+      yield;
     }
+    yield;
   }
 
   _ladoPoste(o) { return azar(o.x, o.z, 5) < 0.5 ? -1 : 1; }
@@ -419,14 +428,12 @@ export class Rieles {
   }
 
   // Andén: losa a 1,05 m sobre el riel, borde amarillo del lado de la vía, techo liviano al medio, baranda atrás y gradas.
-  _anden(M, o, ox, oz, lod) {
+  *_anden(M, o, ox, oz, lod) {
     const P = [];
     for (let i = 0; i < o.p.length; i++) { const a = o.p[i], b = o.p[(i + 1) % o.p.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (lod ? 24 : 8))); for (let k = 0; k < n; k++) P.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]); }
-    const y = P.map(([x, z]) => this._altoAnden(o, x, z)), g = P.map(([x, z]) => this.hf.height(x, z, true));
+    const y = [], g = [];
+    for (const [x, z] of P) { y.push(this._altoAnden(o, x, z)); g.push(this.hf.height(x, z, true)); if (y.length % 12 === 0) yield; }
     for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(P.map(([x, z]) => new THREE.Vector2(x, z)), [])) for (const i of [a, b, c]) M.sv([P[i][0] - ox, y[i], P[i][1] - oz], [0, 1, 0], P[i][0], P[i][1], 0, ANDEN);
-    // eje del andén: la dirección de su lado más largo
-    let dir = [1, 0], lm = 0;
-    for (let i = 0; i < o.p.length; i++) { const a = o.p[i], b = o.p[(i + 1) % o.p.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > lm) { lm = l; dir = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; } }
     let area = 0; for (let i = 0, j = o.p.length - 1; i < o.p.length; j = i++) area += o.p[j][0] * o.p[i][1] - o.p[i][0] * o.p[j][1];
     const giro = Math.sign(area) || 1;
     for (let i = 0; i < P.length; i++) {
@@ -444,9 +451,7 @@ export class Rieles {
       }
     }
     // techo liviano sobre el tramo central
-    const [dx, dz] = dir, U = o.p.map(([x, z]) => (x - o.cx) * dx + (z - o.cz) * dz), V = o.p.map(([x, z]) => -(x - o.cx) * dz + (z - o.cz) * dx);
-    const u0 = Math.min(...U), u1 = Math.max(...U), largo = u1 - u0, ancho = Math.abs(area / 2) / Math.max(1, largo), vm = (Math.min(...V) + Math.max(...V)) / 2;
-    const en = (u, v) => [o.cx + dx * u - dz * v, o.cz + dz * u + dx * v], rumbo = Math.atan2(dz, dx);
+    const { dx, dz, u0, u1, largo, ancho, vm, en, gradas } = this._eje(o), rumbo = Math.atan2(dz, dx);
     if (largo > 24 && ancho > 2.2 && dentro(o.p, ...en(0, vm))) {
       const half = Math.min(2.2, ancho / 2 - 0.3), a = u0 + largo * 0.25, b = u1 - largo * 0.25, tramos = Math.max(1, Math.round((b - a) / 7));
       for (let k = 0; k <= tramos; k++) {
@@ -461,12 +466,28 @@ export class Rieles {
       }
       if (lod === 0) for (let u = a + 3.5; u < b; u += 9) { const [x, z] = en(u, vm + (half - 0.6) * 0.4), h = this._altoAnden(o, x, z); M.caja(x - ox, z - oz, rumbo, 0.9, 0.22, h + 0.4, h + 0.48, [0.14, 0.07, 0.03]); for (const s of [-0.75, 0.75]) M.caja(x - ox + dx * s, z - oz + dz * s, rumbo, 0.05, 0.18, h, h + 0.4, GALV); }
     }
-    // gradas en las dos puntas, hacia fuera del andén
-    if (largo > 10) for (const [u, s] of [[u0, -1], [u1, 1]]) {
-      const v = vm, [x, z] = en(u - s * 0.3, v), h = this._altoAnden(o, x, z), h0 = this.hf.height(...en(u + s * 2.4, v), true), pasos = 6;
-      const medio = Math.min(1.1, ancho / 2 - 0.2); if (medio < 0.4) continue;
-      for (let k = 0; k < pasos; k++) { const [a, b] = en(u + s * (0.2 + k * 0.38), v); if (this._via(a, b, 1.6 + medio * 0.3)) break; M.caja(a - ox, b - oz, rumbo, 0.19, medio, h0 - 0.2, h - ((k + 1) * (h - h0)) / (pasos + 1), HORM); }
+    for (const G of gradas) { // gradas en las puntas, hacia fuera del andén
+      const h = this._altoAnden(o, G.x, G.z), h0 = this.hf.height(G.x + G.dx * 2.6, G.z + G.dz * 2.6, true), pasos = 6;
+      for (let k = 0; k < pasos; k++) M.caja(G.x + G.dx * (0.2 + k * 0.4) - ox, G.z + G.dz * (0.2 + k * 0.4) - oz, rumbo, 0.2, G.medio, h0 - 0.2, h - ((k + 1) * (h - h0)) / (pasos + 1), HORM);
     }
+  }
+  // Eje del andén (su lado más largo), medidas y las gradas que caben en las puntas sin pisar la vía.
+  _eje(o) {
+    if (o.eje) return o.eje;
+    let dx = 1, dz = 0, lm = 0, area = 0;
+    for (let i = 0, j = o.p.length - 1; i < o.p.length; j = i++) {
+      const a = o.p[j], b = o.p[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > lm) { lm = l; dx = (b[0] - a[0]) / l; dz = (b[1] - a[1]) / l; }
+      area += a[0] * b[1] - b[0] * a[1];
+    }
+    const U = o.p.map(([x, z]) => (x - o.cx) * dx + (z - o.cz) * dz), V = o.p.map(([x, z]) => -(x - o.cx) * dz + (z - o.cz) * dx);
+    const u0 = Math.min(...U), u1 = Math.max(...U), largo = u1 - u0, ancho = Math.abs(area / 2) / Math.max(1, largo), vm = (Math.min(...V) + Math.max(...V)) / 2;
+    const en = (u, v) => [o.cx + dx * u - dz * v, o.cz + dz * u + dx * v], gradas = [];
+    const medio = Math.min(1.1, ancho / 2 - 0.2);
+    if (largo > 10 && medio >= 0.4) for (const [u, s] of [[u0, -1], [u1, 1]]) {
+      const [x, z] = en(u - s * 0.3, vm);
+      if (!this._via(x + dx * s * 2, z + dz * s * 2, 1.6 + medio * 0.5)) gradas.push({ x, z, dx: dx * s, dz: dz * s, medio });
+    }
+    return (o.eje = { dx, dz, u0, u1, largo, ancho, vm, en, gradas });
   }
 
   // Nave de estación: techo curvo de metal sobre columnas, abierto a los lados y a las puntas. Alto y arcos supuestos.
