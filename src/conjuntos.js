@@ -540,6 +540,7 @@ const FICHA_CERCA = 1200; // m: más allá, una ventana mide menos de un píxel
 function* ficha(F, C, ax, az, y0) { // cede después de cada lado
   const g = new Pieza(), P = F.contorno.map(([x, z]) => [x - ax, z - az]), N = P.length, hp = F.alto_piso, n = F.pisos, H = n * hp;
   g.marcas = []; // dónde empieza cada lado, para sacar su versión de lejos
+  g.altura = []; // balcones y ventanas de cada lado [t0, t1, y0, y1, sale, baranda, piso], para altura_viva.js
   const col = (k, d) => (k == null ? d : Array.isArray(k) ? k : C[k] || d), muro = col(F.muro), vid = col(F.ventana || 'ventana'), losa = F.losa ? col(F.losa) : null;
   const Z = F.zocalo || {}, hz = Z.alto ?? 0, rem = F.remate || {}, hpar = rem.parapeto ?? 0.9;
   let A2 = 0; for (let i = 0; i < N; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % N]; A2 += x1 * z2 - x2 * z1; }
@@ -562,6 +563,7 @@ function* ficha(F, C, ax, az, y0) { // cede después de cada lado
     };
     const mur = col(R.muro, muro), zc = { ...Z, ...(R.zocalo || {}) }, hzi = zc.alto ?? hz;
     g.marcas[g.marcas.length - 1].push(hzi, R.min_ventanas);
+    const vanos = [], vano = (...v) => vanos.push(v); g.altura.push({ ax: A[0] + ax, az: A[1] + az, bx: B[0] + ax, bz: B[1] + az, nx: nn[0], nz: nn[1], vanos });
     q(0, L, hzi, H, 0, mur, R.luz_muro || 0); // muro
     for (const [f0, f1, c] of R.franjas || []) q(f0 * L, f1 * L, hzi, H + hpar, 0.12, col(c)); // franjas verticales hasta el parapeto (separadas del muro: la profundidad por vértice no distingue 2 cm a 50 m)
     for (const [f0, f1, c] of R.panos || []) q(f0 * L, f1 * L, hzi, H, 0.01, col(c)); // paños de otro color, con sus ventanas encima
@@ -636,6 +638,7 @@ function* ficha(F, C, ax, az, y0) { // cede después de cada lado
         if (pp === 'reja') { q(0, L, y + 0.95, y + 1.03, v, cb); for (let t = 0; t < L; t += 0.3) q(t, Math.min(L, t + 0.05), y + 0.15, y + 0.95, v, cb); }
         else q(0, L, y + 0.15, y + 1.0, v, pp ? col(pp) : cb);
         q(0.2, L - 0.2, y + 0.2, y + hp - 0.3, R.dist_vidrio ?? 0.03, vid, 1);
+        for (let k = 0; k < K; k++) vano(k * m + 0.15, (k + 1) * m - 0.15, y + 0.15, y + hp - 0.3, v, 0.85, f);
         if (bal.toldos) for (let k = 0; k < K; k++) if (hash(F.numero * 64 + i, f * 131 + k) < bal.toldos) q(k * m + 0.1, (k + 1) * m - 0.1, y + hp - 1.1, y + hp - 0.2, v * 0.6, col(bal.toldo, [0.4, 0.3, 0.2])); // toldos o cortinas de terraza
         continue;
       }
@@ -645,6 +648,7 @@ function* ficha(F, C, ax, az, y0) { // cede después de cada lado
           const junto = bal.tipo === 'vidriado' ? 0 : 0.15; // unido: módulos vecinos forman un solo balcón, salvo en los `cortes`
           const sigue = (j) => bal.unido && j > 0 && j < K && conBalcon(j - 1) && conBalcon(j) && !(bal.cortes || []).includes(j);
           const a = t0 + (sigue(k) ? 0 : junto), b = t1 - (sigue(k + 1) ? 0 : junto);
+          if (bal.tipo !== 'vidriado') vano(a, b, y + 0.15, y + hp - 0.15, bal.tipo === 'logia' ? 0.045 : bal.vuelo ?? 1.2, 0.85, f);
           if (bal.tipo === 'logia') { q(a, b, y + 0.1, y + hp - 0.15, 0.025, col(bal.fondo, [0.08, 0.08, 0.08])); q(a + 0.3, b - 0.3, y + 1.0, y + hp - 0.3, 0.03, vid, 1); q(a, b, y + 0.1, y + 1.0, 0.045, col(bal.baranda, losa || mur)); }
           else if (bal.tipo === 'vidriado') {
             const v = bal.vuelo ?? 1.0, marco = col(bal.baranda, losa || mur);
@@ -660,6 +664,7 @@ function* ficha(F, C, ax, az, y0) { // cede después de cada lado
           else { const v = bal.vuelo ?? 1.2; caja(a, b, y - 0.05, y + 0.15, 0, v, col(bal.losa, losa || mur)); q(a, b, y + 0.15, y + 1.0, v, col(bal.baranda, losa || mur)); q(a + 0.2, b - 0.2, y + 0.2, y + hp - 0.3, 0.03, vid, 1); }
           continue;
         }
+        { const w = R.tipo === 'corrida' ? m - 0.16 : m * (R.ancho ?? 0.5); vano(c - w / 2, c + w / 2, ya, yb, 0.03, 0, f); }
         if (R.tipo === 'corrida') q(t0 + 0.08, t1 - 0.08, ya, yb, R.dist_vidrio ?? 0.03, mez.length ? mez[Math.floor(hash(F.numero * 64 + i, f * 97 + k) * mez.length)] : vid, 1);
         else { const w = m * (R.ancho ?? 0.5), vp = (R.vidrio_pisos || []).find(([a, b]) => f >= a && f <= b); q(c - w / 2, c + w / 2, ya, yb, 0.03, vp ? col(vp[2]) : vid, 1); if (R.marco) caja(c - w / 2 - 0.08, c + w / 2 + 0.08, ya - 0.12, ya, 0, 0.1, col(R.marco)); }
       }
@@ -1094,7 +1099,7 @@ export class Conjuntos {
       for (const e of v.edificios.filter((q) => q.tipo === nombre)) {
         const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo), L = e.largo, W = e.ancho, l = L / 2, w = W / 2;
         let y0 = Infinity; for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) y0 = Math.min(y0, hf.height(e.x + ux * l * i - uz * w * j, e.z + uz * l * i + ux * w * j));
-        const ed = { ...e, y0: y0 - 0.15, cerca, i: this.ed.length, hp: T.alto_piso, n: T.pisos, fam: T.familia === 'torre' ? 1 : 0, villa: v.id };
+        const ed = { ...e, y0: y0 - 0.15, cerca, i: this.ed.length, hp: T.alto_piso, n: T.pisos, fam: T.familia === 'torre' ? 1 : 0, villa: v.id, T };
         this.ed.push(ed); rec.eds.push(ed); this.cerca.push(2); this._ponRejilla(ed);
         let alto;
         if (T.familia === 'block') {
@@ -1154,6 +1159,7 @@ export class Conjuntos {
       const pz = yield* ficha(F, v.colores, ox, oz, y0); yield;
       const pl = yield* fichaLejos(F, v.colores, ox, oz, y0, pz); yield;
       const bolsa = this._junta(`ficha|${uVar}`, 4096, ox, oz, (x0, z0) => new Bolsa(this.group, x0, z0, this._matJunto(uVar, false)));
+      ed.altura = { caras: pz.altura, y: y0 + F.pisos * F.alto_piso, F }; // para altura_viva.js
       const mesh = bolsa.pon(pz, ox, oz, true); partes.push([ed, bolsa.pon(pl, ox, oz, false)]); this.trisFichas = (this.trisFichas || 0) + pz.luz.n / 3;
       const im = { mesh, ed }; this.mallas.push(im); rec.mallas.push(im);
       const k = Math.max(1, Math.round((t1 - t0) / 3)), w = (t1 - t0) / k;

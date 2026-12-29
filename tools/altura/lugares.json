@@ -1,0 +1,20 @@
+[
+ {"n":"san_cristobal","alto":1,"lat":-33.4253,"lon":-70.6332,"sube":14,"rumbo":125,"baja":11,"fov":38},
+ {"n":"santa_lucia","alto":1,"lat":-33.4406,"lon":-70.6437,"sube":28,"rumbo":200,"baja":14,"fov":45},
+ {"n":"renca","alto":1,"lat":-33.4016,"lon":-70.6920,"sube":30,"rumbo":125,"baja":9,"fov":32},
+ {"n":"cerro_blanco","alto":1,"lat":-33.4190,"lon":-70.6425,"sube":30,"rumbo":190,"baja":12,"fov":45},
+ {"n":"paso_nivel","alto":1,"lat":-33.4180,"lon":-70.6010,"sube":22,"rumbo":100,"baja":10,"fov":55},
+ {"n":"calan","alto":1,"lat":-33.3975,"lon":-70.5370,"sube":25,"rumbo":225,"baja":10,"fov":26},
+ {"n":"la_pintana","lat":-33.5835,"lon":-70.6308,"clase":"block"},
+ {"n":"puente_alto","lat":-33.5930,"lon":-70.5790,"clase":"block"},
+ {"n":"pudahuel","lat":-33.4420,"lon":-70.7490,"clase":"block"},
+ {"n":"santiago_centro","lat":-33.4570,"lon":-70.6460,"clase":"torre","min":14},
+ {"n":"estacion_central","lat":-33.4530,"lon":-70.6830,"clase":"torre","min":14},
+ {"n":"san_miguel","lat":-33.4850,"lon":-70.6510,"clase":"torre","min":10},
+ {"n":"nunoa","lat":-33.4555,"lon":-70.6000,"clase":"torre","min":8},
+ {"n":"la_florida","lat":-33.5150,"lon":-70.5980,"clase":"torre","min":10},
+ {"n":"providencia","lat":-33.4300,"lon":-70.6150,"clase":"torre","min":7},
+ {"n":"las_condes","lat":-33.4130,"lon":-70.5800,"clase":"torre","min":8},
+ {"n":"vitacura","lat":-33.3960,"lon":-70.5850,"clase":"torre","min":6},
+ {"n":"villa_frei","lat":-33.4550,"lon":-70.5830,"clase":"villa"}
+]

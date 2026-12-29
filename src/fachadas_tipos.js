@@ -26,7 +26,7 @@ const COMPACTO = [[0, 18, 28, 18, 8, 0, 2, 26, 0], [0, 26, 22, 20, 6, 0, 6, 20, 
 const LIMITE = 36000; // al oriente de aquí empieza la cordillera: los pueblos y centros de esquí tienen sus propias reglas
 const dentro = (x, z, o) => { let c = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const [ax, az] = o[i], [bx, bz] = o[j]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) c = !c; } return c; };
 const cajas = COMUNAS.map(([, o]) => [Math.min(...o.map((p) => p[0])), Math.max(...o.map((p) => p[0])), Math.min(...o.map((p) => p[1])), Math.max(...o.map((p) => p[1]))]);
-const grupo = (x, z) => { for (let i = 0; i < cajas.length; i++) { const b = cajas[i]; if (x > b[0] && x < b[1] && z > b[2] && z < b[3] && dentro(x, z, COMUNAS[i][1])) return COMUNAS[i][0]; } return 8; };
+export const grupo = (x, z) => { for (let i = 0; i < cajas.length; i++) { const b = cajas[i]; if (x > b[0] && x < b[1] && z > b[2] && z < b[3] && dentro(x, z, COMUNAS[i][1])) return COMUNAS[i][0]; } return 8; };
 const placas = new Set(); for (let i = 0; i < PLACAS.length; i += 2) placas.add(PLACAS[i] + ',' + PLACAS[i + 1]);
 const vistas = new Map(); for (let i = 0; i < VISTAS.length; i += 4) vistas.set(VISTAS[i] + ',' + VISTAS[i + 1], [VISTAS[i + 2], VISTAS[i + 3]]);
 const sii = new Map(); if (new URLSearchParams(globalThis.location?.search).get('sii') !== '0') for (let i = 0; i < SII.length; i += 4) sii.set(SII[i] + ',' + SII[i + 1], [SII[i + 2], SII[i + 3]]); // ?sii=0 lo apaga

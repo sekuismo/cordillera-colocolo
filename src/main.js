@@ -46,6 +46,7 @@ import { Aeropuerto } from './aeropuerto.js';
 import { Equipamiento } from './equipamiento.js';
 import { Campo } from './campo.js';
 import { Plazas } from './plazas.js';
+import { AlturaViva } from './altura_viva.js';
 import { Rio } from './rio.js';
 import { Paisaje, sinCasas } from './paisaje.js';
 import { Carve, makeBase, CLASSES as CARVE_CLASSES } from './carve.js';
@@ -383,6 +384,9 @@ vec3 CustomToneMapping(vec3 color) {
   // Se piden aquí para que avancen mientras se espera al worker de tallado.
   // Los grupos de `despues` no se ven al partir: se sacan de la escena, se compilan aparte y vuelven cuando están listos.
   const despues = [vida.group, props.lejos?.group, paisaje?.group, letreros.group, ferias?.group].filter(Boolean).map((g) => ({ g, padre: g.parent }));
+  // lo que se ve en los edificios y sus techos (altura_viva.js); ?altura=0 lo apaga. Entra a la escena cuando su sombreador está listo.
+  const altura = new URLSearchParams(location.search).get('altura') !== '0' ? new AlturaViva({ hf, manifest, env: env.uniforms, props, city, conjuntos, urban, equip, cuadra, liviano: quality.tier !== 'hi', fuera: (x, z) => !!(canchas?.ocupado(x, z) || monumentos?.ocupado(x, z) || estac?.ocupado(x, z) || ferias?.tapa(x, z) || campo?.ocupado(x, z)) }) : null;
+  if (altura) despues.push({ g: altura.group, padre: scene });
   for (const { g, padre } of despues) padre.remove(g);
   // Materiales cuya malla se arma recién al acercarse (o que solo se asignan de cerca): una malla vacía basta para pedirlos.
   const vacia = new THREE.BufferGeometry(), previos = new THREE.Group();
@@ -739,6 +743,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (started) ferias?.update(camera);
     if (started) campo?.update(camera);
     if (started) plazas?.update(camera);
+    if (started) altura?.update(camera, env);
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);
@@ -859,7 +864,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.estac = estac;
   window.__juego.ferias = ferias;
   window.__juego.campo = campo;
-  window.__juego.plazas = plazas;
+  window.__juego.plazas = plazas; window.__juego.altura = altura;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
   activaCache(pedidosWorker);
