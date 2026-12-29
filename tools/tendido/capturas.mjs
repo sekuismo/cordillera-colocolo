@@ -31,7 +31,7 @@ for (const k of cuales) {
   for (let i = 0; i < 200 && iguales < 6; i++) {
     const firma = await pag.evaluate(() => {
       const J = window.__juego; J.scene.visible = false; for (let q = 0; q < 6; q++) J.frame(); for (let q = 0; q < 250; q++) J.roadside.update(J.camera); J.scene.visible = true;
-      const C = 2000, p = J.camera.position; let falta = 0; // las celdas del camino a menos de 450 m, armadas y sin esperar casas
+      const C = 2048, p = J.camera.position; let falta = 0; // las celdas del camino a menos de 450 m, armadas y sin esperar casas
       for (const dx of [-450, 0, 450]) for (const dz of [-450, 0, 450]) { const q = J.roadside.cells.get(Math.floor((p.x + dx) / C) + ',' + Math.floor((p.z + dz) / C)); if (!q || q.espera) falta = 1; }
       falta += J.zones.loading.size + J.zones.queue.length;
       let n = 0, v = 0; J.scene.traverse((o) => { if (o.isMesh && o.geometry.attributes.position) { n++; v += o.geometry.instanceCount > 1 && o.geometry.instanceCount < 1e7 ? o.geometry.instanceCount : o.geometry.attributes.position.count; } });
