@@ -45,6 +45,7 @@ Diferencias de método: la CPU es el promedio de 1.000 cuadros (el reloj del nav
 ## No se probó
 - Un notebook Intel real ni un teléfono: ni los ms de la tarjeta ni el tirón al compilar el sombreador.
 - Caminar largo rato jugando, ni la rama de ferias junta con esta.
+- `main` avanzó durante el trabajo (trenes y aeropuerto): git la junta sin conflictos, pero no se probó junta.
 - `archivos.json` no lista `src/gente.js` ni `src/gente_mallas.js` (no se tocó): hay que regenerarlo al publicar.
 
 ## Para comparar con fotos
