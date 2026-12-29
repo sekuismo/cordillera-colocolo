@@ -22,7 +22,7 @@ for (const s of sitios) {
       P.teleport(a.x, a.z, 0); P.y = aire > 1 ? a.y : J.hf.height(a.x, a.z); P.onDeck = aire > 1;
       const input = { move: { x: 0, y: 1 }, boost: false, lastLook: -10, pointers: new Map(), jumpHeld: false, descend: false }, io = { lookX: 0, lookY: 0, zoom: 0, jump: false };
       let k = 1, alto = 0, salto = 0, t = 0;
-      for (let n = 0; n < 6000 && k < st.length; n++) {
+      for (let n = 0; n < 20000 && k < st.length; n++) {
         const q = st[k], dx = q.x - P.x, dz = q.z - P.z;
         if (Math.hypot(dx, dz) < 0.8) { k++; continue; }
         P.camYaw = Math.atan2(dx, dz); const y0 = P.y; t += 1 / 60;
@@ -34,7 +34,8 @@ for (const s of sitios) {
       if (k < st.length) { // quién no deja pasar: se pregunta a cada uno en el paso siguiente
         const q = st[k], d = Math.hypot(q.x - P.x, q.z - P.z) || 1, x = P.x + ((q.x - P.x) / d) * 0.4, z = P.z + ((q.z - P.z) / d) * 0.4, mueve = (r) => r && Math.hypot(r[0] - x, r[1] - z) > 0.02;
         const h = J.infra.choque(x, z, P.y, P.x, P.z), por = [h && 'puente', mueve(J.props.collide(x, z)) && 'casas o árboles', mueve(J.vida.choca(x, z, P.y, 0.2)) && 'gente o autos', mueve(J.hitos?.choca(x, z, P.y)) && 'hitos', J.paisaje?.choque(x, z, P.y) && 'metro', mueve(J.props.chocaCierro(x, z, P.y)) && 'cierro'].filter(Boolean);
-        traba = { x: +P.x.toFixed(1), z: +P.z.toFixed(1), y: +P.y.toFixed(1), eje: +q.y.toFixed(1), por };
+        const c = P.collide(x, z, P.y), dk = [0.4, 1.5, 3].map((m) => { const X = P.x + ((q.x - P.x) / d) * m, Z = P.z + ((q.z - P.z) / d) * m; return [+P.deck(X, Z).toFixed(1), +J.hf.height(X, Z).toFixed(1)]; });
+        traba = { x: +P.x.toFixed(1), z: +P.z.toFixed(1), y: +P.y.toFixed(1), eje: +q.y.toFixed(1), por, todo: +Math.hypot(c[0] - x, c[1] - z).toFixed(2), piso: dk, onDeck: P.onDeck, v: +P.speed.toFixed(1) };
       }
       return { traba, llego: k >= st.length, parte_en_el_aire_m: +Math.max(0, aire).toFixed(1), avance: `${k}/${st.length}`, falta_m: +Math.hypot(fin.x - P.x, fin.z - P.z).toFixed(1), alto_max: +alto.toFixed(1), salto_max: +salto.toFixed(2) };
     }, { s, vuelta });
