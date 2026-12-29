@@ -38,6 +38,7 @@ const TYPES = [
   { key: 'reja', cell: 15, range: 170, per: 0, max: 5000 },  // cierros de antejardín: solo salen de los edificios reales (ver _step y cierros.js)
   { key: 'palma', cell: 26, range: 560, per: 0, max: 1500 },  // palmeras: solo donde el dato dice que hay una (ver _step)
 ];
+const VACIA = new Float32Array(0); // celda sin nada: una sola para todas (no se puede escribir en ella)
 // Sobre esta altitud del terreno (m s. n. m.) no se dibuja ningún árbol de los datos; los inventados ya se acaban a
 // los 2.300. Los datos no se tocan: con Infinity vuelven a verse.
 const TOPE_ARBOLES = 2600;
@@ -1222,7 +1223,7 @@ export class Props {
     if (!l) {
       if (ti === 6) this._siembraAlamos(ix, iz, out);
       if (ti === 3) this._verdes(ix, iz, out);
-      return new Float32Array(out);
+      return out.length ? new Float32Array(out) : VACIA;
     }
     for (let k = 0; k < l.length; k += 5) {
       const x = l[k], z = l[k + 1], T = this.teselas;
@@ -1243,7 +1244,7 @@ export class Props {
     }
     if (ti === 6) this._siembraAlamos(ix, iz, out);
     if (ti === 3) this._verdes(ix, iz, out);
-    return new Float32Array(out);
+    return out.length ? new Float32Array(out) : VACIA;
   }
   // Plantas del frente de las casas (cierros.js, jardin), con la malla de hojas de los árboles y la copa hasta el suelo: la 4 queda
   // detrás del cierro, ya corrido al fondo de la vereda; la 5, en la franja, si la hay y no está pavimentada. Nunca dentro de una
@@ -1591,14 +1592,13 @@ export class Props {
   _rebuild(t, ti, cx, cz) {
     t.cx = cx; t.cz = cz;
     const R = Math.ceil(t.range / t.cell), ax = (cx + 0.5) * t.cell, az = (cz + 0.5) * t.cell;
-    const keep = new Map(), lods = t.lods, far2 = lods.length > 1 ? t.lod * t.lod : Infinity;
+    const cache = t.cache, lods = t.lods; let celdas = 0; const far2 = lods.length > 1 ? t.lod * t.lod : Infinity;
     for (const l of lods) l.n = 0;
     for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
       if (dx * dx + dz * dz > (R + 0.5) * (R + 0.5)) continue;
       const key = (cx + dx) * 65536 + (cz + dz);
-      let c = t.cache.get(key);
-      if (!c) { c = this._cell(t, ti, cx + dx, cz + dz); const m = this.matas && (ti === 3 || ti === 6 || ti === 8 || ti === 9) ? this.matas(ti, cx + dx, cz + dz, t.cell) : null; if (m && m.length) c = Float32Array.from([...c, ...m]); /* arbustos de la cumbre (cumbre.js) y borde del camino (borde.js) */ if (ti === 5 && c.length) { c.pie = this._pies(c); c.tipo = this._tipos(c); } }
-      keep.set(key, c);
+      let c = cache.get(key); celdas++;
+      if (!c) { c = this._cell(t, ti, cx + dx, cz + dz); const m = this.matas && (ti === 3 || ti === 6 || ti === 8 || ti === 9) ? this.matas(ti, cx + dx, cz + dz, t.cell) : null; if (m && m.length) c = Float32Array.from([...c, ...m]); /* arbustos de la cumbre (cumbre.js) y borde del camino (borde.js) */ if (ti === 5 && c.length) { c.pie = this._pies(c); c.tipo = this._tipos(c); } cache.set(key, c); }
       if (ti === 6 && !this._alamoOn) {
         for (let i = 5; i < c.length; i += 6) { const k = Math.floor(c[i]); if (k === 0 || k === 4) { this._activaAlamoCerca(); break; } }
       }
@@ -1610,7 +1610,9 @@ export class Props {
         sv[n * 2] = c[i + 4]; sv[n * 2 + 1] = c[i + 5]; if (c.pie) l.iPie.array[n] = c.pie[i / 6]; if (l.iTipo) l.iTipo.array[n] = c.tipo ? c.tipo[i / 6] : 0; l.n++;
       }
     }
-    t.cache = keep; t.ax = ax; t.az = az;
+    // Se sueltan las celdas que quedaron fuera del alcance. Copiar las demás a un Map nuevo costaba varios milisegundos por paso.
+    if (cache.size > celdas) for (const k of cache.keys()) { const i = Math.round(k / 65536), dx = i - cx, dz = k - i * 65536 - cz; if (dx * dx + dz * dz > (R + 0.5) * (R + 0.5)) cache.delete(k); }
+    t.ax = ax; t.az = az;
     for (const l of lods) {
       l.mesh.geometry.instanceCount = l.n; l.mesh.visible = l.n > 0;
       l.iPR.clearUpdateRanges(); l.iPR.addUpdateRange(0, l.n * 4); l.iPR.needsUpdate = true;
