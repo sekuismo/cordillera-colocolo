@@ -29,11 +29,12 @@
     ciudadBase = [...por.values()].map((l) => {
       const q = new Geo(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]);
       q.setIndex(new Ind(new Uint32Array(l), 1));
+      // La misma esfera que arma city.js: la de la caja del cuadro.
+      const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+      for (const i of l) for (let e = 0; e < 3; e++) { const v = P.array[3 * i + e]; min[e] = Math.min(min[e], v); max[e] = Math.max(max[e], v); }
       q.boundingSphere = J.city.mesh.children[0].geometry.boundingSphere.clone();
-      const c = q.boundingSphere.center.set(0, 0, 0); let r = 0;
-      for (const i of l) c.x += P.getX(i) / l.length, c.y += P.getY(i) / l.length, c.z += P.getZ(i) / l.length;
-      for (const i of l) r = Math.max(r, Math.hypot(P.getX(i) - c.x, P.getY(i) - c.y, P.getZ(i) - c.z));
-      q.boundingSphere.radius = r;
+      q.boundingSphere.center.set((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2);
+      q.boundingSphere.radius = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2;
       const m = new Malla(q, J.city.mesh.material); m.matrixAutoUpdate = false; return m;
     });
   }

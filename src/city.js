@@ -211,9 +211,16 @@ export class City {
     this.tris = B.pos.length / 9;
   }
   // Los mismos triángulos repartidos en cuadros de 8 km. Comparten los búferes: cada cuadro es una malla con su lista de vértices, y se dibuja solo si se ve.
+  // La lista apunta una sola vez a los vértices repetidos (las dos esquinas que comparten los triángulos de cada cara), así la
+  // tarjeta los calcula una vez: un tercio menos de vértices, la misma imagen.
   _trozos() {
     const g = this.mesh.geometry, P = g.attributes.position, L = 8000, por = new Map(), v = new THREE.Vector3();
-    for (let i = 0; i < P.count; i += 3) { const k = Math.floor(P.getX(i) / L) * 4096 + Math.floor(P.getZ(i) / L), l = por.get(k); if (l) l.push(i, i + 1, i + 2); else por.set(k, [i, i + 1, i + 2]); }
+    const datos = Object.values(g.attributes).map((a) => a.array), igual = new Uint32Array(P.count); // el primer vértice idéntico a cada uno
+    for (let i = 0; i < P.count; i++) {
+      igual[i] = i;
+      for (let j = i - 1; j >= 0 && j >= i - 6; j--) if (datos.every((a) => a[3 * i] === a[3 * j] && a[3 * i + 1] === a[3 * j + 1] && a[3 * i + 2] === a[3 * j + 2])) { igual[i] = igual[j]; break; }
+    }
+    for (let i = 0; i < P.count; i += 3) { const k = Math.floor(P.getX(i) / L) * 4096 + Math.floor(P.getZ(i) / L); let l = por.get(k); if (!l) por.set(k, (l = [])); l.push(igual[i], igual[i + 1], igual[i + 2]); }
     for (const l of por.values()) {
       const q = new THREE.BufferGeometry(), caja = new THREE.Box3(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]);
       for (const i of l) caja.expandByPoint(v.fromBufferAttribute(P, i));
