@@ -1,0 +1,72 @@
+# Las pruebas de tools/pruebas en cada empuje. Sin secretos, solo lectura y con las acciones fijadas por SHA.
+name: pruebas
+on:
+  push:
+    branches: [main, 'claude/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: tools
+
+jobs:
+  nodo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm, cache-dependency-path: tools/package-lock.json }
+      - run: npm ci
+      # Las pruebas de sw.js comparan contra el sw.js de antes, que está en la historia.
+      - run: git fetch --no-tags --depth=1 origin 11556ddde60da905994c7a44ef058254eaaf99cd
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: chromium
+        with: { path: ~/.cache/ms-playwright, key: 'chromium-${{ runner.os }}-${{ hashFiles(''tools/package-lock.json'') }}' }
+      - run: npx playwright install chromium
+        if: steps.chromium.outputs.cache-hit != 'true'
+      - run: npx playwright install-deps chromium
+      - run: npm run test:nodo
+
+  huella:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      # No necesita instalar nada. El resumen de qué cambió queda en la página de la corrida.
+      - run: npm run test:huella
+        env:
+          PARTE: ${{ matrix.parte }}/4
+
+  juego:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4, 5, 6, 7, 8] # hay 8 pruebas: una por trabajo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm, cache-dependency-path: tools/package-lock.json }
+      - run: npm ci
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: chromium
+        with: { path: ~/.cache/ms-playwright, key: 'chromium-${{ runner.os }}-${{ hashFiles(''tools/package-lock.json'') }}' }
+      - run: npx playwright install chromium
+        if: steps.chromium.outputs.cache-hit != 'true'
+      - run: npx playwright install-deps chromium
+      - run: npm run test:juego -- --shard=${{ matrix.parte }}/8
