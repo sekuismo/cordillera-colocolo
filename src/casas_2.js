@@ -19,8 +19,14 @@ function cercanos(x, z) { // puntos que pueden ser el más cercano desde alguna 
   }
   return l;
 }
-// Nombre de la comuna (aproximada fuera de las cuatro con límite), o null.
+// Nombre de la comuna (aproximada fuera de las cuatro con límite), o null. Se guarda por cuadrado de 32 m: se pregunta por cada casa.
+const sabidas = new Map();
 export function comuna(x, z) {
+  const k = Math.floor(x / 32) * 16384 + Math.floor(z / 32); let c = sabidas.get(k);
+  if (c === undefined) sabidas.set(k, (c = busca((Math.floor(x / 32) + 0.5) * 32, (Math.floor(z / 32) + 0.5) * 32)));
+  return c;
+}
+function busca(x, z) {
   const p = comunaDe(x, z); if (p >= 0) return POLIGONOS[p];
   let m = null, d = LEJOS * LEJOS;
   for (const q of cercanos(x, z)) { const e = (q[0] - x) ** 2 + (q[1] - z) ** 2; if (e < d) { d = e; m = q[2]; } }
@@ -64,63 +70,75 @@ export function codigo(x, z, ficha, cara, libre) {
 export const partes = (cod) => { const n = (cod - 2) & 16383; return { ficha: n & 31, cara: (n >> 5) & 3, color: (n >> 7) & 7, dueno: (n >> 10) & 7, libre: (n >> 13) & 1 }; };
 export const pendiente = (cod, W) => Math.min(1.3, W / 5.4) * CASAS2[(cod - 2) & 31].pend;
 
-// Cara que mira a la calle y si hay sitio delante. giro: el de la instancia; n: lo que entrega streets.nearest.
-export function frente(n, giro, L, W) {
-  if (!n) return [L >= W ? 2 : 0, false];
-  const co = Math.cos(giro), si = Math.sin(giro), lx = -(co * n.nx - si * n.nz), lz = -(si * n.nx + co * n.nz); // hacia la calle, en la casa
-  const cara = Math.abs(lx) > Math.abs(lz) ? (lx > 0 ? 0 : 1) : lz > 0 ? 2 : 3;
-  const libre = n.d - n.hw - (cara < 2 ? L : W) / 2; // del muro al borde de la calzada
-  return [cara, libre > 2.6];
-}
-
-// La llamada de props.js por cada casa que arma: el código, o 0 si queda como estaba.
-export function casa2(x, z, giro, L, W, pisos, pegada, clase, calles) {
+// La llamada de props.js por cada casa al repartir la zona: ficha, color y variante (sin cara ni sitio), o 0 si queda como estaba.
+export function casa2(x, z, L, W, pisos, pegada, clase) {
   if (pisos > 2 || L * W < 16 || L * W > 420) return 0;
   const com = comuna(x, z); if (!com) return 0;
-  const [cara, libre] = frente(calles && calles.nearest(x, z, 40), giro, L, W);
-  const cod = codigo(x, z, elige(x, z, { comuna: com, area: L * W, pisos, pegada, clase }), cara, libre);
-  if (!libre) return cod;
-  const co = Math.cos(giro), si = Math.sin(giro);
-  for (const [px, pz] of huellaPiezas(cod, L, W)) { // lo que sobresale no puede pisar otra casa ni la calzada de la esquina
-    const dx = co * px + si * pz, dz = co * pz - si * px;
-    if (calles && calles.pisa && calles.pisa(x + dx, z + dz, 0.1)) return cod - 8192;
-  }
-  return cod;
+  return codigo(x, z, elige(x, z, { comuna: com, area: L * W, pisos, pegada, clase }), 0, false);
 }
-export const clave = (x, z) => Math.round(Math.fround(x) * 16) * 4194304 + Math.round(Math.fround(z) * 16);
+// La casa en el mapa de su zona (de 4096 m): 15 bits por eje, a 1/8 m. Con números chicos el mapa no deja basura.
+export const clave = (x, z) => ((Math.round(Math.fround(x) * 8) & 32767) << 15) | (Math.round(Math.fround(z) * 8) & 32767);
 
-// Puntos (x, z locales a la casa) que cubren las piezas que sobresalen del muro: el mismo cálculo de pieza2, para revisarlo en Node.
-export function huellaPiezas(cod, L, W) {
-  const p = partes(cod), b = CASAS2[p.ficha].piezas, Lf = p.cara < 2 ? W : L, medio = p.cara < 2 ? L / 2 : W / 2;
-  if (!p.libre) return [];
-  const [ancho, sale] = b & 8 ? [Lf / 2, 0.16] : b & 4 ? [Lf * 0.48, 1.15] : b & 1 && !(p.dueno & 1) ? [Math.min(Lf * 0.3, 1.5), 0.65] : [0, 0];
-  const o = []; if (!sale) return o;
-  for (let i = -6; i <= 6; i++) for (const f of [0.15, 0.55, 1]) {
-    const a = (ancho * i) / 6, s = medio + sale * f;
+// El rectángulo de la pieza que sobresale del muro: [medio ancho, cuánto sale], o null.
+export function saliente(cod, L, W) {
+  const p = partes(cod), b = CASAS2[p.ficha].piezas, Lf = p.cara < 2 ? W : L;
+  return b & 8 ? [Lf / 2, 0.16] : b & 4 ? [Lf * 0.48, 1.15] : b & 1 && !(p.dueno & 1) ? [Math.min(Lf * 0.3, 1.5), 0.65] : null;
+}
+// Puntos (x, z locales a la casa) que cubren ese rectángulo, cada `paso` m a lo más.
+export function huellaPiezas(cod, L, W, paso = 0.5) {
+  const p = partes(cod), r = p.libre && saliente(cod, L, W), o = []; if (!r) return o;
+  const medio = p.cara < 2 ? L / 2 : W / 2, n = Math.max(2, Math.ceil((2 * r[0]) / paso));
+  for (let i = 0; i <= n; i++) for (const f of [0.15, 0.55, 1]) {
+    const a = r[0] * ((2 * i) / n - 1), s = medio + r[1] * f;
     o.push(p.cara === 2 ? [a, s] : p.cara === 3 ? [-a, -s] : p.cara === 0 ? [s, -a] : [-s, a]);
   }
   return o;
 }
-
-// Lo que sobresale no puede pisar una vereda ni otra casa: se mira al armar cada celda (props.js, _tipos), con las casas ya
-// corridas (casas: listas [x, z, giro, sc, v] por celda de `lado` m) y las veredas que haya (llegan después y rehacen la celda).
-export function sinEstorbo(cod, x, z, giro, sc, casas, lado, veredas, grandes) {
-  if (!partes(cod).libre || sc >= 0) return cod;
-  const L = Math.floor(-sc / 1000) * 0.1, W = (-sc % 1000) * 0.1, puntos = huellaPiezas(cod, L, W); if (!puntos.length) return cod;
-  const co = Math.cos(giro), si = Math.sin(giro), P = puntos.map(([px, pz]) => [x + co * px + si * pz, z - si * px + co * pz]);
-  if (veredas && P.some(([a, b]) => veredas.en(a, b))) return cod - 8192;
-  const i = Math.floor(x / lado), j = Math.floor(z / lado), R = Math.hypot(L, W) / 2 + 1.5;
-  const listas = [...(grandes || [])]; // las naves de más de 60 m tienen su centro lejos: van aparte
-  for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) { const l = casas.get((i + a) * 65536 + j + b); if (l) listas.push(l); }
-  for (const l of listas) {
-    for (let k = 0; k < l.length; k += 5) {
-      const q = -l[k + 3], dx = x - l[k], dz = z - l[k + 1]; if (q <= 0 || (Math.abs(dx) < 0.01 && Math.abs(dz) < 0.01 && Math.abs(q + sc) < 0.5)) continue; // ella misma
-      const hl = Math.floor(q / 1000) * 0.05, hw = (q % 1000) * 0.05; if (Math.hypot(dx, dz) > R + Math.hypot(hl, hw)) continue;
-      const c2 = Math.cos(l[k + 2]), s2 = Math.sin(l[k + 2]);
-      if (P.some(([px, pz]) => { const u = px - l[k], w = pz - l[k + 1]; return Math.abs(c2 * u - s2 * w) < hl && Math.abs(s2 * u + c2 * w) < hw; })) return cod - 8192;
-    }
+const PIEZA = {}; // la que se está probando: sin crear nada por casa
+function choca(l) {
+  const P = PIEZA;
+  for (let k = 0; k < l.length; k += 5) {
+    const q = -l[k + 3]; if (q <= 0) continue;
+    const hl = Math.floor(q / 1000) * 0.05, hw = (q % 1000) * 0.05, dx = l[k] - P.x, dz = l[k + 1] - P.z, r = P.R + hl + hw;
+    if (dx * dx + dz * dz > r * r || (Math.abs(dx) < 0.01 && Math.abs(dz) < 0.01 && Math.abs(q + P.sc) < 0.5)) continue; // lejos, o ella misma
+    if (cruzan(P.cx, P.cz, P.al, P.aw, P.co, P.si, l[k], l[k + 1], hl, hw, Math.cos(l[k + 2]), Math.sin(l[k + 2]))) return true;
   }
-  return cod;
+  return false;
+}
+// ¿Se tocan dos rectángulos girados? (cx, cz, medio a lo largo de su x local, medio a lo ancho, cos, sin del giro)
+function cruzan(ax, az, al, aw, ac, as, bx, bz, bl, bw, bc, bs) {
+  const dx = bx - ax, dz = bz - az, k = Math.abs(ac * bc + as * bs), m = Math.abs(ac * bs - as * bc);
+  return Math.abs(ac * dx - as * dz) < al + bl * k + bw * m && Math.abs(as * dx + ac * dz) < aw + bl * m + bw * k &&
+    Math.abs(bc * dx - bs * dz) < bl + al * k + aw * m && Math.abs(bs * dx + bc * dz) < bw + al * m + aw * k;
+}
+// Lo que falta se sabe al armar cada celda (props.js, _tipos), con las casas ya corridas: la cara que da a la calle y si lo que
+// sobresale cabe sin pisar calzada, vereda ni otra casa. calles: streets; casas: listas [x, z, giro, sc, v] por celda de `lado` m;
+// grandes: las de más de 60 m; las veredas llegan después y rehacen la celda.
+export function completa(cod, x, z, giro, sc, calles, casas, lado, veredas, grandes) {
+  if (sc >= 0) return cod;
+  const L = Math.floor(-sc / 1000) * 0.1, W = (-sc % 1000) * 0.1, co = Math.cos(giro), si = Math.sin(giro);
+  const n = calles && calles.nearest(x, z, 40);
+  let cara = L >= W ? 2 : 0, hueco = -1;
+  if (n) { // hacia la calle, en coordenadas de la casa
+    const lx = -(co * n.nx - si * n.nz), lz = -(si * n.nx + co * n.nz);
+    cara = Math.abs(lx) > Math.abs(lz) ? (lx > 0 ? 0 : 1) : lz > 0 ? 2 : 3;
+    hueco = n.d - n.hw - (cara < 2 ? L : W) / 2; // del muro al borde de la calzada
+  }
+  cod += 32 * cara;
+  const r = hueco > 2.6 && saliente(cod, L, W), medio = cara < 2 ? L / 2 : W / 2;
+  if (!r) return hueco > 2.6 ? cod + 8192 : cod;
+  // la pieza como rectángulo en el mundo
+  const out = medio + r[1] / 2 + 0.02, [px, pz] = cara === 2 ? [0, out] : cara === 3 ? [0, -out] : cara === 0 ? [out, 0] : [-out, 0];
+  const cx = x + co * px + si * pz, cz = z - si * px + co * pz, al = cara < 2 ? r[1] / 2 : r[0], aw = cara < 2 ? r[0] : r[1] / 2;
+  for (const [a, b] of huellaPiezas(cod + 8192, L, W, 0.25)) { // contra las veredas y la calzada de la esquina
+    const qx = x + co * a + si * b, qz = z - si * a + co * b;
+    if ((veredas && veredas.en(qx, qz)) || (calles.pisa && calles.pisa(qx, qz, 0.1))) return cod;
+  }
+  const i = Math.floor(x / lado), j = Math.floor(z / lado), R = Math.hypot(r[0], medio + r[1]);
+  PIEZA.x = x; PIEZA.z = z; PIEZA.sc = sc; PIEZA.R = R; PIEZA.cx = cx; PIEZA.cz = cz; PIEZA.al = al; PIEZA.aw = aw; PIEZA.co = co; PIEZA.si = si;
+  for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) { const l = casas.get((i + a) * 65536 + j + b); if (l && choca(l)) return cod; }
+  if (grandes) for (const l of grandes) if (choca(l)) return cod;
+  return cod + 8192;
 }
 
 // ---------- piezas de cerca (26 triángulos) ----------

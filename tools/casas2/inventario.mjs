@@ -23,14 +23,14 @@ function firmaAntes(giro, v) {
 if (r.includes('--hijo')) {
   const J = await montar({ repo, busqueda: antes ? '?casas2=0' : '' }), C = await import(pathToFileURL(path.join(repo, 'src/casas_2.js')).href), { CASAS2 } = await import(pathToFileURL(path.join(repo, 'src/casas_fichas.js')).href);
   const out = { comunas: {}, casas: 0, tramos: 0, tramosIgual: 0, ejemplos: [], enVilla: 0, sinCalle: 0 };
-  let mapa = null; const suelta = J.props.dropZone.bind(J.props); J.props.dropZone = (k) => { mapa = new Map(J.props.casas2 || []); suelta(k); };
+  let mapa = null; const suelta = J.props.dropZone.bind(J.props); J.props.dropZone = (k) => { mapa = new Map([...(J.props.casas2 || [])].map(([z, m]) => [z, new Map(m)])); suelta(k); };
   for (const k of JSON.parse(fs.readFileSync(op('hijo'), 'utf8'))) {
     const z = await J.zona(k, { crudo: true }); const d = z.datos, S = J.props.streets, calles = new Map();
     for (let i = 0; i < d.length; i += 5) {
       const x = d[i], zz = d[i + 1], giro = d[i + 2], sc = d[i + 3], v = d[i + 4]; if (sc >= 0 || v >= 3) continue;
       const q = -sc, L = Math.floor(q / 1000) / 10, W = (q % 1000) / 10;
       let f = firmaAntes(giro, v);
-      const cod = mapa?.get(C.clave(x, zz));
+      const cod = mapa?.get(Math.floor(x / J.manifest.zones.size) * 1024 + Math.floor(zz / J.manifest.zones.size))?.get(C.clave(x, zz));
       if (cod) { const p = C.partes(cod); f = { tipo: CASAS2[p.ficha].id, firma: `${p.ficha}|${p.color}|${p.dueno}|${Math.max(1, Math.floor(v))}` }; }
       const com = C.comuna(x, zz) || '(fuera)', t = (out.comunas[com] ||= {}); t[f.tipo] = (t[f.tipo] || 0) + 1; out.casas++;
       const n = S?.nearest(x, zz, 40); if (!n) { out.sinCalle++; continue; }

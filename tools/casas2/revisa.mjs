@@ -13,7 +13,7 @@ if (op('hijo')) {
   const indice = JSON.parse(fs.readFileSync(path.join(repo, 'data/veredas/indice.json'), 'utf8'));
   const V = new Veredas({ base: pathToFileURL(path.join(repo, 'data/veredas/')), indice, hf: J.hf, env: {}, shadowTex: null, manifest: J.manifest, alCargar: () => {} });
   const out = { casas: 0, conPiezas: 0, calzada: 0, vereda: 0, casa: 0, sinVeredas: 0, ejemplos: [] };
-  let mapa = null; const suelta = J.props.dropZone.bind(J.props); J.props.dropZone = (k) => { mapa = new Map(J.props.casas2 || []); suelta(k); };
+  let mapa = null; const suelta = J.props.dropZone.bind(J.props); J.props.dropZone = (k) => { mapa = new Map([...(J.props.casas2 || [])].map(([z, m]) => [z, new Map(m)])); suelta(k); };
   for (const k of JSON.parse(fs.readFileSync(op('hijo'), 'utf8'))) {
     const d = (await J.zona(k, { crudo: true })).datos, [zi, zj] = k.split('_').map(Number), S = J.manifest.zones.size, G = new Map(), casas = [], suyas = [], celdas = new Map(), grandes = [];
     V.zonas.clear(); for (let x = zi * S; x <= (zi + 1) * S; x += V.lado) for (let z = zj * S; z <= (zj + 1) * S; z += V.lado) V._pide(x, z);
@@ -21,17 +21,17 @@ if (op('hijo')) {
     if (V.faltan(zi * S, zj * S, S - 1)) out.sinVeredas++;
     for (let i = 0; i < d.length; i += 5) {
       const sc = d[i + 3]; if (sc >= 0) continue;
-      const q = -sc, c = { x: d[i], z: d[i + 1], g: d[i + 2], L: Math.floor(q / 1000) / 10, W: (q % 1000) / 10, v: d[i + 4], cod: mapa.get(C.clave(d[i], d[i + 1])) };
+      const q = -sc, c = { x: d[i], z: d[i + 1], g: d[i + 2], L: Math.floor(q / 1000) / 10, W: (q % 1000) / 10, v: d[i + 4], cod: mapa.get(Math.floor(d[i] / S) * 1024 + Math.floor(d[i + 1] / S))?.get(C.clave(d[i], d[i + 1])) };
       if (c.cod) suyas.push(c);
       c.co = Math.cos(c.g); c.si = Math.sin(c.g); casas.push(c);
       const n5 = Math.floor(c.x / 15) * 65536 + Math.floor(c.z / 15); if (!celdas.has(n5)) celdas.set(n5, []); celdas.get(n5).push(c.x, c.z, c.g, sc, c.v);
       if (Math.max(c.L, c.W) > 60) grandes.push(c.x, c.z, c.g, sc, c.v);
       const R = Math.hypot(c.L, c.W) / 2; for (let a = Math.floor((c.x - R) / 16); a <= Math.floor((c.x + R) / 16); a++) for (let b = Math.floor((c.z - R) / 16); b <= Math.floor((c.z + R) / 16); b++) { const n = a * 1e6 + b; if (!G.has(n)) G.set(n, []); G.get(n).push(c); }
     }
-    for (const c of suyas) c.cod = C.sinEstorbo(c.cod, c.x, c.z, c.g, -(Math.round(c.L * 10) * 1000 + Math.round(c.W * 10)), celdas, 15, V, [grandes]); // como props.js al armar la celda
+    for (const c of suyas) c.cod = C.completa(c.cod, c.x, c.z, c.g, -(Math.round(c.L * 10) * 1000 + Math.round(c.W * 10)), J.props.streets, celdas, 15, V, [grandes]); // como props.js al armar la celda
     for (const c of casas) {
       if (!c.cod || c.v >= 3) continue; out.casas++;
-      const pts = C.huellaPiezas(c.cod, c.L, c.W); if (!pts.length) continue; out.conPiezas++;
+      const pts = C.huellaPiezas(c.cod, c.L, c.W, 0.25); if (!pts.length) continue; out.conPiezas++;
       let mal = null;
       for (const [px, pz] of pts) {
         const x = c.x + c.co * px + c.si * pz, z = c.z - c.si * px + c.co * pz;

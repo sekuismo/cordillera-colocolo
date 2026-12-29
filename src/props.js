@@ -13,7 +13,7 @@ import { tipoBajo, TIPOS_GLSL, MODULO } from './fachadas_tipos.js';
 import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
 import { PAREDES, COMUNES } from './pueblos.js';
 import { casaDe, pegadas, TECHO_GLSL, CASAS_GLSL } from './casas_tipos.js';
-import { APAGADO as SIN_CASAS2, casa2, clave as clave2, sinEstorbo, piezas as piezas2, C2_VERT, C2_FRAG } from './casas_2.js';
+import { APAGADO as SIN_CASAS2, casa2, clave as clave2, completa as completa2, piezas as piezas2, C2_VERT, C2_FRAG } from './casas_2.js';
 import { tonoVisto } from './muro_color.js';
 import { fichaDe } from './casas_fichas.js';
 import { MARCA, CARAS, antetecho, esLocal, LOCAL_VERT, LOCAL_GLSL } from './frentes_local.js';
@@ -944,6 +944,7 @@ export class RiverIndex {
 }
 
 const CERO = [0, 0];
+const zonaDe = (x, z, S) => Math.floor(x / S) * 1024 + Math.floor(z / S);
 // Tono de muro y color de techo en un número bajo 199: tono * 10 + color. Desde el tono 17 quedan 28 lugares: cuatro tonos por siete colores (los de casa).
 const codigoMuro = (tono, color) => (tono < 17 ? tono * 10 + color : 170 + (tono - 17) * 7 + Math.min(6, color));
 export class Props {
@@ -1181,8 +1182,9 @@ export class Props {
       const altoCasa = zr && zr.casa && floors < 2 ? 0.72 + r * 0.16 : Math.min(99, floors) + seed * 0.999;
       const gira = ficha && ficha.gira && L < 99, Lc = gira ? W : L, Wc = gira ? L : W; // gira: la cumbrera va por el otro lado de la huella
       // Galpón: no lo relevado, con ficha, partido a mano, con local o con color visto en foto.
+      let esG = false;
       if (this.esGalpon && L * W >= 150 && floors <= 2 && !rv && !ficha && !partido && cara < 0 && tonoVisto(sx, sz) < 0 && this.esGalpon(x, z)) {
-        const k = Math.fround(px + li[0]) + ',' + Math.fround(pz + li[1]); (this.galpones ||= new Set()).add(k); let l = (this.galponesZona ||= new Map()).get(job.key); if (!l) this.galponesZona.set(job.key, (l = [])); l.push(k);
+        const k = Math.fround(px + li[0]) + ',' + Math.fround(pz + li[1]); esG = true; (this.galpones ||= new Set()).add(k); let l = (this.galponesZona ||= new Map()).get(job.key); if (!l) this.galponesZona.set(job.key, (l = [])); l.push(k);
       }
       if (!this.tapada?.(px + li[0], pz + li[1]) && !this.vias?.some((v) => v.casa(px + li[0], pz + li[1], -B[n + 4], L, W))) // bajo un techo de bencinera, marquesina o copa no se dibuja casa (servicentros.js), ni sobre una vía, un andén o una pista
       push(5, px + li[0], pz + li[1], (gira ? -((B[n + 4] + Math.PI / 2) % Math.PI) : -B[n + 4]) - (vueltas + 200 * (tipoBajo(sx, sz, sl, sw, floors, !!rv) + 1)) * 2 * Math.PI, -(Math.min(3200, Math.round(Lc * 10)) * 1000 + Math.min(999, Math.round(Wc * 10))), altoCasa);
@@ -1198,9 +1200,9 @@ export class Props {
       if (!SIN_CASAS2 && Math.max(L, W) > 60) { let l = (this.grandes ||= new Map()).get(job.key); if (!l) this.grandes.set(job.key, (l = [])); l.push(px + li[0], pz + li[1], -B[n + 4], -(Math.min(3200, Math.round(L * 10)) * 1000 + Math.min(999, Math.round(W * 10))), 0); }
       // Tipo santiaguino (casas_2.js): lo relevado, con ficha, con local, galpones y zonas rurales con reglas propias quedan igual.
       if (!SIN_CASAS2 && !rv && !ficha && cara < 0 && !(zr && zr.casa)) {
-        const gx = Math.fround(px + li[0]), gz = Math.fround(pz + li[1]), cl = this.epoca ? this.epoca.clase(...(origen ? [origen[0], origen[1]] : [sx, sz])) & 31 : 0;
-        const cod = this.galpones?.has(gx + ',' + gz) ? 0 : casa2(gx, gz, -B[n + 4], L, W, floors, peg, casa.epoca === 14 ? 5 : cl === 5 ? 0 : cl, this.streets);
-        if (cod) { const k = clave2(gx, gz); (this.casas2 ||= new Map()).set(k, cod + (tonoVisto(sx, sz) >= 0 ? 16384 : 0)); let l = (this.casas2Zona ||= new Map()).get(job.key); if (!l) this.casas2Zona.set(job.key, (l = [])); l.push(k); }
+        const gx = px + li[0], gz = pz + li[1], cl = this.epoca ? this.epoca.clase(origen ? origen[0] : sx, origen ? origen[1] : sz) & 31 : 0;
+        const cod = esG ? 0 : casa2(gx, gz, L, W, floors, peg, casa.epoca === 14 ? 5 : cl === 5 ? 0 : cl);
+        if (cod) { const k = zonaDe(gx, gz, this.zoneSize); let m = (this.casas2 ||= new Map()).get(k); if (!m) this.casas2.set(k, (m = new Map())); m.set(clave2(gx, gz), cod + (tonoVisto(sx, sz) >= 0 ? 16384 : 0)); }
       }
       // Cierro del antejardín: se arma después, por cuadra, cuando ya están las casas de la zona (ver _cierra).
       const cierre = (partido && origen[4] > 1 ? 'ninguno' : null) || (rv && rv.cierre) || cierreRural(x, z) || cierroVisto(x, z) || (casa.epoca === 13 ? 'ninguno' : null) || (cara >= 0 ? (hash2(Math.round((px + li[0]) * 4), Math.round((pz + li[1]) * 4), 57) < 0.16 ? 'reja' : 'ninguno') : null); // el local, como en _abreLocales; el adobe de fachada continua no tiene antejardín ni reja
@@ -1309,7 +1311,7 @@ export class Props {
   }
   dropZone(key) {
     this.esperan?.delete(key); for (const k of this.galponesZona?.get(key) || []) this.galpones.delete(k); this.galponesZona?.delete(key);
-    for (const k of this.casas2Zona?.get(key) || []) this.casas2.delete(k); this.casas2Zona?.delete(key); this.grandes?.delete(key);
+    if (this.casas2) { const [i, j] = key.split('_'); this.casas2.delete(i * 1024 + +j); } this.grandes?.delete(key);
     for (const j of this.jobs) if (j.key === key) for (let k = 0; k < j.put.length; k += 2) this.real[j.put[k]].delete(j.put[k + 1]);
     this.jobs = this.jobs.filter((j) => j.key !== key);
     const put = this.zoneCells.get(key); if (!put) return;
@@ -1652,7 +1654,7 @@ export class Props {
     const q = -lista[en + 3], v = lista[en + 4];
     return { x: lista[en], z: lista[en + 1], rot: lista[en + 2] % (2 * Math.PI), L: Math.floor(q / 1000) * 0.1, W: (q - Math.floor(q / 1000) * 1000) * 0.1, floors: Math.floor(v), semilla: v, alza: esLocal(lista[en + 2]) ? antetecho(v) : 0 };
   }
-  _tipos(c) { const o = new Float32Array(c.length / 6); if (this.galpones) for (let i = 0; i < c.length; i += 6) if (this.galpones.has(c[i] + ',' + c[i + 2])) o[i / 6] = 1; if (this.casas2) for (let i = 0; i < c.length; i += 6) if (!o[i / 6]) { const q = this.casas2.get(clave2(c[i], c[i + 2])); if (q) o[i / 6] = sinEstorbo(q, c[i], c[i + 2], c[i + 3], c[i + 4], this.real[5], this.types[5].cell, this.veredas, this.grandes?.values()); } return o; }
+  _tipos(c) { const o = new Float32Array(c.length / 6); if (this.galpones) for (let i = 0; i < c.length; i += 6) if (this.galpones.has(c[i] + ',' + c[i + 2])) o[i / 6] = 1; if (this.casas2) for (let i = 0; i < c.length; i += 6) if (!o[i / 6]) { const q = this.casas2.get(zonaDe(c[i], c[i + 2], this.zoneSize))?.get(clave2(c[i], c[i + 2])); if (q) o[i / 6] = completa2(q, c[i], c[i + 2], c[i + 3], c[i + 4], this.streets, this.real[5], this.types[5].cell, this.veredas, this.grandes?.values()); } return o; }
   setSat(sat) { this.satU.uSat.value = sat.tex; this.satU.uSatA.value = sat.A; this.satU.uSatB.value = sat.B; }
 
   // Colisiones contra lo que tiene cuerpo: casas (caja orientada), troncos, quiscos y rocas grandes.
