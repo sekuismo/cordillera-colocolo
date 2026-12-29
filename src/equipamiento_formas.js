@@ -367,7 +367,8 @@ export function* moldePaso(o, hf, calles, simple) {
   if (!simple) {
     for (let i = 0; i < o.mastiles.length; i++) {
       const x = o.mastiles[i][0] - x0, z = o.mastiles[i][1] - z0;
-      bandera(M, x, Y(x, z), z, giro + Math.PI * (azar(x0, z0, 12) < 0.5 ? 0 : 1) * 0.9 + 0.3, C === BOMBEROS ? [0, 1, 1][i] : 0, i === 1 ? ROJO : AZUL);
+      bandera(M, x, Y(x, z), z, giro + ((x - mx) * tx + (z - mz) * tz < 0 ? Math.PI : 0) + 0.25, // flamea hacia afuera, sin tapar el letrero
+         C === BOMBEROS ? [0, 1, 1][i] : 0, i === 1 ? ROJO : AZUL);
     }
     if (o.antena) { // torre de celosía detrás del cuartel
       const [x, z] = [o.antena[0] - x0, o.antena[1] - z0], y = Y(x, z), h = 14 + azar(x0, z0, 13) * 6, pie = (i, t) => { const a = 0.785 + i * 1.5708, r = 1.1 - 0.75 * t; return [x + Math.cos(a) * r, y - 0.2 + h * t, z + Math.sin(a) * r]; };

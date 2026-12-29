@@ -18,21 +18,24 @@ const VERT = /* glsl */ `
 ${COMMON_VERT}
 attribute vec4 tinte; // rgb: color; a: luz (hasta 0,5 alumbrado de noche, sobre 0,5 cosa encendida)
 attribute vec4 fach;  // u a lo largo del muro (m), v sobre el piso (m), largo del muro (m), estilo + 32 · acento
-varying vec3 vRel, vN, vCol; varying vec2 vXZ; varying float vLuz; varying vec3 vF; flat varying float vCod;
+varying vec3 vRel, vN, vCol; varying vec2 vXZ; varying float vLuz, vW; varying vec3 vF; flat varying float vCod;
 void main() {
   vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz;
   vRel = wp - cameraPosition; vXZ = wp.xz; vCol = tinte.rgb * tinte.rgb; vLuz = tinte.a * 2.0; vN = normal; vF = fach.xyz; vCod = fach.w;
-  gl_Position = logDepth(projectionMatrix * modelViewMatrix * vec4(position, 1.0));
+  gl_Position = logDepth(projectionMatrix * modelViewMatrix * vec4(position, 1.0)); vW = gl_Position.w;
 }`;
 // Las ventanas, pilares, barandas, barrotes, ladrillos y murales se calculan aquí: no hay texturas.
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
 uniform vec2 uCoreSize; uniform sampler2D uShadow;
 uniform vec3 uAcento[${ACENTOS.length}];
-varying vec3 vRel, vN, vCol; varying vec2 vXZ; varying float vLuz; varying vec3 vF; flat varying float vCod;
+varying vec3 vRel, vN, vCol; varying vec2 vXZ; varying float vLuz, vW; varying vec3 vF; flat varying float vCod;
+uniform float uLogF;
 float banda(float a, float b, float x, float w) { return smoothstep(a - w, a + w, x) - smoothstep(b - w, b + w, x); }
 float azar(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 void main() {
+  // la profundidad, por píxel: puertas, vidrios y letreros van a centímetros del muro y por vértice se cruzaban con él
+  gl_FragDepth = log2(max(1e-6, 1.0 + vW)) * uLogF * 0.5;
   int cod = int(vCod + 0.5), est = cod & 31;
   vec3 col = vCol, ac = uAcento[cod >> 5];
   float u = vF.x, v = vF.y, L = vF.z, vidrio = 0.0;
