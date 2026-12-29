@@ -38,18 +38,30 @@ export class StreetIndex {
     this.cache.set(key, g);
     return g;
   }
+  // Los tramos de las nueve subceldas alrededor de (cx, cz), sin repetir y seguidos en un arreglo (x0, z0, ex, ez, largo², hw):
+  // pisa se pregunta cientos de miles de veces al armar una zona. Se arma la primera vez que se pide.
+  _junta(g, cx, cz) {
+    const ids = new Set();
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const l = g.map.get((cx + dx) * 65536 + cz + dz); if (l) for (const i of l) ids.add(i); }
+    const a = new Float64Array(ids.size * 6); let n = 0;
+    for (const i of ids) {
+      const x0 = g.seg[i * 4], z0 = g.seg[i * 4 + 1], ex = g.seg[i * 4 + 2] - x0, ez = g.seg[i * 4 + 3] - z0;
+      a[n++] = x0; a[n++] = z0; a[n++] = ex; a[n++] = ez; a[n++] = ex * ex + ez * ez || 1e-6; a[n++] = g.wc[i * 2];
+    }
+    (g.junto ||= new Map()).set(cx * 65536 + cz, a);
+    return a;
+  }
   // ¿(x, z) cae sobre la calzada de alguna vía, o a menos de `margen` metros de su borde?
   pisa(x, z, margen = 0) {
-    const cx = Math.floor(x / SUB), cz = Math.floor(z / SUB);
+    const cx = Math.floor(x / SUB), cz = Math.floor(z / SUB), k = cx * 65536 + cz;
     for (let bz = Math.floor((z - 270) / CELL); bz <= Math.floor((z + 270) / CELL); bz++) for (let bx = Math.floor((x - 270) / CELL); bx <= Math.floor((x + 270) / CELL); bx++) {
       const g = this._grid(bx, bz); if (!g) continue;
-      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
-        const list = g.map.get((cx + dx) * 65536 + cz + dz); if (!list) continue;
-        for (const i of list) {
-          const x0 = g.seg[i * 4], z0 = g.seg[i * 4 + 1], ex = g.seg[i * 4 + 2] - x0, ez = g.seg[i * 4 + 3] - z0, len2 = ex * ex + ez * ez || 1e-6;
-          const t = Math.max(0, Math.min(1, ((x - x0) * ex + (z - z0) * ez) / len2));
-          if (menosDe(x - x0 - ex * t, z - z0 - ez * t, g.wc[i * 2] + margen)) return true;
-        }
+      const a = g.junto?.get(k) || this._junta(g, cx, cz);
+      for (let i = 0; i < a.length; i += 6) {
+        const px = x - a[i], pz = z - a[i + 1], ex = a[i + 2], ez = a[i + 3], len2 = a[i + 4], r = a[i + 5] + margen, c = px * ez - pz * ex;
+        if (c * c > r * r * len2 * 1.001) continue; // más lejos que r hasta de la recta que lo contiene
+        const t = Math.max(0, Math.min(1, (px * ex + pz * ez) / len2));
+        if (menosDe(px - ex * t, pz - ez * t, r)) return true;
       }
     }
     return false;

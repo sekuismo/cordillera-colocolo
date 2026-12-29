@@ -5,6 +5,7 @@
 // (i mod 4, j mod 4) y el shader la muestrea con uv = xz / (4 · ZONE) y repetición, así que nunca hay que mover nada al
 // avanzar: solo se sobrescriben las casillas que quedaron atrás. uZoneSlot dice qué zona tiene cada casilla.
 import * as THREE from 'three';
+import { sube } from './sube.js';
 
 const RING = 4, MAX_LOADS = 4;
 
@@ -24,7 +25,6 @@ export class Zones {
     this.onBin = null;          // (key, data) cuando llega una zona nueva
     this.onDrop = null;         // (key, data) cuando una zona queda lejos y se suelta
     this.pending = 0; this.queue = []; this.loading = new Set(); this.stats = { img: 0, bin: 0, bytes: 0 };
-    this._bitmapTex = new THREE.Texture(); this._bitmapTex.flipY = false;
   }
 
   // Pide lo que falta alrededor de (x, z): imagen en el bloque de 4×4 zonas centrado en el jugador, datos en 3×3.
@@ -60,9 +60,8 @@ export class Zones {
     const blob = await res.blob(); this.stats.bytes += blob.size;
     const bmp = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', resizeWidth: this.px, resizeHeight: this.px, resizeQuality: 'high' });
     if (this.slotWant[k] !== key) { bmp.close(); return; } // el jugador ya se fue de ahí
-    const t = this._bitmapTex; t.image = bmp;
     const pos = new THREE.Vector2((((i % RING) + RING) % RING) * this.px, (((j % RING) + RING) % RING) * this.px);
-    this.renderer.copyTextureToTexture(t, this.tex, null, pos); // regenera los mipmaps de la textura completa
+    sube(this.renderer, bmp, this.tex, pos.x, pos.y, true); // regenera los mipmaps de la textura completa
     bmp.close();
     this.slot[k].set(i, j); this.stats.img++;
   }

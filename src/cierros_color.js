@@ -19,13 +19,14 @@ const TONOS = {
   103: [18403.4,50706.5, 21986.3,62262.7, 25245.8,60849.4, 25265.1,60835.5, 24318.3,61921.4, 24316.7,61908.4, 30798.4,59500.8, 30767.6,59516.6, 30787.4,59503.2, 18362.2,50727.9, 32412.8,58337.3, 20646.4,61459.5, 20650.4,61460.0, 18536.9,49885.6, 36698.7,58975.1, 39425.4,60217.1, 31204.3,59151.4, 31210.5,59137.6, 37636.9,59394.5, 37644.4,59401.3, 25225.4,60831.2, 24380.8,61865.0, 26260.1,60755.3, 32605.9,58342.3, 37337.2,59248.4],
   104: [18563.6,49497.8, 18409.2,50446.7, 22619.1,62154.5, 22664.1,62150.4, 22684.6,62156.2, 22294.4,62187.1, 18448.6,50469.1, 18536.1,49129.7, 18458.3,50332.8, 18433.2,50593.6, 18389.5,50789.6, 32305.6,58403.1, 32294.2,58408.1],
 };
-const mapa = new Map(), clave = (x, z) => x * 262144 + z;
-for (const [t, p] of Object.entries(TONOS)) for (let i = 0; i < p.length; i += 2) mapa.set(clave(Math.round(p[i]), Math.round(p[i + 1])), t / 100);
+const mapa = new Map(), cerca = new Set(), clave = (x, z) => x * 262144 + z; // cerca: cuadros de 64 m con algún tono (casi todas las casas se descartan ahí)
+const marca = (x, z) => { for (const a of [-1, 1]) for (const b of [-1, 1]) cerca.add(clave((x + a) >> 6, (z + b) >> 6)); };
+for (const [t, p] of Object.entries(TONOS)) for (let i = 0; i < p.length; i += 2) { const x = Math.round(p[i]), z = Math.round(p[i + 1]); mapa.set(clave(x, z), t / 100); marca(x, z); }
 // Color del cierro que trae la ficha de un edificio (conjuntos.js).
-export function anotaTono(x, z, t) { mapa.set(clave(Math.round(x), Math.round(z)), t); }
+export function anotaTono(x, z, t) { x = Math.round(x); z = Math.round(z); mapa.set(clave(x, z), t); marca(x, z); }
 // Tono (0 a 1) del cierro visto en el edificio con centro en (x, z), o undefined.
 export function tonoCierro(x, z) {
-  x = Math.round(x); z = Math.round(z);
+  x = Math.round(x); z = Math.round(z); if (!cerca.has(clave(x >> 6, z >> 6))) return undefined;
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const t = mapa.get(clave(x + i, z + j)); if (t !== undefined) return t; }
   return undefined;
 }

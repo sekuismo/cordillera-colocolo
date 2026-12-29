@@ -78,7 +78,13 @@ export function cuadra({ t, lado, casas }, calles, pon) {
   casas.sort((p, q) => p.a - q.a); let mirado = false; const pone = pon; pon = (...a) => pone(...a, mirado); // mirado: el cierro de esa casa se vio en foto
   const n = Math.max(1, Math.round(t.len / MODULO)), M = t.len / n, d = lado * (t.hw + RETIRO), giro = Math.atan2(-t.tz, t.tx);
   const X = (u, w = 0) => t.x0 + t.tx * u - t.tz * (d + lado * w), Z = (u, w = 0) => t.z0 + t.tz * u + t.tx * (d + lado * w);
-  const cruces = calles.cruces(t, d, 1.0), corta = (x, z) => cruces.some((q) => { const e = Math.max(0, Math.min(q.len, (x - q.x0) * q.tx + (z - q.z0) * q.tz)); return menosDe(x - q.x0 - q.tx * e, z - q.z0 - q.tz * e, q.hw + 1.0); });
+  const cruces = calles.cruces(t, d, 1.0), corta = (x, z) => { // ¿cae sobre otra calle? Sin closures por cruce: se pregunta tres veces por módulo
+    for (let k = 0; k < cruces.length; k++) {
+      const q = cruces[k], px = x - q.x0, pz = z - q.z0, e = Math.max(0, Math.min(q.len, px * q.tx + pz * q.tz)), dx = px - q.tx * e, dz = pz - q.tz * e, r = q.hw + 1.0;
+      if (dx * dx + dz * dz <= r * r * 1.000001 && menosDe(dx, dz, r)) return true;
+    }
+    return false;
+  };
   const dueno = new Array(n).fill(null), portones = [];
   for (let i = 0; i < n; i++) {
     const u = (i + 0.5) * M; let antes = null, luego = null, tapado = false, mejor = null;
@@ -90,7 +96,7 @@ export function cuadra({ t, lado, casas }, calles, pon) {
       else if (h.b < u) { if (!antes || h.b > antes.b) antes = h; }
       else if (!luego || h.a < luego.a) luego = h;
     }
-    if (tapado || corta(X(u), Z(u)) || corta(X(i * M), Z(i * M)) || corta(X((i + 1) * M), Z((i + 1) * M))) continue;
+    if (tapado || (cruces.length && (corta(X(u), Z(u)) || corta(X(i * M), Z(i * M)) || corta(X((i + 1) * M), Z((i + 1) * M))))) continue;
     if (!mejor) {
       const p = antes ? u - antes.b : Infinity, q = luego ? luego.a - u : Infinity;
       if (p + q > UNE && Math.min(p, q) > PUNTA) continue;
@@ -139,8 +145,8 @@ export function jardin({ t, lado, casas }, portones, planta) {
   for (const h of casas) {
     if (h.sombra || cierroVisto(h.x / 4, h.z / 4)) continue; // lo visto en foto queda como está
     const r = (k) => azar(h.x, h.z, k), a = Math.max(0.6, h.a), b = Math.min(t.len - 0.6, h.b); if (b - a < 1.5) continue;
-    for (const [clase, parte, k0] of [[4, h.tapa || h.cierre === 'ninguno' || h.hueco < 1.7 ? 0 : JARDIN, 61], [5, EN_FRANJA, 71]]) {
-      if (r(k0) >= parte) continue;
+    for (let clase = 4, k0 = 61; clase <= 5; clase++, k0 += 10) { // 4: detrás del cierro; 5: en la franja
+      if (r(k0) >= (clase === 5 ? EN_FRANJA : h.tapa || h.cierre === 'ninguno' || h.hueco < 1.7 ? 0 : JARDIN)) continue;
       for (let i = 0, n = 1 + Math.floor(r(k0 + 1) * 3); i < n; i++) {
         const s = r(k0 + 3 + i * 2); let u, m = 0; do u = a + (b - a) * (0.06 + 0.88 * r(k0 + 2 + i * 2 + m * 100)); while (portones.some((p) => Math.abs(p - u) < 1.5) && ++m < 5); if (m > 4) continue; // ni ante el portón ni ante la puerta: busca otro lugar del frente
         pone(u, clase === 4 ? t.hw + RETIRO : t.hw + 0.7, clase === 4 ? 1.3 + 1.7 * s : 0.5 + 1.1 * s * s, clase + s * 0.999);

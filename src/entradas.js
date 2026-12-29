@@ -26,8 +26,9 @@ export async function entradas(zona) {
   const z = (await lee()).get(zona); if (!z || !z.pas.length) return null;
   const celdas = new Map(), llave = (i, j) => i * 65536 + j, hechas = new Set(), vistas = new Set();
   for (const e of z.pas) { const k = llave(Math.floor(e.x / G), Math.floor(e.z / G)); let l = celdas.get(k); if (!l) celdas.set(k, (l = [])); l.push(e); }
-  return {
-    corta(x, z0, giro, largo, visto) {
+  const junto = new Set(); // celdas con una pasada en ellas o al lado: fuera de ahí no hay nada que cortar (casi todos los paños)
+  for (const k of celdas.keys()) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) junto.add(k + llave(a, b));
+  const corta = (x, z0, giro, largo, visto) => {
       const ux = Math.cos(giro), uz = -Math.sin(giro), h = largo / 2, i = Math.floor(x / G), j = Math.floor(z0 / G); let trozos = null;
       let de, hasta;
       const recorta = (p, v, tope) => { // sin armar arreglos: se corta millones de veces
@@ -43,7 +44,9 @@ export async function entradas(zona) {
         hechas.add(e); trozos = (trozos || [[-h, h]]).flatMap(([p, q]) => (hasta <= p || de >= q ? [[p, q]] : [[p, de], [hasta, q]].filter(([m, n]) => n - m >= 0.35)));
       } }
       return trozos && trozos.map(([p, q]) => [x + ux * (p + q) / 2, z0 + uz * (p + q) / 2, q - p]);
-    },
+  };
+  return {
+    corta: (x, z0, giro, largo, visto) => (junto.has(llave(Math.floor(x / G), Math.floor(z0 / G))) ? corta(x, z0, giro, largo, visto) : null),
     // Dos hojas que cruzan la vía; cerrado, una queda entreabierta para poder pasar. Solo donde de verdad se cortó un cierro.
     portones(pon) {
       for (const e of hechas) {

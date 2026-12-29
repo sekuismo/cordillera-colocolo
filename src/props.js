@@ -981,10 +981,11 @@ export class Props {
   // Donde hay local a la calle no va cierro: la casa que recibe su letrero (la más cercana a menos de 9 m, como en
   // signs.js) queda con la fachada libre. Manda la foto: si ahí se vio un cierro (cierro con dato), se deja.
   // 16 de cada 100 conservan una reja que deja ver: así son 327 locales de la región con foto de calle. En cuál va es sorteo fijo.
-  _abreLocales(c, locales) {
+  *_abreLocales(c, locales) { // generador: se corta para no pasarse del plazo (ver _cierra)
     const G = 32, celdas = new Map(), llave = (i, j) => i * 65536 + j;
     for (let k = 0; k < c.length; k += 7) { const g = llave(Math.floor(c[k] / G), Math.floor(c[k + 1] / G)); let l = celdas.get(g); if (!l) celdas.set(g, (l = [])); l.push(k); }
     for (let n = 0; n < locales.length; n += 2) {
+      if (n % 64 === 0) yield;
       const x = locales[n], z = locales[n + 1], i = Math.floor(x / G), j = Math.floor(z / G); let mejor = -1, d = 9;
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const k of celdas.get(llave(i + a, j + b)) || []) {
         const co = Math.cos(c[k + 2]), si = Math.sin(c[k + 2]), ox = x - c[k], oz = z - c[k + 1], e = Math.hypot(Math.max(Math.abs(co * ox - si * oz) - c[k + 3] / 2, 0), Math.max(Math.abs(si * ox + co * oz) - c[k + 4] / 2, 0));
@@ -1007,7 +1008,7 @@ export class Props {
       const cual = this.jobs.reduce((m, j, i) => (lejos(j) < lejos(this.jobs[m]) ? i : m), 0), job = this.jobs[cual];
       if (job.lotes && !job.locales) break; // aún llegan sus locales
       if (job.lotes) { if (this._cierra(job, t0 + budget)) { this.jobs.splice(cual, 1); this._ajusta(job.key); } continue; }
-      if (this._step(job, this.amount < 1 ? 250 : 2000)) { // en teléfono, bloques chicos: 2000 elementos son decenas de ms y se pasaban del plazo
+      if (this._step(job, t0 + budget)) {
         const casas = job.casas.length; if (this.streets && (casas || hayRejas(job.key))) { const q = { key: job.key, data: job.data, put: job.put, casas: job.casas, centros: job.centros, lotes: new Map(), c: 0, cuadras: null, locales: null }; this.jobs.push(q); Promise.all([casas ? this._locales(job.data.x0, job.data.z0) : [], casas ? this._frentes(job.key) : null, casas ? portones(job.key) : null, entradas(job.key), rejas(job.key).catch((e) => (console.warn('[rejas]', e), null))]).then(([l, f, p, e, r]) => { q.frentes = f; q.portones = p; q.entradas = e; q.rejas = r; q.locales = l; }); } this.jobs.splice(cual, 1); this.zoneCells.set(job.key, job.put); this._invalidate(job.data.x0, job.data.z0); this.zoneVersion++; if (!this.jobs.some((q) => q.key === job.key)) this._ajusta(job.key);
       }
     }
@@ -1019,15 +1020,20 @@ export class Props {
     if (k < put.length) setTimeout(() => this._ajusta(key, k, put), 0); // de a 2.000 celdas, para no dar un tirón
     else this.zoneCells.set(key, put.slice());
   }
-  _step(job, n) { // procesa hasta n elementos; true cuando terminó la zona
+  _step(job, fin) { // trabaja hasta la hora `fin`, mirando el reloj cada pocos elementos; true cuando terminó la zona
     const { data, put } = job, hf = this.hf, A = this.amount;
+    const ultima = [], lista = []; // la última celda usada de cada tipo: los elementos vienen en orden y casi siempre es la misma
     const push = (ti, x, z, rot, sc, vk) => {
-      const C = this.types[ti].cell, ck = Math.floor(x / C) * 65536 + Math.floor(z / C), m = this.real[ti];
-      let l = m.get(ck); if (!l) { m.set(ck, (l = [])); put.push(ti, ck); }
+      const C = this.types[ti].cell, ck = Math.floor(x / C) * 65536 + Math.floor(z / C);
+      let l = lista[ti];
+      if (ultima[ti] !== ck) { const m = this.real[ti]; l = m.get(ck); if (!l) { m.set(ck, (l = [])); put.push(ti, ck); } ultima[ti] = ck; lista[ti] = l; }
       l.push(x, z, rot, sc, vk);
     };
-    const T = data.trees, tEnd = Math.min(T.length, job.t + n * 4);
-    for (let n = job.t; n < tEnd; n += 4) {
+    const partidos = this.origenesEpoca; // solo las cajas partidas o recortadas a mano tienen origen: se descarta por x sin armar el texto
+    const conOrigen = partidos?.size ? (this.xPartidos ||= new Set([...partidos.keys()].map((k) => +k.split(',')[0]))) : null;
+    const T = data.trees; let n = job.t;
+    for (; n < T.length; n += 4) {
+      if (n % 128 === 0 && n > job.t && performance.now() > fin) break; // cada 32 árboles
       const x = T[n], z = T[n + 1], h = T[n + 2], r = hash2(Math.round(x * 4), Math.round(z * 4), 11), v = hash2(Math.round(z * 4), Math.round(x * 4), 12);
       if (h < 8 && r > A) continue; // calidad liviana: la mitad de los árboles bajos
       if (hf.base(x, z) > TOPE_ARBOLES) continue; // sobre esa cota el dosel satelital confunde roca y nieve con árboles
@@ -1071,12 +1077,18 @@ export class Props {
         }
       }
     }
-    job.t = tEnd; if (tEnd < T.length) return false;
-    const B = data.bld, bEnd = Math.min(B.length, job.b + n * 6);
-    for (let n = job.b; n < bEnd; n += 6) {
+    const antes = job.t; job.t = n; if (n < T.length || (n > antes && performance.now() > fin)) return false; // las casas parten en otro cuadro
+    const B = data.bld;
+    if (!job.pegada) { // quién está pegado a quién: se arma de a poco, antes de la primera casa
+      job.arma ||= pegadas(B);
+      let r; while (!(r = job.arma.next()).done) if (performance.now() > fin) return false;
+      job.pegada = r.value; job.arma = null;
+    }
+    for (n = job.b; n < B.length; n += 6) {
+      if (n % 48 === 0 && n > job.b && performance.now() > fin) break; // cada 8 casas
       if (B[n + 5] >= 5) { if (!data.cierros?.some((q) => Math.hypot(q[0] - B[n], q[1] - B[n + 1]) < Math.min(q[3], q[4]) / 2)) job.casas.push(B[n], B[n + 1], -B[n + 4], B[n + 2], B[n + 3], cierroVisto(B[n], B[n + 1]), !cierroVisto(B[n], B[n + 1])), job.centros.push(B[n], B[n + 1]); continue; } // los edificios altos están en el skyline (city.js), que se dibuja a cualquier distancia
       const x = B[n], z = B[n + 1], L = B[n + 2], W = B[n + 3], area = L * W;
-      const origen = this.origenesEpoca?.get([x, z, L, W].join(',')), partido = (origen?.[4] ?? 0) > 0, sx = partido ? origen[0] : x, sz = partido ? origen[1] : z;
+      const origen = conOrigen?.has(x) ? partidos.get([x, z, L, W].join(',')) : undefined, partido = (origen?.[4] ?? 0) > 0, sx = partido ? origen[0] : x, sz = partido ? origen[1] : z;
       const sl = partido ? origen[2] : L, sw = partido ? origen[3] : W, areaSemilla = partido ? sl * sw : area, r = hash2(Math.round(sx * 4), Math.round(sz * 4), 13);
       // Sin dato de pisos (casi todo lo que no es OSM): un piso. Solo en ciudad una parte de las casas medianas tiene dos.
       // Una huella grande no es un edificio alto: es un galpón, un colegio o varias casas pareadas fundidas en una.
@@ -1088,7 +1100,6 @@ export class Props {
       if (rv && rv.hito) continue; // los hitos (la iglesia) se construyen aparte, a mano: hitos_pueblo.js
       if (rv && rv.pisos) floors = rv.pisos;
       // Tipo de casa (casas_tipos.js): por comuna, tamaño y si está pegada a otra. Los edificios relevados quedan como se vieron.
-      if (!job.pegada) job.pegada = pegadas(B);
       const casa = rv ? { tipo: 0, pisos: floors } : casaDe(sx, sz, { area: areaSemilla, pisos: floors, pegada: partido ? false : job.pegada(n), sinDato: !B[n + 5], u: hash2(Math.round(sx * 4), Math.round(sz * 4), 71), w: hash2(Math.round(sx * 4), Math.round(sz * 4), 72) });
       const areaEpoca = partido ? areaSemilla : area, ficha = fichaDe(sx, sz);
       // Pisos del SII (epoca.js): mandan sobre el sorteo, sin cambiar el tipo ni el color. No en casas relevadas, rurales o con tono visto.
@@ -1125,22 +1136,29 @@ export class Props {
       const cierre = (partido && origen[4] > 1 ? 'ninguno' : null) || (rv && rv.cierre) || cierreRural(x, z) || cierroVisto(x, z) || (casa.epoca === 13 ? 'ninguno' : null) || (cara >= 0 ? (hash2(Math.round((px + li[0]) * 4), Math.round((pz + li[1]) * 4), 57) < 0.16 ? 'reja' : 'ninguno') : null); // el local, como en _abreLocales; el adobe de fachada continua no tiene antejardín ni reja
       job.casas.push(px + li[0], pz + li[1], -B[n + 4], L, W, cierre, !cierre && (floors > 4 || area > 2500)); job.centros.push(x + li[0], z + li[1]);
     }
-    if (bEnd >= B.length) for (const q of data.cierros || []) { job.casas.push(...q, false); job.centros.push(q[0], q[1]); } // edificios con ficha y cierro visto en foto
-    job.b = bEnd; return bEnd >= B.length;
+    job.b = n; if (n < B.length) return false;
+    for (const q of data.cierros || []) { job.casas.push(...q, false); job.centros.push(q[0], q[1]); } // edificios con ficha y cierro visto en foto
+    return true;
   }
   // Cierros de una zona (cierros.js): primero se anota cada casa en sus calles y después se arma cada cuadra, partiendo por
   // las más cercanas a la cámara; esas se muestran apenas están. Trabaja hasta la hora `fin`; true cuando terminó.
   _cierra(job, fin) {
     const c = job.casas, S = this.streets;
-    if (!job.abiertas) { this._abreLocales(c, job.locales); job.abiertas = true; }
+    const hasta = (paso) => { while (!paso.next().done) if (performance.now() > fin) return false; return true; }; // sigue un generador mientras quede tiempo
+    if (!job.abiertas) { if (!hasta((job.abre ||= this._abreLocales(c, job.locales)))) return false; job.abiertas = true; job.abre = null; }
     while (job.c < c.length) { for (let k = 0; k < 20 && job.c < c.length; k++, job.c += 7) anotar(job.lotes, S, c[job.c], c[job.c + 1], c[job.c + 2], c[job.c + 3], c[job.c + 4], c[job.c + 5], c[job.c + 6], c, job.centros[job.c / 7 * 2], job.centros[job.c / 7 * 2 + 1]); if (performance.now() > fin) return false; }
-    if (!job.cuadras) {
+    if (!job.cuadras) { // en dos cuadros: medir las distancias y ordenar
       const d = (g) => Math.hypot(g.t.x0 + g.t.tx * g.t.len / 2 - this.camX, g.t.z0 + g.t.tz * g.t.len / 2 - this.camZ);
-      job.cuadras = [...job.lotes.values()].map((g) => [d(g), g]).sort((a, b) => b[0] - a[0]); job.cerca = job.cuadras.some((q) => q[0] < 260);
+      if (!job.porOrdenar) { job.porOrdenar = [...job.lotes.values()].map((g) => [d(g), g]); return false; }
+      job.cuadras = job.porOrdenar.sort((a, b) => b[0] - a[0]); job.porOrdenar = null; job.cerca = job.cuadras.some((q) => q[0] < 260);
       return false;
     }
-    const C = this.types[8].cell, m = this.real[8], pone = (x, z, giro, largo, v) => { const k = Math.floor(x / C) * 65536 + Math.floor(z / C); let l = m.get(k); if (!l) { m.set(k, (l = [])); job.put.push(8, k); } l.push(x, z, giro, largo, v); }, pon = (x, z, giro, largo, v, visto, osm) => { const rj = job.rj; if (rj && !osm) { if (visto) rj.visto(x, z, giro, largo); else if (rj.tapa(x, z, giro, largo)) return; } if (this.omiteCierro && [0, -0.45, 0.45].some((f) => this.omiteCierro(x + Math.cos(giro) * largo * f, z - Math.sin(giro) * largo * f, visto))) return; if (visto) (this.vistos ||= new Set()).add(Math.fround(v)); const t = job.entradas && job.entradas.corta(x, z, giro, largo, visto); if (!t) pone(x, z, giro, largo, v); else for (const [px, pz, l] of t) pone(px, pz, giro, l, v); }; // donde entra un auto no va cierro (entradas.js)
-    if (job.rejas && !job.rj) job.rj = reparte(job.rejas, job.data.x0, job.data.z0, job.casas, job.centros); // rejas y muros de OSM (rejas.js)
+    const C = this.types[8].cell, m = this.real[8], pone = (x, z, giro, largo, v) => { const k = Math.floor(x / C) * 65536 + Math.floor(z / C); let l = m.get(k); if (!l) { m.set(k, (l = [])); job.put.push(8, k); } l.push(x, z, giro, largo, v); }, pon = (x, z, giro, largo, v, visto, osm) => { const rj = job.rj; if (rj && !osm) { if (visto) rj.visto(x, z, giro, largo); else if (rj.tapa(x, z, giro, largo)) return; } if (this.omiteCierro) { const ax = Math.cos(giro) * largo, az = Math.sin(giro) * largo; if (this.omiteCierro(x + ax * 0, z - az * 0, visto) || this.omiteCierro(x + ax * -0.45, z - az * -0.45, visto) || this.omiteCierro(x + ax * 0.45, z - az * 0.45, visto)) return; } if (visto) (this.vistos ||= new Set()).add(Math.fround(v)); const t = job.entradas && job.entradas.corta(x, z, giro, largo, visto); if (!t) pone(x, z, giro, largo, v); else for (const [px, pz, l] of t) pone(px, pz, giro, l, v); }; // donde entra un auto no va cierro (entradas.js)
+    if (job.rejas && !job.rj) { // rejas y muros de OSM (rejas.js)
+      job.arma ||= reparte(job.rejas, job.data.x0, job.data.z0, job.casas, job.centros);
+      let r; while (!(r = job.arma.next()).done) if (performance.now() > fin) return false;
+      job.rj = r.value; job.arma = null;
+    }
     const ciudad = (x, z) => { const q = this._cls(x, z); return q === 5 || q === 12 || this._urbanAt(x, z, false) > 0.4; };
     const hay = (x, z, radio) => [3, 6, 9].some((ti) => { // ¿hay un árbol medido a menos de radio metros?
       const D = this.types[ti].cell, i = Math.floor(x / D), j = Math.floor(z / D);
@@ -1592,7 +1610,7 @@ export class Props {
 
   update(camera, speed) {
     const cam = camera.position; this.camX = cam.x; this.camZ = cam.z;
-    if (this.jobs && this.jobs.length) this._work(this.amount < 1 ? 6 : 3);
+    if (this.jobs && this.jobs.length) this._work(this.amount < 1 ? 5 : 4); // ms: cada trozo corta a la hora, así que no pasa de unos 6
     this.types.forEach((t, ti) => {
       const cx = Math.floor(cam.x / t.cell), cz = Math.floor(cam.z / t.cell);
       if (cx !== t.cx || cz !== t.cz) {

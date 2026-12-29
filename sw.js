@@ -32,10 +32,13 @@ async function publicada(pagina) {
   const marcaV = marca(v), { version, sw } = await v.json();
   if (sw === false) { await botaTodo(); return null; }
   if (!marcaV || !marca(pagina)) return null;
-  const nombre = `${PREFIJO}${version}|${marcaV}|${marca(pagina)}|${fecha(pagina)}`, antes = await lee('actual');
+  // GitHub Pages atiende desde varios servidores, y cada uno fecha la misma publicación con un segundo o dos de diferencia:
+  // con la misma versión y a menos de 10 minutos es la misma, y sigue valiendo la caché que ya hay.
+  const f = fecha(pagina), antes = await lee('actual'), misma = !!antes && !!f && antes.version === version && Math.abs(f - antes.fecha) < 600000;
+  const nombre = misma ? antes.nombre : `${PREFIJO}${version}|${marcaV}|${marca(pagina)}|${f}`;
   if (!antes || antes.nombre !== nombre || Date.now() - antes.desde > PLAZO) {
     await caches.delete(nombre);
-    await anota('actual', { nombre, desde: Date.now() });
+    await anota('actual', { nombre, version, fecha: f, desde: Date.now() });
   }
   return nombre;
 }

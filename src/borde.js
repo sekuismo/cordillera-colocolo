@@ -12,6 +12,8 @@ export async function cargarBorde() {
 class Borde {
   constructor(d) { this.d = d; this.celdas = new Map(); this.linea = new Map(); this.props = null;
     const L = d.linea; for (let i = 0; i < L.length; i += 4) { const x = (L[i] + L[i + 2]) / 20, z = (L[i + 1] + L[i + 3]) / 20, k = Math.floor(x / 16) * 65536 + Math.floor(z / 16); let l = this.linea.get(k); if (!l) this.linea.set(k, (l = [])); l.push(i); }
+    this.junto = new Set(); // cuadros de 16 m con un tramo en ellos o al lado: fuera de ahí omite no busca
+    for (const k of this.linea.keys()) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) this.junto.add(k + i * 65536 + j);
   }
   // Pasto en el suelo, entre el camino y las casas. land: cobertura de suelo ya leída (data.js), antes de subirla a la GPU.
   suelo(land, core) {
@@ -52,6 +54,7 @@ class Borde {
   // ¿Aquí la foto muestra pirca, seto o plantas? Ahí no va un cierro sorteado. Los vistos en foto se dibujan igual (props.js).
   omite(x, z) {
     const L = this.d.linea, a = Math.floor(x / 16), b = Math.floor(z / 16);
+    if (!this.junto.has(a * 65536 + b)) return false;
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = this.linea.get((a + i) * 65536 + b + j); if (l) for (const k of l) {
       const x0 = L[k] / 10, z0 = L[k + 1] / 10, ex = L[k + 2] / 10 - x0, ez = L[k + 3] / 10 - z0, t = Math.max(0, Math.min(1, ((x - x0) * ex + (z - z0) * ez) / (ex * ex + ez * ez || 1)));
       if (menosDe(x - x0 - ex * t, z - z0 - ez * t, 1.6)) return true;
