@@ -4,6 +4,7 @@ import { ANIMALS, ANIMAL_IDS } from './animals.js';
 import { SEASONS } from './env.js';
 import { SPEEDS } from './player.js';
 import { COLECCIONES } from './cumbres.js';
+import { menu } from './menu.js';
 
 const $ = (s) => document.querySelector(s);
 const fmt = (n) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -21,7 +22,6 @@ export class UI {
     this.country = 'cl'; this.tick = 0; this.hudTick = 0; this.miniTick = 0; this._mv = 0; this.edgeToast = 0; this.target = null;
 
     // --- paneles
-    document.querySelectorAll('#menu button').forEach((b) => b.addEventListener('click', () => this.toggle(b.dataset.panel)));
     document.querySelectorAll('.panel .close').forEach((b) => b.addEventListener('click', () => this.toggle(null)));
     addEventListener('keydown', (e) => { if (e.code !== 'Escape') return; document.activeElement?.blur(); if (document.body.classList.contains('photo')) return this.photo(false); this.toggle(null); this.closeCard(); }); // en modo foto solo sale de la foto: la ficha queda, igual que con P
     // Con el foco en una casilla o un deslizador, el juego ignora las teclas. Si se usó con el mouse o el dedo, se suelta al
@@ -36,14 +36,11 @@ export class UI {
     input.on('PadOn', () => this.toast('Control conectado: revisa los botones en la ayuda (Start)', 3600));
     input.on('PadOff', () => this.toast('Control desconectado'));
 
-    // --- animal: tarjetas en la portada y selector en Ajustes
-    const cards = $('#animals'), seg = $('#animal-seg');
+    // --- animal: se elige en el menú de inicio o en Ajustes
+    menu.alAnimal = (id) => this.pickAnimal(id);
+    const seg = $('#animal-seg');
     for (const id of ANIMAL_IDS) {
-      const a = ANIMALS[id], c = document.createElement('button'); c.className = 'animal'; c.type = 'button'; c.dataset.id = id;
-      c.innerHTML = '<b></b><em></em><ul></ul>';
-      c.querySelector('b').textContent = a.n; c.querySelector('em').textContent = a.lema;
-      for (const s of a.stats) { const li = document.createElement('li'); li.textContent = s; c.querySelector('ul').appendChild(li); }
-      c.addEventListener('click', () => this.pickAnimal(id)); cards.appendChild(c);
+      const a = ANIMALS[id];
       const b = document.createElement('button'); b.dataset.id = id; b.textContent = a.corto; b.addEventListener('click', () => this.pickAnimal(id)); seg.appendChild(b);
     }
     input.on('KeyT', () => this.cycleAnimal(1));
@@ -114,7 +111,9 @@ export class UI {
 
     // --- marchas y salto
     this.levelBtns = [...document.querySelectorAll('#speed-levels button')];
-    this.levelBtns.forEach((b, i) => { b.addEventListener('click', () => this.setLevel(i)); input.on('Digit' + (i + 1), () => this.setLevel(i)); });
+    const marchas = $('#speed'), tactil = matchMedia('(pointer: coarse)');
+    // Con el dedo, tocar la marcha puesta despliega las demás y elegir una las guarda.
+    this.levelBtns.forEach((b, i) => { b.addEventListener('click', () => { if (tactil.matches && !marchas.classList.contains('abierto')) return marchas.classList.add('abierto'); marchas.classList.remove('abierto'); this.setLevel(i); }); input.on('Digit' + (i + 1), () => this.setLevel(i)); });
     this.setLevel(player.level, false);
     const jb = $('#jump');
     jb.addEventListener('pointerdown', (e) => { e.preventDefault(); input.jump = true; input.touchJump = true; });
@@ -123,6 +122,7 @@ export class UI {
 
     // --- ficha
     $('#card-close').addEventListener('click', () => this.closeCard());
+    $('#card-mas').addEventListener('click', () => { this._abreFicha(); $('#c').focus(); });
 
     // --- guía
     const list = $('#guia-list');
@@ -132,7 +132,7 @@ export class UI {
       li.querySelector('b').textContent = l.n; li.querySelector('small').textContent = l.t;
       li.addEventListener('click', (e) => {
         if (e.target.tagName === 'BUTTON') { this.travel(l.lx ?? l.x, l.lz ?? l.z, l.n); return; }
-        this.queue.length = 0; this.showCard({ tag: l.t, title: l.n, text: l.d, foot: this.seen.has(l.id) ? 'Ya estuviste aquí' : 'Aún no lo visitas' }, true);
+        this.queue.length = 0; this.showCard({ tag: l.t, title: l.n, text: l.d, foot: this.seen.has(l.id) ? 'Ya estuviste aquí' : 'Aún no lo visitas', completa: true }, true);
         if (matchMedia('(max-width: 820px)').matches) this.toggle(null);
       });
       list.appendChild(li); l.li = li;
@@ -175,8 +175,8 @@ export class UI {
   pickAnimal(id, announce = true) {
     const a = ANIMALS[id] || ANIMALS.colocolo;
     this.onAnimal(a.id); this.saved.animal = a.id; this.save();
-    for (const b of document.querySelectorAll('#animals .animal, #animal-seg button')) b.classList.toggle('on', b.dataset.id === a.id);
-    $('#start').textContent = `Comenzar como ${a.corto.toLowerCase()}`;
+    for (const b of document.querySelectorAll('#animal-seg button')) b.classList.toggle('on', b.dataset.id === a.id);
+    menu.animal = a.id; menu.pinta();
     $('#ability-name').textContent = a.ability.n; $('#ability').title = a.ability.d;
     $('#down').textContent = a.fly ? 'Bajar' : 'Truco';
     document.body.dataset.animal = a.id;
@@ -187,9 +187,9 @@ export class UI {
     }
   }
   toggle(name) {
+    if (!this.started && !['capas', 'ayuda', 'creditos'].includes(name)) name = null; // en el menú de inicio no hay mapa ni guía
     for (const p of document.querySelectorAll('.panel')) p.hidden = name === null || p.id !== 'panel-' + name || !p.hidden;
     const open = document.querySelector('.panel:not([hidden])');
-    document.querySelectorAll('#menu button').forEach((b) => b.classList.toggle('on', !!open && open.id === 'panel-' + b.dataset.panel));
     if (open) this.audio.play('ui');
     if (open && open.id === 'panel-mapa') this.abreMapa();
     if (open && open.id === 'panel-guia') this.refreshProgress();
@@ -251,13 +251,15 @@ export class UI {
   }
 
   // --- fichas
+  _abreFicha() { $('#card').classList.add('abierta'); $('#card-mas').hidden = true; this.cardTimer = 9 + this.card.text.length * 0.055; } // tiempo de lectura proporcional al texto
   showCard(c, now = false) {
     if (!now && (!this.info || this.card)) { if (this.info && this.queue.length < 3) this.queue.push(c); return; }
     this.card = c; this.cardAge = 0; this.bienvenida = false;
     $('#card-tag').textContent = c.tag; $('#card-title').textContent = c.title; $('#card-text').textContent = c.text; $('#card-foot').textContent = c.foot || '';
     if (c.accion) { const b = document.createElement('button'); b.className = 'wide-btn'; b.textContent = c.accion[0]; b.addEventListener('click', c.accion[1]); $('#card-foot').appendChild(b); }
-    const el = $('#card'); el.hidden = true; void el.offsetWidth; el.hidden = false;
-    this.cardTimer = 9 + c.text.length * 0.055; // tiempo de lectura proporcional al texto
+    const el = $('#card'), t = $('#card-text'); el.classList.remove('abierta'); el.hidden = true; void el.offsetWidth; el.hidden = false;
+    // Entera solo si se pidió leerla; si no, dos líneas y «Leer más», para no tapar el juego.
+    if (c.completa) this._abreFicha(); else { $('#card-mas').hidden = t.scrollHeight <= t.clientHeight + 2; this.cardTimer = 10; }
   }
   // Un hallazgo no borra una ficha recién abierta: espera su turno, a lo más 8 segundos.
   relevar(c) {
@@ -276,16 +278,12 @@ export class UI {
     const a = this.player.animal; this.started = true;
     // Primera partida: cómo moverse y qué hacer. Los hallazgos del punto de partida esperan a que esta ficha se cierre.
     if (!this.saved.bienvenida && !this.seen.size) {
-      const k = this.mando, vuela = !!a.fly;
-      const mover = { teclado: 'Muévete con W A S D o las flechas. Arrastra el mouse para mirar.', tactil: 'Mueve el pulgar en el lado izquierdo de la pantalla para caminar. Arrastra en el derecho para mirar.', control: 'Muévete con el stick izquierdo y mira con el derecho.' }[k];
-      const boton = { teclado: 'Espacio', tactil: 'Saltar', control: 'A' }[k], hab = { teclado: 'Q', tactil: `el botón ${a.ability.n}`, control: 'X' }[k], bajar = { teclado: 'C', tactil: 'Bajar', control: 'B' }[k];
-      const saltar = vuela ? `Despega con ${boton} y mantenlo apretado para subir; con ${bajar} bajas.` : `Salta con ${k === 'tactil' ? 'el botón Saltar' : boton}.`;
-      const meta = a.id === 'colocolo' ? `Aprieta ${hab} y una columna de luz te muestra el próximo lugar por descubrir.` : 'Arriba a la izquierda dice cuál es el próximo lugar por descubrir y hacia dónde queda.';
-      this.showCard({ tag: 'Primeros pasos', title: `Eres un ${a.n.toLowerCase()}`, text: `${mover}\n${saltar}\n${meta}`, foot: 'El resto de los controles está en «?».' }, true);
+      const k = this.mando, hab = { teclado: 'Q', control: 'X' }[k], bajar = { teclado: 'C', tactil: a.fly ? 'Bajar' : 'Truco', control: 'B' }[k];
+      const mover = { teclado: 'W A S D: moverte · Arrastra el mouse: mirar', tactil: 'Pulgar izquierdo: moverte · Derecho: mirar', control: 'Stick izquierdo: moverte · Derecho: mirar' }[k];
+      const boton = { teclado: 'Espacio', tactil: 'Saltar', control: 'A' }[k], saltar = a.fly ? `${boton}: despegar y subir · ${bajar}: bajar` : `${boton}: saltar`;
+      this.showCard({ tag: 'Primeros pasos', title: `Eres un ${a.n.toLowerCase()}`, text: `${mover}\n${k === 'tactil' ? `A la derecha, los botones: ${boton}, ${bajar} y ${a.ability.n}` : `${saltar} · ${hab}: ${a.ability.n.toLowerCase()}`}`, foot: `Todos los controles están en Pausa (${{ teclado: 'Escape', tactil: '❚❚', control: 'Start' }[k]}).`, completa: true }, true);
       this.bienvenida = true; this.saved.bienvenida = true; this.save();
-      return;
     }
-    this.showCard({ tag: a.sci, title: `Eres un ${a.n.toLowerCase()}`, text: a.d, foot: 'Cambia de animal con T o en Ajustes, donde también se apagan estas fichas.' }, true);
   }
 
   // ¿De qué lado del límite está el punto? Rayo hacia el oeste: cruces impares = Argentina.
@@ -391,7 +389,7 @@ export class UI {
   _arrow(g, x, y, heading, s) {
     g.save(); g.translate(x, y); g.rotate(Math.PI - heading);
     g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.72, s * 0.8); g.lineTo(0, s * 0.38); g.lineTo(-s * 0.72, s * 0.8); g.closePath();
-    g.fillStyle = '#e8b25c'; g.strokeStyle = '#1c1407'; g.lineWidth = s * 0.16; g.fill(); g.stroke(); g.restore();
+    g.fillStyle = '#ffc83d'; g.strokeStyle = '#1c1407'; g.lineWidth = s * 0.16; g.fill(); g.stroke(); g.restore();
   }
   drawMini() {
     const cv = this.mini, g = cv.getContext('2d'), img = this.mapImg, p = this.player, m = this.m;
@@ -404,7 +402,7 @@ export class UI {
     for (const l of this.lugares) {
       const x = ((l.x - p.x) / span + 0.5) * W, y = ((l.z - p.z) / span + 0.5) * W;
       if (x < 0 || y < 0 || x > W || y > W) continue;
-      g.beginPath(); g.arc(x, y, 7, 0, 7); g.fillStyle = this.seen.has(l.id) ? '#e8b25c' : 'rgba(255,255,255,.9)'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#1c1407'; g.stroke();
+      g.beginPath(); g.arc(x, y, 7, 0, 7); g.fillStyle = this.seen.has(l.id) ? '#ffc83d' : 'rgba(255,255,255,.9)'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#1c1407'; g.stroke();
     }
     this._arrow(g, W / 2, W / 2, p.heading, 17);
   }
