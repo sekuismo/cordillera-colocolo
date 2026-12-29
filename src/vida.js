@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { ATMOS_GLSL } from './shaders.js';
 import { Estacionados } from './estacionados.js';
 import { Region } from './vida_region.js';
+import { AUTOS2, Flota, FICHA, elige, eligeMicro, pinta } from './autos2.js';
 
 const LADO = 64, C = 0.5, N = LADO / C, B = 2, NB = N + 2 * B; // cuadro (m), celda (m), celdas por lado y margen para el retiro
 const RADIO = 125, MAXG = 180, CERCA = 32, LEJOS = 92;  // m a la redonda con gente; personas a la vez; m con el modelo detallado; desde dónde puede aparecer alguien a la vista
@@ -290,13 +291,13 @@ void main() {
 }`;
 
 class Rodado {
-  constructor({ hf, env, urban, props, infra, sol, zonas, parte, paisaje, extras }) {
-    this.paisaje = paisaje; this.extras = extras; this.redes = []; this.actual = null; this.fijos = []; this.pilas = []; this.por = []; this.nfijos = 0; this.reserva = 0;
+  constructor({ hf, env, urban, props, infra, sol, zonas, parte, paisaje, extras, flota }) {
+    this.flota = flota; this.paisaje = paisaje; this.extras = extras; this.redes = []; this.actual = null; this.fijos = []; this.pilas = []; this.por = []; this.nfijos = 0; this.reserva = 0;
     this.parte = parte; this.maxa = Math.round(MAXA * parte); this.maxm = Math.round(MAXM * parte);
     Object.assign(this, { hf, urban, props, infra, sol }); this.group = new THREE.Group(); this.lista = []; this.red = null; this.t = 0; this.cuadro = 0; this.quieto = ''; this.obras = []; this.nace_ = 0; this.uNoche = { value: 0 };
     const mat = (defines) => new THREE.ShaderMaterial({ uniforms: { ...env, uNoche: this.uNoche }, vertexShader: V_VERT, fragmentShader: V_FRAG, defines }), campos = [['iP', 4], ['iV', 4], ['iC', 4]];
-    this.tandas = [new Tanda(auto(), mat({ EJE_A: '1.3', EJE_B: '1.32', RADIO_R: '0.32' }), MAXA, campos), new Tanda(micro(), mat({ MICRO: 1, EJE_A: '3.35', EJE_B: '2.65', RADIO_R: '0.48' }), MAXM, campos)];
-    this.group.add(...this.tandas.map((t) => t.mesh));
+    this.tandas = flota ? [] : [new Tanda(auto(), mat({ EJE_A: '1.3', EJE_B: '1.32', RADIO_R: '0.32' }), MAXA, campos), new Tanda(micro(), mat({ MICRO: 1, EJE_A: '3.35', EJE_B: '2.65', RADIO_R: '0.48' }), MAXM, campos)];
+    if (!flota) this.group.add(...this.tandas.map((t) => t.mesh));
     this.carga = fetch(new URL('../data/vida_vias.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.formato === 1) this.redes.unshift({ d, rect: [12500, 40200, 19000, 44500] }); }).catch(() => {}); // sin el archivo, solo hay gente
   }
   // La red de una comuna (si trae tramos; Providencia usa la del centro) y sus autos estacionados.
@@ -349,9 +350,12 @@ class Rodado {
       const p = q.puesto === null ? (q.puesto = this._estaciona(q) || false) : q.puesto; if (!p || !this._libre(p.x, p.z, 2.3) || Math.hypot(p.x - J.x, p.z - J.z) < 5) continue;
       const r = azar(Math.round(q.x * 31 + q.z * 17)), c = PINTURA[Math.floor(r() * PINTURA.length)], t = r(), y = this._y(p.x, p.z, p.fx, p.fz), dy = this._y(p.x + p.fx, p.z + p.fz, p.fx, p.fz) - this._y(p.x - p.fx, p.z - p.fz, p.fx, p.fz);
       q.g = { fijo: true, f: q, m: 0, ...p, y, inc: Math.atan2(dy, 2), v: 0, wx: 0, wz: 0, debe: 0, freno: 0, pres: this.t < 1.5 ? 1 : 0, sol: this.sol(p.x, y + 1.2, p.z), d, c0: c, c1: c, via: {}, sig: null, n: this.nace_++, largo: 0.9 + r() * 0.17, alto: t < 0.42 ? 1.13 + r() * 0.08 : 0.98 + r() * 0.06 };
+      if (this.flota) this._viste(q.g, elige('quieto', r()), r(), r());
       this.lista.push(q.g); this.nfijos++;
     }
   }
+  // Modelo y color de un vehículo de la flota (autos2.js). fl: cuánto más largo que el de las cuentas del tránsito.
+  _viste(g, mod, x, y) { g.mod = mod; const F = FICHA[mod]; g.fl = F.l / CLASE[g.m].l; g.andado = 0; [g.c0, g.c1] = pinta(mod, x, y, color); g.largo = 0.97 + 0.06 * y; g.alto = 0.97 + 0.06 * x; }
   _saca(k) { const g = this.lista[k]; if (g.fijo) { g.f.g = null; this.nfijos--; } this.lista[k] = this.lista[this.lista.length - 1]; this.lista.pop(); }
   vacia() { for (const g of this.lista) if (g.fijo) g.f.g = null; for (const q of this.fijos) q.puesto = null; this.nfijos = 0; this.llega = true; this.por.length = 0; this.lista.length = 0; this.obras.length = 0; this.quieto = ''; this.t = 0; this.cuadro = 0; this.nace_ = 0; this.azar = azar(SEMILLA + 7); if (this.red) for (const e of this.red) { e.act = false; e.v_ = null; } }
   _arista(i, a, b, n, total, v, r, P, par) {
@@ -503,6 +507,11 @@ class Rodado {
     const g = { m, e, via, c, s, v: e.v * 0.6, k: 1, pres: 0, sol: 1, solq: 1, debe: 0.1 * r(), cada: 0, mira: 0, wx: 0, wz: 0, freno: 0, espera: 0, d: 0, n: this.nace_++, largo: 1, alto: 1, prisa: 0.82 + r() * 0.3, c0: 0, c1: 0, parada: -1, para: 0, orden: 1e9 };
     this._pto(via, s, g); if (!this._libre(g.px, g.pz, K.l + 3) || Math.hypot(g.px - this.jx, g.pz - this.jz) < K.l * 2 + 6) return; // ni sobre otro ni encima del animal
     if (!m) { if (r() < 0.13) [g.c0, g.c1] = TAXI; else { g.c0 = g.c1 = PINTURA[Math.floor(r() * PINTURA.length)]; const t = r(); g.alto = t < 0.42 ? 1.13 + r() * 0.08 : 0.98 + r() * 0.06; g.largo = 0.90 + r() * 0.17; } } // cuatro de cada diez, más altos: camionetas y SUV
+    if (this.flota) { // el largo cambia con el modelo: se mira otra vez que quepa
+      const c = this.centro, q = azar(Math.imul(e.i + 1, 7919) ^ Math.imul(g.n + 1, 104729)); // sorteo aparte: el tránsito queda igual que sin la flota
+      this._viste(g, m ? eligeMicro(q()) : elige(c && c(g.px, g.pz) ? 'centro' : 'mueve', q()), q(), q());
+      if (g.fl > 1.1 && !this._libre(g.px, g.pz, K.l * g.fl + 3)) return;
+    }
     const x = g.px, z = g.pz, y = g.py; this._pto(via, Math.min(via.L, s + 1), g); let ux = g.px - x, uz = g.pz - z; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l; Object.assign(g, { px: x, pz: z, rx: x - ux * K.D, rz: z - uz * K.D, x: x - ux * K.eje, z: z - uz * K.eje, y, fx: ux, fz: uz, inc: 0 });
     this.cuenta[m]++; g.sig = this._sigue(e, c, m); this._paradero(g); this.lista.push(g);
   }
@@ -544,18 +553,18 @@ class Rodado {
       if (lejos > ALCANCE + 100 || (g.fin && g.pres <= 0) || (g.e.reg && g.pres <= 0 && lejos > ALCANCE && hx * g.fx + hz * g.fz > 0)) { G[n] = G[G.length - 1]; G.pop(); continue; }
       if (dt <= 0) continue;
       // Hasta dónde puede avanzar: el de adelante, el animal, la luz roja, un cruce tapado o su paradero.
-      const nariz = K.l * g.largo - K.eje; let hueco = 60, vmax = g.via.e ? g.via.e.v * g.prisa : g.via.giro ? 5.2 : g.e.v * g.prisa * 0.9; const resta = g.via.L - g.s;
+      const nariz = K.l * g.largo * (g.fl || 1) - K.eje; let hueco = 60, vmax = g.via.e ? g.via.e.v * g.prisa : g.via.giro ? 5.2 : g.e.v * g.prisa * 0.9; const resta = g.via.L - g.s;
       for (let k = 0; k < G.length; k++) {
         const o = G[k]; if (o === g || o.fijo) continue; const ox = o.x - g.px, oz = o.z - g.pz; if (ox > 40 || ox < -40 || oz > 40 || oz < -40) continue; const delante = ox * g.fx + oz * g.fz, lado = ox * g.fz - oz * g.fx; if (delante < -6 || lado > 8.5 || lado < -8.5) continue;
         if (!o.via.e && g.via.e && o.sig.e === g.e && o.sig.c === g.c) continue; // viene entrando a mi pista: espera él
         if (g.sig && o.sig && o.sig.e === g.sig.e && o.sig.c === g.sig.c && resta < 25 && !(o.via.e && (o.e !== g.e || o.c === g.c))) { // los dos van a la misma pista: primero el que está más cerca de ella, y el otro lo sigue aunque venga al lado
           const mio = resta + (g.via.e ? 3 : 0), suyo = o.via.L - o.s + (o.via.e ? 3 : 0); if (mio < suyo || (mio === suyo && g.n < o.n)) continue;
-          hueco = Math.min(hueco, mio - suyo - nariz - CLASE[o.m].l * o.largo - CLASE[o.m].eje); continue;
+          hueco = Math.min(hueco, mio - suyo - nariz - CLASE[o.m].l * o.largo * (o.fl || 1) - CLASE[o.m].eje); continue;
         }
         const cs = o.fx * g.fx + o.fz * g.fz; const Q = CLASE[o.m], cruza = cs < 0.6, dentro = !o.via.e || o.e.dentro; if (cs < -0.35 && !dentro) continue; // de frente, cada uno por su lado
         if (cruza && !(g.sig && o.via.e && o.e === g.sig.e && o.c === g.sig.c) && (!dentro || o.orden > g.orden || g.espera > 9)) continue; // en el cruce pasa primero el que entró primero; el que ya está en mi pista de destino, siempre
         if (!cruza && g.n < o.n && (g.x - o.x) * o.fx + (g.z - o.z) * o.fz > 0.3) continue; // dos que se juntan y cada uno ve al otro delante: cede el último en llegar
-        for (const h of LARGO[o.m]) { const qx = ox + o.fx * Q.l * h, qz = oz + o.fz * Q.l * h, a = qx * g.fx + qz * g.fz, l = Math.abs(qx * g.fz - qz * g.fx); if (a < 0.4 || a > (cruza ? 13 : 45) || l > K.a + (cruza ? Q.a + 0.5 : Q.a * 0.75)) continue; hueco = Math.min(hueco, a - nariz - (cruza ? Q.a : 0.25)); }
+        for (const h of LARGO[o.m]) { const qx = ox + o.fx * Q.l * h * (o.fl || 1), qz = oz + o.fz * Q.l * h * (o.fl || 1), a = qx * g.fx + qz * g.fz, l = Math.abs(qx * g.fz - qz * g.fx); if (a < 0.4 || a > (cruza ? 13 : 45) || l > K.a + (cruza ? Q.a + 0.5 : Q.a * 0.75)) continue; hueco = Math.min(hueco, a - nariz - (cruza ? Q.a : 0.25)); }
       }
       if (Math.abs(J.y - g.y) < 2.5) { const jx = J.x - g.px, jz = J.z - g.pz, a = jx * g.fx + jz * g.fz; if (a > 0 && a < 45 && Math.abs(jx * g.fz - jz * g.fx) < K.a + 0.7) hueco = Math.min(hueco, a - nariz - 0.8); }
       if (g.via.e) {
@@ -568,7 +577,7 @@ class Rodado {
       }
       const v = Math.min(vmax, Math.sqrt(Math.max(0, 2 * 2.4 * (hueco - 2)))), antes = g.v; g.v = v > g.v ? Math.min(v, g.v + dt * (g.m ? 1.1 : 1.9)) : Math.max(v, g.v - dt * (hueco < 3 ? 9 : 4.5)); if (hueco < 0.6) g.v = 0; g.freno += ((g.v < antes - 0.004 || g.v < 0.1 ? 1 : 0) - g.freno) * Math.min(1, dt * 8);
       g.espera = g.v < 0.15 && !(g.via.e && this._rojo(g.e)) && g.parada < 0 ? g.espera + dt : 0;
-      g.s += g.v * dt;
+      g.s += g.v * dt; if (this.flota) g.andado += g.v * dt;
       while (g.s > g.via.L) { // pasa de la pista al cruce y del cruce a la pista siguiente
         if (g.via.e) { if (!g.sig) { g.s = g.via.L; g.fin = true; g.v = 0; break; } if (!g.e.dentro) g.orden = this.t + g.n * 1e-6; g.s -= g.via.L; g.via = this._une(g.via, this._via(g.sig.e).carriles[g.sig.c], g.sig.g); g.k = 1; }
         else { g.s -= g.via.L; g.e = g.sig.e; g.c = g.sig.c; g.via = this._via(g.e).carriles[g.c]; g.k = 1; g.sig = this._sigue(g.e, g.c, g.m); this._paradero(g); if (!g.e.dentro) g.orden = 1e9; }
@@ -584,7 +593,14 @@ class Rodado {
     for (const g of this.lista) {
       const pres0 = Math.min(g.pres, Math.max(0, Math.min(1, (340 - g.d) / 70))); if (pres0 <= 0) continue;
       const x = g.x + g.wx * g.debe - cx, y = g.y - cy, z = g.z + g.wz * g.debe - cz, K = CLASE[g.m], d = Math.hypot(x, y + 1, z); if (d > K.l * 2.5 && (x * f.x + (y + 1) * f.y + z * f.z) / d < ancho - (K.l * 1.1) / d) continue;
-      const t = this.tandas[g.m], a = t.a, giro = Math.atan2(g.fx, g.fz); let i = t.n++ * 12;
+      const giro = Math.atan2(g.fx, g.fz);
+      if (this.flota) {
+        const F = FICHA[g.mod];
+        this.flota.pon(g.mod, x, y, z, giro, g.inc, pres0, g.sol, g.fijo ? -1 : g.freno, g.c0, g.c1, g.largo, g.alto, g.andado, d);
+        if (d < 200) S.pon(x, y, z, giro, F.l * g.largo - 0.1, F.a - 0.06, F.h * g.alto, pres0 * Math.min(1, (200 - d) / 50), g.sol, Math.tan(g.inc));
+        continue;
+      }
+      const t = this.tandas[g.m], a = t.a; let i = t.n++ * 12;
       a[i++] = x; a[i++] = y; a[i++] = z; a[i++] = giro; a[i++] = g.inc; a[i++] = pres0; a[i++] = g.sol; a[i++] = g.freno; a[i++] = g.c0; a[i++] = g.c1; a[i++] = g.largo; a[i] = g.alto;
       if (d < 200) S.pon(x, y, z, giro, K.l * g.largo - 0.1, K.a - 0.06, K.h * g.alto, pres0 * Math.min(1, (200 - d) / 50), g.sol, Math.tan(g.inc));
     }
@@ -592,7 +608,7 @@ class Rodado {
   }
   choca(x, z, y, r) {
     for (const g of this.lista) {
-      const K = CLASE[g.m], dx = x - g.x, dz = z - g.z; if (dx > 8 || dx < -8 || dz > 8 || dz < -8 || g.pres < 0.5 || y > g.y + K.h * g.alto - 0.1 || y < g.y - 1.5) continue;
+      const K = g.mod === undefined ? CLASE[g.m] : FICHA[g.mod], dx = x - g.x, dz = z - g.z; if (dx > 11 || dx < -11 || dz > 11 || dz < -11 || g.pres < 0.5 || y > g.y + K.h * g.alto - 0.1 || y < g.y - 1.5) continue;
       let a = dx * g.fx + dz * g.fz, l = dx * g.fz - dz * g.fx; const A = K.l * g.largo + r, B_ = K.a + r; if (Math.abs(a) >= A || Math.abs(l) >= B_) continue;
       if (A - Math.abs(a) < B_ - Math.abs(l)) a = Math.sign(a || 1) * A; else l = Math.sign(l || 1) * B_; x = g.x + a * g.fx + l * g.fz; z = g.z + a * g.fz - l * g.fx;
     }
@@ -624,9 +640,12 @@ export class Vida {
     this.sombras = new Tanda(q, new THREE.ShaderMaterial({ uniforms: env, vertexShader: S_VERT, fragmentShader: S_FRAG, transparent: true, depthWrite: false }), MAXG + MAXA + MAXM, [['iP', 4], ['iS', 4], ['iL', 2]]);
     this.group.add(this.finas.mesh, this.gruesas.mesh, this.sombras.mesh); this.sombras.mesh.renderOrder = 2;
     this.sombras.pon = function (x, y, z, giro, largo, ancho, alto, pres, sol, pend) { const a = this.a; let i = this.n++ * 10; a[i++] = x; a[i++] = y; a[i++] = z; a[i++] = giro; a[i++] = largo; a[i++] = ancho; a[i++] = alto; a[i++] = pres; a[i++] = sol; a[i] = pend; };
-    this.autos = new Rodado({ hf, env, urban, props, infra, sol: (x, y, z) => this._sol(x, y, z), parte: this.parte, paisaje, extras: this.extras }); this.group.add(this.autos.group);
+    // Vehículos de hoy (autos2.js): una sola flota para el tránsito y los estacionados. ?autos2=0 deja los de antes.
+    this.flota = AUTOS2 ? new Flota({ env, uNoche: this.uNoche, Tanda, comun: VERT_COMUN, atmos: ATMOS_GLSL, luz: LUZ, trama: TRAMA }) : null; if (this.flota) this.group.add(...this.flota.meshes);
+    this.autos = new Rodado({ hf, env, urban, props, infra, sol: (x, y, z) => this._sol(x, y, z), parte: this.parte, paisaje, extras: this.extras, flota: this.flota }); this.group.add(this.autos.group);
+    const centro = this.zonas.find((q) => q.n === 'centro'); this.autos.centro = (x, z) => x > centro.x0 && x < centro.x1 && z > centro.z0 && z < centro.z1; // ahí hay más taxis
     // Estacionados en el resto de la región (estacionados.js); los de las zonas con datos siguen siendo los de arriba.
-    this.calle = new Estacionados({ autos: this.autos, hf, env, urban, props, infra, sombra: this.sombras.mesh.material, zonas: this.zonas, liviano, pasos, uNoche: this.autos.uNoche }); this.group.add(this.calle.group);
+    this.calle = new Estacionados({ autos: this.autos, hf, env, urban, props, infra, sombra: this.sombras.mesh.material, zonas: this.zonas, liviano, pasos, uNoche: this.autos.uNoche, flota: this.flota }); this.group.add(this.calle.group);
     if (new URLSearchParams(location.search).get('region') !== '0') {
       this.region = this.autos.region = new Region({ rodado: this.autos, skyline, alCambiar: () => { this.quieto = ''; } });
       this.autos.falta = (x0, z0, L) => [[x0, z0], [x0 + L, z0], [x0, z0 + L], [x0 + L, z0 + L]].some(([x, z]) => this.region.pendiente(x, z));
@@ -818,9 +837,9 @@ export class Vida {
     const pista = cy - jugador.y < 600 && this.autos.elige(cx, cz);
     if (cerca) { this._cuadros(cx, cz, dt); this._camina(dt, cx, cy, cz, jugador); } else if (this.cuadros.size) { this.ax = NaN; this.cuadros.clear(); this.ult = null; this.quieto = ''; this.obra = null; this.gente.length = 0; }
     if (pista) this.autos.update(dt, camera, jugador, this.uNoche.value); else if (this.autos.lista.length) this.autos.vacia();
-    this.autos.uNoche.value = this.uNoche.value; this.calle.update(dt, camera, jugador);
-    if (!cerca && !pista && !this.sombras.n && !this.gruesas.n && !this.finas.n) return;
-    this._dibuja(camera);
+    this.flota?.empieza(); this.autos.uNoche.value = this.uNoche.value; this.calle.update(dt, camera, jugador);
+    if (cerca || pista || this.sombras.n || this.gruesas.n || this.finas.n) this._dibuja(camera); // llena la flota con el tránsito
+    this.flota?.cierra();
   }
   _cuadros(cx, cz, dt) {
     // La rejilla se arma hacia donde va la cámara y más rápido mientras más corre. Un salto (partir, viajar) reinicia el estreno.

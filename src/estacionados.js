@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Carroceria, Tanda, PINTURA, color, auto, azar, V_VERT, V_FRAG } from './vida.js';
 import { bocas } from './entradas.js';
+import { FICHA, elige, pinta as colorea } from './autos2.js';
 
 const LADO = 64, PUESTO = 6.3;          // m del cuadro y del puesto de estacionamiento
 const RADIO = 165, BORDE = 40;          // m hasta donde se ven, y ancho en que se van apareciendo (lejos, sin saltos)
@@ -42,11 +43,11 @@ const MODELOS = [[0.27, 1, 0.84, 1.03], [0.29, 0, 0.99, 1.0], [0.31, 1, 0.98, 1.
 const colores = () => [...PINTURA, ...['EDEDEA', 'E8E8E5', 'BFC2C5', 'A6AAAE', '7C8085', '232529', '8E1B1E', '24466E'].map(color)]; // vida.js y este archivo se importan entre sí: se arman al usarlos
 
 export class Estacionados {
-  constructor({ autos, hf, env, urban, props, infra, sombra, zonas, liviano, pasos, uNoche }) {
-    Object.assign(this, { autos, hf, urban, props, infra, zonas, pasos });
+  constructor({ autos, hf, env, urban, props, infra, sombra, zonas, liviano, pasos, uNoche, flota }) {
+    Object.assign(this, { autos, hf, urban, props, infra, zonas, pasos, flota });
     this.radio = liviano ? 125 : RADIO; this.group = new THREE.Group(); this.colores = colores(); this.uNoche = uNoche; this.ver = new THREE.Vector3();
     const campos = [['iP', 4], ['iV', 4], ['iC', 4]];
-    this.tandas = TIPOS.map((t) => new Tanda(t.geo(), new THREE.ShaderMaterial({ uniforms: { ...env, uNoche }, vertexShader: V_VERT, fragmentShader: V_FRAG, defines: { EJE_A: '1.3', EJE_B: '1.32', RADIO_R: '0.32', ...t.def } }), MAX, campos));
+    this.tandas = flota ? [] : TIPOS.map((t) => new Tanda(t.geo(), new THREE.ShaderMaterial({ uniforms: { ...env, uNoche }, vertexShader: V_VERT, fragmentShader: V_FRAG, defines: { EJE_A: '1.3', EJE_B: '1.32', RADIO_R: '0.32', ...t.def } }), MAX, campos));
     const q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1], 3)); q.setIndex([0, 1, 2, 0, 2, 3]);
     this.sombras = new Tanda(q, sombra, MAX, [['iP', 4], ['iS', 4], ['iL', 2]]); this.sombras.mesh.renderOrder = 2;
     this.group.add(...this.tandas.map((t) => t.mesh), this.sombras.mesh);
@@ -162,13 +163,17 @@ export class Estacionados {
     const pon = (p, o) => {
       const ax = p.fx * o.alReves, az = p.fz * o.alReves, y = this.hf.height(p.x, p.z, true);
       const dy = this.hf.height(p.x + ax, p.z + az, true) - this.hf.height(p.x - ax, p.z - az, true);
-      autos.push({ x: p.x, z: p.z, y, fx: ax, fz: az, giro: Math.atan2(ax, az) + o.giro, inc: Math.atan2(dy, 2), tipo: o.M[1], largo: o.largo, alto: o.alto, c: o.c, sol: this.autos.sol(p.x, y + 1.2, p.z), k: o.s.hw });
+      autos.push({ x: p.x, z: p.z, y, fx: ax, fz: az, giro: Math.atan2(ax, az) + o.giro, inc: Math.atan2(dy, 2), tipo: o.M[1], mod: o.mod, largo: o.largo, alto: o.alto, c: o.c, c1: o.c1, sol: this.autos.sol(p.x, y + 1.2, p.z), k: o.s.hw });
     };
     // Lo que se sortea de cada auto: modelo, color y detalles.
     const pinta = (r, s) => {
       let m = r(), M = MODELOS[0]; for (const q of MODELOS) { M = q; if ((m -= q[0]) <= 0) break; }
       const c = this.colores[Math.floor(r() * this.colores.length)], giro = (r() - 0.5) * 0.035;
-      return { s, M, c, giro, largo: M[2] * (0.96 + r() * 0.08), alto: M[3] * (0.97 + r() * 0.06), alReves: 1 };
+      const u = r(), v = r(), o = { s, M, c, giro, largo: M[2] * (0.96 + u * 0.08), alto: M[3] * (0.97 + v * 0.06), alReves: 1 };
+      if (this.flota) { // los mismos sorteos eligen el modelo y su color (autos2.js)
+        o.mod = elige('quieto', (u * 7.31 + v * 3.17) % 1); [o.c, o.c1] = colorea(o.mod, (giro * 811 + 50) % 1, u, color); o.largo = 0.97 + 0.06 * u; o.alto = 0.97 + 0.06 * v;
+      }
+      return o;
     };
     for (const s of segs) {
       const base = clase(s.hw) * ciudad * ESCALA * (s.tierra ? 0.15 : 1); if (!base) continue;
@@ -260,9 +265,13 @@ export class Estacionados {
       for (const g of c.autos) {
         const x = g.x - cx, y = g.y - cy, z = g.z - cz, d = Math.hypot(x, y + 1, z), pres = Math.min(nuevo, (this.radio - d) / BORDE, 1); if (pres <= 0) continue;
         if (d > 6 && (x * f.x + (y + 1) * f.y + z * f.z) / d < ancho - 2.4 / d) continue; // detrás de la cámara
-        const t = this.tandas[g.tipo]; if (t.n >= MAX) continue; const a = t.a; let i = t.n++ * 12;
-        a[i++] = x; a[i++] = y; a[i++] = z; a[i++] = g.giro; a[i++] = g.inc; a[i++] = pres; a[i++] = g.sol; a[i++] = 0; a[i++] = g.c; a[i++] = g.c; a[i++] = g.largo; a[i] = g.alto;
-        if (d < 110 && S.n < MAX) { let j = S.n++ * 10; const s = S.a; s[j++] = x; s[j++] = y; s[j++] = z; s[j++] = g.giro; s[j++] = TIPOS[g.tipo].l * g.largo - 0.1; s[j++] = 0.82; s[j++] = 1.46 * g.alto; s[j++] = pres * Math.min(1, (110 - d) / 30); s[j++] = g.sol; s[j] = Math.tan(g.inc); }
+        const F = this.flota && FICHA[g.mod];
+        if (F) this.flota.pon(g.mod, x, y, z, g.giro, g.inc, pres, g.sol, -1, g.c, g.c1, g.largo, g.alto, 0, d);
+        else {
+          const t = this.tandas[g.tipo]; if (t.n >= MAX) continue; const a = t.a; let i = t.n++ * 12;
+          a[i++] = x; a[i++] = y; a[i++] = z; a[i++] = g.giro; a[i++] = g.inc; a[i++] = pres; a[i++] = g.sol; a[i++] = 0; a[i++] = g.c; a[i++] = g.c; a[i++] = g.largo; a[i] = g.alto;
+        }
+        if (d < 110 && S.n < MAX) { let j = S.n++ * 10; const s = S.a; s[j++] = x; s[j++] = y; s[j++] = z; s[j++] = g.giro; s[j++] = (F ? F.l : TIPOS[g.tipo].l) * g.largo - 0.1; s[j++] = F ? F.a - 0.06 : 0.82; s[j++] = (F ? F.h : 1.46) * g.alto; s[j++] = pres * Math.min(1, (110 - d) / 30); s[j++] = g.sol; s[j] = Math.tan(g.inc); }
       }
     }
     for (const t of this.tandas) t.cierra(); S.cierra();
@@ -272,8 +281,8 @@ export class Estacionados {
     for (let j = Math.floor((z - 4) / LADO); j <= Math.floor((z + 4) / LADO); j++) for (let i = Math.floor((x - 4) / LADO); i <= Math.floor((x + 4) / LADO); i++) {
       const c = this.cuadros.get(i * 65536 + j); if (!c || !c.autos) continue;
       for (const g of c.autos) {
-        const dx = x - g.x, dz = z - g.z; if (dx > 4 || dx < -4 || dz > 4 || dz < -4 || y > g.y + 1.46 * g.alto - 0.1 || y < g.y - 1.5) continue;
-        let a = dx * g.fx + dz * g.fz, l = dx * g.fz - dz * g.fx; const A = TIPOS[g.tipo].l * g.largo + r, B = 0.88 + r; if (Math.abs(a) >= A || Math.abs(l) >= B) continue;
+        const F = g.mod === undefined ? null : FICHA[g.mod], dx = x - g.x, dz = z - g.z; if (dx > 4.5 || dx < -4.5 || dz > 4.5 || dz < -4.5 || y > g.y + (F ? F.h : 1.46) * g.alto - 0.1 || y < g.y - 1.5) continue;
+        let a = dx * g.fx + dz * g.fz, l = dx * g.fz - dz * g.fx; const A = (F ? F.l : TIPOS[g.tipo].l) * g.largo + r, B = (F ? F.a : 0.88) + r; if (Math.abs(a) >= A || Math.abs(l) >= B) continue;
         if (A - Math.abs(a) < B - Math.abs(l)) a = Math.sign(a || 1) * A; else l = Math.sign(l || 1) * B; x = g.x + a * g.fx + l * g.fz; z = g.z + a * g.fz - l * g.fx;
       }
     }
