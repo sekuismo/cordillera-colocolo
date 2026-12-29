@@ -13,7 +13,7 @@ El objetivo es una copia de Santiago y sus alrededores lo más parecida posible 
 
 ## Qué quedó fuera de esta versión
 
-La entrega visual está completa pero **sin publicar**, en la rama `claude/pendiente-visual` (sobre la 26hm): árboles por especie, manojos de cables, casas según la comuna, vida en altura, comercio de barrio y 38 edificios emblemáticos. Frente a las fotos se ve mejor, pero en gráfica Intel el juego baja la nitidez para sostener los cuadros:
+La entrega visual está completa pero **sin publicar**: árboles por especie, manojos de cables, casas según la comuna, vida en altura, comercio de barrio y 38 edificios emblemáticos. Frente a las fotos se ve mejor, pero en gráfica Intel el juego bajaba la nitidez para sostener los cuadros. Medido en Intel con la rama `claude/pendiente-visual`, **antes** del arreglo de abajo:
 
 | Ancho de imagen | Ñuñoa | Yungay |
 |---|---|---|
@@ -21,9 +21,17 @@ La entrega visual está completa pero **sin publicar**, en la rama `claude/pendi
 | Todo menos los árboles | 1342 a 1344 px | 1054 a 1150 px |
 | Solo emblemáticos y barrio | 1256 a 1429 px | 1132 a 1225 px |
 
+**Qué pesaba y qué se corrigió** (rama `claude/project-thread-45j9mm`, reemplaza a `claude/pendiente-visual`):
+
+- **Casas.** El programa que dibuja todas las casas creció un 34 a 37 % y se derramaba de los registros de la gráfica a la memoria, también con `?casas2=0`. Por eso pesaba aun con las capas apagadas. Ahora las casas con ficha tienen su propio programa, que queda en la mitad de instrucciones que el publicado, y las demás usan el publicado sin cambios.
+- **Árboles.** Se calculaban luz y color de hojas que después se botaban. Ahora se botan primero, y se dibuja de cerca a lejos. En una calle de Providencia, dibujar los árboles cuesta 7 % menos que en la publicada; antes del arreglo costaba 66 % más.
+- La imagen es la misma que la de `claude/pendiente-visual`.
+
+Esto sale del compilador de Intel para Linux (`tools/pruebas_gpu/intel`) y de dibujar por software en la nube. **No se ha medido en la gráfica Intel real**, así que no se sabe si recupera toda la nitidez.
+
 ## Qué sigue, en orden
 
-1. **Encontrar qué pesa en `claude/pendiente-visual` y publicarla por partes.** Los árboles cuestan unos 2 ms por cuadro (`?arbolado=0` los apaga), pero no son los únicos: sin ellos sigue pesada. Primero, medir con todo apagado (`?arbolado=0&casas2=0&altura=0&tendido=0&barrio=0&hitos=0`): si sigue pesada, el costo está en el código común que cambió (sospecha sin comprobar: los sombreadores de `src/props.js`). Después, prender de a una. Para los árboles: menos matas superpuestas y no calcular hoja por hoja de lejos. Al publicar los emblemáticos hay que declarar `casa,alto` en la huella.
+1. **Medir y publicar la entrega visual por partes** (rama `claude/project-thread-45j9mm`). Son seis commits en este orden, cada uno sobre el anterior: casas, árboles, cables, emblemáticos, barrio y vida en altura. Falta medir en Intel, en Ñuñoa y Yungay, alternando con la publicada: primero la parte 1 sola y luego sumar de a una. Se publica hasta la última que cumpla la meta (90 % del ancho). Las capas se apagan con `?casas2=0&arbolado=0&tendido=0&hitos=0&barrio=0&altura=0`. Al publicar los emblemáticos hay que declarar `casa,alto` en la huella. En cada publicación, cambiar la versión y correr `precarga.mjs`.
 2. **Señales de tránsito reales** (rama `claude/pendiente-senales`, hecha sobre la 26hm). 53.649 vistas en fotos y 29.093 PARE y ceda puestos por regla. Falta medir en Intel. Calzó con la foto en 10 de 16 lugares; en los otros 6 no se pudo juzgar.
 3. **Carga más rápida** (`claude/nube-arranque`). Baja 4,1 MB antes de jugar (20,4 a 16,3). Falta probarla en un computador real y publicarla; el empaquetado de módulos va después.
 4. **Pruebas automáticas** (`claude/nube-pruebas`). Antes de unirla, hay que dejarla solo en `main`, para que no mande un correo por cada falla, y rehacer `huella.json` con `npm run huella:guarda`.
@@ -36,6 +44,7 @@ Las ramas de la nube parten de la 26hl: hay que traerles `main` antes de unirlas
 
 ## Recomendaciones de proceso
 
+- **Fachadas nuevas, en su propio programa.** Sumarlas al de las casas las encarece a todas, aunque estén apagadas. `tools/pruebas_gpu/intel` lo muestra sin tener la gráfica.
 - **Mirar la nitidez, no solo los cuadros.** El juego baja solo la resolución para sostener 60 cuadros: una versión pesada puede marcar 60 y verse borrosa. Meta usada: 90 % del ancho de imagen de la versión publicada, 59 cuadros y ningún tirón sobre 150 ms.
 - **Medir solo y alternado.** Con otras pruebas al lado, un mismo lugar dio entre 13 y 48 ms. Alternar versión actual y nueva, dos vueltas o más, y descartar las tomas sucias.
 - **Comparar foto y juego desde el mismo punto** antes de publicar. Las pruebas automáticas no ven el parecido.
