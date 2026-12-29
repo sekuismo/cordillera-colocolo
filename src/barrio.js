@@ -49,8 +49,8 @@ void main() {
 
 export class Barrio {
   // excluye(x, z): donde no va nada (edificios de uso público, vías, ferias, canchas, estacionamientos y lo hecho a mano).
-  constructor({ hf, env, shadowTex, manifest, props, veredas, signs, comercios, letreros, objetos, roadside, excluye, dia, liviano }) {
-    Object.assign(this, { hf, env, props, veredas, signs, comercios, letreros, objetos, roadside, excluye });
+  constructor({ hf, env, shadowTex, manifest, props, veredas, signs, comercios, letreros, objetos, roadside, calle, excluye, dia, liviano }) {
+    Object.assign(this, { hf, env, props, veredas, signs, comercios, letreros, objetos, roadside, calle, excluye });
     const q = liviano ? 1 : 0; this.radio = RADIO[q]; this.max = VERTICES[q];
     this.dia = dia === null || dia === undefined || dia === '' || !(+dia >= 0 && +dia <= 6) ? new Date().getDay() : Math.floor(+dia);
     const vacio = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); vacio.needsUpdate = true;
@@ -99,6 +99,8 @@ export class Barrio {
       estorba: (x, z, r) => {
         for (const ti of [3, 6, 9]) { const D = P.types[ti].cell; for (let i = Math.floor((x - 2) / D); i <= Math.floor((x + 2) / D); i++) for (let j = Math.floor((z - 2) / D); j <= Math.floor((z + 2) / D); j++) { const l = celda(ti, i, j); for (let k = 0; k < l.length; k += 6) if (!(ti === 3 && P.mata0 !== undefined && l[k + 5] >= P.mata0) && Math.hypot(l[k] - x, l[k + 2] - z) < r + 0.45) return true; } }
         for (const p of this.postes.get(Math.floor(x / 32) * 65536 + Math.floor(z / 32)) || []) if (Math.hypot(p.x - x, p.z - z) < r + 0.3) return true;
+        // maceteros, sillas, conos y demás de calle_viva.js
+        for (const G of this.calle?.puestas || []) { const c = G.choques; if (!c.length || x < G.x0 - 2 || x > G.x0 + 17 || z < G.z0 - 2 || z > G.z0 + 17) continue; for (let i = 0; i < c.length; i += 5) if (Math.hypot(c[i] - x, c[i + 2] - z) < r + c[i + 3]) return true; }
         const O = this.objetos;
         if (O) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = O.celdas.get((Math.floor(x / 128) + i) * 65536 + Math.floor(z / 128) + j); if (l) for (let q = 0; q < l.length; q += 5) if (l[q + 2] < 9 && Math.hypot(l[q] - x, l[q + 1] - z) < r + 0.9) return true; }
         return false;

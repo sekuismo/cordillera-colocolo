@@ -58,14 +58,22 @@
   #card { left: 27%; right: 27%; max-height: 42dvh; } #toast.on ~ #card { top: calc(92px + var(--sat)); }
   #jump { bottom: calc(98px + var(--sab)); } #ability { bottom: calc(104px + var(--sab)); } #down { bottom: calc(164px + var(--sab)); }
 }
-/* Mapa: el botón de viajar queda siempre a la vista; la leyenda va debajo. */
-#bigmap { max-height: calc(100dvh - 246px - var(--sat) - var(--sab)); }
-#map-bar { position: sticky; bottom: -16px; margin: 6px -16px 0; padding: 6px 16px; background: #1a2024; z-index: 1; }
-@media (max-height: 500px) and (orientation: landscape) { /* teléfono acostado: mapa a la izquierda, a todo el alto, y los textos al lado */
-  #panel-mapa .body { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr; column-gap: 14px; }
-  #map-wrap { grid-row: 1 / 3; } #bigmap { max-height: calc(100dvh - 136px - var(--sat) - var(--sab)); }
-  #map-bar { position: static; margin: 0; padding: 0; background: none; flex-direction: column; align-items: flex-start; }
-}
+/* Mapa: ocupa casi toda la pantalla; el botón de viajar queda siempre a la vista. */
+#panel-mapa { width: min(1180px, calc(100vw - 24px - var(--sal) - var(--sar))); height: calc(100dvh - 76px - var(--sat) - var(--sab)); }
+#panel-mapa header { gap: 12px; } #panel-mapa .body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: visible; }
+#map-wrap { flex: 1; min-height: 0; } #mapa { position: absolute; inset: 0; background: #1a1f22; font-family: var(--sans); }
+#mapa-busca { flex: 1; max-width: 420px; position: relative; margin: 0; }
+#mapa-buscar { width: 100%; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, .08); color: var(--ink); font: 16px var(--sans); user-select: text; -webkit-user-select: text; }
+#mapa-buscar::placeholder { color: var(--dim); } #mapa-buscar:focus { outline: none; border-color: var(--ochre); }
+#mapa-hallado { position: absolute; z-index: 1100; left: 0; right: 0; top: 42px; margin: 0; padding: 4px; list-style: none; border-radius: 10px; background: #1a2024; border: 1px solid var(--line); box-shadow: 0 12px 30px rgba(0, 0, 0, .5); max-height: 50dvh; overflow-y: auto; }
+#mapa-hallado button { display: block; width: 100%; min-height: 40px; padding: 5px 10px; text-align: left; border-radius: 7px; font-size: 14px; } #mapa-hallado button:hover, #mapa-hallado button:focus-visible { background: rgba(232, 178, 92, .18); }
+#mapa-hallado small { display: block; color: var(--dim); font-size: 11.5px; } #mapa-hallado .nota { padding: 6px 10px; color: var(--dim); font-size: 12.5px; }
+.mapa-botones button { display: block; width: 100%; padding: 6px 10px; background: #fff; color: #222; font: 600 12px var(--sans); } .mapa-botones button + button { border-top: 1px solid #ccc; }
+.mapa-nombre span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font: 600 12px var(--sans); text-shadow: 0 1px 2px #000, 0 0 5px rgba(0, 0, 0, .85); cursor: pointer; }
+.mapa-yo svg { display: block; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .6)); }
+#map-bar { min-height: 44px; margin: 8px 0 0; }
+@media (max-height: 500px) and (orientation: landscape) { #panel-mapa { height: calc(100dvh - 66px - var(--sat) - var(--sab)); } #map-leyenda { display: none !important; } #map-bar { min-height: 38px; margin-top: 4px; } #panel-mapa .body { padding-bottom: 6px; } }
+@media (max-width: 520px) { #panel-mapa h2 { display: none; } #mapa-busca { max-width: none; } }
 #map-leyenda { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px 14px; margin: 8px 0 0; font-size: 12px; color: var(--ink); }
 #map-leyenda i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border: 1px solid #1c1407; border-radius: 50%; background: #fff; }
 #map-leyenda .pueblo { border-radius: 2px; background: #9fd8ea; } #map-leyenda .visto { background: #e8b25c; } #map-leyenda .meta { background: none; border: 2px solid #e8b25c; }
@@ -261,6 +269,7 @@ button, input, label { touch-action: manipulation; } body.ampliada #c { touch-ac
 <link rel="modulepreload" href="./src/borde.js">
 <link rel="modulepreload" href="./src/no_construccion.js">
 <link rel="modulepreload" href="./src/turno.js">
+<link rel="modulepreload" href="./src/calle_viva.js">
 <link rel="modulepreload" href="./vendor/utils/BufferGeometryUtils.js">
 <link rel="modulepreload" href="./src/san_jose.js">
 <link rel="modulepreload" href="./src/dist.js">
@@ -381,6 +390,8 @@ button, input, label { touch-action: manipulation; } body.ampliada #c { touch-ac
 <link rel="modulepreload" href="./src/estacionados.js">
 <link rel="modulepreload" href="./src/vida_region.js">
 <link rel="modulepreload" href="./src/gente.js">
+<link rel="modulepreload" href="./src/calle_viva_atlas.js">
+<link rel="modulepreload" href="./src/calle_viva_poner.js">
 <link rel="modulepreload" href="./src/muros_vistos.js">
 <link rel="modulepreload" href="./src/fachadas_datos.js">
 <link rel="modulepreload" href="./src/fachadas_sii.js">
@@ -460,7 +471,7 @@ button, input, label { touch-action: manipulation; } body.ampliada #c { touch-ac
     <label><input type="checkbox" data-layer="caminos" checked><span>Caminos y senderos</span></label>
     <label><input type="checkbox" data-layer="limite" checked><span>Límite Chile–Argentina</span></label>
     <h3>Dificultad</h3>
-    <label><input type="checkbox" id="libre"><span>Modo paseo: sin cansancio, sin caídas fatales, con Turbo en cualquier parte y viaje libre por el mapa</span></label>
+    <label><input type="checkbox" id="libre"><span>Modo paseo: sin cansancio, sin caídas fatales, y con Turbo en cualquier parte. Si la apagas, la montaña cuesta</span></label>
     <h3>Pantalla</h3>
     <div class="seg" id="letra" role="group" aria-label="Tamaño de letra"><button>Letra normal</button><button>Grande</button><button>Muy grande</button></div>
     <label><input type="checkbox" id="datos"><span>Ver siempre altitud, coordenadas, clima y distancia recorrida</span></label>
@@ -483,14 +494,14 @@ button, input, label { touch-action: manipulation; } body.ampliada #c { touch-ac
 
 <section class="panel" id="panel-guia" hidden>
   <header><h2>Guía de la cordillera</h2><button class="close" aria-label="Cerrar">×</button></header>
-  <div class="body"><div id="recorrido"></div><p class="note" id="progreso"></p><ul id="logros"></ul><p class="note">Al hacer cumbre sale el desafío del mirador: el juego esconde los nombres y te pregunta dónde está cada cerro. Los senderos con nombre son trazados reales: recórrelos casi enteros y quedan en tu bitácora. Los lugares se marcan cuando llegas a ellos. Toca uno para leer su ficha; solo puedes viajar directo a los que ya conoces.</p><ul id="guia-list"></ul></div>
+  <div class="body"><div id="recorrido"></div><p class="note" id="progreso"></p><ul id="logros"></ul><p class="note">Al hacer cumbre sale el desafío del mirador: el juego esconde los nombres y te pregunta dónde está cada cerro. Los senderos con nombre son trazados reales: recórrelos casi enteros y quedan en tu bitácora. Los lugares se marcan cuando llegas a ellos. Toca uno para leer su ficha, o Ir para viajar directo.</p><ul id="guia-list"></ul></div>
 </section>
 
 <section class="panel wide" id="panel-mapa" hidden>
-  <header><h2>Mapa</h2><button class="close" aria-label="Cerrar">×</button></header>
-  <div class="body"><div id="map-wrap"><canvas id="bigmap"></canvas></div>
-    <div id="map-bar"><span id="map-hint">Toca un lugar que ya conozcas, o un pueblo, para viajar ahí.</span><button id="map-go" hidden>Viajar aquí</button></div>
-    <p id="map-leyenda"><span><i class="pueblo"></i>Pueblo o comuna: puedes viajar</span><span><i class="visto"></i>Ya lo conoces: puedes viajar</span><span><i></i>Por descubrir</span><span><i class="meta"></i>Próximo lugar</span></p></div>
+  <header><h2>Mapa</h2><form id="mapa-busca" role="search"><input type="search" id="mapa-buscar" placeholder="Busca una calle, comuna o lugar" aria-label="Buscar en el mapa" autocomplete="off" enterkeyhint="search"><ul id="mapa-hallado" hidden></ul></form><button class="close" aria-label="Cerrar">×</button></header>
+  <div class="body"><div id="map-wrap"><div id="mapa"></div></div>
+    <div id="map-bar"><span id="map-hint">Cargando el mapa…</span><button id="map-go" hidden>Viajar aquí</button></div>
+    <p id="map-leyenda"><span><i class="visto"></i>Lugar que ya conoces</span><span><i></i>Lugar por descubrir</span><span><i class="meta"></i>Próximo lugar</span></p></div>
 </section>
 
 <section class="panel" id="panel-ayuda" hidden>
@@ -529,11 +540,11 @@ button, input, label { touch-action: manipulation; } body.ampliada #c { touch-ac
       <dt>Cruceta ↑ ↓</dt><dd>Acercar o alejar la cámara</dd>
       <dt>Select · Start</dt><dd>Cambiar de animal · pausa y menú: cruceta para moverte, A para elegir, B para volver</dd>
     </dl>
-    <p class="note">El mundo está a escala real y la montaña cuesta: subir gasta el aguante (la barra sobre las marchas), en altura el aire rinde menos, y una caída grande es fatal. Turbo e Híper solo corren por caminos; el cerro se sube a pata. El mapa parte tapado y se abre con lo que recorres: una cumbre destapa todo lo que se ve desde ella. Hay secretos que no figuran en ninguna lista. Si solo quieres pasear, activa el modo paseo en Ajustes.</p>
+    <p class="note">El mundo está a escala real. Abre el mapa, busca una calle o toca cualquier punto y viaja ahí. Partes en modo paseo: sin cansancio, sin caídas fatales y con Turbo en cualquier parte. Si quieres que la montaña cueste, apágalo en Ajustes: subir gasta el aguante (la barra sobre las marchas), en altura el aire rinde menos, una caída grande es fatal, y Turbo e Híper solo corren por caminos. Hay secretos que no figuran en ninguna lista.</p>
     <p class="note credits">Plaza de Puente Alto y sus frentes poniente, sur y nororiente: modelo propio según fotografías de kaart_360 y ariellopez en Mapillary (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>); estatua según <a href="https://commons.wikimedia.org/wiki/File:Puente_Alto._-_panoramio_(5).jpg">R.A.T.P.</a> en Wikimedia Commons (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>); pérgola, palmeras, accesos y huellas de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, ODbL.</p>
     <p class="note credits">San José de Maipo, vereda poniente de Comercio al sur de la plaza y esquina de Camino al Volcán con De La Inmaculada: modelo propio según fotografías de ariellopez en Mapillary (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>); busto de Ambrosio O'Higgins según fotografía de Wikimedia Commons (<a href="https://commons.wikimedia.org/wiki/File:San_Jos%C3%A9_de_Maipo_-_2009_-_Plaza_de_armas_de_San_Jos%C3%A9_de_Maipo_-_02.jpg">José Joaquín Cortes</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>); sitios y huellas de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, ODbL.</p>
     <p class="note credits"><b>Desarrollado por Esteban Muñoz.</b></p>
-    <p class="note credits">Relieve: Copernicus DEM GLO-30 © DLR/Airbus, ESA. Imagen: Sentinel-2 cloudless 2016 por EOX (CC BY 4.0), contiene datos Copernicus Sentinel modificados. Cobertura de suelo: © ESA WorldCover 2021 (CC BY 4.0). Nombres, caminos, puentes, viaductos de Metro, teleféricos, líneas eléctricas y ríos: © colaboradores de OpenStreetMap (ODbL). Bencineras, techos abiertos, copas de agua, canchas, plazas y piscinas: © colaboradores de OpenStreetMap (ODbL). Colores de los letreros de 582 locales: leídos en fotos de Mapillary (CC BY-SA 4.0). Basureros, bancas y quioscos: lugar detectado en fotos por Mapillary (CC BY-SA 4.0) y © colaboradores de OpenStreetMap (ODbL). Pórticos, peajes, pantallas acústicas y letreros de autopista: © colaboradores de OpenStreetMap (ODbL), y lugar de los letreros según Mapillary (CC BY-SA 4.0). Letreros de calle, señales y paraderos: © colaboradores de OpenStreetMap (ODbL); los paraderos, con datos de origen de la Coordinación de Transportes de Santiago (red.cl y transantiago.cl). Numeración de las cuadras: OpenAddresses, vía Overture Maps Foundation (CC BY 4.0). Locales del recorrido: OpenStreetMap (ODbL) y Overture Maps Foundation, <i>places</i> (datos de Meta y Microsoft bajo <a href="https://cdla.dev/permissive-2-0/" target="_blank" rel="noopener">CDLA-Permissive 2.0</a>; de AllThePlaces, CC0). Árboles: Canopy Height Maps v2 (2026) y High Resolution Canopy Height Maps © Meta y WRI (CC BY 4.0), modificados. Plazas y parques de Las Condes: Municipalidad de Las Condes (CC BY 4.0). Edificios: Overture Maps Foundation (ODbL), con datos de OpenStreetMap, Microsoft y Google Open Buildings. Alturas estimadas: Google Open Buildings 2.5D Temporal (CC BY 4.0), modificadas. Pisos leídos en fotos de Mapillary © ariellopez, kaart_360, kaart_1, kaart_3, kaart_4, kaartcam, uribarri y chachafish (CC BY-SA 4.0). Materiales y techos: INE, Censo 2024 (CC BY-SA 4.0), agregado y modificado. Veredas y soleras: deducidas de © colaboradores de OpenStreetMap (ODbL) y de las manzanas del Censo (INE, CC BY-SA 4.0), modificados. Color de muro de algunos edificios: fotos de Mapillary (CC BY-SA 4.0) de ariellopez, kaart_1, kaart_3, kaart_360, kaartcam, uribarri. Imagen de alta resolución (por streaming, no se guarda): Esri World Imagery · Esri, Vantor, Earthstar Geographics y la comunidad de usuarios GIS.</p>
+    <p class="note credits">Relieve: Copernicus DEM GLO-30 © DLR/Airbus, ESA. Imagen: Sentinel-2 cloudless 2016 por EOX (CC BY 4.0), contiene datos Copernicus Sentinel modificados. Cobertura de suelo: © ESA WorldCover 2021 (CC BY 4.0). Mapa: <a href="https://leafletjs.com">Leaflet</a> (BSD-2), calles y buscador de OpenStreetMap. Nombres, caminos, puentes, viaductos de Metro, teleféricos, líneas eléctricas y ríos: © colaboradores de OpenStreetMap (ODbL). Bencineras, techos abiertos, copas de agua, canchas, plazas y piscinas: © colaboradores de OpenStreetMap (ODbL). Colores de los letreros de 582 locales: leídos en fotos de Mapillary (CC BY-SA 4.0). Basureros, bancas y quioscos: lugar detectado en fotos por Mapillary (CC BY-SA 4.0) y © colaboradores de OpenStreetMap (ODbL). Pórticos, peajes, pantallas acústicas y letreros de autopista: © colaboradores de OpenStreetMap (ODbL), y lugar de los letreros según Mapillary (CC BY-SA 4.0). Letreros de calle, señales y paraderos: © colaboradores de OpenStreetMap (ODbL); los paraderos, con datos de origen de la Coordinación de Transportes de Santiago (red.cl y transantiago.cl). Numeración de las cuadras: OpenAddresses, vía Overture Maps Foundation (CC BY 4.0). Locales del recorrido: OpenStreetMap (ODbL) y Overture Maps Foundation, <i>places</i> (datos de Meta y Microsoft bajo <a href="https://cdla.dev/permissive-2-0/" target="_blank" rel="noopener">CDLA-Permissive 2.0</a>; de AllThePlaces, CC0). Árboles: Canopy Height Maps v2 (2026) y High Resolution Canopy Height Maps © Meta y WRI (CC BY 4.0), modificados. Plazas y parques de Las Condes: Municipalidad de Las Condes (CC BY 4.0). Edificios: Overture Maps Foundation (ODbL), con datos de OpenStreetMap, Microsoft y Google Open Buildings. Alturas estimadas: Google Open Buildings 2.5D Temporal (CC BY 4.0), modificadas. Pisos leídos en fotos de Mapillary © ariellopez, kaart_360, kaart_1, kaart_3, kaart_4, kaartcam, uribarri y chachafish (CC BY-SA 4.0). Materiales y techos: INE, Censo 2024 (CC BY-SA 4.0), agregado y modificado. Veredas y soleras: deducidas de © colaboradores de OpenStreetMap (ODbL) y de las manzanas del Censo (INE, CC BY-SA 4.0), modificados. Color de muro de algunos edificios: fotos de Mapillary (CC BY-SA 4.0) de ariellopez, kaart_1, kaart_3, kaart_360, kaartcam, uribarri. Imagen de alta resolución (por streaming, no se guarda): Esri World Imagery · Esri, Vantor, Earthstar Geographics y la comunidad de usuarios GIS.</p>
     <p class="note credits">Fachadas de edificios de tres pisos o más de Santiago: nueve tipos propios definidos a partir de fotos de ariellopez, jloaiza, kaart_1, kaart_3, kaart_360, kaart_4, kaartcam, mmoorrggaann y uribarri en Mapillary (CC BY-SA 4.0); límites comunales de © colaboradores de OpenStreetMap (ODbL).</p>
     <p class="note credits">Catedral Metropolitana: detalles modelados con referencia a la <a href="https://commons.wikimedia.org/wiki/File:2017_Santiago_de_Chile_-_Catedral_de_Santiago.jpg">fotografía de Felipe Restrepo Acosta</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
     <p class="note credits">Centro de Santiago: modelos propios hechos a partir de fotos de ariellopez, kaart_1, kaart_3 y kaart_360 en Mapillary (CC BY-SA 4.0), y de Rodrigo Fernández, Carlos Figueroa (CC BY-SA 4.0) y Marca Chile (CC BY-SA 2.0) en Wikimedia Commons.</p>
