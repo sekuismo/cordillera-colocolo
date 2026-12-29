@@ -7,6 +7,7 @@
 // Todo va en dos mallas instanciadas (planchas y postes) y una lámina de casillas que se pintan de a poco.
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
+import { sube } from './sube.js';
 
 const ZONE = 4096, COLS = 8, ROWS = 16, CW = 256, CH = 128, TILES = COLS * ROWS;
 const REACH = 130, MAXP = 260, MAXQ = 130;
@@ -166,10 +167,9 @@ export class Letreros {
     Object.assign(this, { hf, props, renderer }); this.index = null; this.zones = new Map(); this.on = true;
     const k = (this.k = liviano ? 0.5 : 1);
     this.cv = document.createElement('canvas'); this.cv.width = CW * k; this.cv.height = CH * k; this.g = this.cv.getContext('2d', { willReadFrequently: true });
-    this.trozo = new THREE.CanvasTexture(this.cv); this.trozo.colorSpace = THREE.SRGBColorSpace; this.trozo.flipY = false; this.trozo.generateMipmaps = false; this.trozo.premultiplyAlpha = true;
     this.tex = new THREE.DataTexture(new Uint8Array(COLS * CW * k * ROWS * CH * k * 4), COLS * CW * k, ROWS * CH * k); // lámina vacía: se llena por casillas
     this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.flipY = false; this.tex.premultiplyAlpha = true; this.tex.generateMipmaps = true; this.tex.minFilter = THREE.LinearMipmapLinearFilter; this.tex.magFilter = THREE.LinearFilter; this.tex.anisotropy = 8; this.tex.needsUpdate = true;
-    this.tiles = new Map(); this.libres = Array.from({ length: TILES }, (_, i) => TILES - 1 - i); this.cola = []; this.pos = new THREE.Vector2();
+    this.tiles = new Map(); this.libres = Array.from({ length: TILES }, (_, i) => TILES - 1 - i); this.cola = []; this.frescas = []; // frescas: pintadas que esperan sus mipmaps
     this.uniforms = { ...env, tMap: { value: this.tex }, uCamRel: { value: new THREE.Vector3() }, uCamY: { value: 0 } };
     const malla = (base, max, attrs, vertexShader, fragmentShader, side) => {
       const geo = new THREE.InstancedBufferGeometry(); for (const a of ['position', 'normal', 'uv']) geo.setAttribute(a, base.attributes[a]); geo.setIndex(base.index); geo.instanceCount = 0;
@@ -262,11 +262,10 @@ export class Letreros {
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.cv.width, this.cv.height);
       const S = g.setTransform; if (k !== 1) g.setTransform = (a, b, c, d, e, f) => S.call(g, a * k, b * k, c * k, d * k, e * k, f * k); // la calidad liviana pinta a la mitad
       g.setTransform(1, 0, 0, 1, 0, 0); PINTA[t.tipo](g, ...t.arg); if (k !== 1) delete g.setTransform;
-      this.trozo.needsUpdate = true; this.pos.set((t.i % COLS) * CW * k, Math.floor(t.i / COLS) * CH * k);
-      this.tex.generateMipmaps = ++hechas === n || !this.cola.length; // los mipmaps, una vez por cuadro
-      this.renderer.copyTextureToTexture(this.trozo, this.tex, null, this.pos); t.lista = true;
+      hechas++; this.frescas.push(t); const mip = !this.cola.length || this.frescas.length >= 8; // los mipmaps de la lámina, cada ocho casillas
+      sube(this.renderer, this.cv, this.tex, (t.i % COLS) * CW * k, Math.floor(t.i / COLS) * CH * k, mip);
+      if (mip) { for (const f of this.frescas) f.lista = true; this.frescas.length = 0; this.sucia = true; }
     }
-    if (hechas) this.sucia = true;
   }
 
   update(dt, px, pz, camera) {

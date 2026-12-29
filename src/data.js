@@ -46,6 +46,7 @@ export function pickQuality(maxTexture) {
   };
 }
 
+export const pedidosWorker = []; // URL que baja el worker: la página no las ve y cache.js las necesita
 export async function loadAll(manifest, quality, onProgress) {
   const base = new URL('../data/', import.meta.url);
   const streets = (manifest.streets || []).filter((s) => s.tiers.includes(quality.tier) && (quality.calles || s.file !== 'streets_res.bin')).map((s) => s.file);
@@ -64,7 +65,8 @@ export async function loadAll(manifest, quality, onProgress) {
   };
   const viaWorker = (type, file, extra = {}) => new Promise((resolve, reject) => {
     const id = ++seq; pending.set(id, { resolve, reject, file });
-    worker.postMessage({ id, type, url: new URL(file, base).href, ...extra });
+    const url = new URL(file, base).href; pedidosWorker.push(url);
+    worker.postMessage({ id, type, url, ...extra });
   });
   const image = async (file) => {
     const res = await fetch(new URL(file, base));
