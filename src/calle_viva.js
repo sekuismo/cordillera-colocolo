@@ -48,7 +48,7 @@ export class CalleViva {
   // excluye(x, z): donde no va nada (edificios de uso público, vías, ferias, canchas y lo hecho a mano).
   constructor({ hf, env, shadowTex, manifest, props, veredas, roadside, objetos, excluye, liviano }) {
     Object.assign(this, { hf, env, props, veredas, roadside, objetos, excluye });
-    this.radio = liviano ? RADIO / 2 : RADIO; this.max = VERTICES[liviano ? 1 : 0];
+    this.aires = new Map(); this.radio = liviano ? RADIO / 2 : RADIO; this.max = VERTICES[liviano ? 1 : 0];
     this.PA = [(-70.6505 - manifest.core.west) * manifest.mPerDegLon, (manifest.core.north + 33.4378) * manifest.mPerDegLat]; // Plaza de Armas
     const vacio = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); vacio.needsUpdate = true;
     this.uniforms = { ...env.uniforms, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uShadow: { value: shadowTex }, uAtlas: { value: vacio }, uK: { value: liviano ? 0.5 : 1 }, uSacar: { value: 0 } };
@@ -104,6 +104,7 @@ export class CalleViva {
     const calle = (x, z) => (S ? S.nearest(x, z, 25) : null);
     const puestos = new Map(), N = this.numeros;
     const E = {
+      aire: (q) => { this.aires.set(q[0] + ',' + q[2], q); if (this.aires.size > 300) this.aires.delete(this.aires.keys().next().value); }, // para src/sonido/
       PA: this.PA, calle, numero: (f) => (puestos.has(f) ? puestos.get(f) : N.reparte([f])[0]),
       alto: (x, z) => this.hf.height(x, z, true), solera: (x, z) => this.hf.height(x, z, true),
       cota: (x, z) => (W ? W.cota(x, z) : -Infinity),

@@ -355,6 +355,7 @@ export class GameAudio {
 
   // Una pisada según el animal y el suelo. `g` baja a 0 cuando la velocidad ya es de viaje.
   _foot(t, g) {
+    if (this.sinPasos) return;   // src/sonido/ambiente.js las pone al ritmo de la animación y según el suelo
     const q = this.q, D = this.sfxVol, j = 0.85 + R() * 0.3, puma = q.animal === 'puma';
     if (q.swimming) {            // chapoteo: un golpe de agua que cae de tono más unas gotas
       this._nz(t, D, 'bandpass', 1500 * j, 480, 0.9, 0.2, 0.55 * g, 0.015); this._nz(t + 0.03, D, 'highpass', 3800, 3000, 0.5, 0.12, 0.07 * g, 0.02);

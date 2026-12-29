@@ -658,6 +658,10 @@ vec3 CustomToneMapping(vec3 color) {
   // Los navegadores solo dejan sonar después de un gesto: el primer clic o tecla enciende el audio (y la música de la portada).
   const unlock = () => audio.start();
   addEventListener('pointerdown', unlock, { once: true }); addEventListener('keydown', unlock, { once: true });
+  // el sonido del lugar (src/sonido/); ?sonido=0 lo apaga. Se pide al empezar a jugar.
+  let ambiente = null, pideAmbiente = new URLSearchParams(location.search).get('sonido') !== '0' && (() => { pideAmbiente = null; import('./sonido/ambiente.js').then(({ Ambiente }) => {
+    ambiente = new Ambiente({ audio, player, env, hf, lines: data.lines, props, urban, veredas, vida, ferias, plazas, paisaje, infra, equip, campo, monumentos, rieles, fauna, aires: calle?.aires, cat: () => cat }); if (window.__juego) window.__juego.ambiente = ambiente;
+  }).catch((e) => console.warn('[sonido]', e)); });
   const snd = { animal: 'colocolo', slide: 0, speed: 0, grounded: true, flying: false, flap: 0, swimming: false, altitude: 0, snow: false, water: 0, storm: 0, rain: 0, night: 0, rush: 0, menu: true };
   let water = 0, waterTick = 0, dustBright = 1;
 
@@ -735,6 +739,7 @@ vec3 CustomToneMapping(vec3 color) {
     snd.night = city.uniforms.uNight.value; snd.rush = player.rush; snd.menu = !started; snd.slide = player.slide;
     snd.city = !!(urban && urban.dentro(player.x, player.z));
     audio.update(dt, snd);
+    if (started) { if (ambiente) ambiente.update(dt, camera, true); else if (pideAmbiente) pideAmbiente(); }
     env.update(camera, t, dt);
     // Las sombras del relieve se recalculan (en un worker) solo cuando el sol se movió.
     if (shadowDirty && t - shadowAt > 0.3) { shadows.start(env.uniforms.uSunDir.value); shadowDirty = false; shadowAt = t; }

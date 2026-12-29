@@ -169,7 +169,7 @@ export function enCasa(M, h, f, grupo, E) {
   if (alt < 2.3 || alt > 7.5 || E.enCasa(esq[0], esq[2], h)) return;
   const pon = (t, u, y, d) => { const p = f.en(u, y, d); M.anota({ t, a: 'casa', x: p[0], y: p[1], z: p[2], d, u, h, f }); return p; };
   if (s(31) < 0.55) M.caja(pon('bajada', punta, g - 0.05, 0.045), nx, nz, 0.085, alt - 0.05, 0.085, de([GRISC, BLANCO, GRIS], s(32)), LEJOS);
-  if (s(33) < [0.28, 0.15, 0.06, 0.03][grupo]) M.caja(pon('aire', -lado * Math.max(0, ancho / 2 - 0.75), alt > 4.2 ? g + 2.62 : top - 0.4, 0.12), nx, nz, 0.78, 0.29, 0.24, BLANCO, LEJOS, 'aire');
+  if (s(33) < [0.28, 0.15, 0.06, 0.03][grupo]) { const q = pon('aire', -lado * Math.max(0, ancho / 2 - 0.75), alt > 4.2 ? g + 2.62 : top - 0.4, 0.12); E.aire?.(q); M.caja(q, nx, nz, 0.78, 0.29, 0.24, BLANCO, LEJOS, 'aire'); }
   if (s(34) < [0.03, 0.08, 0.17, 0.06][grupo]) { // calefont por fuera, con su ducto
     const u = lado * (ancho / 2 - 0.5); M.caja(pon('calefont', u, g + 1.35, 0.09), nx, nz, 0.36, 0.56, 0.18, BLANCO, LEJOS);
     M.caja(f.en(u, g + 1.91, 0.075), nx, nz, 0.1, Math.max(0.15, top - g - 1.95), 0.1, GRIS, LEJOS);
