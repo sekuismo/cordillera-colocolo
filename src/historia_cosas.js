@@ -5,6 +5,7 @@ import { SOLID_VERT, SOLID_FRAG } from './roadside.js';
 import { P } from './gente.js';
 import { color } from './vida.js';
 import { eligeMicro } from './autos2.js';
+import { luz } from './transito.js';
 
 export const POSE = P;
 const dirA = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
@@ -91,7 +92,7 @@ export class Micro {
     for (let k = 1; k < n - 1; k++) { const a = this.pto(s[k] - 4), b = this.pto(s[k]), c = this.pto(s[k] + 4), g = Math.abs(enAngulo(dirA(b, c) - dirA(a, b))); if (g > 0.02) v[k] = Math.max(2.6, Math.min(VMAX, Math.sqrt((LADO * 4) / g))); }
     for (let k = n - 2; k >= 0; k--) v[k] = Math.min(v[k], Math.sqrt(v[k + 1] ** 2 + 2 * FRENA * (s[k + 1] - s[k])));
     this.tope = v; this.k = 1; this.pega = 0; this.meta = 0;
-    const g = (this.g = { m: 1, x: 0, y: 0, z: 0, fx: 0, fz: 1, wx: 0, wz: 0, debe: 0, d: 0, pres: 0, sol: 1, freno: 0, inc: 0, v: 0, s: 0, via: {}, e: {}, sig: null });
+    const g = (this.g = { m: 1, x: 0, y: 0, z: 0, fx: 0, fz: 1, wx: 0, wz: 0, debe: 0, d: 0, pres: 0, sol: 1, freno: 0, inc: 0, v: 0, s: 0, via: {}, e: {}, sig: null, l: 6.08, a_: 1.275, n: -1, quieto: 0, noCabe: 0, a: { L: Infinity } }); // lo último, para que el tránsito la vea como a otra micro
     this.autos.flota ? this.autos._viste(g, eligeMicro(0.1), 0.62, 0.5) : Object.assign(g, { c0: 0, c1: 0, largo: 1, alto: 1, andado: 0 });
     vida.autos.propios.push(g); this.pon(6);
   }
@@ -108,17 +109,31 @@ export class Micro {
   avanza(dt, hasta, camara) {
     const g = this.g, falta = hasta - g.s; let v = Math.min(this.tope[this._k(g.s)], Math.sqrt(2 * FRENA * Math.max(0, falta)));
     // Los autos de adelante: los sigue; si uno queda pegado o encima, ese auto se va.
-    let hueco = 60;
+    let hueco = 60; const T = this.vida.transito, rojo = T && this._semaforo(T, dt);
+    if (rojo && rojo.falta > (g.v * g.v) / (2 * 3.2) - 0.5) hueco = rojo.falta + 2;
     for (const o of this.autos.lista) {
       const dx = o.x - g.x, dz = o.z - g.z; if (dx * dx + dz * dz > 2200) continue; const a = dx * g.fx + dz * g.fz, l = Math.abs(dx * g.fz - dz * g.fx), cs = o.fx * g.fx + o.fz * g.fz;
       if (Math.abs(a) < 7.5 && l < 1.6) { if (!o.fijo) o.fin = true; continue; }
-      if (a > 0 && l < 1.9 && cs > 0.4) { const h = a - 6 - 2.4; if (h < hueco) { hueco = h; if (this.pega > 3 && h < 8 && !o.fijo) { o.fin = true; this.pega = 0; } } }
+      if (a > 0 && l < 1.9 && cs > 0.4) { const h = a - 6 - 2.4; if (h < hueco) { hueco = h; if (this.pega > 6 && h < 8 && !o.fijo) { o.fin = true; this.pega = 0; } } }
     }
-    v = Math.min(v, Math.sqrt(2 * FRENA * Math.max(0, hueco - 2))); this.pega = g.v < 1 && falta > 3 ? this.pega + dt : 0;
+    v = Math.min(v, Math.sqrt(2 * FRENA * Math.max(0, hueco - 2))); this.pega = g.v < 1 && falta > 3 && !rojo ? this.pega + dt : 0;
     const antes = g.v; g.v = v > g.v ? Math.min(v, g.v + ACELERA * dt) : Math.max(v, g.v - 3.2 * dt); if (falta < 0.15) g.v = 0;
     g.freno += ((g.v < antes - 0.004 || g.v < 0.1 ? 1 : 0) - g.freno) * Math.min(1, dt * 8); g.s = Math.min(hasta, g.s + g.v * dt); g.andado += g.v * dt; g.pres = Math.min(1, g.pres + dt);
     this._ubica(1 - Math.exp(-dt * 9)); if (camara) g.d = Math.hypot(g.x - camara.x, g.z - camara.z);
     return falta < 0.6 && g.v < 0.4;
+  }
+  // El semáforo que viene, si no está en verde: { falta: metros hasta la línea }. El cruce se busca dos veces por segundo.
+  _semaforo(T, dt) {
+    const g = this.g; if ((this.busca = (this.busca ?? 0) - dt) <= 0) {
+      this.busca = 0.5; this.cruce = null; let mejor = 60;
+      for (const [e, j] of T.juntas) {
+        const dx = j.x - g.x, dz = j.z - g.z; if (dx * dx + dz * dz > 4900 || e.fin[0] * g.fx + e.fin[1] * g.fz < 0.8) continue;
+        const a = dx * g.fx + dz * g.fz; if (a - j.radio - 9 < -1 || a > mejor || Math.abs(dx * g.fz - dz * g.fx) > 12 || !T.junta(e).sem) continue;
+        mejor = a; this.cruce = { j, grupo: T.grupo(j, g.fx, g.fz) };
+      }
+    }
+    const c = this.cruce; if (!c || !luz(c.j.desfase, c.grupo, this.autos.t)) return null;
+    const falta = (c.j.x - g.x) * g.fx + (c.j.z - g.z) * g.fz - c.j.radio - 9; return falta > -1 ? { falta } : null;
   }
   quita() { const l = this.autos.propios, i = l.indexOf(this.g); if (i >= 0) l.splice(i, 1); }
 }

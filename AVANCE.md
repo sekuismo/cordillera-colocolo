@@ -37,7 +37,8 @@ Esto sale del compilador de Intel para Linux (`tools/pruebas_gpu/intel`) y de di
 4. **Pruebas automáticas** (listas, en `tools/pruebas`). Corren solas en cada empuje a `main`, y a mano en cualquier rama. Si un cambio querido mueve casas, cierros o árboles, se guarda de nuevo la huella con `npm run huella:guarda` en el mismo cambio.
 5. **Vista desde los cerros** (publicada, `2026-12-29d`; `?miradores=0` la apaga). Donde hay foto aérea (unos 4 km) manda la foto; más allá, los llanos color arena se leen como ciudad. La bruma quita entre 4 y 7 % de detalle desde el San Cristóbal y Renca: afinarla es lo que queda.
 6. **Sonido del lugar** (`claude/nube-sonido`). Nadie lo ha escuchado: hay que oírlo antes de prenderlo.
-7. **Tránsito y teléfono** (`claude/nube-transito`, `claude/nube-telefono`). Las sesiones seguían trabajando al cerrar. Están listas cuando aparezca su `INFORME.md` en `tools/transito` y `tools/telefono`.
+7. **Tránsito** (en `src/transito.js`; `?transito=0` lo apaga). Los autos obedecen semáforos, PARE y ceda, y las micros paran en los paraderos. Falta verlo en gráfica Intel y en un teléfono, oír la bocina y juzgar si pasan pocos autos junto a la cámara. Detalle en `tools/transito/INFORME.md`.
+   **Teléfono** (`claude/nube-telefono`). Crea 39 % menos basura, pero no bajó el tiempo por cuadro, que era la meta. Detalle en `tools/telefono/INFORME.md` de esa rama.
 8. **Bajar el 98,1 % genérico.** Identificar los tipos de casa que se repiten en cada villa y aplicarlos al conjunto, partiendo por las villas más grandes. Es lo que más acerca el juego al Santiago real.
 
 Las ramas de la nube parten de la 26hl: hay que traerles `main` antes de unirlas. Conviene publicar de a una.

@@ -102,7 +102,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-29f';
+const VERSION = '2026-12-29g';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -362,6 +362,8 @@ vec3 CustomToneMapping(vec3 color) {
   const letreros = new Letreros({ env: env.uniforms, hf, props, renderer, liviano: quality.tier !== 'hi' }); // placas de calle y señales de tránsito
   scene.add(letreros.group);
   if (monumentos) monumentos.letreros = () => letreros.lista; // nada queda metido en un poste de letrero
+  // tránsito con semáforos, PARE, distancia y mezcla por hora (src/transito.js); se pide al partir y ?transito=0 lo apaga
+  let pideTransito = new URLSearchParams(location.search).get('transito') !== '0' && (() => { pideTransito = null; import('./transito.js').then(({ Transito }) => { vida.transito = new Transito({ vida, overlay, objetos, letreros, carteles, urban, env, uniforms: env.uniforms, audio, bordes: () => bordes }); }).catch((e) => console.warn('[transito]', e)); });
   // el letrero chico de destino de letreros.js no se repite donde va el grande
   if (autopistas) { const s0 = letreros._senal.bind(letreros); letreros._senal = (o) => (o.k !== 5 && o.k !== 7 ? s0(o) : !autopistas.items ? undefined : autopistas.anuncia(o.x, o.z) ? null : s0(o)); }
   // señales, placas de instituciones y carteles que faltaban (data/carteles/); ?carteles=0 los apaga. Antes de jugar solo se pide su índice.
@@ -828,6 +830,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);
     if (urban) urban.update(camera, env.elevation);
+    if (started && pideTransito) pideTransito();
     vida.update(dt, camera, player, env.elevation);
     if (teselas) teselas.update(player, camera, dt, env.elevation);
     speedfx.update(camera, player.vx, player.vy, player.vz, started && !fp ? player.rush : player.rush * 0.6, dt, player.kick);
