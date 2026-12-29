@@ -346,6 +346,9 @@ export class Postes {
   // Qué trozos se ven desde aquí; los halos, solo cuando está oscuro.
   mira(camera) {
     this.alto.value = window.innerHeight; const x = camera.position.x, z = camera.position.z, y = camera.position.y, noche = this.sol.value.y < 0.156;
-    for (const c of this.lado.cells.values()) for (const o of c.objects) { const u = o.userData; if (u.ve) o.visible = (u.clase !== 'halo' || noche) && Math.hypot(u.x - x, u.z - z, o.geometry.boundingSphere.center.y - y) < u.ve + u.r; }
+    // Son cientos de trozos: se repasan al moverse o al anochecer, y si no, cada ocho cuadros (lo nuevo entra escondido).
+    if (noche === this._noche && ++this._v < 8 && Math.abs(x - this._x) + Math.abs(y - this._y) + Math.abs(z - this._z) < 0.5) return;
+    this._v = 0; this._x = x; this._y = y; this._z = z; this._noche = noche;
+    this.lado.cells.forEach((c) => { const L = c.objects; for (let i = 0; i < L.length; i++) { const o = L[i], u = o.userData; if (!u.ve) continue; const dx = u.x - x, dz = u.z - z, dy = o.geometry.boundingSphere.center.y - y, R = u.ve + u.r; o.visible = (u.clase !== 'halo' || noche) && dx * dx + dy * dy + dz * dz < R * R; } });
   }
 }

@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { cartelRefugio } from './refugios.js';
 import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
+import { turno } from './turno.js';
 import { estiloDe, rubroDe, pintaLetrero } from './letreros_estilo.js';
 import { sube } from './sube.js';
 import { mirones, entorno, porQueNo, deFrente } from './letreros_vista.js';
@@ -149,9 +150,10 @@ export class Signs {
     gc.setAttribute('position', cj.attributes.position); gc.setAttribute('normal', cj.attributes.normal); gc.setIndex(Array.from(cj.index.array.slice(0, 24)));
     for (const [k, c] of [['iPR', 4], ['iSC', 3], ['iCol', 3]]) gc.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(MAX * c), c)); gc.instanceCount = 0;
     this.cuerpos = new THREE.Mesh(gc, new THREE.ShaderMaterial({ defines: { PROFUNDO: 1 }, uniforms: this.uniforms, vertexShader: VERT_C, fragmentShader: FRAG_C })); this.cuerpos.frustumCulled = false; this.mesh.add(this.cuerpos);
-    this.quien = []; this.fondos = []; this.plazo = 4; this.vistas = new Map(); // plazo: ms por armado para mirar qué tapa // de qué local es cada cartel puesto y cuánto sale del muro (comercios.js)
+    this.quien = []; this.fondos = []; this.vistas = new Map(); // de qué local es cada cartel puesto y cuánto sale del muro (comercios.js)
     this.cache = new Map(); this.slots = []; this.vez = 0; this.pendientes = new Set(); this.ultima = 0;
-    this.mesh.onBeforeRender = (renderer) => { // solo las casillas que cambiaron: subir el lienzo entero frena el juego (sube.js)
+    this.mesh.onBeforeRender = (renderer) => { if (this.obra) return; // lo pintado sube junto con los tableros nuevos
+      // solo las casillas que cambiaron: subir el lienzo entero frena el juego (sube.js)
       if (this.pendientes.size > 24) { sube(renderer, this.cv, this.tex, 0, 0, true); this.pendientes.clear(); } /* muchas a la vez: sale más barato el lienzo entero de una */ let i = this.pendientes.size; for (const c of this.pendientes) { const t = c.dos ? (this.t2 ||= document.createElement('canvas')) : (this.t1 ||= document.createElement('canvas')); t.width = CW * (c.dos ? 2 : 1); t.height = CH; t.getContext('2d').drawImage(this.cv, (c.q % COLS) * CW, Math.floor(c.q / COLS) * CH, t.width, CH, 0, 0, t.width, CH); sube(renderer, t, this.tex, (c.q % COLS) * CW, Math.floor(c.q / COLS) * CH, --i === 0); }
       this.pendientes.clear();
     };
@@ -170,6 +172,11 @@ export class Signs {
   }
   update(dt, px, pz, camera) {
     this.uniforms.uCamRel.value.copy(camera.position).sub(this.mesh.position); this.uniforms.uCamY.value = camera.position.y;
+    if (this.obra) { // se sigue rehaciendo: de una vez tomaba más de 10 ms
+      const fin = performance.now() + turno.pide('letreros', 2, 0.5); let r; do r = this.obra.next(); while (!r.done && performance.now() < fin);
+      if (r.done) { this.obra = null; this.alArmar?.(); this.uniforms.uCamRel.value.copy(camera.position).sub(this.mesh.position); } // el ancla cambió
+      return;
+    }
     if ((this.tick -= dt) > 0 || !this.index) return;
     this.tick = 1;
     const cx = Math.floor(px / ZONE), cz = Math.floor(pz / ZONE);
@@ -190,7 +197,7 @@ export class Signs {
     const sig = near.map((o) => o.s.n + (o.s.x | 0)).join('|');
     if (sig === this.sig && zv === this.zv) return;
     this.sig = sig; this.zv = zv;
-    this._build(near.map((o) => o.s), px, pz);
+    this.obra = this._build(near.map((o) => o.s), px, pz);
   }
   // ¿Se puede plantar un poste aquí? Ni calzada, ni agua, ni dentro de un edificio.
   _seco(x, z) {
@@ -259,10 +266,10 @@ export class Signs {
     return null;
   }
   // Lo que rodea a un local y desde dónde se lo mira. null: está adentro (galería, fondo de un sitio) y no se fuerza.
-  _vista(s, sinTiempo) { // undefined: todavía no se mira
+  _vista(s) {
     const P = this.props, ver = `${P.zoneVersion || 0},${P.jobs && P.jobs.length ? 1 : 0},${P.veredas ? P.veredas.rejilla.size : 0}`;
     if (ver !== this.verVista) { this.verVista = ver; this.vistas = new Map(); this.celdas = new Map(); }
-    let V = this.vistas.get(s); if (V !== undefined || sinTiempo) return V;
+    let V = this.vistas.get(s); if (V !== undefined) return V;
     const M = mirones(P.streets, this.hf, s.x, s.z);
     V = M && M.d - M.hw <= 25 ? { M, E: entorno({ props: P, hf: this.hf, urban: P.urban, solidos: this.solidos && this.solidos() }, s.x, s.z, this.celdas) } : null;
     this.vistas.set(s, V); return V;
@@ -344,13 +351,15 @@ export class Signs {
     }
     return null;
   }
-  _build(list, px, pz) {
-    const g = this.g, P = this.iPR.array, S = this.iSC.array, streets = this.props.streets;
-    this.mesh.position.set(Math.round(px), 0, Math.round(pz)); // ancla: los carteles van relativos a ella
-    const ax = this.mesh.position.x, az = this.mesh.position.z;
+  // Generador: todo se escribe aparte y pasa a las mallas al final, así lo puesto se sigue viendo entero mientras tanto.
+  *_build(list, px, pz) {
+    const streets = this.props.streets, CA = this.cuerpos.geometry.attributes;
+    const destino = [this.iPR, this.iSC, this.iEx, CA.iPR, CA.iSC, CA.iCol, this.pPR, this.pH], aparte = (this.aparte ||= destino.map((a) => a.array.slice()));
+    const [P, S, EX, cPR, cSC, cCol, pPR, pH] = aparte;
+    const ax = Math.round(px), az = Math.round(pz); // ancla: los carteles van relativos a ella
     this.vez++;
-    let n = 0, np = 0, cas = 0, nc = 0; const puestos = [], tablas = [], quien = (this.quien = []), fondos = (this.fondos = []); // cas: próxima casilla libre
-    const CA = this.cuerpos.geometry.attributes, color = new THREE.Color();
+    let n = 0, np = 0, cas = 0, nc = 0; const puestos = [], tablas = [], quien = [], fondos = []; // cas: próxima casilla libre
+    const color = new THREE.Color();
     // ¿Choca con un tablero ya puesto? Se recorre el ancho del nuevo y se mide a cada tablero que comparta altura.
     const choca = (x, y, z, yaw, w, h, suyo) => tablas.some((q) => {
       if ((suyo && q.x === suyo.x && q.z === suyo.z) || Math.abs(q.y - y) >= (q.h + h) / 2 + 0.05 || Math.hypot(q.x - x, q.z - z) > (q.w + w) / 2 + 0.3) return false;
@@ -358,13 +367,13 @@ export class Signs {
       for (let i = 0; i <= 12; i++) { const t = (i / 12 - 0.5) * w, ox = x + c * t - q.x, oz = z + si * t - q.z, k = Math.max(-q.w / 2, Math.min(q.w / 2, ox * qc + oz * qs)); if (Math.hypot(ox - qc * k, oz - qs * k) < 0.25) return true; }
       return false;
     });
-    const extras = [], banderas = [], EX = this.iEx.array, color2 = new THREE.Color();
+    const extras = [], banderas = [], color2 = new THREE.Color();
     const pon = (x, y, z, yaw, w, h, lum) => { tablas.push({ x, y, z, yaw, w, h }); EX.fill(0, n * 4, n * 4 + 4); EX[n * 4] = lum ? 1 : 0; P[n * 4] = x - ax; P[n * 4 + 1] = y; P[n * 4 + 2] = z - az; P[n * 4 + 3] = yaw; S[n * 3] = w; S[n * 3 + 1] = h; S[n * 3 + 2] = this.ultima; cas++; n++; };
     // Cuelga un letrero de local en el lugar G: cajón (o pintado sobre el muro), bandera y toldo.
     const cuelga = (s, e, G) => {
       const { nx, nz } = G, dos = G.w / G.h > 5 && cas % COLS < COLS - 1 && cas + 2 < COLS * ROWS - (list.length - n); this._pinta(cas, dos, e, s.n, G.w / G.h);
       if (!G.reja && (e.tipo === 'pintado' || e.tipo === 'corporeas') && G.sale < 0.2) { G.x -= nx * (G.sale - 0.09); G.z -= nz * (G.sale - 0.09); G.sale = 0.09; } // pintado: sobre el muro, sin cajón
-      else { CA.iPR.array.set([G.x - ax, G.y, G.z - az, G.yaw], nc * 4); CA.iSC.array.set([G.w, G.h, G.sale], nc * 3); color.set(e.bg); CA.iCol.array.set([color.r * 0.6 + 0.03, color.g * 0.6 + 0.03, color.b * 0.6 + 0.03], nc * 3); nc++; }
+      else { cPR.set([G.x - ax, G.y, G.z - az, G.yaw], nc * 4); cSC.set([G.w, G.h, G.sale], nc * 3); color.set(e.bg); cCol.set([color.r * 0.6 + 0.03, color.g * 0.6 + 0.03, color.b * 0.6 + 0.03], nc * 3); nc++; }
       if (e.bandera && !G.reja && G.sale < 0.2) banderas.push({ ...G, e, n: s.n }); // si el letrero sale por delante del alero, ni bandera ni toldo
       if (e.toldo && !G.reja && G.sale < 0.2 && G.y - G.h / 2 - G.g >= 2.36) extras.push({ G, t: e.toldo });
       fondos[n] = G.sale; pon(G.x, G.y, G.z, G.yaw, G.w, G.h, e.lum); if (dos) cas++;
@@ -419,19 +428,16 @@ export class Signs {
       if (!b) { // sin fachada: poste y tablero encima
         const w1 = Math.min(w, 1.8), q = this._alBorde(s, puestos, w1); if (!q) return; // la casilla la ocupa el siguiente
         puestos.push(q); const y0 = this.hf.height(q.x, q.z, true);
-        this.pPR.array.set([q.x - ax, y0 - 0.2, q.z - az, q.yaw], np * 4); this.pH.array[np++] = 2.25;
+        pPR.set([q.x - ax, y0 - 0.2, q.z - az, q.yaw], np * 4); pH[np++] = 2.25;
         casilla(4); EX.fill(0, n * 4, n * 4 + 4); P[n * 4] = q.x - ax; P[n * 4 + 1] = y0 + 2.05 + w1 / 8; P[n * 4 + 2] = q.z - az; P[n * 4 + 3] = q.yaw;
         S[n * 3] = w1; S[n * 3 + 1] = w1 / 4; S[n * 3 + 2] = this.ultima; cas++; n++; return;
       }
       const yf = this.hf.height(x, z, true) + y; if (!choca(x, yf, z, yaw, w, hgt)) { casilla(w / hgt); pon(x, yf, z, yaw, w, hgt, e.lum); }
     };
-    // Mirar qué tapa cuesta: se hace de a poco, los más cercanos primero, y lo que falta queda para el armado siguiente.
-    // el plazo cuenta solo lo caro (mirar y buscar), y siempre se avanza al menos en uno
-    let falta = false, gasto = 0;
-    const tarde = () => gasto > this.plazo, mide = (f) => { const t = performance.now(), v = f(); gasto += performance.now() - t; return v; };
-    if (CALLE) for (const s of [...list].sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz))) { if (s.k > 2 || this.extra.includes(s)) continue; mide(() => this._vista(s, tarde())); }
+    // Mirar qué tapa cuesta: se hace de a uno, los más cercanos primero.
+    if (CALLE) for (const s of [...list].sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz))) { if (s.k > 2 || this.extra.includes(s)) continue; this._vista(s); yield; }
     // Primero los que se ven donde les toca; después se mudan los que no, para que no les quiten el sitio a los que estaban bien.
-    const mudan = [], dobles = []; this.dobles = [];
+    const mudan = [], dobles = [], puestosDobles = [];
     const estilo = (s) => { const h = [...s.n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), st = STYLE[s.k] || STYLE[6], [bg, fg] = s.col || st[h % st.length];
       return s.f || s.k < 2 || [4, 13, 15, 16].includes(rubroDe(s)) ? estiloDe(s) : { tipo: 'plancha', bg, fg, letra: '"Arial Narrow", "Roboto Condensed", system-ui, sans-serif', peso: 700, mayus: true, u: 0.9 }; };
     const pasa = (s, muda) => {
@@ -439,7 +445,7 @@ export class Signs {
       const m0 = [n, nc, cas, np, tablas.length, banderas.length, extras.length, puestos.length];
       if (!muda) coloca(s);
       if (!muda && (!CALLE || s.k > 2 || this.extra.includes(s))) return;
-      const V = mide(() => this._vista(s, tarde())); if (V === undefined) falta = true;
+      const V = this._vista(s);
       // ¿Se ve desde la calle? Si no, se prueba en otra parte; si no hay dónde, queda donde estaba.
       const i = m0[0];
       if (!muda) {
@@ -450,11 +456,10 @@ export class Signs {
           if (V.K !== K) { V.K = K; V.como = !porQueNo(V.E, V.M, p) ? 0 : deFrente(V.E, this.props.streets, this.hf, p) ? 1 : 2; } // 0 se ve, 1 solo desde la calle de enfrente, 2 no
           if (!V.como) return;
           esquina = V.como === 1; }
-        if (V.G === undefined && tarde()) { falta = true; return; }
-        if (esquina) { if (V.G === undefined) V.G = mide(() => this._otroLugar(s, V, choca)); if (V.G) dobles.push(s); return; }
+        if (esquina) { if (V.G === undefined) V.G = this._otroLugar(s, V, choca); if (V.G) dobles.push(s); return; }
         [n, nc, cas, np] = m0; tablas.length = m0[4]; banderas.length = m0[5]; extras.length = m0[6]; puestos.length = m0[7];
         // el lugar hallado se guarda; si no hay ninguno, queda donde estaba
-        if (V.G === undefined) V.G = mide(() => this._otroLugar(s, V, choca));
+        if (V.G === undefined) V.G = this._otroLugar(s, V, choca);
         if (V.G) mudan.push(s); else coloca(s);
         return;
       }
@@ -462,20 +467,20 @@ export class Signs {
       const G = V.G; if (!G) { coloca(s); return; }
       cuelga(s, estilo(s), { ...G });
     };
-    for (const s of [...list].sort((a, b) => a.x - b.x || a.z - b.z)) { if (n >= MAX || cas >= COLS * ROWS) break; pasa(s, false); } // orden fijo: al caminar no cambia cuál queda
-    for (const s of mudan) { if (n >= MAX || cas >= COLS * ROWS) break; if (this.vistas.get(s)) pasa(s, true); }
+    for (const s of [...list].sort((a, b) => a.x - b.x || a.z - b.z)) { if (n >= MAX || cas >= COLS * ROWS) break; pasa(s, false); yield; } // orden fijo: al caminar no cambia cuál queda
+    for (const s of mudan) { if (n >= MAX || cas >= COLS * ROWS) break; if (this.vistas.get(s)) pasa(s, true); yield; }
     quien.length = n;
     // Toldos y banderas van después de los carteles (comercios.js solo mira los primeros `quien.length`).
     let m = n;
     const agrega = (x, y, z, yaw, w, h, q, ex) => { P[m * 4] = x - ax; P[m * 4 + 1] = y; P[m * 4 + 2] = z - az; P[m * 4 + 3] = yaw; S[m * 3] = w; S[m * 3 + 1] = h; S[m * 3 + 2] = q; EX.set(ex, m * 4); m++; };
     const dentro = (x, z) => (this.props.urban && this.props.urban.edificioEn(x, z)) || (this.props.buildingNear && this.props.buildingNear(x, z, 0.05));
     for (const { G, t } of extras) { // toldo bajo el letrero, desde el muro
-      if (m >= TOPE) break; const x = G.x + G.nx * (0.39 - G.sale), z = G.z + G.nz * (0.39 - G.sale), y = G.y - G.h / 2 - 0.19, tx = G.nz, tz = -G.nx, w = Math.max(G.w, Math.min(2.8, G.cabe)) - 0.06; // el toldo cubre los vanos, no solo el letrero
+      if (m >= TOPE) break; yield; const x = G.x + G.nx * (0.39 - G.sale), z = G.z + G.nz * (0.39 - G.sale), y = G.y - G.h / 2 - 0.19, tx = G.nz, tz = -G.nx, w = Math.max(G.w, Math.min(2.8, G.cabe)) - 0.06; // el toldo cubre los vanos, no solo el letrero
       if ([-0.5, 0, 0.5].some((k) => dentro(x + tx * w * k + G.nx * 0.36, z + tz * w * k + G.nz * 0.36)) || choca(x, y, z, G.yaw, w, 0.24)) continue;
       color2.set(t.color); agrega(x, y, z, G.yaw, w, 0.8, 0, [t.rayas ? 5 : 4, color2.r, color2.g, color2.b]);
     }
     for (const b of banderas) { // bandera: sale del muro junto a un extremo del letrero, con el mismo nombre
-      if (m >= TOPE || cas >= COLS * ROWS) break;
+      if (m >= TOPE || cas >= COLS * ROWS) break; yield;
       const bw = 0.85, bh = 0.55, nx = Math.sin(b.yaw), nz = Math.cos(b.yaw), tx = nz, tz = -nx;
       for (const lado of b.e.u < 0.5 ? [1, -1] : [-1, 1]) {
         const ex = b.w / 2 + 0.1, mx = b.x + tx * lado * ex - nx * (b.sale + 0.35), mz = b.z + tz * lado * ex - nz * (b.sale + 0.35);
@@ -488,17 +493,16 @@ export class Signs {
       }
     }
     for (const s of dobles) { // el segundo letrero de un local en esquina
-      const V = this.vistas.get(s); let G = V && V.G; if (!G || m >= TOPE || nc >= MAX || cas >= COLS * ROWS) continue;
+      const V = this.vistas.get(s); let G = V && V.G; if (!G || m >= TOPE || nc >= MAX || cas >= COLS * ROWS) continue; yield;
       if (choca(G.x, G.y, G.z, G.yaw, G.w, G.h)) G = V.G = this._otroLugar(s, V, choca); if (!G) continue;
       const e = estilo(s); this._pinta(cas, false, e, s.n, G.w / G.h); cas++;
-      CA.iPR.array.set([G.x - ax, G.y, G.z - az, G.yaw], nc * 4); CA.iSC.array.set([G.w, G.h, G.sale], nc * 3); color.set(e.bg); CA.iCol.array.set([color.r * 0.6 + 0.03, color.g * 0.6 + 0.03, color.b * 0.6 + 0.03], nc * 3); nc++;
-      tablas.push({ x: G.x, y: G.y, z: G.z, yaw: G.yaw, w: G.w, h: G.h }); agrega(G.x, G.y, G.z, G.yaw, G.w, G.h, this.ultima, [e.lum ? 1 : 0, 0, 0, 0]); this.dobles.push({ s, G });
+      cPR.set([G.x - ax, G.y, G.z - az, G.yaw], nc * 4); cSC.set([G.w, G.h, G.sale], nc * 3); color.set(e.bg); cCol.set([color.r * 0.6 + 0.03, color.g * 0.6 + 0.03, color.b * 0.6 + 0.03], nc * 3); nc++;
+      tablas.push({ x: G.x, y: G.y, z: G.z, yaw: G.yaw, w: G.w, h: G.h }); agrega(G.x, G.y, G.z, G.yaw, G.w, G.h, this.ultima, [e.lum ? 1 : 0, 0, 0, 0]); puestosDobles.push({ s, G });
     }
-    this.extras = m - n;
-    if (falta) { this.sig = ''; this.tick = 0.1; } // sigue en el próximo armado
-    this.iPR.needsUpdate = this.iSC.needsUpdate = this.iEx.needsUpdate = true;
-    this.pPR.needsUpdate = this.pH.needsUpdate = true; this.postes.geometry.instanceCount = np;
-    quien.length = n; for (const k of ['iPR', 'iSC', 'iCol']) CA[k].needsUpdate = true; this.cuerpos.geometry.instanceCount = nc;
+    this.extras = m - n; this.dobles = puestosDobles; quien.length = n; this.quien = quien; this.fondos = fondos;
+    destino.forEach((a, i) => { a.array.set(aparte[i]); a.needsUpdate = true; });
+    this.mesh.position.set(ax, 0, az);
+    this.postes.geometry.instanceCount = np; this.cuerpos.geometry.instanceCount = nc;
     this.mesh.geometry.instanceCount = m; this.mesh.visible = m > 0;
   }
 }

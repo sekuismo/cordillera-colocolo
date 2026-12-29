@@ -55,6 +55,7 @@ void main() {
 }`;
 
 const NIEVE_MES = [4350, 4500, 4500, 4200, 3100, 2200, 2000, 2050, 2250, 2700, 3500, 4150];
+const fr = (v) => v / 44 - Math.floor(v / 44);
 export class Environment {
   constructor(noiseTex, amount = 1) {
     const v3 = () => ({ value: new THREE.Vector3() });
@@ -146,11 +147,12 @@ export class Environment {
       const base = this.baseSnowLine(), fallLine = Math.min(this.iso0 - 300, base); // en invierno no llueve sobre la nieve de fondo
       if (this.storm > 0.35) { if (fallLine < this.snowLine) this.snowLine += (fallLine - this.snowLine) * (1 - Math.exp(-dt * 0.5 * this.storm)); } // nieva: la línea baja
       else this.snowLine += (base - this.snowLine) * (1 - Math.exp(-dt * (base > this.snowLine ? 0.035 : 0.3))); // se derrite lento
-      this.refresh();
+      // El sol y los colores cambian de a muy poco: se rehacen unas diez veces por segundo (con tormenta, en cada cuadro).
+      if ((this._espera = (this._espera || 0) - dt) <= 0 || Math.abs(this.storm - (want ? 1 : 0)) > 0.01) { this._espera = 0.1; this.refresh(); }
       const snowing = camera.position.y > fallLine ? 1 : 0, amt = Math.max(0, (this.storm - 0.25) / 0.75);
       this.pu.uAmount.value = amt; this.pu.uSnowing.value = snowing;
-      const fr = (v) => v / 44 - Math.floor(v / 44);
-      this.pu.uOff.value.set(fr(camera.position.x), fr(camera.position.y), fr(camera.position.z));
+      const p = camera.position;
+      this.pu.uOff.value.set(fr(p.x), fr(p.y), fr(p.z));
       this.snow.visible = amt > 0 && snowing === 1; this.rain.visible = amt > 0 && snowing === 0;
       this.snowingHere = snowing === 1; this.fallLine = fallLine;
     }

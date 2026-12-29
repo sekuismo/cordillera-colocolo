@@ -184,9 +184,10 @@ export class Heightfield {
     const D = Math.hypot(bx - ax, bz - az);
     if (D < 20) return true;
     if (this.urban && this.urban.tapa(ax, ay, az, bx, by, bz)) return false;
-    const test = (t) => this.base(ax + (bx - ax) * t, az + (bz - az) * t) > ay + (by - ay) * t + 3;
-    for (let d = 12; d < D * 0.5; d *= 1.45) if (test(d / D)) return false;
-    for (let i = 10; i < 20; i++) if (test(i / 20)) return false;
-    return true;
+    let d = 12, i = 10; // sin una función nueva en cada llamada
+    for (;;) {
+      let t; if (d < D * 0.5) { t = d / D; d *= 1.45; } else if (i < 20) t = i++ / 20; else return true;
+      if (this.base(ax + (bx - ax) * t, az + (bz - az) * t) > ay + (by - ay) * t + 3) return false;
+    }
   }
 }

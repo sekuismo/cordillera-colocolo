@@ -9,6 +9,7 @@ import { CELL } from './overlay.js';
 import { Postes } from './postes.js';
 import { barreras } from './barreras.js';
 import { cargaPaso, enPaso } from './paso.js';
+import { turno } from './turno.js';
 
 const BUILD = 1500, DROP = 3200, STEP = 4; // m: distancia para armar y para soltar; largo de una defensa
 
@@ -86,12 +87,11 @@ export class Roadside {
     this.src = new Map(); for (const c of overlay.cells) this.src.set(Math.round(c.x0 / CELL) + ',' + Math.round(c.z0 / CELL), c);
     const u = { ...env, uShadow: { value: shadowTex }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) } };
     this.mat = new THREE.ShaderMaterial({ defines: { PROFUNDO: 1 }, uniforms: u, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
-    this.postes = new Postes(this);
+    this.postes = new Postes(this); this._v = 0;
     this.stats = { rails: 0, poles: 0 };
     this.zonas = new Set((manifest.zones && manifest.zones.bin) || []);
   }
   update(camera) {
-    const t0 = performance.now();
     if (this.veredas) this.veredas.update(camera);
     barreras(this, camera);
     const cx = camera.position.x, cz = camera.position.z;
@@ -99,13 +99,16 @@ export class Roadside {
     if (!this.postes.listo) return; // primero hay que saber dónde van las autopistas
     if (!this.conPaso) { this.pidePaso ||= cargaPaso().then(() => { this.conPaso = true; }); return; } // y las vías interiores
     // sigue con la celda que se está armando, con lo que dejaron las veredas y defensas de este cuadro
-    const ms = Math.max(0.7, Math.min(2.2, 3.5 - (performance.now() - t0)));
+    const ms = this.cerrando || this.job ? turno.pide('postes', 2.2) : 0;
     if (this.cerrando) { const fin = performance.now() + ms; let r; do r = this.cerrando.next(); while (!r.done && performance.now() < fin); if (r.done) this.cerrando = null; return; }
     if (this.job) { if (this._work(this.job, ms)) { this.cerrando = this._finish(this.job); this.job = null; } return; }
     for (const [key, c] of this.cells) {
       if (Math.max(c.x0 - cx, cx - c.x0 - CELL, c.z0 - cz, cz - c.z0 - CELL) > DROP) { for (const o of c.objects) { this.group.remove(o); o.geometry.dispose(); } this.cells.delete(key); }
     }
     const i0 = Math.floor((cx - BUILD) / CELL), i1 = Math.floor((cx + BUILD) / CELL), j0 = Math.floor((cz - BUILD) / CELL), j1 = Math.floor((cz + BUILD) / CELL);
+    // Ordenar las celdas para ver cuál falta, solo al avanzar o cada diez cuadros.
+    if (++this._v < 10 && Math.abs(cx - this._x) + Math.abs(cz - this._z) < 2) return;
+    this._v = 0; this._x = cx; this._z = cz;
     const orden = []; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) orden.push([Math.hypot((i + 0.5) * CELL - cx, (j + 0.5) * CELL - cz), i, j]);
     for (const [, i, j] of orden.sort((a, b) => a[0] - b[0])) { // primero la celda donde está el jugador
       const key = i + ',' + j, antes = this.cells.get(key);
@@ -114,7 +117,7 @@ export class Roadside {
       if (!src) { this.cells.set(key, { x0: i * CELL, z0: j * CELL, objects: [] }); continue; }
       const g = src.mesh.geometry;
       this.job = { key, x0: i * CELL, z0: j * CELL, seg: g.attributes.iSeg.array, wc: g.attributes.iWC.array, pis: g.attributes.iPis.array, n: g.instanceCount, i: 0, pos: [], nrm: [], col: [], rails: 0, poles: 0, casas: !this._faltanCasas(i * CELL, j * CELL), sinVeredas: this._faltanVeredas(i * CELL, j * CELL)[0] };
-      return;
+      this._v = 10; return;
     }
   }
   // Caja orientada (centro, tamaño, giro en Y) sin índices: 36 vértices. Relativa a la esquina de la celda.

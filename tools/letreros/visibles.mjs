@@ -38,7 +38,6 @@ props.urban = urban; props.jobs = [];
 const signs = new Signs({ env: {}, hf, props });
 if (conjuntos) signs.muro = (x, z) => conjuntos.muro(x, z);
 signs.solidos = () => city.solidos;
-signs.plazo = 1e9; // aquí no hay apuro
 await new Promise((ok) => setTimeout(ok, 300));
 const T = [], C5 = props.types[5].cell, C8 = props.types[8].cell;
 const indiceV = JSON.parse(fs.readFileSync(real('data/veredas/indice.json'), 'utf8')), salidas = [];
@@ -70,7 +69,7 @@ for (const key of parte.split(',')) {
     for (let d = 0; d < propios.length; d += 100) {
       const trozo = propios.slice(d, d + 100), set = new Set(trozo);
       const vecinos = todos.filter((s) => !set.has(s) && Math.abs(s.x - cx) < L / 2 + 20 && Math.abs(s.z - cz) < L / 2 + 20).slice(0, 128 - trozo.length);
-      const t0 = performance.now(); signs._build([...trozo, ...vecinos], cx, cz); T.push([performance.now() - t0, trozo.length + vecinos.length]);
+      const t0 = performance.now(); for (const _ of signs._build([...trozo, ...vecinos], cx, cz)); T.push([performance.now() - t0, trozo.length + vecinos.length]);
       const P = signs.iPR.array, Sz = signs.iSC.array, A = signs.mesh.position, pp = signs.pPR.array, np = signs.postes.geometry.instanceCount, donde = new Map(signs.quien.map((s, i) => [s, i]));
       for (const s of trozo) {
         if (s.k > 2) continue;

@@ -3,6 +3,7 @@
 // que está cerca de la cámara, y las alturas se calculan de a poco, por cuadros de 128 m. A pie atajan; se pasan saltando.
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
+import { turno } from './turno.js';
 
 const CELDA = 128, PASO = 4, CUPO = 9000, RENUEVA = 48, PLAZO = 1.5; // m, m, piezas por tipo, m caminados para rehacer, ms por cuadro
 export const ALTO = [0.75, 0.82], ANCHO = [0.08, 0.28];         // alto y medio ancho (m): guardavía, hormigón
@@ -114,7 +115,7 @@ export class Defensas {
     const x = camera.position.x, z = camera.position.z, lejos = Math.hypot(x - this.cx, z - this.cz) > RENUEVA;
     if (!lejos && !this.falta) return;
     // primero se calculan, de a poco, las celdas cercanas que faltan
-    const R = this.R, cerca = [], fin = performance.now() + PLAZO; let falta = false;
+    const R = this.R, cerca = [], fin = performance.now() + turno.pide('defensas', PLAZO); let falta = false;
     for (let i = Math.floor((x - R) / CELDA); i <= Math.floor((x + R) / CELDA); i++) for (let j = Math.floor((z - R) / CELDA); j <= Math.floor((z + R) / CELDA); j++) {
       const d = Math.hypot((i + 0.5) * CELDA - x, (j + 0.5) * CELDA - z), k = i * 65536 + j;
       if (d < R + CELDA * 0.7 && this.celdas.has(k)) cerca.push([d, k]);

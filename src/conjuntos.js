@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { Instancias, Bolsa, firma } from './juntas.js';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { Solidos } from './centros_ski.js';
+import { turno } from './turno.js';
 
 const VERT = /* glsl */ `
 ${COMMON_VERT}
@@ -815,11 +816,11 @@ export class Conjuntos {
   }
   // Rehace lo que cambió, suelta lo vacío y pone cada junta respecto de la cámara.
   _juntas(c) {
-    for (const [k, q] of this.juntas) {
+    this.juntas.forEach((q, k) => {
       q.actualiza();
-      if (!q.items.length) { q.dispose(); q.material.dispose(); this.juntas.delete(k); continue; }
+      if (!q.items.length) { q.dispose(); q.material.dispose(); this.juntas.delete(k); return; }
       q.material.uniforms.uAnchorRel.value.set(q.x0 - c.x, -c.y, q.z0 - c.z);
-    }
+    });
   }
   _ph(rec, on) { if (rec.placeholder) rec.placeholder.mesh.visible = on; }
   enganchar(zones) {
@@ -926,7 +927,8 @@ export class Conjuntos {
   }
   _ancla(rec, c) {
     const x = rec.ox - c.x, y = -c.y, z = rec.oz - c.z;
-    for (const mat of [rec.matEd, rec.matL]) if (mat?.uniforms?.uAnchorRel) mat.uniforms.uAnchorRel.value.set(x, y, z);
+    const a = rec.matEd?.uniforms?.uAnchorRel, b = rec.matL?.uniforms?.uAnchorRel; // sin un arreglo por villa y por cuadro
+    if (a) a.value.set(x, y, z); if (b) b.value.set(x, y, z);
   }
   // Un material por villa de edificios repetidos: uAnchorRel es el origen de esa villa.
   _matDe(v, rec) {
@@ -1076,7 +1078,7 @@ export class Conjuntos {
   }
   _distChunk(ch) { // se pregunta por cada trozo en cada cuadro: su centro se calcula una vez
     if (ch.cx === undefined) { const [ix, iz] = ch.id.split('_').map(Number); ch.cx = (ix + 0.5) * 250; ch.cz = (iz + 0.5) * 250; }
-    return Math.hypot(ch.cx - (this._px ?? 0), ch.cz - (this._pz ?? 0));
+    const dx = ch.cx - (this._px ?? 0), dz = ch.cz - (this._pz ?? 0); return Math.sqrt(dx * dx + dz * dz);
   }
   *_preparaEdificios(v, rec) {
     const C = v.colores, cerca = v.cerca_m || 600, hf = this.hf, mat = this._matDe(v, rec), ox = rec.ox, oz = rec.oz;
@@ -1228,19 +1230,24 @@ export class Conjuntos {
     this._px = c.x; this._pz = c.z;
     this.uniforms.uCamY.value = c.y;
     this.uniforms.uNight.value = Math.min(1, Math.max(0, (9 - sunElevation) / 11));
-    for (const rec of this.porId.values()) this._ancla(rec, c);
-    while (this._cola.length && performance.now() - t0 < 4) {
+    const recs = (this._recs ||= [...this.porId.values()]); // las villas son siempre las mismas: recorrer el Map pedía memoria
+    for (let i = 0; i < recs.length; i++) this._ancla(recs[i], c);
+    const ms = this._armando || this._cola.length ? turno.pide('villas', 4) : 4; this._armando = false; this._v ||= 0;
+    while (this._cola.length && performance.now() - t0 < ms) {
       const q = this._cola.shift();
       if (q.tipo === 'lejos' && q.rec.chunks.get(q.ch.id) === q.ch) this._armaChunk(q.rec, q.ch, q.v, true);
     }
-    for (const rec of this.porId.values()) {
-      if (!rec.data || rec.armando || !rec.data.casas || performance.now() - t0 >= 4) continue;
+    // Buscar trozos por armar es repasar todas las villas: al moverse, si quedó algo pendiente, o cada ocho cuadros.
+    const mira = this._armando || ++this._v >= 8 || Math.abs(c.x - this._mx) + Math.abs(c.z - this._mz) >= 1 || this._mx === undefined;
+    if (mira) { this._v = 0; this._mx = c.x; this._mz = c.z; }
+    if (mira) for (const rec of recs) {
+      if (!rec.data || rec.armando || !rec.data.casas || performance.now() - t0 >= ms) { if (rec.data && performance.now() - t0 >= ms) this._armando = true; continue; }
       for (const ch of rec.chunks.values()) {
         const d = this._distChunk(ch);
         if (d < 900 && !ch.lejos) this._armaChunk(rec, ch, rec.data, true);
         if (d < 420 && !ch.detalle) this._armaChunk(rec, ch, rec.data, false);
         if (d > 900 && ch.detalle) this._sueltaDetalle(rec, ch);
-        if (performance.now() - t0 >= 4) break;
+        if (performance.now() - t0 >= ms) { this._armando = true; break; }
       }
     }
     if (Math.abs(c.x - (this._cx ?? 1e9)) + Math.abs(c.z - (this._cz ?? 0)) + Math.abs(c.y - (this._cy ?? 0)) < 15) return;

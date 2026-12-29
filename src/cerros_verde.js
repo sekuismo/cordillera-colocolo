@@ -9,6 +9,7 @@
 import { primeros } from './dist.js';
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
+import { turno } from './turno.js';
 
 const ZONA = 4096, LADO = 2048, FIN = 4500, PLENO = 2000, POR_CUADRO = 2500;
 
@@ -155,12 +156,12 @@ export class ArbolesLejos {
   }
   update(camera) {
     const c = this.cola[0];
-    if (c) { const fin = performance.now() + 2; if (!c.leida) c.leida = this._paso(c, fin); if (c.leida && this._cierra(c, fin)) this.cola.shift(); }
+    if (c) { const fin = performance.now() + turno.pide('arbolesLejos', 2, 0.5); if (!c.leida) c.leida = this._paso(c, fin); if (c.leida && this._cierra(c, fin)) this.cola.shift(); }
     const p = camera.position, cerca = this.mat.uniforms.uCerca.value * 0.72; let nt = 0, na = 0;
     for (const m of this.group.children) {
       const { y0, y1 } = m.userData, dx = Math.max(0, Math.abs(m.position.x - p.x) - LADO / 2), dz = Math.max(0, Math.abs(m.position.z - p.z) - LADO / 2);
-      const d = Math.hypot(dx, dz, Math.max(0, y0 - p.y, p.y - y1) * 0.7); // al árbol más cercano que pueda haber: nunca se dibujan menos de los que se ven
-      const lejos = Math.hypot(Math.abs(m.position.x - p.x) + LADO / 2, Math.abs(m.position.z - p.z) + LADO / 2, Math.max(p.y - y0, y1 - p.y));
+      const dy = Math.max(0, y0 - p.y, p.y - y1) * 0.7, d = Math.sqrt(dx * dx + dz * dz + dy * dy); // al árbol más cercano que pueda haber: nunca se dibujan menos de los que se ven
+      const ex = Math.abs(m.position.x - p.x) + LADO / 2, ez = Math.abs(m.position.z - p.z) + LADO / 2, ey = Math.max(p.y - y0, y1 - p.y), lejos = Math.sqrt(ex * ex + ez * ez + ey * ey);
       m.visible = this.activo && d < FIN && lejos > cerca;
       if (m.visible) { const f = d < PLENO ? 1 : Math.min(1, Math.pow(PLENO / d, 1.35) * 0.85 + 0.12); m.geometry.instanceCount = Math.ceil(m.userData.n * f); nt++; na += m.geometry.instanceCount; }
     }

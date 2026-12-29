@@ -27,6 +27,7 @@ import { hilera } from './hileras.js';
 import { zocalo } from './zocalos.js';
 import { cargaGalpones, GALPON_VERT, GALPON_GLSL } from './galpones.js';
 import { menosDe } from './dist.js';
+import { turno } from './turno.js';
 
 const TYPES = [
   { key: 'pasto', cell: 6, range: 60, per: 14, max: 9000 },
@@ -40,6 +41,7 @@ const TYPES = [
   { key: 'reja', cell: 15, range: 170, per: 0, max: 5000 },  // cierros de antejardín: solo salen de los edificios reales (ver _step y cierros.js)
   { key: 'palma', cell: 26, range: 560, per: 0, max: 1500 },  // palmeras: solo donde el dato dice que hay una (ver _step)
 ];
+const rehacer = (t) => { t.cx = NaN; t.desde = 0; }; // se borraron celdas: hay que volver a buscarlas todas
 const VACIA = new Float32Array(0); // celda sin nada: una sola para todas (no se puede escribir en ella)
 // Sobre esta altitud del terreno (m s. n. m.) no se dibuja ningún árbol de los datos; los inventados ya se acaban a
 // los 2.300. Los datos no se tocan: con Infinity vuelven a verse.
@@ -1021,7 +1023,7 @@ export class Props {
   // Una zona trae decenas de miles de árboles y edificios: se clasifican de a poco (≈3 ms por cuadro) para no dar tirones.
   addZone(key, data) { // la lista de galpones llega antes de repartir las casas
     if (this.esGalpon === undefined) { (this.esperan ||= new Set()).add(key); (this.listaG ||= cargaGalpones().then((g) => { this.esGalpon = g; })).then(() => { if (this.esperan.delete(key)) this.addZone(key, data); }); return; }
-    this.paso ||= cargaPaso().then(() => { for (const t of this.types) { t.cache.clear(); t.cx = NaN; } }); this.jobs.push({ key, data, t: 0, b: 0, put: [], casas: [], centros: [] }); } // centros: el original de cada casa, para que su cierro no se sortee de nuevo
+    this.paso ||= cargaPaso().then(() => { for (const t of this.types) { t.cache.clear(); rehacer(t); } }); this.jobs.push({ key, data, t: 0, b: 0, put: [], casas: [], centros: [] }); } // centros: el original de cada casa, para que su cierro no se sortee de nuevo
   _work(budget) {
     const t0 = performance.now();
     while (this.jobs.length && performance.now() - t0 < budget) {
@@ -1274,11 +1276,11 @@ export class Props {
     for (const ti of tipos) {
       const t = this.types[ti], C = t.cell;
       for (const k of [...t.cache.keys()]) { const cx = Math.floor(k / 65536) * C, cz = (k % 65536) * C; if (cx + C > x0 && cx < x0 + S && cz + C > z0 && cz < z0 + S) t.cache.delete(k); }
-      t.cx = NaN;
+      rehacer(t);
     }
   }
   rehace(x0, z0, S) { // las celdas ya armadas sobre ese cuadrado se rehacen (al montar o soltar una tesela de ciudad)
-    for (const t of this.types) { const C = t.cell; let n = 0; for (const k of [...t.cache.keys()]) { const cx = Math.floor(k / 65536) * C, cz = (k % 65536) * C; if (cx + C > x0 && cx < x0 + S && cz + C > z0 && cz < z0 + S) { t.cache.delete(k); n++; } } if (n) t.cx = NaN; }
+    for (const t of this.types) { const C = t.cell; let n = 0; for (const k of [...t.cache.keys()]) { const cx = Math.floor(k / 65536) * C, cz = (k % 65536) * C; if (cx + C > x0 && cx < x0 + S && cz + C > z0 && cz < z0 + S) { t.cache.delete(k); n++; } } if (n) rehacer(t); }
   }
   _realCell(ti, ix, iz) {
     const l = this.real[ti].get(ix * 65536 + iz);
@@ -1580,7 +1582,7 @@ export class Props {
     for (const ti of [3, 6, 8, 9]) {
       const t = this.types[ti], C = t.cell;
       for (const k of [...t.cache.keys()]) { const cx = Math.floor(k / 65536) * C, cz = (k % 65536) * C; if (cx + C > x0 && cx < x0 + S && cz + C > z0 && cz < z0 + S) t.cache.delete(k); }
-      t.cx = NaN;
+      rehacer(t);
     }
   }
 
@@ -1654,19 +1656,26 @@ export class Props {
   update(camera, speed) {
     const cam = camera.position; this.camX = cam.x; this.camZ = cam.z;
     const inicio = performance.now();
-    if (this.jobs && this.jobs.length) this._work(this.amount < 1 ? 4 : 3.5); // ms: cada trozo corta a la hora; con lo que se pasa, el cuadro entero queda cerca de 6
-    const fin = Math.min(performance.now() + 2, inicio + 4); // celdas nuevas: 2 ms, menos si el armado ya gastó lo suyo
+    if (this.jobs && this.jobs.length) this._work(turno.pide('casas', this.amount < 1 ? 4 : 3.5, 2)); // ms: cada trozo corta a la hora
+    const fin = this.faltan ? performance.now() + turno.pide('celdas', 2, 2) : inicio + 2; // celdas nuevas
     let rehecho = false; // y pasado el plazo, un solo tipo más por cuadro: rehacerlos todos juntos pasaba de 10 ms
-    this.types.forEach((t, ti) => {
+    this.faltan = false; this.hizo = false;
+    // Cada cuadro parte un tipo distinto: así, cuando no alcanza, a todos les llega su turno.
+    const N = this.types.length, parte = (this.parte = ((this.parte || 0) + 1) % N);
+    for (let n = 0; n < N; n++) {
+      const ti = (parte + n) % N, t = this.types[ti];
       const cx = Math.floor(cam.x / t.cell), cz = Math.floor(cam.z / t.cell);
       if (cx !== t.cx || cz !== t.cz) {
         // A velocidad Turbo/Híper el pasto y las rocas chicas no alcanzan a verse: no vale la pena regenerarlos.
         if (speed > 45 && ti < 2 && Math.abs(cx - t.cx) + Math.abs(cz - t.cz) < 6) { /* espera a frenar */ }
+        // Los árboles altos llegan a 520 m con celdas de 6: andando, rehacerlos cada 12 m en vez de cada 6 no se nota.
+        else if (speed > 2 && t.range > 80 * t.cell && Math.abs(cx - t.cx) <= 1 && Math.abs(cz - t.cz) <= 1) { /* todavía sirve */ }
         else if (this._prepara(t, ti, cx, cz, fin) && (!rehecho || t.ax === undefined || performance.now() < fin)) { this._rebuild(t, ti, cx, cz); rehecho = true; }
+        else this.faltan = true;
       }
       t.uniforms.uCamRel.value.set(cam.x - t.ax, cam.y, cam.z - t.az);
       t.uniforms.uCamY.value = cam.y;
-    });
+    }
   }
   _pies(c) { // cuánto baja el muro de cada casa de una celda (zocalos.js)
     const pie = new Float32Array(c.length / 6), alto = (x, z) => this.hf.height(x, z, true);
@@ -1683,11 +1692,17 @@ export class Props {
   _prepara(t, ti, cx, cz, fin) {
     if (t.ax === undefined) return true;
     const R = Math.ceil(t.range / t.cell), tope = (R + 0.5) * (R + 0.5), cerca = Math.ceil(30 / t.cell), orden = (t.orden ||= anillos(R));
-    for (let n = 0; n < orden.length; n += 2) {
-      const dx = orden[n], dz = orden[n + 1]; if (dx * dx + dz * dz > tope || t.cache.has((cx + dx) * 65536 + cz + dz)) continue;
-      this._nueva(t, ti, cx + dx, cz + dz);
-      if (Math.max(Math.abs(dx), Math.abs(dz)) > cerca && performance.now() > fin) return false;
+    // Se sigue donde quedó: repasar en cada cuadro las 24 mil celdas de los árboles altos tomaba varios milisegundos. Y las
+    // que ya estaban en lo dibujado (alrededor de t.cx, t.cz) no hace falta buscarlas; con t.cx en NaN, se buscan todas.
+    if (t.pcx !== cx || t.pcz !== cz) { t.pcx = cx; t.pcz = cz; t.desde = 0; }
+    const ex = cx - t.cx, ez = cz - t.cz;
+    for (let n = t.desde; n < orden.length; n += 2) {
+      const dx = orden[n], dz = orden[n + 1]; if (dx * dx + dz * dz > tope || (dx + ex) * (dx + ex) + (dz + ez) * (dz + ez) <= tope || t.cache.has((cx + dx) * 65536 + cz + dz)) continue;
+      // lejos y pasado el plazo, queda para después; una celda por cuadro se hace siempre
+      if (this.hizo && Math.max(Math.abs(dx), Math.abs(dz)) > cerca && performance.now() > fin) { t.desde = n; return false; }
+      this._nueva(t, ti, cx + dx, cz + dz); this.hizo = true;
     }
+    t.desde = orden.length;
     return true;
   }
   _rebuild(t, ti, cx, cz) {

@@ -79,12 +79,13 @@ import { Npcs } from './npcs.js';
 import { ESRI_KEY } from './config.js';
 import { cargarBorde } from './borde.js';
 import { sinFalsas } from './no_construccion.js';
+import { turno } from './turno.js';
 
 const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26gy';
+const VERSION = '2026-12-26gz';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -118,7 +119,7 @@ vec3 CustomToneMapping(vec3 color) {
   // Pedir el informe de errores obliga a esperar a que termine de compilar cada sombreador (más de 100 ms): queda solo para desarrollar.
   renderer.debug.checkShaderErrors = /^(localhost|127\.)/.test(location.hostname) && !new URLSearchParams(location.search).has('sinrevisar');
   renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 0.85;
-  const quality = pickQuality(renderer.capabilities.maxTextureSize); quality.antialias = antialias;
+  const quality = pickQuality(renderer.capabilities.maxTextureSize); quality.antialias = antialias; turno.liviano(quality.tier !== 'hi');
 
   const manifest = await (await fetch(new URL('../data/manifest.json', import.meta.url))).json();
   const extra = Promise.all([cargarEspecies(manifest), cargarMateriales(), cargarVerde(quality.props < 1), cargarCerros(), cargarBorde()]);
@@ -583,6 +584,7 @@ vec3 CustomToneMapping(vec3 color) {
     // Al girar el teléfono, el evento de orientación a veces llega antes de que cambien las medidas: se comparan en cada cuadro.
     if ((innerWidth !== lastW || innerHeight !== lastH) && !ampliada()) pendingResize = true;
     if (pendingResize) { pendingResize = false; resize(); }
+    turno.empieza(dt, player.x, player.z);
     const io = input.poll(dt);
     let fp = false;
     if (started) fp = player.update(dt, performance.now() / 1000, input, io, camera);
