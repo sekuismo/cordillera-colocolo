@@ -94,7 +94,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26hh';
+const VERSION = '2026-12-26hi';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -424,6 +424,14 @@ vec3 CustomToneMapping(vec3 color) {
        c = hitos.choca(p[0], p[1], y); return urban ? urban.collide(c[0], c[1], y) : c; };
   // ¿Hay camino de vehículos bajo las patas? (calles, rutas y huellas; los senderos no cuentan.) Turbo e Híper dependen de esto.
   player.road = (x, z) => { if (urban && urban.dentro(x, z)) return urban.via(x, z); const s = props.streets.nearest(x, z, 16); return !!s && s.d < s.hw + 4.5; };
+  // La calle más cercana a un punto del mapa (hasta 120 m): al viajar se llega ahí y no a un patio entre muros.
+  player.calle = (x, z) => {
+    for (let r = 0; r <= 120; r += 20) for (let k = 0; k < (r ? 12 : 1); k++) {
+      const a = (k / 12) * Math.PI * 2, qx = x + Math.sin(a) * r, qz = z + Math.cos(a) * r, s = props.streets.nearest(qx, qz, 24); if (!s) continue;
+      const c = { x: qx - s.px, z: qz - s.pz, yaw: Math.atan2(s.tx, s.tz) }; if (player.road(c.x, c.z)) return c;
+    }
+    return null;
+  };
   // Veredas fuera del centro y de las teselas: si no están los datos, el juego sigue igual.
   const veredas = await fetch(new URL('../data/veredas/indice.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null)
     .then((indice) => (indice ? new Veredas({ base: new URL('../data/veredas/', import.meta.url), indice, hf, env: env.uniforms, shadowTex: shadows.tex, manifest,

@@ -460,7 +460,7 @@ button, input, label { touch-action: manipulation; } body.ampliada #c { touch-ac
     <label><input type="checkbox" data-layer="caminos" checked><span>Caminos y senderos</span></label>
     <label><input type="checkbox" data-layer="limite" checked><span>Límite Chile–Argentina</span></label>
     <h3>Dificultad</h3>
-    <label><input type="checkbox" id="libre"><span>Modo paseo: sin cansancio, sin caídas fatales, con Turbo en cualquier parte y viaje libre por el mapa</span></label>
+    <label><input type="checkbox" id="libre"><span>Modo paseo: sin cansancio, sin caídas fatales, y con Turbo en cualquier parte. Si la apagas, la montaña cuesta</span></label>
     <h3>Pantalla</h3>
     <div class="seg" id="letra" role="group" aria-label="Tamaño de letra"><button>Letra normal</button><button>Grande</button><button>Muy grande</button></div>
     <label><input type="checkbox" id="datos"><span>Ver siempre altitud, coordenadas, clima y distancia recorrida</span></label>
@@ -483,14 +483,14 @@ button, input, label { touch-action: manipulation; } body.ampliada #c { touch-ac
 
 <section class="panel" id="panel-guia" hidden>
   <header><h2>Guía de la cordillera</h2><button class="close" aria-label="Cerrar">×</button></header>
-  <div class="body"><div id="recorrido"></div><p class="note" id="progreso"></p><ul id="logros"></ul><p class="note">Al hacer cumbre sale el desafío del mirador: el juego esconde los nombres y te pregunta dónde está cada cerro. Los senderos con nombre son trazados reales: recórrelos casi enteros y quedan en tu bitácora. Los lugares se marcan cuando llegas a ellos. Toca uno para leer su ficha; solo puedes viajar directo a los que ya conoces.</p><ul id="guia-list"></ul></div>
+  <div class="body"><div id="recorrido"></div><p class="note" id="progreso"></p><ul id="logros"></ul><p class="note">Al hacer cumbre sale el desafío del mirador: el juego esconde los nombres y te pregunta dónde está cada cerro. Los senderos con nombre son trazados reales: recórrelos casi enteros y quedan en tu bitácora. Los lugares se marcan cuando llegas a ellos. Toca uno para leer su ficha, o Ir para viajar directo.</p><ul id="guia-list"></ul></div>
 </section>
 
 <section class="panel wide" id="panel-mapa" hidden>
   <header><h2>Mapa</h2><button class="close" aria-label="Cerrar">×</button></header>
   <div class="body"><div id="map-wrap"><canvas id="bigmap"></canvas></div>
-    <div id="map-bar"><span id="map-hint">Toca un lugar que ya conozcas, o un pueblo, para viajar ahí.</span><button id="map-go" hidden>Viajar aquí</button></div>
-    <p id="map-leyenda"><span><i class="pueblo"></i>Pueblo o comuna: puedes viajar</span><span><i class="visto"></i>Ya lo conoces: puedes viajar</span><span><i></i>Por descubrir</span><span><i class="meta"></i>Próximo lugar</span></p></div>
+    <div id="map-bar"><span id="map-hint">Toca cualquier punto del mapa para viajar ahí.</span><button id="map-go" hidden>Viajar aquí</button></div>
+    <p id="map-leyenda"><span><i class="pueblo"></i>Pueblo o comuna</span><span><i class="visto"></i>Ya lo conoces</span><span><i></i>Por descubrir</span><span><i class="meta"></i>Próximo lugar</span></p></div>
 </section>
 
 <section class="panel" id="panel-ayuda" hidden>
@@ -529,7 +529,7 @@ button, input, label { touch-action: manipulation; } body.ampliada #c { touch-ac
       <dt>Cruceta ↑ ↓</dt><dd>Acercar o alejar la cámara</dd>
       <dt>Select · Start</dt><dd>Cambiar de animal · pausa y menú: cruceta para moverte, A para elegir, B para volver</dd>
     </dl>
-    <p class="note">El mundo está a escala real y la montaña cuesta: subir gasta el aguante (la barra sobre las marchas), en altura el aire rinde menos, y una caída grande es fatal. Turbo e Híper solo corren por caminos; el cerro se sube a pata. El mapa parte tapado y se abre con lo que recorres: una cumbre destapa todo lo que se ve desde ella. Hay secretos que no figuran en ninguna lista. Si solo quieres pasear, activa el modo paseo en Ajustes.</p>
+    <p class="note">El mundo está a escala real. Abre el mapa, toca cualquier punto y viaja ahí. Partes en modo paseo: sin cansancio, sin caídas fatales y con Turbo en cualquier parte. Si quieres que la montaña cueste, apágalo en Ajustes: subir gasta el aguante (la barra sobre las marchas), en altura el aire rinde menos, una caída grande es fatal, y Turbo e Híper solo corren por caminos. Hay secretos que no figuran en ninguna lista.</p>
     <p class="note credits">Plaza de Puente Alto y sus frentes poniente, sur y nororiente: modelo propio según fotografías de kaart_360 y ariellopez en Mapillary (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>); estatua según <a href="https://commons.wikimedia.org/wiki/File:Puente_Alto._-_panoramio_(5).jpg">R.A.T.P.</a> en Wikimedia Commons (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>); pérgola, palmeras, accesos y huellas de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, ODbL.</p>
     <p class="note credits">San José de Maipo, vereda poniente de Comercio al sur de la plaza y esquina de Camino al Volcán con De La Inmaculada: modelo propio según fotografías de ariellopez en Mapillary (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>); busto de Ambrosio O'Higgins según fotografía de Wikimedia Commons (<a href="https://commons.wikimedia.org/wiki/File:San_Jos%C3%A9_de_Maipo_-_2009_-_Plaza_de_armas_de_San_Jos%C3%A9_de_Maipo_-_02.jpg">José Joaquín Cortes</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>); sitios y huellas de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, ODbL.</p>
     <p class="note credits"><b>Desarrollado por Esteban Muñoz.</b></p>
