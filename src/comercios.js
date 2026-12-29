@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { HITOS } from './city.js';
 import { antetecho, esLocal, vanosDe } from './frentes_local.js';
+import { COLORES } from './letreros_estilo.js';
 
 const REACH = 170, MAX = 1200, LOCALES = 110, G = 64;
 // Por tipo: rótulo, color del letrero, color de la vitrina, palabra que delata que el nombre ya lo dice, toldo y banderín.
@@ -38,6 +39,8 @@ const R = {
   rotulo: (t) => [0, t * 64, 256, 64], icono: (t) => [256, t * 64, 64, 64], vitrina: (t) => (t < 15 ? [320 + (t % 5) * 128, Math.floor(t / 5) * 128, 128, 128] : [832, 384, 128, 128]), // la 15 (neutro) caería sobre las puertas
   puerta: (i) => (i < 4 ? [320 + i * 64, 384, 64, 128] : [320 + (i - 4) * 64, 528, 64, 128]), porton: [576, 384, 128, 128], cortina: [704, 384, 128, 128],
   liso: (i) => [320 + i * 16 + 4, 704, 8, 8],
+  afiche: (i) => [320 + i * 72, 728, 64, 112],
+  pintura: (i) => [320 + i * 16 + 4, 860, 8, 8],
 };
 
 const VERT = /* glsl */ `
@@ -144,6 +147,11 @@ function atlas() {
   { const [x, y] = R.porton; caja('#5a5854', x, y, 128, 128); for (let py = 8; py < 128; py += 14) caja('#46443f', x, y + py, 128, 3); caja('#d8d4c8', x + 62, y, 4, 128); for (const px of [14, 82]) caja('#c9d4da', x + px, y + 24, 32, 16); }
   { const [x, y] = R.cortina; caja('#83878b', x, y, 128, 128); for (let py = 0; py < 128; py += 8) { caja('#5d6165', x, y + py, 128, 3); caja('#a2a6a9', x, y + py + 3, 128, 1); } caja('#3a3c3f', x, y, 128, 6); caja('#4a4d50', x + 58, y + 112, 12, 6); }
   LISOS.forEach((c, i) => caja(c, 320 + i * 16, 700, 16, 16));
+  COLORES.forEach((c, i) => caja(c, 320 + i * 16, 856, 16, 16)); // muro pintado visto en foto
+  // afiches: manchas de color y rayas, sin texto ni marcas
+  [['#f4f2ea', '#c8261e', '#2a2a2a'], ['#f4c20d', '#1d3f7a', '#161616'], ['#c8261e', '#f4f2ea', '#f4c20d'], ['#1d5ca8', '#f4f2ea', '#f4c20d']].forEach(([f, a, b], i) => {
+    const [x, y, w, h] = R.afiche(i); caja(f, x, y, w, h); caja(a, x + 6, y + 8, w - 12, 18); disco(a, x + (i & 1 ? 40 : 24), y + 54, 18); caja(b, x + 8, y + 82, w - 16, 5); caja(b, x + 8, y + 94, w - 28, 4);
+  });
   return cv;
 }
 
@@ -397,7 +405,8 @@ export class Comercios {
         hb = w.arco || !conLetrero ? 0 : Math.max(0.3, Math.min(0.55, tope - 2.2));
         ho = tope - hb - 0.04; // alto de los vanos
         const porton = s.k === 'bomberos', reja = s.k === 'colegio', cerrado = !porton && !reja && !w.institucional && de(3, 100) < 12;
-        const marco = R.liso(MUROS + ZOCALOS + (porton ? 1 : de(7, MARCOS)));
+        const muro = s.osm && s.osm.f ? s.osm.f.muro : -1, marco = muro >= 0 ? R.pintura(muro) : R.liso(MUROS + ZOCALOS + (porton ? 1 : de(7, MARCOS)));
+        if (muro >= 0) tramo(a, b, bajo, g + Math.max(ho + 0.1, rotulado ? tope : Math.min(3.25, w.alto(g) - 0.05)), 0.03, R.pintura(muro)); // el frente pintado de su color, detrás del letrero
         const dw = porton ? Math.min(3.2, W - 0.2) : Math.min(reja ? 1.8 : 1.05, W - 0.16), dh = porton ? Math.min(3, ho) : Math.min(2.35, ho);
         const lado = porton || reja || W < 2.5 ? 1 : de(13, 3); // puerta a un costado o al medio
         tPuerta = lado === 0 ? a + 0.1 + dw / 2 : lado === 2 ? b - 0.1 - dw / 2 : c;
@@ -412,6 +421,8 @@ export class Comercios {
             if (q - p < 0.45) continue;
             const panos = Math.ceil((q - p) / 1.9);
             for (let k = 0; k < panos; k++) tramo(p + ((q - p) * k) / panos, p + ((q - p) * (k + 1)) / panos, g + 0.42, g + ho, 0.06, R.vitrina(tipo));
+            // uno de cada cinco frentes, en promedio, con afiches pegados (contado en fotos)
+            if (s.k !== 'banco' && q - p >= 0.7 && de(19, 100) < 28) for (let k = 0; k < Math.min(3, Math.floor((q - p) / 0.55)); k++) tramo(p + 0.08 + k * 0.55, p + 0.53 + k * 0.55, g + 0.6 + 0.12 * (k & 1), g + 1.35 + 0.12 * (k & 1), 0.062, R.afiche((de(21, 4) + k) & 3));
           }
           // toldo sobre los vanos, bajo el letrero
           // el toldo y su faldón, fuera de cualquier otro muro y sin bajar de 2 m en la pendiente

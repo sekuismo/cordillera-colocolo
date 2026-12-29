@@ -34,6 +34,7 @@ import { Defensas } from './defensas.js';
 import { ObjetosCalle } from './objetos_calle.js';
 import { CasasVivas } from './casas_vivas.js';
 import { FaunaCalle } from './fauna_calle.js';
+import { Servicentros } from './servicentros.js';
 import { Rio } from './rio.js';
 import { Paisaje, sinCasas } from './paisaje.js';
 import { Carve, makeBase, CLASSES as CARVE_CLASSES } from './carve.js';
@@ -81,7 +82,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26gs';
+const VERSION = '2026-12-26gt';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -195,6 +196,9 @@ vec3 CustomToneMapping(vec3 color) {
   if (data.lines.river) props.river = new RiverIndex(data.lines.river);
   if (data.lines.canal) props.canal = new RiverIndex(data.lines.canal);
   props.urban = urban;
+  // bencineras, techos abiertos y copas de agua (data/servicentros/); ?servicentros=0 los apaga
+  const servicentros = new URLSearchParams(location.search).get('servicentros') !== '0' ? new Servicentros({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, calles: props.streets, liviano: quality.tier !== 'hi' }) : null;
+  if (servicentros && zones) servicentros.engancha(zones, props);
   props.relevados = new Relevados(manifest, [...EDIFICIOS, ...REFUGIOS.filter((r) => r.hito)]);
   // Carteles: los de OpenStreetMap más los de los edificios relevados a mano.
   const signs = new Signs({ env: env.uniforms, hf, props });
@@ -244,6 +248,7 @@ vec3 CustomToneMapping(vec3 color) {
   if (autopistas) scene.add(autopistas.group);
   const fauna = objetos ? new FaunaCalle({ manifest, env: env.uniforms, shadowTex: shadows.tex, objetos }) : null; // perros y palomas
   if (fauna) scene.add(fauna.group);
+  if (servicentros) scene.add(servicentros.group);
   const rio = infra && infra.cadenas.length ? new Rio({ hf, env: env.uniforms, infra, noise: tex.noise, shadowTex: shadows.tex, manifest }) : null; // agua del Mapocho y del canal
   if (rio) { scene.add(rio.group); infra.rio = rio; }
   if (paisaje) scene.add(paisaje.group);
@@ -414,6 +419,7 @@ vec3 CustomToneMapping(vec3 color) {
   if (defensas) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return defensas.choca(c[0], c[1], y); }; }
   if (objetos) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return objetos.choca(c[0], c[1], y); }; }
   if (autopistas) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return autopistas.choca(c[0], c[1], y); }; }
+  if (servicentros) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return servicentros.choca(c[0], c[1], y); }; }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
   const npcs = new Npcs({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, urban, audio });
@@ -592,6 +598,7 @@ vec3 CustomToneMapping(vec3 color) {
     vivas?.update(camera);
     autopistas?.update(camera);
     fauna?.update(camera, player, dt);
+    servicentros?.update(camera);
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);
@@ -698,6 +705,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.objetos = objetos;
   window.__juego.vivas = vivas;
   window.__juego.fauna = fauna;
+  window.__juego.servicentros = servicentros;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
   activaCache(pedidosWorker);
