@@ -10,10 +10,11 @@ const TAU = Math.PI * 2;
 const planta = (d, s, tol = 2.5) => (s ? simplifica(d.o, tol) : d.o);
 
 // ---------- estadios ----------
-function* estadio(O, d, s, { n = 64, alto, asiento, muro, estMuro = VENTANAS, Hm = 4, accesos = [20, 110, 200, 290], yIn = 1.3 }) {
+function* estadio(O, d, s, { n = 64, alto, asiento, muro, estMuro = VENTANAS, Hm = 4, accesos = [20, 110, 200, 290], yIn = 1.3, encoge = 1, abre_ = 1 }) {
   const hueco = d.i.reduce((a, b) => (b.length > (a?.length || 0) ? b : a), null);
   const c = centroDe(hueco || d.o), N = s ? 24 : n;
-  const fuera = radial(d.o, c, N), dentro = hueco ? radial(hueco, c, N) : fuera.map(([x, z]) => [c[0] + (x - c[0]) * 0.58, c[1] + (z - c[1]) * 0.58]);
+  const hacia = (p, f) => p.map(([x, z], i) => { const k = typeof f === 'function' ? f((i / p.length) * 360) : f; return [c[0] + (x - c[0]) * k, c[1] + (z - c[1]) * k]; });
+  const fuera = hacia(radial(d.o, c, N), encoge), dentro = hueco ? hacia(radial(hueco, c, N), abre_) : hacia(fuera, 0.58);
   yield;
   graderia(O, fuera, dentro, { yIn, yOut: alto, color: asiento, muro, estMuro, Hm, accesos: s ? [] : accesos });
   yield;
@@ -40,14 +41,15 @@ export const FICHAS = {
       // cornisa de arriba del anillo
       if (!s) for (let i = 0; i < e.fuera.length; i++) { const a = e.fuera[i], b = e.fuera[(i + 1) % e.fuera.length]; O.vara([a[0], 18.2, a[1]], [b[0], 18.2, b[1]], 0.45, C.blanco, 3); }
       yield;
-      for (const [x, z] of esquinas(O, { p: d.o, c: e.c }, 9)) torreLuz(O, x, z, 48, e.c[0], e.c[1], { col: C.blanco, ancho: 11, simple: s });
+      for (const [x, z] of esquinas(O, { p: d.o, c: e.c }, 5)) torreLuz(O, x, z, 48, e.c[0], e.c[1], { col: C.blanco, ancho: 11, simple: s });
       if (!s) {
         nombreEn(O, d.o, e.c, 282, 'ESTADIO NACIONAL', 13.5, 2.4, C.oscuro, C.blanco, 40);
         nombreEn(O, d.o, e.c, 282, 'JULIO MARTÍNEZ PRADANOS', 10.6, 1.1, C.oscuro, C.blanco, 34);
         yield;
         // la reja que rodea la explanada, con sus portones abiertos
-        const f = radial(d.o, e.c, 64).map(([x, z]) => { const l = Math.hypot(x - e.c[0], z - e.c[1]); return [x + ((x - e.c[0]) / l) * 17, z + ((z - e.c[1]) / l) * 17]; });
-        O.reja(f, 0, 2.6, C.gris, { cerrada: true, huecos: [[0, 0.04], [0.22, 0.28], [0.47, 0.53], [0.72, 0.78], [0.96, 1]] });
+        const f = radial(d.o, e.c, 64).map(([x, z]) => { const l = Math.hypot(x - e.c[0], z - e.c[1]); return [x + ((x - e.c[0]) / l) * 8, z + ((z - e.c[1]) / l) * 8]; });
+        const libre = f.map(([x, z]) => (Math.hypot(x + d.x0 - 17456, z + d.z0 - 45985) < 7 ? [x + 6, z] : [x, z])); // ahí hay un memorial
+        O.reja(libre, 0, 2.6, C.gris, { cerrada: true, huecos: [[0, 0.04], [0.22, 0.28], [0.47, 0.53], [0.72, 0.78], [0.96, 1]] });
       }
     },
   },
@@ -56,12 +58,12 @@ export const FICHAS = {
     *forma(O, d, s) {
       // blanco y negro: los costados blancos con su franja negra; las galerías, de cemento con una franja blanca
       const asiento = (g, k) => ((g > 55 && g < 125) || (g > 235 && g < 305) ? (k === 1 ? C.negro : C.blanco) : k === 1 ? C.blanco : C.hormigon);
-      const e = yield* estadio(O, d, s, { n: 64, alto: (g) => (g > 60 && g < 120 ? 19 : g > 240 && g < 300 ? 16 : 12), asiento, muro: C.blanco, estMuro: LAMAS, accesos: [0, 70, 180, 250] });
+      const e = yield* estadio(O, d, s, { n: 64, encoge: (g) => (g > 330 || g < 45 ? 0.89 : 0.99), alto: (g) => (g > 60 && g < 120 ? 19 : g > 240 && g < 300 ? 16 : 12), asiento, muro: C.blanco, estMuro: LAMAS, accesos: [0, 70, 180, 250] });
       if (!s) { // la franja negra del borde
         for (let i = 0; i < e.fuera.length; i++) { const a = e.fuera[i], b = e.fuera[(i + 1) % e.fuera.length], g = ((i + 0.5) / e.fuera.length) * 360, y = g > 60 && g < 120 ? 20.2 : g > 240 && g < 300 ? 17.2 : 13.2; O.vara([a[0], y, a[1]], [b[0], y, b[1]], 0.6, C.negro, 3); }
       }
       marquesina(O, e.fuera, e.dentro, 252, 288, 21, { cubre: 0.3, col: C.blanco, borde: C.negro, postes: 3 });
-      for (const [x, z] of esquinas(O, { p: d.o, c: e.c }, 8)) torreLuz(O, x, z, 46, e.c[0], e.c[1], { col: C.blanco, ancho: 12, simple: s });
+      for (const [x, z] of esquinas(O, { p: d.o, c: e.c }, -5)) torreLuz(O, x, z, 46, e.c[0], e.c[1], { col: C.blanco, ancho: 12, simple: s });
       yield;
       if (!s) {
         nombreEn(O, d.o, e.c, 270, 'ESTADIO MONUMENTAL', 8.5, 2.6, C.blanco, C.negro, 46);
@@ -73,9 +75,9 @@ export const FICHAS = {
   santalaura: {
     n: 'Estadio Santa Laura', nota: 'Independencia',
     *forma(O, d, s) {
-      const e = yield* estadio(O, d, s, { n: 56, alto: (g) => (g > 225 && g < 315 ? 13 : 9), asiento: (g, k) => (Math.floor(g / 18) % 2 ? C.rojo : C.amarillo), muro: C.hueso, estMuro: ARCOS, Hm: 6 });
+      const e = yield* estadio(O, d, s, { n: 56, abre_: 1.08, alto: (g) => (g > 225 && g < 315 ? 13 : 9), asiento: (g, k) => (Math.floor(g / 18) % 2 ? C.rojo : C.amarillo), muro: C.hueso, estMuro: ARCOS, Hm: 6 });
       marquesina(O, e.fuera, e.dentro, 232, 308, 16.5, { cubre: 0.7, sube: 2, col: C.rojo, borde: C.amarillo, postes: 2, colPoste: C.hueso });
-      for (const [x, z] of esquinas(O, { p: d.o, c: e.c }, 4)) torreLuz(O, x, z, 34, e.c[0], e.c[1], { ancho: 8, simple: s });
+      for (const [x, z] of esquinas(O, { p: d.o, c: e.c }, -4)) torreLuz(O, x, z, 34, e.c[0], e.c[1], { ancho: 8, simple: s });
       if (!s) nombreEn(O, d.o, e.c, 270, 'SANTA LAURA', 8, 2, C.blanco, C.rojo, 30);
     },
   },
@@ -89,9 +91,9 @@ export const FICHAS = {
   florida: {
     n: 'Estadio Bicentenario de La Florida', nota: '', dudoso: true,
     *forma(O, d, s) {
-      const e = yield* estadio(O, d, s, { n: 52, alto: (g) => (g > 225 && g < 315 ? 12 : 8), asiento: (g, k) => (Math.floor(g / 20) % 2 ? C.azul : C.verde), muro: C.hormigonClaro, estMuro: FRANJAS, Hm: 3.5 });
+      const e = yield* estadio(O, d, s, { n: 52, encoge: 0.965, alto: (g) => (g > 225 && g < 315 ? 12 : 8), asiento: (g, k) => (Math.floor(g / 20) % 2 ? C.azul : C.verde), muro: C.hormigonClaro, estMuro: FRANJAS, Hm: 3.5 });
       marquesina(O, e.fuera, e.dentro, 232, 308, 15, { cubre: 0.8, sube: 3, col: C.blanco, postes: 2 });
-      for (const [x, z] of esquinas(O, { p: d.o, c: e.c }, 5)) torreLuz(O, x, z, 32, e.c[0], e.c[1], { ancho: 8, simple: s });
+      for (const [x, z] of esquinas(O, { p: d.o, c: e.c }, -5)) torreLuz(O, x, z, 32, e.c[0], e.c[1], { ancho: 8, simple: s });
       if (!s) nombreEn(O, d.o, e.c, 270, 'ESTADIO BICENTENARIO', 6, 1.6, C.blanco, C.azul, 34);
     },
   },
@@ -107,7 +109,7 @@ export const FICHAS = {
         O.quad([a1[0], 0.08, a1[1]], [b1[0], 0.08, b1[1]], [b[0], 1.25, b[1]], [a[0], 1.25, a[1]], C.ocre);
         const a2 = hacia(a, 0.78), b2 = hacia(b, 0.78); O.quad([a2[0], 0.1, a2[1]], [b2[0], 0.1, b2[1]], [b1[0], 0.1, b1[1]], [a1[0], 0.1, a1[1]], C.celeste);
       }
-      for (const [x, z] of esquinas(O, { p: d.o, c: e.c }, 4)) torreLuz(O, x, z, 24, e.c[0], e.c[1], { ancho: 6, simple: s });
+      for (const [x, z] of esquinas(O, { p: d.o, c: e.c }, -4)) torreLuz(O, x, z, 24, e.c[0], e.c[1], { ancho: 6, simple: s });
     },
   },
   movistar: {
@@ -139,7 +141,7 @@ export const FICHAS = {
           const a = borde[i], b = borde[(i + 1) % borde.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / 6);
           for (let k = 0; k < n; k++) {
             const p = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n], q = [a[0] + ((b[0] - a[0]) * (k + 1)) / n, a[1] + ((b[1] - a[1]) * (k + 1)) / n];
-            if (Math.hypot((p[0] + q[0]) / 2 - entrada[0], (p[1] + q[1]) / 2 - entrada[1]) < 11) continue;
+            if (Math.hypot((p[0] + q[0]) / 2 - entrada[0], (p[1] + q[1]) / 2 - entrada[1]) < 11 || Math.hypot((p[0] + q[0]) / 2 + d.x0 - 12638, (p[1] + q[1]) / 2 + d.z0 - 45543) < 6) continue; // la entrada, y donde pasa una calle
             O.muro(p, q, -O.pie, 2.4, [C.azul, C.amarillo, C.rojo, C.verde][(i + k) % 4], { est: LAMAS });
             O.solidos.push({ s: [p[0], p[1], q[0], q[1]], y: 2.6 });
           }
@@ -327,7 +329,7 @@ export const FICHAS = {
       // el techo que vuela sobre las plazas
       O.caja(F, -w, w * 0.4, -v, v, 17, 19, rojizo, { est: LAMAS, techo: corten, solido: false });
       O.quad(F.p3(-w, 17, v), F.p3(w * 0.4, 17, v), F.p3(w * 0.4, 17, -v), F.p3(-w, 17, -v), corten);
-      for (let u = -w + 3; u < w * 0.4; u += s ? 30 : 14) for (const vv of [-v + 1.5, v - 1.5]) { const [x, z] = F.p(u, vv); O.vara([x, -O.pie, z], [x, 17, z], 0.35, corten, s ? 3 : 6); O.solidos.push({ c: [x, z], r: 0.4, y: 17 }); }
+      for (let u = -w + 3; u < w * 0.4; u += s ? 30 : 14) for (const vv of [-v + 1.5, v - 1.5]) { const [x, z] = F.p(u, vv); if (Math.hypot(x + d.x0 - 14824, z + d.z0 - 43163) < 2.5) continue; O.vara([x, -O.pie, z], [x, 17, z], 0.35, corten, s ? 3 : 6); O.solidos.push({ c: [x, z], r: 0.4, y: 17 }); }
       if (!s) { O.letrero(F, 'GAM', w * 0.73, 15.5, v - 2.9, 3.6, corten, C.blanco, 16); }
     },
   },
@@ -355,8 +357,8 @@ export const FICHAS = {
       yield;
       // el nombre va en el frente que da a Matucana
       const G = pared(d.o, 270), m = Math.min(13, G.W / 2 - 0.5);
-      O.caja(G, -m, m, -0.4, 0.8, 0, 6, C.vidrio, { est: VIDRIO, H: 6, solido: false });
-      if (!s) O.letrero(G, 'BIBLIOTECA DE SANTIAGO', 0, 7.4, 0.3, 1.8, C.rojo, C.blanco, G.W - 1);
+      O.caja(G, -m, m, -1.2, 0.05, 0, 6, C.vidrio, { est: VIDRIO, H: 6, solido: false });
+      if (!s) O.letrero(G, 'BIBLIOTECA DE SANTIAGO', 0, 7.4, 0.15, 1.8, C.rojo, C.blanco, G.W - 1);
     },
   },
   cousino: {
@@ -544,7 +546,7 @@ Object.assign(FICHAS, {
       // la cripta alta sobre la que se levanta, y la escalinata del frente
       O.prisma(planta(d, s, 0.8), 0, 5, piedra, { est: ARCOS, H: 4.6, techo: C.hormigonClaro });
       O.faja(planta(d, s, 2), 4.6, 5.4, 0.45, C.blanco);
-      O.escalinata(F, -7, 7, v - 2, 5, C.piedra, 0.42);
+      O.escalinata(F, -7, 7, v - 5.5, 5, C.piedra, 0.25);
       yield;
       O.caja(F, -w * 0.5, w * 0.5, -v + 8, v - 7, 5, 21, piedra, { est: ARCOS, H: 16, techo: null, solido: false });
       O.aguas(F, -w * 0.5, w * 0.5, -v + 8, v - 7, 21, 5, C.grisClaro, { eje: 'v', muro: piedra });

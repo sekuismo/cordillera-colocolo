@@ -108,7 +108,7 @@ export class Obra {
       }
     }
     if (techo) this.plano(p, y1, techo, { est: techoEst, hoyos });
-    if (solido && y0 < 2.2) this.solidos.push({ p, hoyos, y: y1 });
+    if (solido && y0 < 2.2) this.solidos.push({ p, hoyos: [], y: y1 }); // los patios cuentan como macizos: si no, se entra volando y no se sale
   }
   // Cornisa o faja que sobresale del contorno.
   faja(p, y0, y1, sale, col) {
@@ -288,13 +288,23 @@ export function graderia(O, fuera, dentro_, { yIn = 1.2, yOut, color, muro, estM
     }
     O.muro(a, b, pasa ? luzAcceso : -O.pie, pasa ? luzAcceso + 0.5 : hi, muro);
     if (pasa) { // las paredes de la pasada y su cielo
-      for (const [p, q] of [[A, a], [B, b]]) { O.muro(p, q, -O.pie, luzAcceso, muro); O.solidos.push({ s: [p[0], p[1], q[0], q[1]], y: luzAcceso }); }
-    } else {
-      O.solidos.push({ s: [A[0], A[1], B[0], B[1]], y: h + 1 }, { s: [a[0], a[1], b[0], b[1]], y: hi });
+      for (const [p, q] of [[A, a], [B, b]]) O.muro(p, q, -O.pie, luzAcceso, muro);
     }
     // donde cambia la altura, se cierra el costado
     const k = (i + 1) % n, h2 = yOut((((k + 0.5) / n) * 360) % 360);
     if (Math.abs(h2 - h) > 0.3) O.quad([B[0], Math.min(h, h2), B[1]], [B[0], Math.max(h, h2), B[1]], [b[0], hi, b[1]], [b[0], hi - 0.01, b[1]], muro);
+  }
+  // Para chocar, cada tramo entre dos accesos es un volumen entero: así no quedan huecos donde caer y quedarse.
+  const desde = abierto.indexOf(true);
+  if (desde < 0) O.solidos.push({ p: fuera, hoyos: [dentro_], y: yOut(0) });
+  else for (let i = 1, tramo = []; i <= n; i++) {
+    const k = (desde + i) % n;
+    if (!abierto[k]) { tramo.push(k); continue; }
+    if (tramo.length) {
+      const borde = [...tramo, (tramo[tramo.length - 1] + 1) % n];
+      O.solidos.push({ p: [...borde.map((j) => fuera[j]), ...borde.reverse().map((j) => dentro_[j])], hoyos: [], y: Math.min(...tramo.map((j) => yOut(((j + 0.5) / n) * 360))) + 1 });
+      tramo = [];
+    }
   }
 }
 // Marquesina sobre las graderías entre los rumbos a0 y a1: techo delgado desde el borde de afuera hacia la cancha.

@@ -167,16 +167,23 @@ export class Hitos {
     }
     return false;
   }
+  // ¿Un contorno pisa un lugar? (edificios de equipamiento)
+  pisaContorno(P) {
+    for (const q of P) if (this.despejado(q[0], q[1], 1)) return true;
+    for (const l of this.lugares) for (const p of l.fuera) if (p.some((q) => dentro(P, q[0], q[1]))) return true;
+    return false;
+  }
   // Las casas de una zona que quedan debajo se quitan antes de repartirla.
   sinCasas(d) {
     const B = d.bld; let fuera = null;
-    for (let k = 0; k < B.length; k += 6) if (this.pisa(B[k], B[k + 1], B[k + 2], B[k + 3], B[k + 4])) (fuera ||= new Set()).add(k);
+    for (let k = 0; k < B.length; k += 6) if (this.pisa(B[k], B[k + 1], B[k + 2] + 3, B[k + 3] + 3, B[k + 4])) // con holgura: la casa puede salir corrida (corre.js)
+      (fuera ||= new Set()).add(k);
     if (!fuera) return d;
     const n = new B.constructor(B.length - fuera.size * 6); let m = 0;
     for (let k = 0; k < B.length; k += 6) if (!fuera.has(k)) for (let i = 0; i < 6; i++) n[m++] = B[k + i];
     return { ...d, bld: n };
   }
-  sinTorres(skyline) { return skyline && skyline.filter(([x, z]) => !this.despejado(x, z, 6)); }
+  sinTorres(skyline) { return skyline && skyline.filter(([x, z, L, W, a]) => !this.despejado(x, z, 6) && !this.pisa(x, z, L * 0.7, W * 0.7, a / 1000)); }
   // Para props.js: cierros, árboles y matas que no van.
   engancha(props) {
     const ab = props.abreCierro, ar = props.sinArbol, ma = props.sinMatas;
@@ -201,7 +208,7 @@ export class Hitos {
         const d = datos[l.id], f = fichas.FICHAS[l.id]; if (!d || !f) continue;
         l.ficha = f; l.x0 = d.x; l.z0 = d.z;
         l.d = { o: pares(d.o), i: (d.i || []).map((p) => pares(p)), p: Object.fromEntries(Object.entries(d.p || {}).map(([k, p]) => [k, pares(p)])), j: (d.j || []).map((j) => ({ k: j.k, n: j.n, p: pares(j.p) })) };
-        this.cola.push(l);
+        l.d.x0 = d.x; l.d.z0 = d.z; this.cola.push(l);
       }
       this._mallas(); this.listo = true;
       this.alCargar?.(this.lugares.filter((l) => l.ficha).map((l) => ({ name: l.ficha.n, note: l.ficha.nota, x: l.x, z: l.z })));

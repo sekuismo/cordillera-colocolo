@@ -359,7 +359,7 @@ vec3 CustomToneMapping(vec3 color) {
     scene.add(emblemas.group); emblemas.engancha(props); vida.extras.push((x, z, y) => emblemas.choca(x, z, y));
     const omite = signs.omite, om2 = comercios.omite; signs.omite = (x, z) => (omite ? omite(x, z) : false) || !!emblemas.despejado(x, z, 1);
     comercios.omite = (x, z) => (om2 ? om2(x, z) : false) || !!emblemas.despejado(x, z, 4);
-    if (equip) equip.omite = (o) => !!emblemas.despejado(o.x, o.z, 2);
+    if (equip) equip.omite = (o) => emblemas.pisaContorno(o.P);
   }
   const refugios = new Refugios({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest });
   scene.add(refugios.group); signs.refugios = refugios.list;

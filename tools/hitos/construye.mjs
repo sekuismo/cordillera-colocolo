@@ -28,23 +28,23 @@ export const SEL = {
   bellasartes: { o: 'w944936374' },
   gam: { o: 'w37356526' },
   memoria: { o: 'w80216503' },
-  biblioteca: { o: 'w173295662' },
+  biblioteca: { recorta: [[266, 6]], o: 'w173295662' },
   cousino: { o: 'w180191376' },
-  mercado: { o: 'w24964188', p: ['w1185405146'] },
-  vega: { o: 'w295912178' },
-  uc: { o: 'r2314673', p: ['w1455212970', 'w1455212971', 'w1455212973'] },
+  mercado: { recorta: [[85, 2]], o: 'w24964188', p: ['w1185405146'] },
+  vega: { recorta: [[195, 1], [285, 2], [20, 3]], o: 'w295912178' },
+  uc: { recorta: [[322, 5]], o: 'r2314673', p: ['w1455212970', 'w1455212971', 'w1455212973'] },
   caupolican: { o: 'w41690263' },
   eao: { o: 'r8166006' },
   cousinomacul: { o: 'w530305071' },
   santarita: { o: 'w206651051' },
-  sacramentinos: { o: 'w41691117', p: ['w1373865072'] },
+  sacramentinos: { recorta: [[82, 2.5]], o: 'w41691117', p: ['w1373865072'] },
   lourdes: { o: 'w60778987', p: ['w1219608508'] },
   salvador: { o: 'w180191510' },
   dominicos: { o: 'w1286862595' },
   recoletadominica: { o: 'w651768261' },
   recoletafranciscana: { o: 'r3438691' },
-  gratitud: { o: 'w264856862' },
-  benedictino: { o: 'w116016676' },
+  gratitud: { recorta: [[75, 4.5]], o: 'w264856862' },
+  benedictino: { recorta: [[195, 3.5], [150, 2]], o: 'w116016676' },
   filomena: { o: 'w405360215' },
   sanbernardo: { o: 'w399060885' },
   consorcio: { o: 'w38889765' },
@@ -88,7 +88,12 @@ const datos = {}, indice = [];
 for (const [id, s] of Object.entries(SEL)) {
   const falta = [s.o, ...(s.p || []), ...(s.mas || []), ...(s.hoyos ? [s.hoyos] : [])].filter((k) => !porId.has(k));
   if (falta.length) { console.log('SALTADO', id, 'falta en OSM:', falta.join(' ')); continue; }
-  const o = mayor(anillos(porId.get(s.o), 'outer'));
+  let o = mayor(anillos(porId.get(s.o), 'outer'));
+  // donde el contorno se monta en la calzada, la vereda o un estacionamiento del juego (lo dice revisa.mjs), se mete unos metros
+  for (const [az, m] of s.recorta || []) {
+    const nx = Math.sin((az * Math.PI) / 180), nz = -Math.cos((az * Math.PI) / 180), tope = Math.max(...o.map(([x, z]) => x * nx + z * nz)) - m;
+    o = o.map(([x, z]) => { const d = x * nx + z * nz - tope; return d > 0 ? [x - nx * d, z - nz * d] : [x, z]; });
+  }
   const xs = o.map((q) => q[0]), zs = o.map((q) => q[1]), x0 = Math.round((Math.min(...xs) + Math.max(...xs)) / 2), z0 = Math.round((Math.min(...zs) + Math.max(...zs)) / 2);
   const plano = (p) => p.flatMap(([x, z]) => [Math.round((x - x0) * 10), Math.round((z - z0) * 10)]);
   const hoyos = s.sinHoyos ? [] : (s.hoyos ? anillos(porId.get(s.hoyos), 'inner') : anillos(porId.get(s.o), 'inner')).map(abre).filter((p) => p.length > 2);

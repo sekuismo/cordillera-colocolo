@@ -16,7 +16,7 @@ export async function lugares({ alto = () => 0 } = {}) {
   const pares = (p) => { const q = []; for (let i = 0; i < p.length; i += 2) q.push([p[i] / 10, p[i + 1] / 10]); return q; };
   for (const l of E.lugares) {
     const d = datos[l.id]; l.ficha = FICHAS[l.id]; l.x0 = d.x; l.z0 = d.z;
-    l.d = { o: pares(d.o), i: (d.i || []).map(pares), p: Object.fromEntries(Object.entries(d.p || {}).map(([k, p]) => [k, pares(p)])), j: (d.j || []).map((j) => ({ k: j.k, n: j.n, p: pares(j.p) })) };
+    l.d = { x0: d.x, z0: d.z, o: pares(d.o), i: (d.i || []).map(pares), p: Object.fromEntries(Object.entries(d.p || {}).map(([k, p]) => [k, pares(p)])), j: (d.j || []).map((j) => ({ k: j.k, n: j.n, p: pares(j.p) })) };
   }
   return E;
 }
