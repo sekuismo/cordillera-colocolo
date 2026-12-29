@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 
-const ZONA = 4096, LADO = 512, FIN = 4500, PLENO = 2000, POR_CUADRO = 2500;
+const ZONA = 4096, LADO = 2048, FIN = 4500, PLENO = 2000, POR_CUADRO = 2500;
 
 // Opcional: si el archivo no está o viene de otra versión, el juego sigue con los árboles de siempre.
 export async function cargarVerde(liviano) {
@@ -135,7 +135,7 @@ export class ArbolesLejos {
       a.forEach((p, k) => { t.set(p.slice(0, 4), k * 4); v.set(p.slice(4), k * 4); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1] + p[3] * 5); });
       g.setAttribute('position', this.quad); g.setIndex(this.idx); g.setAttribute('iT', new THREE.InstancedBufferAttribute(t, 4)); g.setAttribute('iV', new THREE.InstancedBufferAttribute(v, 4));
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, (y0 + y1) / 2, 0), Math.hypot(LADO * 0.71, (y1 - y0) / 2) + 12);
-      const m = new THREE.Mesh(g, this.mat); m.position.set((i + 0.5) * LADO, 0, (j + 0.5) * LADO); m.updateMatrixWorld(); m.matrixAutoUpdate = false; m.userData = { n: a.length, y: (y0 + y1) / 2 }; m.visible = false;
+      const m = new THREE.Mesh(g, this.mat); m.position.set((i + 0.5) * LADO, 0, (j + 0.5) * LADO); m.updateMatrixWorld(); m.matrixAutoUpdate = false; m.userData = { n: a.length, y0, y1 }; m.visible = false;
       this.group.add(m); ms.push(m);
     }
     this.zonas.set(c.key, ms);
@@ -144,8 +144,9 @@ export class ArbolesLejos {
     if (this.cola.length && this._paso(this.cola[0])) this._cierra(this.cola.shift());
     const p = camera.position, cerca = this.mat.uniforms.uCerca.value * 0.72; let nt = 0, na = 0;
     for (const m of this.group.children) {
-      const dx = Math.max(0, Math.abs(m.position.x - p.x) - LADO / 2), dz = Math.max(0, Math.abs(m.position.z - p.z) - LADO / 2), dy = p.y - m.userData.y, d = Math.hypot(dx, dz, dy * 0.7);
-      const lejos = Math.hypot(Math.abs(m.position.x - p.x) + LADO / 2, Math.abs(m.position.z - p.z) + LADO / 2, dy);
+      const { y0, y1 } = m.userData, dx = Math.max(0, Math.abs(m.position.x - p.x) - LADO / 2), dz = Math.max(0, Math.abs(m.position.z - p.z) - LADO / 2);
+      const d = Math.hypot(dx, dz, Math.max(0, y0 - p.y, p.y - y1) * 0.7); // al árbol más cercano que pueda haber: nunca se dibujan menos de los que se ven
+      const lejos = Math.hypot(Math.abs(m.position.x - p.x) + LADO / 2, Math.abs(m.position.z - p.z) + LADO / 2, Math.max(p.y - y0, y1 - p.y));
       m.visible = this.activo && d < FIN && lejos > cerca;
       if (m.visible) { const f = d < PLENO ? 1 : Math.min(1, Math.pow(PLENO / d, 1.35) * 0.85 + 0.12); m.geometry.instanceCount = Math.ceil(m.userData.n * f); nt++; na += m.geometry.instanceCount; }
     }
