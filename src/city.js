@@ -117,7 +117,7 @@ class Builder {
 }
 
 export class City {
-  constructor({ hf, manifest, env, skyline, urban }) {
+  constructor({ hf, manifest, env, skyline, urban, sinEstadio }) {
     const m = manifest, X = (lon) => (lon - m.core.west) * m.mPerDegLon, Z = (lat) => (m.core.north - lat) * m.mPerDegLat;
     const ax = (this.ax = X(-70.63)), az = (this.az = Z(-33.45)); // ancla: los vértices van relativos al centro de Santiago
     const B = new Builder(), ground = (x, z) => hf.base(x, z) - 1.5;
@@ -180,9 +180,10 @@ export class City {
     cuerpo('telefonica', 13.7, 9.8, 102.7, 20.8, 7.7, 158, [0.36, 0.36, 0.37], 0); // OSM no da alto: dos pisos, supuesto
     cuerpo('telefonica', -44.5, 35.7, 24.7, 16.6, 20.1, 158, PLACA, 0); h.top = y + 143; h.wx = X(h.lon) - 36.1; h.wz = Z(h.lat) + 3.1; // el nombre va sobre la torre
     [x, y, z, h] = at('moneda'); if (!(urban && urban.dentro(X(h.lon), Z(h.lat)))) B.box(x, y, z, 112, 96, 15, 0.07, [0.52, 0.50, 0.45], 0, [0.30, 0.29, 0.27]); h.top = y + 15;
-    [x, y, z, h] = at('estadio'); // coliseo elíptico: graderías como anillo de prismas y la cancha al centro
-    for (let i = 0; i < 30; i++) { const a = (i / 30) * Math.PI * 2; B.box(x + Math.sin(a) * 118, y, z + Math.cos(a) * 142, 30, 26, 22, a, [0.40, 0.39, 0.37], 2, [0.30, 0.30, 0.32]); }
-    B.box(x, y + 1.6, z, 70, 106, 0.4, 0, [0.07, 0.17, 0.05], 2, [0.07, 0.17, 0.05]); h.top = y + 22;
+    [x, y, z, h] = at('estadio'); // coliseo elíptico: graderías como anillo de prismas y la cancha al centro (con hitos.js, lo dibuja él)
+    if (!sinEstadio) for (let i = 0; i < 30; i++) { const a = (i / 30) * Math.PI * 2; B.box(x + Math.sin(a) * 118, y, z + Math.cos(a) * 142, 30, 26, 22, a, [0.40, 0.39, 0.37], 2, [0.30, 0.30, 0.32]); }
+    if (!sinEstadio) B.box(x, y + 1.6, z, 70, 106, 0.4, 0, [0.07, 0.17, 0.05], 2, [0.07, 0.17, 0.05]);
+    h.top = y + 22;
     [x, y, z, h] = at('bahai'); { // nueve velas: 32 m de planta en OSM, unos 30 de alto; panza baja y remate cerrado, como en las fotos
       const P = [[0, 13], [3, 14.6], [9, 16.3], [15, 15.6], [21, 12.6], [26, 8], [30, 2.6], [31, 0.3]], cx = X(h.lon), cz = Z(h.lat); let y0 = y;
       for (let i = 0; i < 9; i++) y0 = Math.min(y0, ground(cx + Math.sin(i * 0.698) * 15, cz + Math.cos(i * 0.698) * 15));
