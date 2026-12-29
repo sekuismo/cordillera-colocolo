@@ -44,6 +44,7 @@ import { casasFuera } from './casas_fuera.js';
 import { Rieles } from './rieles.js';
 import { Aeropuerto } from './aeropuerto.js';
 import { Equipamiento } from './equipamiento.js';
+import { Campo } from './campo.js';
 import { Rio } from './rio.js';
 import { Paisaje, sinCasas } from './paisaje.js';
 import { Carve, makeBase, CLASSES as CARVE_CLASSES } from './carve.js';
@@ -92,7 +93,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26hd';
+const VERSION = '2026-12-26he';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -218,6 +219,9 @@ vec3 CustomToneMapping(vec3 color) {
   const aeropuerto = new URLSearchParams(location.search).get('aeropuerto') !== '0' ? new Aeropuerto({ hf, manifest, env, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
   if (aeropuerto && zones) aeropuerto.engancha(zones, props);
   const obras2 = [rieles, aeropuerto].filter(Boolean);
+  // cementerios, antenas, subestaciones, plantas solares, invernaderos, silos, estanques, chimeneas, obras y canales (data/campo/); ?campo=0 los apaga
+  const campo = new URLSearchParams(location.search).get('campo') !== '0' ? new Campo({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, calles: props.streets, liviano: quality.tier !== 'hi' }) : null;
+  if (campo && zones) campo.engancha(zones, props);
   props.relevados = new Relevados(manifest, [...EDIFICIOS, ...REFUGIOS.filter((r) => r.hito)]);
   // Carteles: los de OpenStreetMap más los de los edificios relevados a mano.
   const signs = new Signs({ env: env.uniforms, hf, props });
@@ -299,6 +303,12 @@ vec3 CustomToneMapping(vec3 color) {
   const qf = new URLSearchParams(location.search);
   const ferias = qf.get('ferias') !== '0' ? new Ferias({ hf, manifest, env, shadowTex: shadows.tex, infra, dia: qf.get('dia'), liviano: quality.tier !== 'hi' }) : null;
   if (ferias) scene.add(ferias.group);
+  if (campo) { // como las canchas: ahí no se dibujan los árboles ni las matas que caen encima
+    scene.add(campo.group);
+    const arbol = props.sinArbol, matas = props.sinMatas;
+    props.sinArbol = (x, z) => (!!arbol && arbol(x, z)) || campo.tapaArbol(x, z); props.sinMatas = (x, z) => (!!matas && matas(x, z)) || campo.ocupado(x, z);
+    campo.alLlegar = (x0, z0) => { if (props.zoneCells) props._invalidate(x0, z0, [0, 1, 2, 3, 4, 6, 7, 9]); };
+  }
   const rio = infra && infra.cadenas.length ? new Rio({ hf, env: env.uniforms, infra, noise: tex.noise, shadowTex: shadows.tex, manifest }) : null; // agua del Mapocho y del canal
   if (rio) { scene.add(rio.group); infra.rio = rio; }
   if (paisaje) scene.add(paisaje.group);
@@ -531,6 +541,11 @@ vec3 CustomToneMapping(vec3 color) {
     const nombres = () => { labels.items = labels.items.filter((l) => l.kind !== 'feria'); const hh = (h) => `${Math.floor(h)}${h % 1 ? ':' + String(Math.round((h % 1) * 60)).padStart(2, '0') : ''}`; labels.add(ferias.lista.filter((q) => ferias.hoy(q)).map((q) => ({ kind: 'feria', name: ferias.rotulo(q), note: `${ferias.semana}, ${hh(q.h0)} a ${hh(q.h1)}`, x: q.x, z: q.z, range: 450, lift: 7 }))); };
     ferias.listo.then(nombres); ferias.alCambiar = nombres;
   }
+  if (campo) {
+    const { collide, airWalls } = player;
+    player.collide = (x, z, y) => { const c = collide(x, z, y); return campo.choca(c[0], c[1], y); };
+    player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls && airWalls(x, z, y, nx, nz, r), h = campo.barre(x, z, y, c ? c.x : nx, c ? c.z : nz); return h || c; };
+  }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
   const npcs = new Npcs({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, urban, audio });
@@ -718,6 +733,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (started) equip?.update(camera);
     if (started) estac?.update(camera);
     if (started) ferias?.update(camera);
+    if (started) campo?.update(camera);
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);
@@ -833,6 +849,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.equip = equip;
   window.__juego.estac = estac;
   window.__juego.ferias = ferias;
+  window.__juego.campo = campo;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
   activaCache(pedidosWorker);

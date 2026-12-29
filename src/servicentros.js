@@ -101,7 +101,7 @@ export function escribe(M, texto, h, punto, col, luz, anchoMax = 1e9) {
   }
 }
 // Un plano vertical que mira hacia el ángulo `mira`: (u, v) con u hacia la derecha de quien lo mira.
-const plano = (x, y, z, mira) => { const rx = Math.sin(mira), rz = -Math.cos(mira); return (u, v) => [x + rx * u, y + v, z + rz * u]; };
+export const plano = (x, y, z, mira) => { const rx = Math.sin(mira), rz = -Math.cos(mira); return (u, v) => [x + rx * u, y + v, z + rz * u]; };
 
 // ---------- colores de cada marca (vistos en fotos) ----------
 const BLANCO = [0.72, 0.72, 0.70], GRIS_CLARO = [0.55, 0.56, 0.57], GRIS = [0.25, 0.26, 0.27], OSCURO = [0.03, 0.032, 0.035], HORM = [0.21, 0.205, 0.19], PATIO = [0.135, 0.133, 0.128];
