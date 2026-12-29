@@ -62,6 +62,7 @@ const paredes = (e, out) => {
     out.push(X, 0, Z, Math.atan2(-uz, ux), 1.6, 1.5);
   }
 };
+export const casetas = () => celdas; // para calle_viva.js: celdas de 256 m → entradas
 export function barreras(lado, camera) { // lado: Roadside (relieve, material sólido, grupo y props)
   if (!celdas) { lee(); return; }
   const mallas = (lado.barreras ||= new Map()), cx = camera.position.x, cz = camera.position.z, P = lado.props;
