@@ -255,6 +255,7 @@ export class Infra {
       }
     }
     this.HASH = HASH;
+    this._base = (o) => o.base || (o.base = this._perfilBase(o));
     this.elevados = PUENTES && calles && calles.tramos ? new Elevados(this, calles, agua || [], manifest) : null;
     // --- alta tensión: cada vértice de la línea es una torre; se orienta según la bisectriz del trazado
     for (const [kv, flat] of data.power) {
@@ -408,7 +409,7 @@ export class Infra {
   _profile(b) {
     if (b.st) return b.st;
     if (!this.elevados) return (b.st = this._perfilBase(b));
-    this.elevados.resolver(b, (o) => o.base || (o.base = this._perfilBase(o))); // los que cruzan calzadas suben (puentes.js)
+    this.elevados.resolver(b, this._base); // los que cruzan calzadas suben (puentes.js)
     return b.st;
   }
   _perfilBase(b) {
@@ -716,6 +717,7 @@ export class Infra {
   // Lo mismo por pasos: un puente (su perfil o su malla) o una torre a la vez, para que update() lo reparta entre cuadros.
   *_arma(key, f) {
     const cx = Math.floor(key / 8192), cz = key - cx * 8192, ax = (cx + 0.5) * CHUNK, az = (cz + 0.5) * CHUNK, M = new Mesher(ax, az);
+    if (this.elevados) for (const b of f.bridges) yield* this.elevados.asegura(b.grupo, this._base);
     for (const b of f.bridges) if (!b.st) { this._profile(b); yield; }
     for (const b of f.bridges) { this._bridge(M, b); yield; }
     for (const t of f.towers) { this._tower(M, t); yield; }

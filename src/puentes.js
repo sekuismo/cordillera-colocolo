@@ -3,13 +3,14 @@
 // uno (las mismas líneas que se pintan en el terreno), se levanta el tablero sobre ellas y se baja con pendiente hasta el
 // suelo: dentro del propio puente y, si no alcanza, sobre la calle de acceso (vehicular) o con escaleras (peatonal).
 // Los puentes unidos entre sí (un viaducto dibujado por tramos, las rampas de una pasarela) se resuelven juntos.
-// No se tocan los que cruzan agua, los del Cajón del Maipo ni los relevados a mano. ?puentes=0 deja todo como antes.
+// No se tocan los que solo cruzan agua, los del Cajón del Maipo ni los relevados a mano. ?puentes=0 deja todo como antes.
 
 export const GALIBO = 5.1;                     // m libres bajo el tablero (margen sobre los 5 pedidos)
+const GALIBO_MIN = 4.65;                      // donde 5,1 no caben
 const T_VEH = 1.1, T_PEA = 0.35;               // alto del tablero con sus vigas
 const HW_PEA = 1.1, BORDE_VEH = 0.4;           // pasarela de 2,2 m; barrera de los vehiculares
 const PIE = 0.14;                              // la punta del tablero sobre el suelo, como en los demás puentes
-const LARGO_MAX = 220;                         // m de acceso nuevo: deckAt busca a no más de 128 m del trazado
+const LARGO_MAX = 320;                         // m de acceso nuevo: deckAt busca a no más de 128 m del trazado
 const PEND_VEH = [0.07, 0.085, 0.1, 0.12];
 const PEATON = [ // primero rampas suaves dentro del mismo puente; al final, escaleras
   { p: 0.1, acceso: 0 }, { p: 0.12, acceso: 0 }, { p: 0.12, acceso: 36 }, { p: 0.5, acceso: 45, escalera: true },
@@ -91,7 +92,6 @@ export class Elevados {
     }
     return (b.agua = false);
   }
-  fijo(b) { return !!b.style || b.cajon || this._conAgua(b); }
 
   // Tramos de calzada cerca del segmento.
   _calzadas(ax, az, bx, bz, lista = []) {
@@ -168,37 +168,100 @@ export class Elevados {
     });
   }
 
-  // Resuelve el grupo de b y deja el perfil (b.st) de todos sus puentes. base(o): el perfil de siempre.
+  // Resuelve de una vez el grupo de b y deja el perfil (b.st) de todos sus puentes. base(o): el perfil de siempre.
   resolver(b, base) {
     const g = b.grupo;
-    if (g.estado === 1) { b.st = base(b); return; } // cruce de ida y vuelta entre dos grupos: vale el perfil base
-    g.estado = 1;
-    const T = b.foot ? T_PEA : T_VEH, datos = [];
-    let hace = false;
-    for (const o of g.puentes) {
-      const st = base(o), fijo = this.fijo(o), cr = fijo ? [] : this._cruces(o, st);
-      cr.sort((a, c) => a.s - c.s);
-      const tramos = []; // [desde, hasta, cota exigida], parejos si están a menos de 40 m
-      for (const c of cr) {
-        const req = c.piso + GALIBO + T, a = c.s - c.medio, z = c.s + c.medio, u = tramos[tramos.length - 1];
-        if (u && a - u[1] < 40) { u[1] = Math.max(u[1], z); u[2] = Math.max(u[2], req); } else tramos.push([a, z, req]);
+    while (!g.listo) {
+      if (g.corre) { b.st = base(b); return; } // cruce de ida y vuelta entre dos grupos: vale el perfil base
+      this._avanza(g, base);
+    }
+    if (!b.st) b.st = base(b);
+  }
+  // Un paso del cálculo de un grupo. Lo usa infra.js para repartirlo entre cuadros.
+  _avanza(g, base) {
+    g.it ||= this._pasos(g, base);
+    g.corre = true;
+    try { if (g.it.next().done) { g.listo = true; g.it = null; } } finally { g.corre = false; }
+  }
+  // Lo mismo dentro de otro generador; si el grupo ya se está calculando más arriba, no hace nada.
+  *asegura(g, base) { while (!g.listo && !g.corre) { this._avanza(g, base); yield; } }
+
+  // Los grupos que pasan por debajo de o van antes: así ninguno se calcula de golpe en medio de otro.
+  *_debajo(o, base) {
+    const p = o.pts, vistos = new Set();
+    for (let k = 0; k + 3 < p.length; k += 2) {
+      for (const u of this._junto(p[k], p[k + 1], p[k + 2], p[k + 3])) {
+        if (u.grupo === o.grupo || vistos.has(u.grupo) || !this._arriba(o, u)) continue;
+        const q = u.pts;
+        for (let i = 0; i + 3 < q.length; i += 2) if (corte(p[k], p[k + 1], p[k + 2], p[k + 3], q[i], q[i + 1], q[i + 2], q[i + 3])) { vistos.add(u.grupo); break; }
       }
-      const fino = this._afina(st, tramos.flatMap((t) => [t[0], t[1]]));
-      for (const q of fino) for (const t of tramos) if (q.s >= t[0] - 0.01 && q.s <= t[1] + 0.01) { q.req = Math.max(q.req ?? -Infinity, t[2]); if (q.y < t[2] - 0.05) hace = true; }
-      datos.push({ b: o, st, fino, fijo, motivo: fijo ? 'intocable' : null });
     }
-    if (hace) {
-      const plan = b.foot ? PEATON : PEND_VEH.map((p) => ({ p, acceso: LARGO_MAX }));
-      let sol = null, motivo = '';
-      for (const intento of plan) { const r = this._intento(datos, intento, T); if (typeof r === 'string') motivo = r; else { sol = r; break; } }
-      if (sol) this._aplica(sol, T); else for (const d of datos) d.b.motivo = motivo;
-    }
-    for (const d of datos) if (!d.b.st || !d.b.elev) d.b.st = d.st;
-    g.estado = 2;
+    for (const g of vistos) yield* this.asegura(g, base);
+  }
+  // Puentes cerca de un segmento del trazado, por largo que sea.
+  _junto(ax, az, bx, bz) {
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / this.infra.HASH)), out = new Set();
+    for (let j = 0; j <= n; j++) for (const o of this._puentes(ax + ((bx - ax) * j) / n, az + ((bz - az) * j) / n)) out.add(o);
+    return out;
   }
 
-  // Un intento con pendiente dada: la envolvente de lo exigido sobre el grafo del grupo. Devuelve un texto si no se puede.
-  _intento(datos, { p, acceso, escalera }, T) {
+  *_pasos(g, base) {
+    const T = g.puentes[0].foot ? T_PEA : T_VEH, foot = g.puentes[0].foot, datos = [], tramos = [];
+    for (const o of g.puentes) {
+      const st = base(o), quieto = !!o.style || o.cajon;
+      if (!quieto) yield* this._debajo(o, base);
+      const cr = quieto ? [] : this._cruces(o, st);
+      const fijo = quieto || (!cr.length && this._conAgua(o)); // el que solo cruza agua queda tal cual
+      cr.sort((a, c) => a.s - c.s);
+      const mios = []; // parejos si están a menos de 40 m
+      for (const c of cr) {
+        const req = c.piso + GALIBO + T, a = c.s - c.medio, z = c.s + c.medio, u = mios[mios.length - 1];
+        if (u && a - u.z < 40) { u.z = Math.max(u.z, z); u.req = Math.max(u.req, req); } else mios.push({ a, z, req });
+      }
+      const d = { b: o, st, fino: this._afina(st, mios.flatMap((t) => [t.a, t.z])), fijo, motivo: null };
+      for (const t of mios) {
+        t.d = d; t.i = [];
+        for (let i = 0; i < d.fino.length; i++) if (d.fino[i].s >= t.a - 0.01 && d.fino[i].s <= t.z + 0.01) t.i.push(i);
+        if (t.i.some((i) => d.fino[i].y < t.req - 0.05)) t.hace = true;
+        tramos.push(t);
+      }
+      datos.push(d);
+      yield;
+    }
+    if (tramos.some((t) => t.hace)) {
+      const plan = foot ? PEATON : PEND_VEH.map((p) => ({ p, acceso: LARGO_MAX })), red = yield* this._red(datos);
+      let sol = null, motivo = '';
+      const prueba = function* (yo, activos, planes) {
+        for (const intento of planes) {
+          const r = yo._intento(datos, red, activos, intento, T);
+          yield;
+          if (typeof r === 'string') motivo = r; else return r;
+        }
+        return null;
+      };
+      sol = yield* prueba(this, tramos, plan);
+      if (!sol) {
+        // No todo cabe: se agregan las exigencias de a una y queda fuera solo la que no se puede (antes, con un poco menos de gálibo).
+        const activos = tramos.filter((t) => !t.hace), flojo = [plan[plan.length - 1]];
+        for (const t of tramos) {
+          if (!t.hace) continue;
+          let puesto = false;
+          for (const menos of [0, GALIBO - GALIBO_MIN]) {
+            const u = { ...t, req: t.req - menos };
+            if (yield* prueba(this, [...activos, u], flojo)) { activos.push(u); puesto = true; break; }
+          }
+          if (!puesto) t.d.motivo = motivo;
+        }
+        if (activos.some((t) => t.hace)) sol = yield* prueba(this, activos, plan);
+      }
+      for (const d of datos) d.b.motivo = sol ? d.motivo : motivo;
+      if (sol) this._aplica(sol, T);
+    }
+    for (const d of datos) if (!d.b.st || !d.b.elev) d.b.st = d.st;
+  }
+
+  // El grafo del grupo: un nodo por estación (donde se unen dos, uno solo), con los vecinos y la distancia a cada uno.
+  *_red(datos) {
     const nodos = [], por = new Map();
     for (const d of datos) {
       d.nodos = d.fino.map((q, i) => {
@@ -207,15 +270,19 @@ export class Elevados {
         if (!n || (!extremo && !this.vert.has(key))) { n = { y0: q.y, x: q.x, z: q.z, E: -Infinity, adj: new Map(), largo: new Set(), fijo: false }; nodos.push(n); por.set(key, n); }
         else if (extremo) n.y0 = Math.max(n.y0, q.y); // donde se unen dos, la cota es una sola
         if (d.fijo) n.fijo = true;
-        else if (q.req !== undefined) n.E = Math.max(n.E, q.req);
         return n;
       });
       for (let i = 1; i < d.nodos.length; i++) { const a = d.nodos[i - 1], c = d.nodos[i], l = d.fino[i].s - d.fino[i - 1].s; if (a !== c) { a.adj.set(c, l); c.adj.set(a, l); a.largo.add(c); c.largo.add(a); } }
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (const q of d.fino) { x0 = Math.min(x0, q.x); z0 = Math.min(z0, q.z); x1 = Math.max(x1, q.x); z1 = Math.max(z1, q.z); }
+      d.caja = [x0, z0, x1, z1];
     }
+    yield;
     // gemelos: donde un tablero queda montado sobre otro, los dos van a la misma cota
+    let hecho = 0;
     for (const d of datos) for (const e of datos) {
-      if (d === e) continue;
       const ancho = (d.b.hw + e.b.hw) * 0.85;
+      if (d === e || d.caja[0] > e.caja[2] + ancho || e.caja[0] > d.caja[2] + ancho || d.caja[1] > e.caja[3] + ancho || e.caja[1] > d.caja[3] + ancho) continue;
       for (let i = 0; i < d.fino.length; i++) {
         const q = d.fino[i]; let mejor = ancho, j = -1;
         for (let k = 0; k < e.fino.length; k++) { const r = e.fino[k], h = Math.abs(r.x - q.x) < ancho && Math.abs(r.z - q.z) < ancho ? Math.hypot(r.x - q.x, r.z - q.z) : 1e9; if (h < mejor && Math.abs(r.tx * q.tx + r.tz * q.tz) > 0.94) { mejor = h; j = k; } }
@@ -224,7 +291,15 @@ export class Elevados {
         const l = Math.abs((e.fino[j].x - q.x) * q.tx + (e.fino[j].z - q.z) * q.tz); // lo que se corren a lo largo
         a.adj.set(c, l); c.adj.set(a, l);
       }
+      if ((hecho += d.fino.length * e.fino.length) > 150000) { hecho = 0; yield; }
     }
+    return nodos;
+  }
+
+  // Un intento con pendiente dada: la envolvente de lo exigido sobre el grafo del grupo. Devuelve un texto si no se puede.
+  _intento(datos, nodos, tramos, { p, acceso, escalera }, T) {
+    for (const n of nodos) n.E = -Infinity;
+    for (const t of tramos) for (const i of t.i) { const n = t.d.nodos[i]; n.E = Math.max(n.E, t.req); }
     const hf = this.infra.hf;
     let accesos;
     // Un acceso puede pedir la punta más alta (una calle cruza justo ahí): se sube y se rehace.
@@ -311,6 +386,8 @@ export class Elevados {
   _escalera(b, x, z, tx, tz, y0, p, max, T) {
     const hf = this.infra.hf, nx = -tz, nz = tx, formas = [[[tx, tz, max]]];
     if (p > 0.2) for (const k of [1, -1]) formas.push([[tx, tz, 1.6], [nx * k, nz * k, max]], [[tx, tz, 1.6], [nx * k, nz * k, 2.4], [-tx, -tz, max]]);
+    // si ninguna cabe: seguir plano un trecho antes de doblar o de bajar
+    if (p > 0.2) for (const d of [7, 14]) for (const k of [1, -1]) formas.push([[tx, tz, d], [nx * k, nz * k, max]], [[tx, tz, 1.6], [nx * k, nz * k, d], [tx, tz, max]]);
     const propio = (t) => Math.abs(t.tx * tx + t.tz * tz) > 0.94 && dSeg(x, z, t.x0, t.z0, t.x0 + t.tx * t.len, t.z0 + t.tz * t.len) < 1.5;
     let motivo = 'no hay dónde poner la bajada', subir = 0;
     for (const forma of formas) {
