@@ -6,6 +6,25 @@
 // avanzar: solo se sobrescriben las casillas que quedaron atrás. uZoneSlot dice qué zona tiene cada casilla.
 import * as THREE from 'three';
 import { sube } from './sube.js';
+import { decodeZone } from './zona-formato.js';
+import { pedidosWorker } from './data.js';
+export { decodeZone };
+
+// Un hilo para bajar y decodificar (zona-worker.js). Devuelve undefined si no lo hay: entonces se hace aquí mismo.
+let hilo, serie = 0; const esperan = new Map();
+export async function enHilo(url, datos, transfiere) {
+  if (hilo === undefined) try {
+    hilo = new Worker(new URL('./zona-worker.js', import.meta.url), { type: 'module' });
+    hilo.onmessage = ({ data }) => { const p = esperan.get(data.id); if (!p) return; esperan.delete(data.id); p(data); };
+    hilo.onerror = (e) => { console.warn('[zonas] sin hilo', e.message); hilo = null; for (const p of esperan.values()) p(null); esperan.clear(); };
+  } catch { hilo = null; }
+  if (!hilo) return undefined;
+  pedidosWorker.push(url.href);
+  const id = ++serie, d = await new Promise((ok) => { esperan.set(id, ok); hilo.postMessage({ id, url: url.href, ...datos }, transfiere || []); });
+  if (!d) return undefined;
+  if (d.error) throw new Error(d.error);
+  return d;
+}
 
 const RING = 4, MAX_LOADS = 4;
 
@@ -70,36 +89,20 @@ export class Zones {
   }
 
   async _loadBin({ key }) {
-    const res = await fetch(new URL(`../data/zones/bin/${key}.bin`, import.meta.url));
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const buf = new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-    this.stats.bytes += buf.length; this.stats.bin++;
-    const data = decodeZone(buf, key, this.size);
+    const url = new URL(`../data/zones/bin/${key}.bin`, import.meta.url), h = await enHilo(url, { tipo: 'zona', key, size: this.size });
+    let data, bytes;
+    if (h) {
+      if (!h.r) throw new Error(`HTTP ${h.estado}`);
+      ({ bytes, ...data } = h.r);
+    } else {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const buf = new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+      bytes = buf.length; data = decodeZone(buf, key, this.size);
+    }
+    this.stats.bytes += bytes; this.stats.bin++;
     if (this.preBin) await this.preBin(key, data);
     this.bins.set(key, data);
     if (this.onBin) this.onBin(key, data);
   }
-}
-
-// Formato de data/zones/bin/<i>_<j>.bin (gzip), ver tools/build_zones.mjs:
-//   u32 nTrees, u32 nBuildings
-//   árboles:   u16 x, u16 z (1/16 m dentro de la zona), u8 altura (1/4 m), u8 radio de copa (1/8 m)
-//   edificios: u16 x, u16 z (1/16 m), u8 largo, u8 ancho (1/2 m hasta 100 m, de a 4 m desde ahí), u8 rumbo (π/256),
-//              u8 pisos (0 = sin dato)
-const dim = (v) => (v <= 200 ? v / 2 : 100 + (v - 200) * 4);
-export function decodeZone(buf, key, size) {
-  const [i, j] = key.split('_').map(Number), x0 = i * size, z0 = j * size;
-  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
-  const nt = dv.getUint32(0, true), nb = dv.getUint32(4, true);
-  const trees = new Float32Array(nt * 4), bld = new Float32Array(nb * 6);
-  let o = 8;
-  for (let n = 0; n < nt; n++, o += 6) {
-    trees[n * 4] = x0 + dv.getUint16(o, true) / 16; trees[n * 4 + 1] = z0 + dv.getUint16(o + 2, true) / 16;
-    trees[n * 4 + 2] = buf[o + 4] / 4; trees[n * 4 + 3] = buf[o + 5] / 8;
-  }
-  for (let n = 0; n < nb; n++, o += 8) {
-    bld[n * 6] = x0 + dv.getUint16(o, true) / 16; bld[n * 6 + 1] = z0 + dv.getUint16(o + 2, true) / 16;
-    bld[n * 6 + 2] = dim(buf[o + 4]); bld[n * 6 + 3] = dim(buf[o + 5]); bld[n * 6 + 4] = (buf[o + 6] / 256) * Math.PI; bld[n * 6 + 5] = buf[o + 7];
-  }
-  return { trees, bld, x0, z0 };
 }

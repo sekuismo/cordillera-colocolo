@@ -22,7 +22,7 @@ export async function activaCache(deWorkers) {
     const { active } = await navigator.serviceWorker.ready;
     const guarda = () => active.postMessage({ tipo: 'guarda', urls: [...new Set([
       ...performance.getEntriesByType('resource').map((r) => r.name), ...deWorkers,
-      ...['worker.js', 'carve-worker.js', 'shadow-worker.js'].map((f) => new URL(f, import.meta.url).href),
+      ...['worker.js', 'carve-worker.js', 'shadow-worker.js', 'zona-worker.js'].map((f) => new URL(f, import.meta.url).href),
     ])] });
     // Se espera a que la calle termine de llegar, para no competir con ella; la segunda pasada recoge lo que faltó.
     setTimeout(guarda, 15000); setTimeout(guarda, 60000);
