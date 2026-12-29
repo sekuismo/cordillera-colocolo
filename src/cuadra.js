@@ -86,7 +86,20 @@ export class Cuadras {
   hueco(c, s) { return (c.huecos || []).some(([a, b]) => s > a && s < b); } // tramo que la cuadra deja como estaba (una iglesia, un pasaje)
   // Saca de los datos de la zona las casas y los árboles que caen donde va la cuadra.
   filtra(d, formas = []) {
-    let bld = d.bld, trees = d.trees; const saca = (A, n, f, x0, x1, z0, z1) => { let q = 0; for (; q < A.length; q += n) { const x = A[q], z = A[q + 1]; if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && f(x, z)) break; } if (q >= A.length) return A; const o = []; for (let k = 0; k < A.length; k += n) if (!f(A[k], A[k + 1])) for (let i = 0; i < n; i++) o.push(A[k + i]); return o.length === A.length ? A : new Float32Array(o); };
+    let bld = d.bld, trees = d.trees; const saca = (A, n, f, x0, x1, z0, z1) => {
+      let q = 0; for (; q < A.length; q += n) { const x = A[q], z = A[q + 1]; if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && f(x, z)) break; }
+      if (q >= A.length) return A;
+      const o = new Float32Array(A.length); o.set(A.subarray(0, q)); let m = q;
+      for (let k = q + n; k < A.length; k += n) { const x = A[k], z = A[k + 1]; if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && f(x, z)) continue; for (let i = 0; i < n; i++) o[m++] = A[k + i]; }
+      return o.slice(0, m);
+    };
+    // Los árboles de la ficha de una cuadra, sumados de una vez: sumar de a uno copiaba los cientos de miles de la zona por cada árbol.
+    const planta = (c) => {
+      const mas = [];
+      for (const [s, e, h, f] of c.arboles || []) { const [x, z] = this.punto(c, s, c.fachada + e), k = formas.findIndex((q) => q.id === f) + 1; if (x >= d.x0 && x < d.x0 + 4096 && z >= d.z0 && z < d.z0 + 4096) mas.push(x, z, h, k ? -k : 2); }
+      if (!mas.length) return;
+      const o = new Float32Array(trees.length + mas.length); o.set(trees); o.set(mas, trees.length); trees = o;
+    };
     for (const c of this.L) {
       if (c.cx < d.x0 - 200 || c.cx > d.x0 + 4296 || c.cz < d.z0 - 200 || c.cz > d.z0 + 4296) continue;
       // Caja del mundo (con 1 m de holgura) fuera de la cual esta cuadra no saca nada: las zonas traen decenas de miles de casas y árboles.
@@ -96,12 +109,12 @@ export class Cuadras {
         const en = (x, z, m) => { const [s, e] = this.local(c, x, z); return c.cuerpos.some((q) => s > q[0] - m && s < q[1] + m && e > q[2] - m && e < q[3] + m); };
         const quita = (x, z) => (c.quita || []).some(([a, b]) => Math.hypot(x - a, z - b) < 3);
         bld = saca(bld, 6, (x, z) => en(x, z, 1) || quita(x, z), x0, x1, z0, z1); trees = saca(trees, 4, (x, z) => en(x, z, 0.8) || quita(x, z), x0, x1, z0, z1);
-        for (const [s, e, h, f] of c.arboles || []) { const [x, z] = this.punto(c, s, c.fachada + e), k = formas.findIndex((q) => q.id === f) + 1; if (x >= d.x0 && x < d.x0 + 4096 && z >= d.z0 && z < d.z0 + 4096) trees = new Float32Array([...trees, x, z, h, k ? -k : 2]); }
+        planta(c);
         continue;
       }
       const en = (x, z, a, b, m) => { const [s, e] = this.local(c, x, z); return s > -m && s < c.largo + m && e > a && e < b && !this.hueco(c, s); };
       bld = saca(bld, 6, (x, z) => en(x, z, 2, c.despeja, 1), x0, x1, z0, z1); trees = saca(trees, 4, (x, z) => en(x, z, 3, c.hasta + 0.5, 1.5), x0, x1, z0, z1);
-      for (const [s, e, h, f] of c.arboles || []) { const [x, z] = this.punto(c, s, c.fachada + e), k = formas.findIndex((q) => q.id === f) + 1; if (x >= d.x0 && x < d.x0 + 4096 && z >= d.z0 && z < d.z0 + 4096) trees = new Float32Array([...trees, x, z, h, k ? -k : 2]); } // los de la ficha
+      planta(c); // los de la ficha
     }
     return { ...d, bld, trees };
   }
