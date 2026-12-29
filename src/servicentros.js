@@ -41,21 +41,21 @@ void main() {
 
 // ---------- piezas ----------
 // Un molde es un arreglo de [x, y, z, nx, ny, nz, r, g, b, luz] por vértice, en coordenadas del mundo menos su origen.
-function tri(M, a, b, c, col, luz = 0) {
+export function tri(M, a, b, c, col, luz = 0) {
   const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
   const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1;
   for (const p of [a, b, c]) M.push(p[0], p[1], p[2], nx / l, ny / l, nz / l, col[0], col[1], col[2], luz);
 }
-const quad = (M, a, b, c, d, col, luz) => { tri(M, a, b, c, col, luz); tri(M, a, c, d, col, luz); };
+export const quad = (M, a, b, c, d, col, luz) => { tri(M, a, b, c, col, luz); tri(M, a, c, d, col, luz); };
 // Caja de centro (x, z), desde y0 hasta y1, con medio largo u a lo largo del ángulo a y medio fondo v. Sin la cara de abajo.
-function caja(M, x, z, a, u, v, y0, y1, col, luz) {
+export function caja(M, x, z, a, u, v, y0, y1, col, luz) {
   const c = Math.cos(a), s = Math.sin(a), P = (p, q, y) => [x + p * c - q * s, y, z + p * s + q * c];
   const E = [[-u, -v], [u, -v], [u, v], [-u, v]];
   for (let i = 0; i < 4; i++) { const [p, q] = E[i], [r, t] = E[(i + 1) % 4]; quad(M, P(p, q, y0), P(r, t, y0), P(r, t, y1), P(p, q, y1), col, luz); }
   quad(M, P(-u, -v, y1), P(u, -v, y1), P(u, v, y1), P(-u, v, y1), col, luz);
 }
 // Palo de sección redonda de (x0, y0, z0) a (x1, y1, z1).
-function palo(M, a, b, r0, r1, col, lados = 4, luz = 0) {
+export function palo(M, a, b, r0, r1, col, lados = 4, luz = 0) {
   const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz) || 1, ax = dx / l, ay = dy / l, az = dz / l;
   let ux = az, uz = -ax; const ul = Math.hypot(ux, uz); if (ul < 1e-3) { ux = 1; uz = 0; } else { ux /= ul; uz /= ul; }
   const vx = ay * uz, vy = az * ux - ax * uz, vz = -ay * ux;
@@ -81,7 +81,7 @@ const LETRAS = {
   0: '0 0 0 6 4 6 4 0 0 0', 1: '1 5 2 6 2 0', 2: '0 6 4 6 4 3 0 3 0 0 4 0', 3: '0 6 4 6 4 0 0 0|1 3 4 3', 4: '0 6 0 3 4 3|4 6 4 0', 5: '4 6 0 6 0 3 4 3 4 0 0 0',
   6: '4 6 0 6 0 0 4 0 4 3 0 3', 7: '0 6 4 6 2 0', 8: '0 0 0 6 4 6 4 0 0 0|0 3 4 3', 9: '4 3 0 3 0 6 4 6 4 0 0 0', '.': '1.6 0 2.4 0', '-': '0.5 3 3.5 3', '&': '4 0 1 4 2 6 3 5 0 2 1 0 2 0 4 3',
 };
-const TRAZOS = {};
+export const TRAZOS = {};
 for (const k in LETRAS) TRAZOS[k] = LETRAS[k].split('|').map((s) => { const n = s.split(' ').map(Number), l = []; for (let i = 0; i < n.length; i += 2) l.push([n[i], n[i + 1]]); return l; });
 const limpia = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 .&-]/g, '');
 // Escribe `texto` de alto `h`, centrado; punto(u, v) lleva (metros a la derecha del centro, metros sobre la base) al mundo.

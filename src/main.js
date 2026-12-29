@@ -36,6 +36,7 @@ import { CasasVivas } from './casas_vivas.js';
 import { FaunaCalle } from './fauna_calle.js';
 import { Servicentros } from './servicentros.js';
 import { Canchas } from './canchas.js';
+import { Equipamiento } from './equipamiento.js';
 import { Rio } from './rio.js';
 import { Paisaje, sinCasas } from './paisaje.js';
 import { Carve, makeBase, CLASSES as CARVE_CLASSES } from './carve.js';
@@ -284,6 +285,13 @@ vec3 CustomToneMapping(vec3 color) {
   // el letrero chico de destino de letreros.js no se repite donde va el grande
   if (autopistas) { const s0 = letreros._senal.bind(letreros); letreros._senal = (o) => (o.k !== 5 && o.k !== 7 ? s0(o) : !autopistas.items ? undefined : autopistas.anuncia(o.x, o.z) ? null : s0(o)); }
   scene.add(armas.group, plazaNunoa.group); vida.extras.push((x, z, y) => plazaNunoa.choca(x, z, y));
+  // colegios, templos, tiendas, bomberos, salud y otros edificios de uso público (data/equip/); ?equip=0 los apaga. Antes de jugar solo se pide su índice.
+  const equip = new URLSearchParams(location.search).get('equip') !== '0' ? new Equipamiento({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, calles: props.streets, liviano: quality.tier !== 'hi' }) : null;
+  if (equip) {
+    scene.add(equip.group); equip.engancha(props); vida.extras.push((x, z, y) => equip.choca(x, z, y));
+    const omite = signs.omite; signs.omite = (x, z) => (omite ? omite(x, z) : false) || !!equip.edificio(x, z, 1); // el nombre ya va en el edificio
+    comercios.omite = (x, z) => !!equip.edificio(x, z, 6);
+  }
   const refugios = new Refugios({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest });
   scene.add(refugios.group); signs.refugios = refugios.list;
   const camera = new THREE.PerspectiveCamera(60, 1, 0.12, FAR);
@@ -428,6 +436,12 @@ vec3 CustomToneMapping(vec3 color) {
   if (objetos) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return objetos.choca(c[0], c[1], y); }; }
   if (autopistas) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return autopistas.choca(c[0], c[1], y); }; }
   if (servicentros) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return servicentros.choca(c[0], c[1], y); }; }
+  if (equip) {
+    const { collide, airWalls, deck } = player;
+    player.collide = (x, z, y) => { const c = collide(x, z, y); return equip.choca(c[0], c[1], y); };
+    player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls && airWalls(x, z, y, nx, nz, r), h = equip.barre(x, z, y, c ? c.x : nx, c ? c.z : nz); return h || c; };
+    player.deck = (x, z) => Math.max(deck(x, z), equip.techo(x, z, player.y));
+  }
   if (canchas) {
     canchas.omite = (x, z) => armas.dentro(x, z) || plazaNunoa.dentro(x, z) || puentePiso.pisado(x, z) || (!!cuadra && cuadra.tapa(x, z, true)); // ahí manda lo hecho a mano
     const { collide, airWalls } = player;
@@ -614,6 +628,7 @@ vec3 CustomToneMapping(vec3 color) {
     fauna?.update(camera, player, dt);
     servicentros?.update(camera);
     if (started) canchas?.update(camera);
+    if (started) equip?.update(camera);
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);
@@ -722,6 +737,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.fauna = fauna;
   window.__juego.servicentros = servicentros;
   window.__juego.canchas = canchas;
+  window.__juego.equip = equip;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
   activaCache(pedidosWorker);

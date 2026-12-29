@@ -128,7 +128,7 @@ function descarta(p) {
   if (parte(enConj) > 0.15) return 'edificio de una villa (conjuntos.js)';
   if (parte((x, z) => [...cerca(otros, x, z)].some((o) => dentro(o.p, x, z))) > 0.2) return 'bencinera o techo abierto (servicentros.js)';
   if (parte((x, z) => [...cerca(pistas, x, z)].some((o) => dentro(o.p, x, z))) > 0.15) return 'encima de una cancha o piscina';
-  if (parte((x, z) => !!nuestroEn(x, z)) > 0.03) return 'contorno ya ocupado';
+  if (muestras(p, 0.5).filter(([x, z]) => !!nuestroEn(x, z)).length * 0.25 > 1.5) return 'contorno ya ocupado';
   if (sobreElBorde(p, 0.5, (x, z) => calzada(x, z, 0.05))) return 'sobre la calzada';
   if (parte(calzada) > 0.02) return 'sobre la calzada';
   if (parte(vereda) > 0.12) return 'sobre la vereda';
@@ -206,7 +206,7 @@ function tipo(e) {
   const t = e.t, n = e.n;
   if (e.cls === 'templo') {
     const d = `${t.denomination || ''} ${t.religion || ''}`;
-    if (/mormon/.test(d) || /santos de los ultimos/.test(n)) return 2;
+    if (/mormon/.test(d) || /santos de los ultim/.test(n)) return 2;
     if (/jehovah/.test(d) || /testigos de jehova|salon del reino/.test(n)) return 3;
     if (/jewish|muslim|buddhist|hindu|shinto|bahai|mapuche/.test(t.religion || '')) return 4;
     if (/catholic|catolica/.test(d) || /parroquia|capilla|santuario|basilica|catedral/.test(n)) return 1;
@@ -280,7 +280,8 @@ function extras(e, tp, main, F) {
   const banderas = e.cls === 'bomberos' ? 3 : e.cls === 'colegio' || e.cls === 'policia' || (e.cls === 'publico' && tp === 0) ? 1 : 0;
   if (banderas) {
     const m = [];
-    for (const s of [L * 0.3, -L * 0.3, L * 0.45, -L * 0.45, 3, -3, 0]) {
+    // al costado del frente: delante tapaban el letrero
+    for (const s of [L / 2 + 0.8, -L / 2 - 0.8, L / 2 - 0.3, -L / 2 + 0.3, L / 2 + 2.6, -L / 2 - 2.6, L * 0.3, -L * 0.3]) {
       if (m.length >= banderas) break;
       const q = busca([2.2, 1.4, 3.5, 0.8], [s, s + 1.2], 0.15);
       if (q && !m.some((o) => Math.hypot(o[0] - q[0], o[1] - q[1]) < 1.4)) m.push(q);
@@ -296,7 +297,7 @@ function extras(e, tp, main, F) {
   if (e.cls === 'bomberos') { const q = traseraLibre(p, F.i, 1.6); if (q) x.a = q; }
   if (e.cls === 'templo' && tp === 2) { // el pináculo de los mormones, al costado del frente
     const q = busca([1.5, 2.5, 0.9, 4, 6], [L / 2 + 1.5, -L / 2 - 1.5, L / 2, -L / 2, 3, -3], 0.8);
-    if (q) x.s = q;
+    x.s = q || [mx - nx * 2, mz - nz * 2]; // sin sitio al costado, va sobre el techo
   }
   const reja = CON_REJA.has(e.cls) && !(e.cls === 'templo' && tp === 1) && !(e.cls === 'publico' && tp === 2) && !(e.cls === 'salud' && tp === 1) && e.cls !== 'bomberos';
   if (reja) {
@@ -342,7 +343,9 @@ for (const { e } of orden) {
     b.f = f; if (v > m) { m = v; main = b; F = f; }
   }
   const x = extras(e, tp, main, F);
-  const nombre = (e.t.name || '').trim().slice(0, 44);
+  // el nombre de OSM, abreviado y cortado en una palabra si no cabe
+  let nombre = (e.t.name || '').trim().replace(/( del)? Cuerpo de Bomberos( de)?/i, ' Bomberos').replace(/\s+/g, ' ');
+  if (nombre.length > 48) nombre = nombre.slice(0, 49).replace(/[\s,(-]+\S*$/, '');
   for (const b of bien) {
     const [H, pisos] = alto(e, b, tp), c = centro(b.p);
     const baja = tapadas(b.p); for (const h of baja) quitadas.add(h);
