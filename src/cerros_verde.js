@@ -118,10 +118,10 @@ export class ArbolesLejos {
       for (const ti of [3, 6, 9]) { const C = P.types[ti].cell, m = P.real[ti]; for (let i = Math.floor(x0 / C); i * C < x0 + ZONA; i++) for (let j = Math.floor(z0 / C); j * C < z0 + ZONA; j++) { const l = m.get(i * 65536 + j); if (l) c.lista.push(ti, l); } }
       return false;
     }
-    for (let n = 0, mira = 64, tope = P.amount < 1 ? 600 : POR_CUADRO; c.k < c.lista.length && n < tope; c.k += 2) { // en teléfono, menos por cuadro
+    for (let n = 0, mira = 16, tope = P.amount < 1 ? 600 : POR_CUADRO; c.k < c.lista.length && n < tope; c.k += 2) { // en teléfono, menos por cuadro
       const ti = c.lista[c.k], l = c.lista[c.k + 1];
       for (let k = c.dentro || 0; k < l.length; k += 5, n++) {
-        if (n >= mira) { if (performance.now() > fin) { c.dentro = k; return false; } mira = n + 64; } // también a mitad de una lista larga
+        if (n >= mira) { if (performance.now() > fin) { c.dentro = k; return false; } mira = n + 16; } // también a mitad de una lista larga
         const x = l[k], z = l[k + 1]; if (x < x0 || z < z0 || x >= x0 + ZONA || z >= z0 + ZONA) continue; // las celdas del borde son de dos zonas
         const y = hf.height(x, z, true); if (hf.lastW > 0.95) continue; // el mismo suelo y la misma regla que _realCell
         const i = Math.floor(x / LADO), j = Math.floor(z / LADO), id = i + ',' + j; let t = c.trozos.get(id); if (!t) c.trozos.set(id, (t = { i, j, a: [] }));
@@ -149,7 +149,7 @@ export class ArbolesLejos {
   }
   update(camera) {
     const c = this.cola[0];
-    if (c) { const fin = performance.now() + 3; if (!c.leida) c.leida = this._paso(c, fin); if (c.leida && this._cierra(c, fin)) this.cola.shift(); }
+    if (c) { const fin = performance.now() + 2; if (!c.leida) c.leida = this._paso(c, fin); if (c.leida && this._cierra(c, fin)) this.cola.shift(); }
     const p = camera.position, cerca = this.mat.uniforms.uCerca.value * 0.72; let nt = 0, na = 0;
     for (const m of this.group.children) {
       const dx = Math.max(0, Math.abs(m.position.x - p.x) - LADO / 2), dz = Math.max(0, Math.abs(m.position.z - p.z) - LADO / 2), dy = p.y - m.userData.y, d = Math.hypot(dx, dz, dy * 0.7);
