@@ -59,6 +59,7 @@ Trabados más de 90 s, sumando los 12 cruces. En ninguna de estas corridas, ya c
 - Nadie nace con el cuerpo fuera de la calzada, y ningún giro hunde un vehículo más en otro.
 - Si uno no puede retroceder, lo hace el otro; dos lado a lado dejan de buscar la misma línea a la vez.
 - Los 2 que quedan a las 18:30 están en Irarrázaval con Pedro de Valdivia y en Apoquindo con Tobalaba. En la primera, las pistas opuestas quedan muy juntas en el mapa.
+- Se probó con más autos junto a la cámara (0,35 y 0,5 del cupo en vez de 0,22): solo suma 1 o 2 por cruce y vuelve a trancar Independencia a las 13:00 (14). Se dejó en 0,22.
 - Con el animal delante (`--animal`; cruces 0 y 3 a las 8:00, 0 y 5 a las 18:30): 0 atropellos y 0 trabados.
 
 ## Supuestos
