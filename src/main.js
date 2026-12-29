@@ -36,6 +36,7 @@ import { CasasVivas } from './casas_vivas.js';
 import { FaunaCalle } from './fauna_calle.js';
 import { Servicentros } from './servicentros.js';
 import { Canchas } from './canchas.js';
+import { Monumentos } from './monumentos.js';
 import { casasFuera } from './casas_fuera.js';
 import { Rio } from './rio.js';
 import { Paisaje, sinCasas } from './paisaje.js';
@@ -256,6 +257,15 @@ vec3 CustomToneMapping(vec3 color) {
   // índice. Los árboles y matas que caen dentro se dejan de dibujar, como en paso.js: los datos de la zona no cambian.
   const canchas = new URLSearchParams(location.search).get('canchas') !== '0' ? new Canchas({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
   if (canchas) { scene.add(canchas.group); props.sinMatas = (x, z) => canchas.ocupado(x, z); props.sinArbol = (x, z) => canchas.tapaArbol(x, z); canchas.alLlegar = (x0, z0) => { if (props.zoneCells) props._invalidate(x0, z0, [0, 1, 2, 3, 4, 6, 7, 9]); }; }
+  // estatuas, memoriales, animitas, piletas, banderas y mobiliario de plaza (data/monumentos/); ?monumentos=0 los apaga. Antes de
+  // jugar solo se pide su índice. Donde cae una cosa no se dibuja el árbol ni crecen matas.
+  const monumentos = new URLSearchParams(location.search).get('monumentos') !== '0' ? new Monumentos({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, renderer, liviano: quality.tier !== 'hi' }) : null;
+  if (monumentos) {
+    scene.add(monumentos.group); monumentos.urban = urban;
+    const matas = props.sinMatas, arbol = props.sinArbol;
+    props.sinMatas = (x, z) => monumentos.ocupado(x, z) || (!!matas && matas(x, z)); props.sinArbol = (x, z) => monumentos.tapaArbol(x, z) || (!!arbol && arbol(x, z));
+    monumentos.alLlegar = (x0, z0) => { if (props.zoneCells) props._invalidate(x0, z0, [0, 1, 2, 3, 4, 6, 7, 9]); };
+  }
   const rio = infra && infra.cadenas.length ? new Rio({ hf, env: env.uniforms, infra, noise: tex.noise, shadowTex: shadows.tex, manifest }) : null; // agua del Mapocho y del canal
   if (rio) { scene.add(rio.group); infra.rio = rio; }
   if (paisaje) scene.add(paisaje.group);
@@ -355,6 +365,7 @@ vec3 CustomToneMapping(vec3 color) {
   roadside.calles(props.streets, props, data.skyline); // para que los postes no caigan en la calzada ni en un edificio
   if (infra) { const tapa = (x, z, alto) => infra.tapa(x, z, alto); roadside.tapa = tapa; letreros.tapa = tapa; if (objetos) objetos.tapa = tapa; } // nada atraviesa los tableros de los pasos sobre nivel
   roadside.veredas = veredas;
+  if (monumentos) { monumentos.veredas = veredas; monumentos.postes = () => roadside.cells; if (infra) monumentos.tapa = (x, z, alto) => infra.tapa(x, z, alto); }
   if (objetos) objetos.vereda = veredas; // basureros, bancas, quioscos y animales van sobre ella
   if (infra) { labels.add(infra.labels); }
   player.deck = (x, z) => Math.max(infra ? infra.deckAt(x, z, undefined, undefined, player.y + 1.3) : -Infinity, urban ? urban.techo(x, z) : -Infinity);
@@ -436,6 +447,7 @@ vec3 CustomToneMapping(vec3 color) {
     player.collide = (x, z, y) => { const c = collide(x, z, y); return canchas.choca(c[0], c[1], y); };
     player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls && airWalls(x, z, y, nx, nz, r), h = canchas.barre(x, z, y, c ? c.x : nx, c ? c.z : nz); return h || c; };
   }
+  if (monumentos) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return monumentos.choca(c[0], c[1], y); }; }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
   const npcs = new Npcs({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, urban, audio });
@@ -616,6 +628,7 @@ vec3 CustomToneMapping(vec3 color) {
     fauna?.update(camera, player, dt);
     servicentros?.update(camera);
     if (started) canchas?.update(camera);
+    if (started) monumentos?.update(camera);
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);
@@ -724,6 +737,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.fauna = fauna;
   window.__juego.servicentros = servicentros;
   window.__juego.canchas = canchas;
+  window.__juego.monumentos = monumentos;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
   activaCache(pedidosWorker);
