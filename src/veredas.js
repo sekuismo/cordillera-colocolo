@@ -180,13 +180,19 @@ export class Veredas {
 
   // Suelta una zona que quedó lejos (una por cuadro); si se vuelve, se baja de nuevo. Sin esto la memoria solo crece.
   _suelta(cx, cz) {
-    const S = this.lado;
+    if (!this.soltando) this.soltando = this._sueltaLejos(cx, cz);
+    const fin = performance.now() + 1; let r; do r = this.soltando.next(); while (!r.done && performance.now() < fin);
+    if (r.done) this.soltando = null;
+  }
+  *_sueltaLejos(cx, cz) { // de a poco: repasar las dos rejillas enteras tomaba decenas de ms
+    const S = this.lado; let v = 0;
     for (const [k, zona] of this.zonas) {
       const [i, j] = k.split('_').map(Number);
       if (!zona.lista || Math.max(i * S - cx, cx - (i + 1) * S, j * S - cz, cz - (j + 1) * S) < BAJAR + 1000) continue;
       for (const mapa of [this.baldosas, this.rejilla]) for (const [h, l] of mapa) {
         const quedan = l.filter((q) => q.zona !== k);
         if (!quedan.length) mapa.delete(h); else if (quedan.length < l.length) mapa.set(h, quedan);
+        if (!(++v & 63)) yield;
       }
       this.zonas.delete(k); return;
     }
