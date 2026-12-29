@@ -30,6 +30,7 @@ const ZONAS = [
   { n: 'florida', r: [-70.6070, -33.5130, -70.5920, -33.5260], d: [1 / 240, 1 / 80], noche: 0.35, datos: true },
   { n: 'puente_alto', r: [-70.5830, -33.6040, -70.5690, -33.6150], d: [1 / 180, 1 / 60], noche: 0.35, datos: true },
 ];
+const ZONA_FERIA = { n: 'feria', d: [0, 0], noche: 1 }, DENSIDAD_FERIA = 6; // donde no hay datos de gente pero sí feria; m² de pasillo por persona (SUPUESTO)
 export const azar = (s) => { let h = s | 0; return () => { h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 // El color se pide como se ve; la curva final del juego aclara y satura, así que aquí se oscurece (igual que los muros de urban.js).
 export const color = (hex) => { let v = 0; for (const i of [0, 2, 4]) { const c = ((parseInt(hex.slice(i, i + 2), 16) / 255 + 0.055) / 1.055) ** 2.4; v = v * 256 + Math.round(255 * Math.sqrt(0.42 * c + 0.14 * c * c * c)); } return v; };
@@ -594,6 +595,7 @@ class Rodado {
     const { x: cx, y: cy, z: cz } = camera.position; for (const t of this.tandas) t.n = 0;
     for (const g of this.lista) {
       const pres0 = Math.min(g.pres, Math.max(0, Math.min(1, (340 - g.d) / 70))); if (pres0 <= 0) continue;
+      if (this.ferias && this.ferias.tapa(g.x, g.z, g.fx, g.fz)) continue; // calle con feria: cortada (ferias.js)
       const x = g.x + g.wx * g.debe - cx, y = g.y - cy, z = g.z + g.wz * g.debe - cz, K = CLASE[g.m], d = Math.sqrt(x * x + (y + 1) * (y + 1) + z * z); if (d > K.l * 2.5 && (x * f.x + (y + 1) * f.y + z * f.z) / d < ancho - (K.l * 1.1) / d) continue;
       const giro = Math.atan2(g.fx, g.fz);
       if (this.flota) {
@@ -611,6 +613,7 @@ class Rodado {
   choca(x, z, y, r) {
     for (const g of this.lista) {
       const K = g.mod === undefined ? CLASE[g.m] : FICHA[g.mod], dx = x - g.x, dz = z - g.z; if (dx > 11 || dx < -11 || dz > 11 || dz < -11 || g.pres < 0.5 || y > g.y + K.h * g.alto - 0.1 || y < g.y - 1.5) continue;
+      if (this.ferias && this.ferias.tapa(g.x, g.z, g.fx, g.fz)) continue;
       let a = dx * g.fx + dz * g.fz, l = dx * g.fz - dz * g.fx; const A = K.l * g.largo + r, B_ = K.a + r; if (Math.abs(a) >= A || Math.abs(l) >= B_) continue;
       if (A - Math.abs(a) < B_ - Math.abs(l)) a = Math.sign(a || 1) * A; else l = Math.sign(l || 1) * B_; x = g.x + a * g.fx + l * g.fz; z = g.z + a * g.fz - l * g.fx;
     }
@@ -701,7 +704,14 @@ export class Vida {
   }
 
   // ---------- por dónde se camina ----------
-  _zona(x, z) { for (const q of this.zonas) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) return q; return this.region ? this.region.zona(x, z) : null; }
+  _zona(x, z) { for (const q of this.zonas) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) return q; const q = this.region ? this.region.zona(x, z) : null; return q || (this.ferias && this.ferias.cerca(x, z, 48) ? ZONA_FERIA : null); }
+  // Las ferias libres (ferias.js): su calle queda sin autos y el pasillo se llena de gente.
+  ponFerias(f) { this.ferias = this.autos.ferias = f; }
+  _feriantes(c) { // gente de más en el pasillo
+    const g = c.feria && this.ferias.gente(c.x0 + LADO / 2, c.z0 + LADO / 2); c.conFeria = !!g; if (!g || !c.pend) return;
+    const r = azar(SEMILLA ^ Math.imul(c.i, 19349663) ^ Math.imul(c.j, 83492791)), L = c.feria.filter((o) => c.pasa[o]);
+    for (let n = Math.floor((L.length * C * C * g * this.parte) / DENSIDAD_FERIA + r()); n > 0; n--) { const o = L[Math.floor(r() * L.length)]; c.pend.push([c.x0 + ((o % N) + 0.5) * C, c.z0 + (((o / N) | 0) + 0.5) * C, Math.floor(r() * 1e9)]); }
+  }
   _en(x, z) { // 0 no se camina, 1 vereda, 2 paseo
     let c = this.ult; if (!c || x < c.x0 || z < c.z0 || x >= c.x0 + LADO || z >= c.z0 + LADO) { c = this.cuadros.get(Math.floor(x / LADO) * 65536 + Math.floor(z / LADO)); if (!c) return 0; this.ult = c; }
     return c.pasa ? c.pasa[((z - c.z0) / C | 0) * N + ((x - c.x0) / C | 0)] : 0;
@@ -770,6 +780,7 @@ export class Vida {
       if (real) for (const ti of [3, 6, 9]) { const T = P.types[ti].cell; for (let iz = Math.floor((c.z0 - 2) / T); iz <= Math.floor((c.z0 + LADO + 2) / T); iz++) for (let ix = Math.floor((c.x0 - 2) / T); ix <= Math.floor((c.x0 + LADO + 2) / T); ix++) { const l = real[ti].get(ix * 65536 + iz); for (let n = 0; l && n < l.length; n += 5) disco(l[n], l[n + 1], 0.12 * l[n + 3] + 0.1, 0); } }
     }
     yield;
+    c.feria = this.ferias ? this.ferias.pinta(c.x0, c.z0, N, C, B, crudo) : null;
     // 4. Retiro: en veredas dibujadas y junto a edificios, media celda larga para que el cuerpo quepa entero. En la franja no hace falta: la calzada y cada obstáculo ya se pusieron con holgura.
     const pasa = new Uint8Array(N * N), area = [0, 0], V8 = [-1, 1, -NB, NB, -NB - 1, -NB + 1, NB - 1, NB + 1]; let w = 0;
     for (let j = 0; j < N; j++) {
@@ -797,6 +808,7 @@ export class Vida {
       const i = Math.floor(r() * N), j = Math.floor(r() * N), s = Math.floor(r() * 1e9); if (c.pasa[j * N + i] !== k + 1) continue;
       n++; c.pend.push([c.x0 + (i + 0.5) * C, c.z0 + (j + 0.5) * C, s]);
     }
+    if (c.feria) this._feriantes(c);
   }
   // Los que esperan en cada cuadro aparecen donde no se nota: fuera de la vista o lejos, y de a poco. Solo al llegar de golpe a un lugar aparecen todos.
   _brota(cx, cz) {
@@ -816,6 +828,7 @@ export class Vida {
     const vestido = falda && r() < 0.5, arriba = de(TELA), largo = mujer ? r() < 0.75 : r() < 0.06, calor = r() < 0.55;
     const g = { x, z, s, y: this._suelo(x, z), dir: r() * 6.28319, yaw: 0, v: 0, paso: (nino ? 1.0 : 1.12 + r() * 0.42) * (0.75 + 0.25 * alto), queda: 0, para: 0, fase: r() * 6.28, ciclo: 0, pres: 0, sol: 1, solq: 1, yq: 0, wx: 0, wz: 0, debe: 0.1 * r(), cada: 0, mira: 0.3 * r(), hx: 1e9, hz: 0, d: 0, freno: 1, lado: 0, r,
       alto, ancho: nino ? 0.92 : 0.92 + r() * r() * 0.34, c0: arriba, c1: vestido ? arriba : de(BAJO), c2: de(PELO), c3: de(PIEL), acc: (largo ? 1 : 0) + (falda ? 2 : 0) + (r() < 0.24 ? 4 : 0) + (mujer && r() < 0.35 ? 8 : 0) + (calor || falda ? 16 : 0) };
+    if (this.ferias && this.ferias.tapa(x, z)) { g.feria = true; g.paso *= 0.6; if (r() < 0.35) g.para = 2 + r() * 12; } // en la feria se anda lento y se para a mirar
     g.yaw = g.dir; g.yq = g.y; this.gente.push(g); this._decide(g, true);
   }
   // Rumbo nuevo: se tantea en abanico y se prefiere seguir derecho y donde quede más trecho libre.
@@ -826,6 +839,7 @@ export class Vida {
       if (d >= 0.8 && v > mejor) { mejor = v; dir = t; largo = d; }
     }
     g.dir = dir; g.queda = mejor < 0 ? 0 : Math.max(0.6, Math.min(largo - 0.4, 3 + g.r() * 6));
+    if (g.feria && !inicio && g.r() < 0.22) g.para = 3 + g.r() * 10;
     if (mejor < 0) g.para = 1.5; else if (!inicio && this._en(g.x, g.z) === 2 && g.r() < 0.045) g.para = 4 + g.r() * 14; // se detiene un rato
   }
 
@@ -849,7 +863,8 @@ export class Vida {
     // La rejilla se arma hacia donde va la cámara y más rápido mientras más corre. Un salto (partir, viajar) reinicia el estreno.
     const ux = cx - this.ax, uz = cz - this.az, salto = !(Math.hypot(ux, uz) < 40); this.ax = cx; this.az = cz; if (salto) { this.estreno = 5; this.vx = this.vz = 0; } else if (dt > 0) { const k = 1 - Math.exp(-dt * 4); this.vx += (ux / dt - this.vx) * k; this.vz += (uz / dt - this.vz) * k; } this.estreno -= dt;
     const v = Math.hypot(this.vx, this.vz), ad = Math.min(1.8, 80 / (v + 0.1)), qx = cx + this.vx * ad, qz = cz + this.vz * ad;
-    if (this.version !== this.props.zoneVersion) { this.version = this.props.zoneVersion; for (const c of this.cuadros.values()) c.vieja = true; this.quieto = ''; } // al llegar árboles y casas la rejilla se rehace; quien quedó en mal lugar se retira solo
+    const vf = this.ferias ? this.ferias.version : 0;
+    if (this.version !== this.props.zoneVersion || this.vf !== vf) { this.version = this.props.zoneVersion; this.vf = vf; for (const c of this.cuadros.values()) c.vieja = true; this.quieto = ''; } // al llegar árboles y casas la rejilla se rehace; quien quedó en mal lugar se retira solo
     if (this.cuadro % 3 === 0 || this.estreno > 0) this._brota(cx, cz);
     const aqui = Math.floor(qx / 16) * 65536 + Math.floor(qz / 16); if (!this.obra && this.quieto === aqui) return;
     // En un cuadro lento eran hasta 12 pasos seguidos: pasado el primero, mandan los milisegundos (turno.js).
@@ -868,7 +883,7 @@ export class Vida {
         if (!this._zona(mejor.x0 + LADO / 2, mejor.z0 + LADO / 2)) { mejor.pasa = null; mejor.vieja = false; this.cuadros.set(mejor.k, mejor); continue; }
         this.obra = { c: mejor, g: this._arma(mejor) };
       }
-      if (this.obra.g.next().done) { const c = this.obra.c; c.vieja = false; this.cuadros.set(c.k, c); this.obra = null; if (!c.pend) this._puebla(c); }
+      if (this.obra.g.next().done) { const c = this.obra.c; c.vieja = false; this.cuadros.set(c.k, c); this.obra = null; if (!c.pend) this._puebla(c); else if (c.feria && !c.conFeria) this._feriantes(c); }
     }
   }
   // Los pasos van por turnos (ver turno); quien está detrás de la cámara cuenta como lejano.

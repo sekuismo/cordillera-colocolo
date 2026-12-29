@@ -36,6 +36,7 @@ import { CasasVivas } from './casas_vivas.js';
 import { FaunaCalle } from './fauna_calle.js';
 import { Servicentros } from './servicentros.js';
 import { Canchas } from './canchas.js';
+import { Ferias } from './ferias.js';
 import { casasFuera } from './casas_fuera.js';
 import { Rio } from './rio.js';
 import { Paisaje, sinCasas } from './paisaje.js';
@@ -268,6 +269,11 @@ vec3 CustomToneMapping(vec3 color) {
   // índice. Los árboles y matas que caen dentro se dejan de dibujar, como en paso.js: los datos de la zona no cambian.
   const canchas = new URLSearchParams(location.search).get('canchas') !== '0' ? new Canchas({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
   if (canchas) { scene.add(canchas.group); props.sinMatas = (x, z) => canchas.ocupado(x, z); props.sinArbol = (x, z) => canchas.tapaArbol(x, z); canchas.alLlegar = (x0, z0) => { if (props.zoneCells) props._invalidate(x0, z0, [0, 1, 2, 3, 4, 6, 7, 9]); }; }
+  // ferias libres en su calle, el día y a la hora que corresponde (data/ferias/); ?ferias=0 las apaga y ?dia=0..6 elige el día.
+  // Antes de jugar solo se pide su índice.
+  const qf = new URLSearchParams(location.search);
+  const ferias = qf.get('ferias') !== '0' ? new Ferias({ hf, manifest, env, shadowTex: shadows.tex, infra, dia: qf.get('dia'), liviano: quality.tier !== 'hi' }) : null;
+  if (ferias) scene.add(ferias.group);
   const rio = infra && infra.cadenas.length ? new Rio({ hf, env: env.uniforms, infra, noise: tex.noise, shadowTex: shadows.tex, manifest }) : null; // agua del Mapocho y del canal
   if (rio) { scene.add(rio.group); infra.rio = rio; }
   if (paisaje) scene.add(paisaje.group);
@@ -293,6 +299,7 @@ vec3 CustomToneMapping(vec3 color) {
   if (infra) vida.extras.push((x, z) => infra.cauce(x, z), (x, z) => { const r = props.river?.near(x, z); return r && r.d < r.hw + 0.3 && !(infra.deckAt(x, z) > -Infinity) && !props.streets.nearest(x, z, 4) ? [x + r.hw * 2, z] : [x, z]; });
   if (cuadra) { vida.extras.push((x, z, y) => cuadra.choca(x, z, y)); vida.piso = (x, z) => cuadra.piso(x, z); }
   scene.add(vida.group);
+  if (ferias) vida.ponFerias(ferias);
   const letreros = new Letreros({ env: env.uniforms, hf, props, renderer, liviano: quality.tier !== 'hi' }); // placas de calle y señales de tránsito
   scene.add(letreros.group);
   // el letrero chico de destino de letreros.js no se repite donde va el grande
@@ -320,7 +327,7 @@ vec3 CustomToneMapping(vec3 color) {
   // Dibujar sin esto los compila uno detrás de otro y congela la página varios segundos.
   // Se piden aquí para que avancen mientras se espera al worker de tallado.
   // Los grupos de `despues` no se ven al partir: se sacan de la escena, se compilan aparte y vuelven cuando están listos.
-  const despues = [vida.group, props.lejos?.group, paisaje?.group, letreros.group].filter(Boolean).map((g) => ({ g, padre: g.parent }));
+  const despues = [vida.group, props.lejos?.group, paisaje?.group, letreros.group, ferias?.group].filter(Boolean).map((g) => ({ g, padre: g.parent }));
   for (const { g, padre } of despues) padre.remove(g);
   // Materiales cuya malla se arma recién al acercarse (o que solo se asignan de cerca): una malla vacía basta para pedirlos.
   const vacia = new THREE.BufferGeometry(), previos = new THREE.Group();
@@ -454,6 +461,12 @@ vec3 CustomToneMapping(vec3 color) {
     const { collide, airWalls } = player;
     player.collide = (x, z, y) => { const c = collide(x, z, y); return canchas.choca(c[0], c[1], y); };
     player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls && airWalls(x, z, y, nx, nz, r), h = canchas.barre(x, z, y, c ? c.x : nx, c ? c.z : nz); return h || c; };
+  }
+  if (ferias) {
+    { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return ferias.choca(c[0], c[1], y); }; }
+    // el nombre de las ferias de hoy, al acercarse
+    const nombres = () => { labels.items = labels.items.filter((l) => l.kind !== 'feria'); const hh = (h) => `${Math.floor(h)}${h % 1 ? ':' + String(Math.round((h % 1) * 60)).padStart(2, '0') : ''}`; labels.add(ferias.lista.filter((q) => ferias.hoy(q)).map((q) => ({ kind: 'feria', name: ferias.rotulo(q), note: `${ferias.semana}, ${hh(q.h0)} a ${hh(q.h1)}`, x: q.x, z: q.z, range: 450, lift: 7 }))); };
+    ferias.listo.then(nombres); ferias.alCambiar = nombres;
   }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
@@ -636,6 +649,7 @@ vec3 CustomToneMapping(vec3 color) {
     fauna?.update(camera, player, dt);
     servicentros?.update(camera);
     if (started) canchas?.update(camera);
+    if (started) ferias?.update(camera);
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);
@@ -744,6 +758,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.fauna = fauna;
   window.__juego.servicentros = servicentros;
   window.__juego.canchas = canchas;
+  window.__juego.ferias = ferias;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
   activaCache(pedidosWorker);
