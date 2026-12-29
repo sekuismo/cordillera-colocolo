@@ -17,6 +17,8 @@
     "test:juego": "playwright test -c pruebas/playwright.config.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0"
+    "@mapbox/vector-tile": "3.0.0",
+    "@playwright/test": "1.63.0",
+    "pbf": "5.2.1"
   }
 }
