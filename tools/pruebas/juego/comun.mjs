@@ -18,6 +18,7 @@ export const test = base.extend({
     page.on('requestfailed', async (r) => {
       const res = await r.response().catch(() => null);
       if (r.failure()?.errorText === 'net::ERR_ABORTED' && res?.ok() && r.timing().responseEnd >= 0) return;
+      if (CONOCIDOS.some((c) => c.test(r.url()))) return; // ya queda anotado al llegar la respuesta
       problemas.push(`pedido fallido: ${r.url().slice(0, 200)} (${r.failure()?.errorText})`);
     });
     page.on('response', (r) => {
