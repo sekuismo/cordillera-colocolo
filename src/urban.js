@@ -855,8 +855,8 @@ export class Urban {
     }
   }
 
-  // Altura bajo la cual cada punto queda en sombra: un barrido en el sentido del sol, celda a celda.
-  _sombras(d) {
+  // Altura bajo la cual cada punto queda en sombra: un barrido en el sentido del sol, celda a celda. Generador: entero tomaba decenas de ms.
+  *_sombras(d) {
     const { sx, sz, alt, tope, sdat } = this, hor = Math.hypot(d.x, d.z);
     if (d.y < 0.02 || hor < 1e-3) tope.fill(d.y < 0.02 ? 999 : 0);
     else {
@@ -867,12 +867,14 @@ export class Urban {
         for (let b = 0; b < n2; b++) {
           if (!s) { tope[at(a, b)] = 0; continue; }
           const pb = b + corr, i = Math.floor(pb), t = pb - i; let v = 0;
-          for (const [q, w] of [[i, 1 - t], [i + 1, t]]) if (q >= 0 && q < n2) { const k = at(pa, q); v += Math.max(alt[k], tope[k]) * w; }
+          if (i >= 0 && i < n2) { const k = at(pa, i); v += Math.max(alt[k], tope[k]) * (1 - t); }
+          if (i + 1 >= 0 && i + 1 < n2) { const k = at(pa, i + 1); v += Math.max(alt[k], tope[k]) * t; }
           tope[at(a, b)] = v - baja;
         }
+        if (!(s & 7)) yield;
       }
     }
-    for (let k = 0; k < tope.length; k++) sdat[k * 2] = THREE.DataUtils.toHalfFloat(Math.max(0, Math.min(999, tope[k])));
+    for (let k = 0; k < tope.length; k++) { sdat[k * 2] = THREE.DataUtils.toHalfFloat(Math.max(0, Math.min(999, tope[k]))); if (!(k & 4095)) yield; }
     this.stex.needsUpdate = true;
   }
   update(camera, elevation) {
@@ -882,7 +884,11 @@ export class Urban {
     if (this.biblioteca) this.biblioteca.visible = Math.hypot(c.x - this.x0 - 1192, c.z - this.z0 - 935) < 900;
     this.uniforms.uNight.value = Math.min(1, Math.max(0, (9 - elevation) / 11));
     const s = this.env.uSunDir.value, now = performance.now();
-    if (lejos < 9000 && this.sol.angleTo(s) > 0.012 && now - (this.tSol || -1e9) > 700) { this.sol.copy(s); this.tSol = now; this._sombras(s); }
+    if (!this.barrido && lejos < 9000 && this.sol.angleTo(s) > 0.012 && now - (this.tSol || -1e9) > 700) {
+      if (!this.tSol) this.stex.needsUpdate = true; // la primera vez, mientras se barre: sin sombra, pero con las alturas
+      this.sol.copy(s); this.tSol = now; this.barrido = this._sombras(this.sol.clone());
+    }
+    if (this.barrido) { const fin = now + 2; let r; do r = this.barrido.next(); while (!r.done && performance.now() < fin); if (r.done) this.barrido = null; }
     for (const m of this.trozos) { const g = m.geometry.boundingSphere, d = Math.hypot(this.x0 + g.center.x - c.x, this.y0 + g.center.y - c.y, this.z0 + g.center.z - c.z) - g.radius; m.material = this.mats[d < CERCA ? 0 : 1]; }
   }
 }
