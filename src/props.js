@@ -1639,6 +1639,8 @@ export class Props {
       if (cx !== t.cx || cz !== t.cz) {
         // A velocidad Turbo/Híper el pasto y las rocas chicas no alcanzan a verse: no vale la pena regenerarlos.
         if (speed > 45 && ti < 2 && Math.abs(cx - t.cx) + Math.abs(cz - t.cz) < 6) { /* espera a frenar */ }
+        // Los árboles altos llegan a 520 m con celdas de 6: andando, rehacerlos cada 12 m en vez de cada 6 no se nota.
+        else if (speed > 2 && t.range > 80 * t.cell && Math.abs(cx - t.cx) <= 1 && Math.abs(cz - t.cz) <= 1) { /* todavía sirve */ }
         else if (this._prepara(t, ti, cx, cz, fin) && (!rehecho || t.ax === undefined || performance.now() < fin)) { this._rebuild(t, ti, cx, cz); rehecho = true; }
         else this.faltan = true;
       }

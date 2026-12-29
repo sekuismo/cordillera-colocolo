@@ -87,16 +87,17 @@ export class Terrain {
     });
     this.bufs = this.meshes.map((mesh) => ({ A: mesh.geometry.attributes.iA, B: mesh.geometry.attributes.iB, n: 0 }));
 
-    this._mm = [0, 0]; this._box = new THREE.Box3(); this._frustum = new THREE.Frustum(); this._mat = new THREE.Matrix4();
+    this._cotas = Array.from({ length: ROOT_LEVEL + 1 }, () => new Map()); this._box = new THREE.Box3(); this._frustum = new THREE.Frustum(); this._mat = new THREE.Matrix4();
     this.stats = { nodes: 0, tris: 0 };
   }
 
   // Detalle geométrico (1 = completo). Bajo 0,75 el alcance del nivel 0 quedaría en menos de 2,25 × NODE0 y el morph no cerraría.
   setLodBias(b) { this.lodBias = Math.min(1, Math.max(0.78, b)); this.uniforms.uRange0.value = RANGE0 * this.lodBias; }
 
-  _box3(x, z, size) {
-    const mm = this._mm, c = this._cam;
-    this.hf.bounds(x, z, size, mm);
+  _box3(x, z, size, level) {
+    const c = this._cam, M = this._cotas[level], k = ((x - this.rootX) / size) * 32768 + (z - this.rootZ) / size;
+    let mm = M.get(k); // las cotas de cada cuadrado salen siempre iguales: calcularlas en cada cuadro costaba más de 1 ms
+    if (mm === undefined) { if (M.size > 4000) M.clear(); this.hf.bounds(x, z, size, (mm = [0, 0])); M.set(k, mm); }
     this._box.min.set(x - c.x, mm[0] - c.y, z - c.z);
     this._box.max.set(x + size - c.x, mm[1] - c.y, z + size - c.z);
     return this._box;
@@ -115,7 +116,7 @@ export class Terrain {
   _select(x, z, size, level) {
     const r = this.ctxRect;
     if (x >= r[2] || z >= r[3] || x + size <= r[0] || z + size <= r[1]) return;
-    const box = this._box3(x, z, size);
+    const box = this._box3(x, z, size, level);
     if (!this._frustum.intersectsBox(box)) return;
     const prev = level ? RANGE0 * this.lodBias * 2 ** (level - 1) : 0;
     if (level === 0 || this._distSq(box) > prev * prev) { this._emit(0, x, z, size, level); return; }
@@ -125,7 +126,7 @@ export class Terrain {
     for (let k = 0; k < 4; k++) {
       const ix = k & 1 ? 1 - fx : fx, iz = k & 2 ? 1 - fz : fz, cx = x + ix * h, cz = z + iz * h;
       if (cx >= r[2] || cz >= r[3] || cx + h <= r[0] || cz + h <= r[1]) continue;
-      const cb = this._box3(cx, cz, h);
+      const cb = this._box3(cx, cz, h, level - 1);
       if (this._distSq(cb) <= prev * prev) this._select(cx, cz, h, level - 1);
       else if (this._frustum.intersectsBox(cb)) this._emit(1, cx, cz, h, level);
     }
@@ -136,6 +137,7 @@ export class Terrain {
     this._mat.copy(camera.matrixWorldInverse); this._mat.elements[12] = this._mat.elements[13] = this._mat.elements[14] = 0;
     this._mat.premultiply(camera.projectionMatrix);
     this._frustum.setFromProjectionMatrix(this._mat);
+    if (this.hf.carve !== this._tallado) { this._tallado = this.hf.carve; for (const M of this._cotas) M.clear(); } // con tallado, el suelo baja más
     this.bufs[0].n = this.bufs[1].n = 0;
     this._select(this.rootX, this.rootZ, this.rootSize, ROOT_LEVEL);
 

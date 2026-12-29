@@ -130,6 +130,7 @@ export class Signs {
     gc.setAttribute('position', cj.attributes.position); gc.setAttribute('normal', cj.attributes.normal); gc.setIndex(Array.from(cj.index.array.slice(0, 24)));
     for (const [k, c] of [['iPR', 4], ['iSC', 3], ['iCol', 3]]) gc.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(MAX * c), c)); gc.instanceCount = 0;
     this.cuerpos = new THREE.Mesh(gc, new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: VERT_C, fragmentShader: FRAG_C })); this.cuerpos.frustumCulled = false; this.mesh.add(this.cuerpos);
+    document.fonts?.addEventListener('loadingdone', () => this.anchos?.clear());
     this.quien = []; this.fondos = []; // de qué local es cada cartel puesto y cuánto sale del muro (comercios.js)
     this.tick = 0; this.sig = ''; this.zv = -1; this.labels = []; // labels: los mismos nombres, para quien quiera listarlos
     fetch(new URL('../data/zones/pois/index.json', import.meta.url)).then((r) => (r.ok ? r.json() : [])).then((l) => { this.index = new Set(l); }).catch(() => { this.index = new Set(); });
@@ -196,13 +197,19 @@ export class Signs {
     for (let d = 0; d < 26; d += 2) for (let a = 0; a < (d ? 12 : 1); a++) { const x = s.x + Math.cos(a * 0.5236) * d, z = s.z + Math.sin(a * 0.5236) * d; for (const yaw of [0, Math.PI / 2]) if (cabe(x, z, yaw)) return { x, z, yaw }; }
     return null;
   }
+  // Cuánto mide un texto. Los mismos letreros se rehacen muchas veces al caminar y medirlos es caro: se recuerda.
+  _ancho(fuente, t) {
+    const M = (this.anchos ||= new Map()), k = fuente + '|' + t; let w = M.get(k);
+    if (w === undefined) { this.g.font = fuente; w = this.g.measureText(t).width; if (M.size > 20000) M.clear(); M.set(k, w); }
+    return w;
+  }
   // Pinta un letrero en su casilla (o en dos) con las letras en su proporción: el tablero mide `asp` veces más ancho que alto.
   _pinta(q, dos, bg, fg, text, asp) {
     const g = this.g, X = (q % COLS) * CW, Y = Math.floor(q / COLS) * CH, A = CH * asp, F = (f) => `700 ${f}px "Arial Narrow", "Roboto Condensed", system-ui, sans-serif`;
     g.save(); g.beginPath(); g.rect(X, Y, CW * (dos ? 2 : 1), CH); g.clip(); g.translate(X, Y); g.scale((CW * (dos ? 2 : 1)) / A, 1);
     g.fillStyle = bg; g.fillRect(0, 0, A, CH); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
     // en una línea si caben letras grandes; si no, en dos, cortado donde queden más parejas
-    const mide = (l, alto) => { let f = alto; for (; f > 9; f--) { g.font = F(f); if (l.every((t) => g.measureText(t).width <= A * 0.9)) break; } return f; };
+    const mide = (l, alto) => { let f = alto; for (; f > 9; f--) { const fuente = F(f); if (l.every((t) => this._ancho(fuente, t) <= A * 0.9)) break; } return f; };
     const pal = text.split(' '); let lineas = [text], f = mide(lineas, 42);
     if (f < 27 && pal.length > 1) for (let i = 1; i < pal.length; i++) { const l = [pal.slice(0, i).join(' '), pal.slice(i).join(' ')], e = mide(l, 27); if (e > f) { f = e; lineas = l; } }
     g.font = F(f); lineas.forEach((t, i) => g.fillText(t, A / 2, CH / 2 + 1 + (i - (lineas.length - 1) / 2) * f * 1.04, A * 0.94)); g.restore();
@@ -251,8 +258,9 @@ export class Signs {
       const X = (cas % COLS) * CW, Y = Math.floor(cas / COLS) * CH, text = s.k === 2 || (h & 3) === 0 ? s.n.toUpperCase() : s.n;
       g.fillStyle = bg; g.fillRect(X, Y, CW, CH);
       g.strokeStyle = fg; g.globalAlpha = 0.55; g.lineWidth = 3; g.strokeRect(X + 4, Y + 4, CW - 8, CH - 8); g.globalAlpha = 1;
-      let fs = 34; g.font = `700 ${fs}px "Arial Narrow", "Roboto Condensed", system-ui, sans-serif`;
-      while (fs > 13 && g.measureText(text).width > CW - 26) { fs -= 2; g.font = `700 ${fs}px "Arial Narrow", "Roboto Condensed", system-ui, sans-serif`; }
+      const fuente = (px) => `700 ${px}px "Arial Narrow", "Roboto Condensed", system-ui, sans-serif`;
+      let fs = 34; while (fs > 13 && this._ancho(fuente(fs), text) > CW - 26) fs -= 2;
+      g.font = fuente(fs);
       g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, X + CW / 2, Y + CH / 2 + 1, CW - 20);
       // --- dónde va: en la fachada que da a la calle del edificio más cercano; si no hay, en un poste junto a la vereda
       const w = Math.min(6.4, Math.max(2.3, text.length * 0.27)), hgt = w * (CH / CW);
