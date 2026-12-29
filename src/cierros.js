@@ -5,6 +5,7 @@
 // ni donde pasa otra calle. Lo que choca (choque, barre) son los mismos paños que se dibujan.
 import { tonoCierro } from './cierros_color.js';
 import { cierroVisto } from './cierros_vistos.js';
+import { menosDe } from './dist.js';
 
 export const MODULO = 2.6, RETIRO = 2.6; // m: módulo entre pilares; de la calzada a la línea de propiedad, pasada la berma (carve.js). Con veredas, mover() la lleva al fondo
 const UNE = 14, PUNTA = 1.6, LIBRE = 0.7, FONDO = 15, LEJOS = 26; // m: hueco entre casas que se cierra; vuelta en la punta; antejardín mínimo y máximo; máximo si el cierro se vio en foto
@@ -77,7 +78,7 @@ export function cuadra({ t, lado, casas }, calles, pon) {
   casas.sort((p, q) => p.a - q.a); let mirado = false; const pone = pon; pon = (...a) => pone(...a, mirado); // mirado: el cierro de esa casa se vio en foto
   const n = Math.max(1, Math.round(t.len / MODULO)), M = t.len / n, d = lado * (t.hw + RETIRO), giro = Math.atan2(-t.tz, t.tx);
   const X = (u, w = 0) => t.x0 + t.tx * u - t.tz * (d + lado * w), Z = (u, w = 0) => t.z0 + t.tz * u + t.tx * (d + lado * w);
-  const cruces = calles.cruces(t, d, 1.0), corta = (x, z) => cruces.some((q) => { const e = Math.max(0, Math.min(q.len, (x - q.x0) * q.tx + (z - q.z0) * q.tz)); return Math.hypot(x - q.x0 - q.tx * e, z - q.z0 - q.tz * e) < q.hw + 1.0; });
+  const cruces = calles.cruces(t, d, 1.0), corta = (x, z) => cruces.some((q) => { const e = Math.max(0, Math.min(q.len, (x - q.x0) * q.tx + (z - q.z0) * q.tz)); return menosDe(x - q.x0 - q.tx * e, z - q.z0 - q.tz * e, q.hw + 1.0); });
   const dueno = new Array(n).fill(null), portones = [];
   for (let i = 0; i < n; i++) {
     const u = (i + 0.5) * M; let antes = null, luego = null, tapado = false, mejor = null;
