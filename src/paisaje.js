@@ -9,6 +9,7 @@ import { ATMOS_GLSL } from './shaders.js';
 import { TIPOS, tipoDe, altoEn, viga, pilar, DetalleMetro } from './metro.js';
 import { estacionesDe, estacion, zocalos, RotulosMetro, SEMIANCHO } from './metro_estaciones.js';
 import { NivelMetro } from './metro_nivel.js';
+import { turno } from './turno.js';
 
 const CHUNK = 4096, BUILD = 5500, DROP = 8000, PRESUPUESTO = 4; // ms de armado por cuadro
 // Rampa de L5 en Pajaritos: entre las dos calzadas quedan unos 6 m libres, al costado del eje de OSM. Los últimos metros
@@ -372,7 +373,7 @@ export class Paisaje {
     }
     if (best !== null) this.obra = { key: best, pasos: this._armar(best, this.features.get(best)) };
     if (this.obra) {
-      const fin = performance.now() + PRESUPUESTO; let r;
+      const fin = performance.now() + turno.pide('paisaje', PRESUPUESTO); let r;
       do r = this.obra.pasos.next(); while (!r.done && performance.now() < fin);
       if (r.done) { this.chunks.set(this.obra.key, r.value); this.stats.tris += r.value.tris; this.stats.chunks++; this.obra = null; }
     }

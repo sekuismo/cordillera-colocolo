@@ -9,6 +9,7 @@
 import { primeros } from './dist.js';
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
+import { turno } from './turno.js';
 
 const ZONA = 4096, LADO = 2048, FIN = 4500, PLENO = 2000, POR_CUADRO = 2500;
 
@@ -155,7 +156,7 @@ export class ArbolesLejos {
   }
   update(camera) {
     const c = this.cola[0];
-    if (c) { const fin = performance.now() + 2; if (!c.leida) c.leida = this._paso(c, fin); if (c.leida && this._cierra(c, fin)) this.cola.shift(); }
+    if (c) { const fin = performance.now() + turno.pide('arbolesLejos', 2, 0.5); if (!c.leida) c.leida = this._paso(c, fin); if (c.leida && this._cierra(c, fin)) this.cola.shift(); }
     const p = camera.position, cerca = this.mat.uniforms.uCerca.value * 0.72; let nt = 0, na = 0;
     for (const m of this.group.children) {
       const { y0, y1 } = m.userData, dx = Math.max(0, Math.abs(m.position.x - p.x) - LADO / 2), dz = Math.max(0, Math.abs(m.position.z - p.z) - LADO / 2);

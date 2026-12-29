@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Carroceria, Tanda, PINTURA, color, auto, azar, V_VERT, V_FRAG } from './vida.js';
 import { bocas } from './entradas.js';
+import { turno } from './turno.js';
 
 const LADO = 64, PUESTO = 6.3;          // m del cuadro y del puesto de estacionamiento
 const RADIO = 165, BORDE = 40;          // m hasta donde se ven, y ancho en que se van apareciendo (lejos, sin saltos)
@@ -221,7 +222,7 @@ export class Estacionados {
     // Al llegar casas, árboles o la red de tránsito se rehace cada cuadro, sin borrar lo que ya se ve.
     if (this.version !== this.props.zoneVersion || this.red !== this.autos.actual) { this.version = this.props.zoneVersion; this.red = this.autos.actual; for (const c of this.cuadros.values()) c.vieja = true; this.al_dia = ''; }
     const R = this.radio + 20, n = Math.ceil(R / LADO), ci = Math.floor(cx / LADO), cj = Math.floor(cz / LADO), aqui = Math.floor(cx / 16) + ',' + Math.floor(cz / 16);
-    const t0 = performance.now(), tope = this.t < 2 ? 12 : ms; // al llegar de golpe se arma todo pronto
+    const t0 = performance.now(), tope = this.t < 2 ? 12 : this.al_dia !== aqui ? turno.pide('estacionados', ms) : 0; // al llegar de golpe se arma todo pronto
     if (this.t > this.otra) { this.al_dia = ''; this.otra = Infinity; } // volver a mirar lo que esperaba veredas o rejas
     let listos = null; const listo = (i, j) => { const k = i * 65536 + j; let v = (listos ||= new Map()).get(k); if (v === undefined) listos.set(k, (v = this._listo(i, j))); return v; };
     const mira = camera.getWorldDirection(this.ver);

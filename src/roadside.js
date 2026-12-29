@@ -9,6 +9,7 @@ import { CELL } from './overlay.js';
 import { Postes } from './postes.js';
 import { barreras } from './barreras.js';
 import { cargaPaso, enPaso } from './paso.js';
+import { turno } from './turno.js';
 
 const BUILD = 1500, DROP = 3200, STEP = 4; // m: distancia para armar y para soltar; largo de una defensa
 
@@ -89,7 +90,6 @@ export class Roadside {
     this.zonas = new Set((manifest.zones && manifest.zones.bin) || []);
   }
   update(camera) {
-    const t0 = performance.now();
     if (this.veredas) this.veredas.update(camera);
     barreras(this, camera);
     const cx = camera.position.x, cz = camera.position.z;
@@ -97,7 +97,7 @@ export class Roadside {
     if (!this.postes.listo) return; // primero hay que saber dónde van las autopistas
     if (!this.conPaso) { this.pidePaso ||= cargaPaso().then(() => { this.conPaso = true; }); return; } // y las vías interiores
     // sigue con la celda que se está armando, con lo que dejaron las veredas y defensas de este cuadro
-    const ms = Math.max(0.7, Math.min(2.2, 3.5 - (performance.now() - t0)));
+    const ms = this.cerrando || this.job ? turno.pide('postes', 2.2) : 0;
     if (this.cerrando) { const fin = performance.now() + ms; let r; do r = this.cerrando.next(); while (!r.done && performance.now() < fin); if (r.done) this.cerrando = null; return; }
     if (this.job) { if (this._work(this.job, ms)) { this.cerrando = this._finish(this.job); this.job = null; } return; }
     for (const [key, c] of this.cells) {

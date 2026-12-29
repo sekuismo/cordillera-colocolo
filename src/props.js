@@ -27,6 +27,7 @@ import { hilera } from './hileras.js';
 import { zocalo } from './zocalos.js';
 import { cargaGalpones, GALPON_VERT, GALPON_GLSL } from './galpones.js';
 import { menosDe } from './dist.js';
+import { turno } from './turno.js';
 
 const TYPES = [
   { key: 'pasto', cell: 6, range: 60, per: 14, max: 9000 },
@@ -1626,19 +1627,24 @@ export class Props {
   update(camera, speed) {
     const cam = camera.position; this.camX = cam.x; this.camZ = cam.z;
     const inicio = performance.now();
-    if (this.jobs && this.jobs.length) this._work(this.amount < 1 ? 4 : 3.5); // ms: cada trozo corta a la hora; con lo que se pasa, el cuadro entero queda cerca de 6
-    const fin = Math.min(performance.now() + 2, inicio + 4); // celdas nuevas: 2 ms, menos si el armado ya gastó lo suyo
+    if (this.jobs && this.jobs.length) this._work(turno.pide('casas', this.amount < 1 ? 4 : 3.5, 2)); // ms: cada trozo corta a la hora
+    const fin = this.faltan ? performance.now() + turno.pide('celdas', 2, 2) : inicio + 2; // celdas nuevas
     let rehecho = false; // y pasado el plazo, un solo tipo más por cuadro: rehacerlos todos juntos pasaba de 10 ms
-    this.types.forEach((t, ti) => {
+    this.faltan = false; this.hizo = false;
+    // Cada cuadro parte un tipo distinto: así, cuando no alcanza, a todos les llega su turno.
+    const N = this.types.length, parte = (this.parte = ((this.parte || 0) + 1) % N);
+    for (let n = 0; n < N; n++) {
+      const ti = (parte + n) % N, t = this.types[ti];
       const cx = Math.floor(cam.x / t.cell), cz = Math.floor(cam.z / t.cell);
       if (cx !== t.cx || cz !== t.cz) {
         // A velocidad Turbo/Híper el pasto y las rocas chicas no alcanzan a verse: no vale la pena regenerarlos.
         if (speed > 45 && ti < 2 && Math.abs(cx - t.cx) + Math.abs(cz - t.cz) < 6) { /* espera a frenar */ }
         else if (this._prepara(t, ti, cx, cz, fin) && (!rehecho || t.ax === undefined || performance.now() < fin)) { this._rebuild(t, ti, cx, cz); rehecho = true; }
+        else this.faltan = true;
       }
       t.uniforms.uCamRel.value.set(cam.x - t.ax, cam.y, cam.z - t.az);
       t.uniforms.uCamY.value = cam.y;
-    });
+    }
   }
   _pies(c) { // cuánto baja el muro de cada casa de una celda (zocalos.js)
     const pie = new Float32Array(c.length / 6), alto = (x, z) => this.hf.height(x, z, true);
@@ -1661,8 +1667,9 @@ export class Props {
     const ex = cx - t.cx, ez = cz - t.cz;
     for (let n = t.desde; n < orden.length; n += 2) {
       const dx = orden[n], dz = orden[n + 1]; if (dx * dx + dz * dz > tope || (dx + ex) * (dx + ex) + (dz + ez) * (dz + ez) <= tope || t.cache.has((cx + dx) * 65536 + cz + dz)) continue;
-      this._nueva(t, ti, cx + dx, cz + dz);
-      if (Math.max(Math.abs(dx), Math.abs(dz)) > cerca && performance.now() > fin) { t.desde = n + 2; return false; }
+      // lejos y pasado el plazo, queda para después; una celda por cuadro se hace siempre
+      if (this.hizo && Math.max(Math.abs(dx), Math.abs(dz)) > cerca && performance.now() > fin) { t.desde = n; return false; }
+      this._nueva(t, ti, cx + dx, cz + dz); this.hizo = true;
     }
     t.desde = orden.length;
     return true;

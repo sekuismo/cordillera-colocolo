@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { Instancias, Bolsa, firma } from './juntas.js';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { Solidos } from './centros_ski.js';
+import { turno } from './turno.js';
 
 const VERT = /* glsl */ `
 ${COMMON_VERT}
@@ -1229,18 +1230,19 @@ export class Conjuntos {
     this.uniforms.uCamY.value = c.y;
     this.uniforms.uNight.value = Math.min(1, Math.max(0, (9 - sunElevation) / 11));
     for (const rec of this.porId.values()) this._ancla(rec, c);
-    while (this._cola.length && performance.now() - t0 < 4) {
+    const ms = this._armando || this._cola.length ? turno.pide('villas', 4) : 4; this._armando = false;
+    while (this._cola.length && performance.now() - t0 < ms) {
       const q = this._cola.shift();
       if (q.tipo === 'lejos' && q.rec.chunks.get(q.ch.id) === q.ch) this._armaChunk(q.rec, q.ch, q.v, true);
     }
     for (const rec of this.porId.values()) {
-      if (!rec.data || rec.armando || !rec.data.casas || performance.now() - t0 >= 4) continue;
+      if (!rec.data || rec.armando || !rec.data.casas || performance.now() - t0 >= ms) continue;
       for (const ch of rec.chunks.values()) {
         const d = this._distChunk(ch);
         if (d < 900 && !ch.lejos) this._armaChunk(rec, ch, rec.data, true);
         if (d < 420 && !ch.detalle) this._armaChunk(rec, ch, rec.data, false);
         if (d > 900 && ch.detalle) this._sueltaDetalle(rec, ch);
-        if (performance.now() - t0 >= 4) break;
+        if (performance.now() - t0 >= ms) { this._armando = true; break; }
       }
     }
     if (Math.abs(c.x - (this._cx ?? 1e9)) + Math.abs(c.z - (this._cz ?? 0)) + Math.abs(c.y - (this._cy ?? 0)) < 15) return;
