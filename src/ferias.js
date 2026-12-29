@@ -13,7 +13,7 @@ import * as M from './ferias_formas.js';
 
 const BLOQUE = 4, PLAZO = 2, MOVER = 4, LEJOS_ORIGEN = 1500, CELDA = 32; // ranuras, ms por cuadro, m caminados para revisar y para cambiar el origen
 // [alta, liviana]: m con detalle, m hasta donde se ven, tope de triángulos de cerca y en total, triángulos estimados por puesto cercano
-const CERCA = [45, 34], LEJOS = [260, 130], T_CERCA = [62000, 19000], T_TODO = [78000, 27000], ESTIMA = [1150, 800];
+const CERCA = [45, 34], LEJOS = [260, 130], T_CERCA = [58000, 17000], T_TODO = [74000, 26000], ESTIMA = [1300, 850];
 const PIDE = 700; // m: a cuánto se pide el archivo de una zona
 const SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
@@ -79,10 +79,10 @@ function cartel(g, i, nombre, precio) {
   escribe(nombre.replace('SANDIA', 'SANDÍA').replace('MELON', 'MELÓN').replace('PIMENTON', 'PIMENTÓN').replace('PLATANO', 'PLÁTANO'), y + 22, 24);
   escribe(precio, y + 55, 34);
 }
-function atlas() {
+function* atlas() {
   const cv = document.createElement('canvas'); cv.width = AW; cv.height = AH;
   const g = cv.getContext('2d');
-  M.NOMBRES.forEach((n, i) => { if (M.PRECIO(n)) cartel(g, i, n, M.PRECIO(n)); });
+  for (let i = 0; i < M.NOMBRES.length; i++) { const n = M.NOMBRES[i]; if (M.PRECIO(n)) { cartel(g, i, n, M.PRECIO(n)); yield; } }
   const x = (SOMBRA % 8) * CW, y = Math.floor(SOMBRA / 8) * CH; // sombra: borde suave
   for (let k = 0; k < 10; k++) { g.fillStyle = 'rgba(0,0,0,0.06)'; g.fillRect(x + 4 + k * 3, y + 4 + k * 2, CW - 8 - k * 6, CH - 8 - k * 4); }
   return { cv, g };
@@ -222,6 +222,7 @@ export class Ferias {
       b.pide = firma;
       if (firma !== b.firma) cola.push(b);
     }
+    this.stats.bloques = this.hechos.size; this.stats.tris = this.malla.tope / 3;
     // Se saca del final: primero los que bajan de detalle (desocupan la malla) y después lo demás, de cerca a lejos.
     const baja = (b) => b.lod === 0 && b.quiere === 1;
     this.cola = cola.filter((b) => !baja(b)).reverse().concat(cola.filter(baja).reverse());
@@ -388,7 +389,7 @@ export class Ferias {
 
   *_arma(b) {
     if (!this.atlas) {
-      this.atlas = atlas(); const t = new THREE.CanvasTexture(this.atlas.cv); t.anisotropy = 4; this.uniforms.uLetras.value = t;
+      const a = yield* atlas(); this.atlas = a; const t = new THREE.CanvasTexture(a.cv); t.anisotropy = 4; this.uniforms.uLetras.value = t;
       yield;
     }
     const q = b.q, f = q.f, lod = b.quiere, h = this.env.hour, firma = b.pide, origen = this.ox;

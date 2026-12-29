@@ -31,10 +31,10 @@ function caja(M, x, y, z, sx, sy, sz, col, sol, giro = 0) {
   quad(M, p(-1, 0, -1), p(-1, 0, 1), p(-1, 1, 1), p(-1, 1, -1), col, sol); quad(M, p(1, 0, 1), p(1, 0, -1), p(1, 1, -1), p(1, 1, 1), col, sol);
   quad(M, p(-1, 1, 1), p(1, 1, 1), p(1, 1, -1), p(-1, 1, -1), col, sol);
 }
-// una fruta: octaedro (8 caras)
-function bola(M, x, y, z, rx, ry, rz, col, sol, giro = 0) {
+// una fruta: octaedro (8 caras); en un cerro (tapa) las 4 de abajo no se ven y no van
+function bola(M, x, y, z, rx, ry, rz, col, sol, giro = 0, tapa = false) {
   const c = Math.cos(giro), s = Math.sin(giro), E = [[x + rx * c, y, z + rx * s], [x - rz * s, y, z + rz * c], [x - rx * c, y, z - rx * s], [x + rz * s, y, z - rz * c]], a = [x, y + ry, z], b = [x, y - ry, z];
-  for (let i = 0; i < 4; i++) { tri(M, E[i], a, E[(i + 1) % 4], col, sol); tri(M, E[(i + 1) % 4], b, E[i], col, sol * 0.75); }
+  for (let i = 0; i < 4; i++) { tri(M, E[i], a, E[(i + 1) % 4], col, sol); if (!tapa) tri(M, E[(i + 1) % 4], b, E[i], col, sol * 0.75); }
 }
 // más redonda, para lo grande: dos anillos de seis
 function melon(M, x, y, z, rx, ry, rz, col, col2, sol, giro = 0) {
@@ -94,7 +94,7 @@ function cerro(M, r, cols, rx, ry, rz, fino) {
     if (capa === 2 && !fino) break;
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       const x = ((i + 0.5) / nx - 0.5) * (w - capa * 0.22) + (r() - 0.5) * sx * 0.3, z = z0 + 0.05 + capa * 0.14 + ((j + 0.5) / nz) * (d - capa * 0.24);
-      bola(M, x, alto(z) + ry * 0.7 + capa * ry * 1.35, z, rx * paso * 1.08, ry * paso, rz * paso * 1.08, cols[(r() * cols.length) | 0], 0.55 + capa * 0.1, r() * 6.28);
+      bola(M, x, alto(z) + ry * 0.7 + capa * ry * 1.35, z, rx * paso * 1.08, ry * paso, rz * paso * 1.08, cols[(r() * cols.length) | 0], 0.55 + capa * 0.1, r() * 6.28, true);
     }
   }
 }
@@ -102,7 +102,7 @@ function sacos(M, r, col, rx, fino) { // papas y cebollas: sacos abiertos en el 
   for (let i = 0; i < 2; i++) {
     const x = -0.24 + i * 0.48, z = -0.62 + r() * 0.1;
     caja(M, x, 0, z, 0.4, 0.62, 0.4, i ? C.carton : C.madera2, 0.55, r() * 0.5 - 0.25);
-    for (let n = 0; n < (fino ? 14 : 6); n++) bola(M, x + (r() - 0.5) * 0.32, 0.64 + r() * 0.09 + (n > 9 ? 0.07 : 0), z + (r() - 0.5) * 0.3, rx, rx * 0.8, rx * 0.9, col, 0.7, r() * 6.28);
+    for (let n = 0; n < (fino ? 14 : 6); n++) bola(M, x + (r() - 0.5) * 0.32, 0.64 + r() * 0.09 + (n > 9 ? 0.07 : 0), z + (r() - 0.5) * 0.3, rx, rx * 0.8, rx * 0.9, col, 0.7, r() * 6.28, true);
   }
   for (let i = 0; i < 2; i++) caja(M, -0.2 + i * 0.4, 0, 0.0, 0.36, 0.5 + r() * 0.2, 0.34, C.carton, 0.4, r() - 0.5); // sacos cerrados atrás
 }
