@@ -253,6 +253,32 @@ describe('sw.js', { concurrency: 4 }, () => {
   });
 });
 
+// Con la lista de verdad (miles de archivos): lo que el propio sw.js tarda en leerla y compararla antes de dejar pasar
+// los pedidos. Se carga su código en la página para poder frenar el procesador. Copiar no copia nada: no hay qué medir.
+it('6. comparar la versión nueva toma menos de 100 ms con el procesador 4 veces más lento', async () => {
+  const s = await servidor(RAIZ), contexto = await navegador.newContext(), p = await contexto.newPage();
+  abiertos.push(() => s.cierra());
+  await p.goto(s.url + 'version.json');
+  await (await contexto.newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  const { nombre, ms } = await p.evaluate(async () => {
+    const codigo = await (await fetch('sw.js')).text();
+    const falso = { location: new URL('sw.js', location.href).href, addEventListener() {} };
+    const publicada = new Function('self', codigo + '; return publicada;')(falso);
+    const pagina = await fetch('index.html'), ms = [];
+    let nombre;
+    for (let i = 0; i < 7; i++) {
+      for (const n of await caches.keys()) await caches.delete(n); // cada vez como versión recién salida
+      const t = performance.now();
+      nombre = await publicada(pagina.clone());
+      ms.push(performance.now() - t);
+    }
+    return { nombre, ms: ms.sort((a, b) => a - b) };
+  });
+  assert.ok(nombre?.startsWith('santiago-lista-'), `archivos.json no está al día: ${nombre}`);
+  console.log(`# comparar: mediana ${ms[3].toFixed(0)} ms, máximo ${ms[6].toFixed(0)} ms`);
+  assert.ok(ms[3] < 100, `${ms[3]} ms`);
+});
+
 describe('archivos.mjs', () => {
   const lee = (d) => fs.readFileSync(path.join(d, 'archivos.json'), 'utf8');
   it('da lo mismo cada vez, y la huella es la del contenido que git publica (no la del disco)', () => {
