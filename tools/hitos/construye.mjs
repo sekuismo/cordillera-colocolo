@@ -1,0 +1,119 @@
+// Arma los datos de los lugares emblemáticos desde hitos_osm.json.gz (© colaboradores de OpenStreetMap, ODbL):
+//   node tools/hitos/construye.mjs
+// data/hitos/indice.json (lo único que se pide antes de jugar): dónde está cada uno y qué planta queda despejada, por zona.
+// data/hitos/datos.bin (gzip): contornos, hoyos, partes y juegos. En decímetros desde el origen de cada lugar.
+import fs from 'node:fs';
+import zlib from 'node:zlib';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const AQUI = path.dirname(fileURLToPath(import.meta.url)), REPO = path.join(AQUI, '../..');
+const H = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(AQUI, 'hitos_osm.json.gz'))));
+const porId = new Map(); for (const l of Object.values(H)) for (const o of l) porId.set(o.id, o);
+
+// id de la ficha → contorno principal (o varios) y partes que usa
+export const SEL = {
+  nacional: { o: 'w28092600', hoyos: 'r8647176', p: ['w708502156'] },
+  monumental: { o: 'w297163434', hoyos: 'r8641055' },
+  santalaura: { o: 'w38622394', hoyos: 'r447657' },
+  sancarlos: { o: 'w23672224', hoyos: 'r447642' },
+  florida: { o: 'w39791043', hoyos: 'r9097044' },
+  velodromo: { o: 'w236844639', hoyos: 'r8647179' },
+  movistar: { o: 'w32864171', p: ['w1095042909'] },
+  fantasilandia: { o: 'w182039757', juegos: true },
+  planetario: { o: 'w405045346', p: ['w60776525'] },
+  historianatural: { o: 'r1205050' },
+  artequin: { o: 'w607199304' },
+  mac: { o: 'w530129252' },
+  bellasartes: { o: 'w944936374' },
+  gam: { o: 'w37356526' },
+  memoria: { o: 'w80216503' },
+  biblioteca: { o: 'w173295662' },
+  cousino: { o: 'w180191376' },
+  mercado: { o: 'w24964188', p: ['w1185405146'] },
+  vega: { o: 'w295912178' },
+  uc: { o: 'r2314673', p: ['w1455212970', 'w1455212971', 'w1455212973'] },
+  caupolican: { o: 'w41690263' },
+  eao: { o: 'r8166006' },
+  cousinomacul: { o: 'w530305071' },
+  santarita: { o: 'w206651051' },
+  sacramentinos: { o: 'w41691117', p: ['w1373865072'] },
+  lourdes: { o: 'w60778987', p: ['w1219608508'] },
+  salvador: { o: 'w180191510' },
+  dominicos: { o: 'w1286862595' },
+  recoletadominica: { o: 'w651768261' },
+  recoletafranciscana: { o: 'r3438691' },
+  gratitud: { o: 'w264856862' },
+  benedictino: { o: 'w116016676' },
+  filomena: { o: 'w405360215' },
+  sanbernardo: { o: 'w399060885' },
+  consorcio: { o: 'w38889765' },
+  santamaria: { o: 'w38618797' },
+  marriott: { o: 'w754677061' },
+  cepal: { o: 'r2034146', sinHoyos: true },
+  innovacion: { o: 'w1387835690', mas: ['w1387835693', 'w1387835694'], p: ['w1387835690', 'w1387835693', 'w1387835694'] },
+  caracol: { o: 'w307199781' },
+};
+
+// Los anillos de una relación vienen en tramos: se cosen.
+function anillos(o, rol) {
+  if (o.p) return rol === 'inner' ? [] : [o.p];
+  const t = o.anillos.filter(([r]) => (r === 'inner') === (rol === 'inner')).map(([, p]) => [...p]), sale = [], d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  while (t.length) {
+    let a = t.shift();
+    for (let i = 0; i < t.length && d(a[0], a.at(-1)) > 0.3; i++) {
+      if (d(t[i][0], a.at(-1)) < 0.3) a = a.concat(t.splice(i, 1)[0].slice(1)); else if (d(t[i].at(-1), a.at(-1)) < 0.3) a = a.concat(t.splice(i, 1)[0].reverse().slice(1)); else continue;
+      i = -1;
+    }
+    sale.push(a);
+  }
+  return sale;
+}
+const area = (p) => { let s = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) s += (p[j][0] - p[i][0]) * (p[j][1] + p[i][1]); return Math.abs(s / 2); };
+const abre = (p) => (p.length > 2 && Math.hypot(p[0][0] - p.at(-1)[0], p[0][1] - p.at(-1)[1]) < 0.3 ? p.slice(0, -1) : p); // sin repetir el primer punto
+const mayor = (l) => abre(l.sort((a, b) => area(b) - area(a))[0]);
+function simple(p, tol) {
+  if (p.length < 6) return p;
+  const corta = (a, b, l) => {
+    let m = 0, k = 0; const [ax, az] = p[a], [bx, bz] = p[b % p.length], dx = bx - ax, dz = bz - az, n = dx * dx + dz * dz || 1;
+    for (let i = a + 1; i < b; i++) { const t = Math.max(0, Math.min(1, ((p[i][0] - ax) * dx + (p[i][1] - az) * dz) / n)), d = Math.hypot(p[i][0] - ax - dx * t, p[i][1] - az - dz * t); if (d > m) { m = d; k = i; } }
+    if (m > tol) { corta(a, k, l); l.push(p[k]); corta(k, b, l); }
+  };
+  const mitad = p.length >> 1, l = [p[0]];
+  corta(0, mitad, l); l.push(p[mitad]); corta(mitad, p.length, l);
+  return l;
+}
+
+const datos = {}, indice = [];
+for (const [id, s] of Object.entries(SEL)) {
+  const falta = [s.o, ...(s.p || []), ...(s.mas || []), ...(s.hoyos ? [s.hoyos] : [])].filter((k) => !porId.has(k));
+  if (falta.length) { console.log('SALTADO', id, 'falta en OSM:', falta.join(' ')); continue; }
+  const o = mayor(anillos(porId.get(s.o), 'outer'));
+  const xs = o.map((q) => q[0]), zs = o.map((q) => q[1]), x0 = Math.round((Math.min(...xs) + Math.max(...xs)) / 2), z0 = Math.round((Math.min(...zs) + Math.max(...zs)) / 2);
+  const plano = (p) => p.flatMap(([x, z]) => [Math.round((x - x0) * 10), Math.round((z - z0) * 10)]);
+  const hoyos = s.sinHoyos ? [] : (s.hoyos ? anillos(porId.get(s.hoyos), 'inner') : anillos(porId.get(s.o), 'inner')).map(abre).filter((p) => p.length > 2);
+  const d = { x: x0, z: z0, o: plano(o) };
+  if (hoyos.length) d.i = hoyos.map(plano);
+  if (s.p) d.p = Object.fromEntries(s.p.map((k) => [k, plano(mayor(anillos(porId.get(k), 'outer')))]));
+  if (s.juegos) {
+    d.j = [];
+    for (const j of H.juego) {
+      const p = j.p || anillos(j, 'outer')[0], cx = p.reduce((a, q) => a + q[0], 0) / p.length, cz = p.reduce((a, q) => a + q[1], 0) / p.length;
+      if (Math.abs(cx - x0) > 135 || Math.abs(cz - z0) > 210) continue;
+      const k = j.t.roller_coaster === 'track' ? 'track' : j.t.attraction;
+      d.j.push({ k, n: j.t.name || '', p: plano(k === 'track' ? p : abre(p)) });
+    }
+  }
+  datos[id] = d;
+  const despeja = [o, ...(s.mas || []).map((k) => mayor(anillos(porId.get(k), 'outer')))];
+  const r = Math.max(...despeja.flat().map(([x, z]) => Math.hypot(x - x0, z - z0)));
+  indice.push([id, x0, z0, Math.ceil(r), despeja.map((p) => plano(simple(p, 1.2)).map((v) => Math.round(v / 10)))]);
+}
+// qué lugares tocan cada zona de 4 km
+const zonas = {};
+for (const [id, x, z, r] of indice) for (let i = Math.floor((x - r) / 4096); i <= Math.floor((x + r) / 4096); i++) for (let j = Math.floor((z - r) / 4096); j <= Math.floor((z + r) / 4096); j++) (zonas[i + '_' + j] ||= []).push(id);
+const salida = path.join(REPO, 'data/hitos'); fs.mkdirSync(salida, { recursive: true });
+fs.writeFileSync(path.join(salida, 'indice.json'), JSON.stringify({ lugares: indice, zonas }));
+fs.writeFileSync(path.join(salida, 'datos.bin'), zlib.gzipSync(JSON.stringify(datos), { level: 9 }));
+for (const f of ['indice.json', 'datos.bin']) console.log(f, fs.statSync(path.join(salida, f)).size, 'bytes');
+console.log(indice.length, 'lugares en', Object.keys(zonas).length, 'zonas');
