@@ -6,6 +6,7 @@
 import { anotaCierro } from './cierros_vistos.js';
 import { anotaTono } from './cierros_color.js';
 import * as THREE from 'three';
+import { Instancias, Bolsa, firma } from './juntas.js';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { Solidos } from './centros_ski.js';
 
@@ -14,6 +15,9 @@ ${COMMON_VERT}
 attribute vec3 color;
 attribute float aLuz;
 uniform vec3 uAnchorRel;
+#ifdef ORI
+attribute vec2 aOri; // juntas.js: el conjunto respecto del centro de su cuadro
+#endif
 varying vec3 vRel, vN, vCol, vW;
 varying float vLuz;
 #ifndef CASA
@@ -26,12 +30,16 @@ varying float vPat, vU;
 #endif
 void main() {
   vec4 w = instanceMatrix * vec4(position, 1.0);
-  vRel = w.xyz + uAnchorRel; vW = w.xyz; vN = normalize(mat3(instanceMatrix) * normal); vCol = color; vLuz = aLuz;
+  vec3 p = w.xyz;
+  #ifdef ORI
+  p.xz += aOri;
+  #endif
+  vRel = p + uAnchorRel; vW = w.xyz; vN = normalize(mat3(instanceMatrix) * normal); vCol = color; vLuz = aLuz;
   #ifdef CASA
   if (color.r < -1.5) vCol = iTec * color.g; else if (color.r < -0.5) vCol = iCol * color.g;
   vPat = aPat; vU = dot(w.xyz, normalize(abs(normal.x) < 0.5 ? instanceMatrix[0].xyz : instanceMatrix[2].xyz)); // a lo largo de la cara (en los techos, a lo largo de la calle)
   #endif
-  gl_Position = logDepth(projectionMatrix * modelViewMatrix * w);
+  gl_Position = logDepth(projectionMatrix * modelViewMatrix * vec4(p, w.w));
   #ifndef CASA
   vDepth = 1.0 + gl_Position.w;
   #endif
@@ -41,14 +49,21 @@ const VERT_LEJOS = /* glsl */ `
 ${COMMON_VERT}
 attribute vec4 aPar; // alto de piso, pisos, familia (0 block, 1 torre), sin uso
 uniform vec3 uAnchorRel;
+#ifdef ORI
+attribute vec2 aOri;
+#endif
 varying vec3 vRel, vN, vW, vLoc, vNl;
 varying vec4 vPar;
 void main() {
   vec4 w = instanceMatrix * vec4(position, 1.0);
   vec3 esc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
   vLoc = position * esc; vNl = normal; vPar = aPar;
-  vRel = w.xyz + uAnchorRel; vW = w.xyz; vN = normalize(mat3(instanceMatrix) * normal);
-  gl_Position = logDepth(projectionMatrix * modelViewMatrix * w);
+  vec3 p = w.xyz;
+  #ifdef ORI
+  p.xz += aOri;
+  #endif
+  vRel = p + uAnchorRel; vW = w.xyz; vN = normalize(mat3(instanceMatrix) * normal);
+  gl_Position = logDepth(projectionMatrix * modelViewMatrix * vec4(p, w.w));
 }`;
 const LUZ = /* glsl */ `
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -745,7 +760,7 @@ export class Conjuntos {
     this.uniforms = { ...env, uAnchorRel: { value: new THREE.Vector3() }, uCamY: { value: 0 }, uNight: { value: 0 } };
     this.bloques = []; this.ed = []; this.lejos = []; this.mallas = [];
     this.cerca = []; this.rejilla = new Map();
-    this._geo = new Map();
+    this._geo = new Map(); this.juntas = new Map(); this.version = 0; // version: cambia al entrar o salir piezas (sombras.js)
     this._cola = []; this._ciudad = null; this._baseSolidos = null;
     this._zonasVivas = new Set(); this._promesas = new Map();
     this.tris = 0; this.trisFichas = 0; this._t = 0;
@@ -759,26 +774,39 @@ export class Conjuntos {
   muro(x, z, max = 7.5) { for (const m of this.indice) for (const [bx, bz, rot, L, W, floors, ux, uz] of m.letrero || []) if (Math.hypot(bx - x, bz - z) < max) return { x: bx, z: bz, rot, L, W, floors, semilla: 0, calle: ux == null ? null : { px: ux, pz: uz, d: 1 } }; return null; }
   // Cajas del índice (torres) hasta que baje el JSON: el skyline ya se vació, así no queda un hueco ni salen las dos a la vez.
   _cajasIndice() {
-    const hf = this.hf, m = new THREE.Matrix4();
+    const hf = this.hf, m = new THREE.Matrix4(), caja = new THREE.BoxGeometry(1, 1, 1); caja.translate(0, 0.5, 0); caja.deleteAttribute('uv');
     for (const rec of this.porId.values()) {
       const T = rec.meta.torres || []; if (!T.length) continue;
-      const caja = new THREE.BoxGeometry(1, 1, 1); caja.translate(0, 0.5, 0); caja.deleteAttribute('uv');
-      caja.setAttribute('aPar', new THREE.InstancedBufferAttribute(new Float32Array(T.length * 4), 4));
-      const col = (r, g, b) => ({ value: new THREE.Color(r, g, b) });
-      const mat = new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, uAnchorRel: { value: new THREE.Vector3() }, cBlanco: col(0.55, 0.55, 0.52), cPiedra: col(0.42, 0.4, 0.36), cLadrillo: col(0.45, 0.38, 0.32), cVentana: col(0.22, 0.26, 0.3), cTecho: col(0.35, 0.35, 0.34) }, vertexShader: VERT_LEJOS, fragmentShader: FRAG_LEJOS });
-      const mesh = new THREE.InstancedMesh(caja, mat, T.length); mesh.name = `${rec.meta.id}:indice`;
-      mesh.position.set(rec.ox, 0, rec.oz);
-      const par = caja.attributes.aPar;
+      const item = { name: `${rec.meta.id}:indice`, visible: true, n: T.length, m: new Float32Array(T.length * 16), datos: { aPar: new Float32Array(T.length * 4) }, ox: rec.ox, oz: rec.oz };
       T.forEach((t, i) => {
         const x = t[0], z = t[1], alto = t[2] || 18, largo = t[3] || 14, ancho = t[4] || 12, rumbo = t[5] || 0;
         const y0 = hf.height(x, z) - 0.15, ux = Math.cos(rumbo), uz = Math.sin(rumbo);
         m.makeRotationY(Math.atan2(-uz, ux)); m.setPosition(x - rec.ox, y0, z - rec.oz); m.multiply(new THREE.Matrix4().makeScale(largo, alto, ancho));
-        mesh.setMatrixAt(i, m); par.setXYZW(i, 2.7, Math.max(1, Math.round(alto / 2.7)), 1, 0);
+        m.toArray(item.m, i * 16); item.datos.aPar.set([2.7, Math.max(1, Math.round(alto / 2.7)), 1, 0], i * 4);
       });
-      mesh.count = T.length; mesh.instanceMatrix.needsUpdate = true; par.needsUpdate = true;
-      this.group.add(mesh);
-      rec.placeholder = { mesh, geoPropia: true, matPropia: true };
-      rec.matPh = mat;
+      this._junta('indice', 16384, rec.ox, rec.oz, (x0, z0) => new Instancias(this.group, x0, z0, caja, this._matIndice())).pon(item);
+      rec.placeholder = { mesh: item };
+    }
+  }
+  _matIndice() {
+    const col = (r, g, b) => ({ value: new THREE.Color(r, g, b) });
+    return new THREE.ShaderMaterial({ defines: { ORI: 1 }, uniforms: { ...this.uniforms, uAnchorRel: { value: new THREE.Vector3() }, cBlanco: col(0.55, 0.55, 0.52), cPiedra: col(0.42, 0.4, 0.36), cLadrillo: col(0.45, 0.38, 0.32), cVentana: col(0.22, 0.26, 0.3), cTecho: col(0.35, 0.35, 0.34) }, vertexShader: VERT_LEJOS, fragmentShader: FRAG_LEJOS });
+  }
+  _matJunto(uVar, casa) {
+    return new THREE.ShaderMaterial({ defines: casa ? { CASA: 1, ORI: 1 } : { ORI: 1 }, uniforms: { ...this.uniforms, uVar: { value: uVar }, uAnchorRel: { value: new THREE.Vector3() } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
+  }
+  // La junta de esa clase en el cuadro de `lado` metros donde cae el conjunto (juntas.js).
+  _junta(clave, lado, ox, oz, crea) {
+    const i = Math.floor(ox / lado), j = Math.floor(oz / lado), k = `${clave}|${i}|${j}`;
+    let q = this.juntas.get(k); if (!q) this.juntas.set(k, (q = crea((i + 0.5) * lado, (j + 0.5) * lado)));
+    this.version++; return q;
+  }
+  // Rehace lo que cambió, suelta lo vacío y pone cada junta respecto de la cámara.
+  _juntas(c) {
+    for (const [k, q] of this.juntas) {
+      q.actualiza();
+      if (!q.items.length) { q.dispose(); q.material.dispose(); this.juntas.delete(k); continue; }
+      q.material.uniforms.uAnchorRel.value.set(q.x0 - c.x, -c.y, q.z0 - c.z);
     }
   }
   _ph(rec, on) { if (rec.placeholder) rec.placeholder.mesh.visible = on; }
@@ -832,7 +860,9 @@ export class Conjuntos {
     }
   }
   _quita(item) {
+    if (item?.partes) { for (const [, q] of item.partes) { q.junta.saca(q); this.version++; } return; }
     if (!item?.mesh) return;
+    if (item.mesh.junta) { item.mesh.junta.saca(item.mesh); this.version++; return; }
     this.group.remove(item.mesh);
     if (item.geoPropia) item.mesh.geometry.dispose();
     if (item.matPropia) item.mesh.material.dispose();
@@ -841,7 +871,6 @@ export class Conjuntos {
   _soltar(rec) {
     for (const m of rec.mallas) { this._quita(m); this.mallas = this.mallas.filter((q) => q !== m); }
     for (const l of rec.lejos) { this._quita(l); this.lejos = this.lejos.filter((q) => q !== l); }
-    if (rec.matCasa) { rec.matCasa.dispose(); rec.matCasa = null; }
     if (rec.matEd) { rec.matEd.dispose(); rec.matEd = null; }
     if (rec.matL) { rec.matL.dispose(); rec.matL = null; }
     rec.mallas = []; rec.lejos = []; rec.chunks = new Map();
@@ -874,18 +903,15 @@ export class Conjuntos {
   }
   _ancla(rec, c) {
     const x = rec.ox - c.x, y = -c.y, z = rec.oz - c.z;
-    for (const mat of [rec.matCasa, rec.matEd, rec.matL, rec.matPh]) if (mat?.uniforms?.uAnchorRel) mat.uniforms.uAnchorRel.value.set(x, y, z);
+    for (const mat of [rec.matEd, rec.matL]) if (mat?.uniforms?.uAnchorRel) mat.uniforms.uAnchorRel.value.set(x, y, z);
   }
-  // Un material por villa y por variacion_ventanas: uAnchorRel es el origen de esa villa.
-  _matDe(v, rec, casa) {
-    const slot = casa ? 'matCasa' : 'matEd';
-    if (rec[slot]) return rec[slot];
-    const o = casa ? { defines: { CASA: 1 } } : {};
-    const mat = new THREE.ShaderMaterial({ ...o, uniforms: { ...this.uniforms, uVar: { value: v.variacion_ventanas ?? 0.25 }, uAnchorRel: { value: new THREE.Vector3() } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
-    rec[slot] = mat; return mat;
+  // Un material por villa de edificios repetidos: uAnchorRel es el origen de esa villa.
+  _matDe(v, rec) {
+    if (rec.matEd) return rec.matEd;
+    return (rec.matEd = new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, uVar: { value: v.variacion_ventanas ?? 0.25 }, uAnchorRel: { value: new THREE.Vector3() } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }));
   }
   // Un material de cada clase, para compilar sus sombreadores antes de llegar a la primera villa.
-  muestras() { const g = new THREE.BufferGeometry(); return [true, false].map((casa) => new THREE.InstancedMesh(g, this._matDe({}, {}, casa), 1)); }
+  muestras() { const g = new THREE.BufferGeometry(); return [this._matDe({}, {}), this._matJunto(0.25, true), this._matJunto(0.25, false), this._matIndice()].map((m) => new THREE.InstancedMesh(g, m, 1)); }
   _geoCasa(T, C) {
     const pintado = { ...C, ...(T.colores || {}) };
     const k = JSON.stringify({ T, C: pintado });
@@ -1008,22 +1034,18 @@ export class Conjuntos {
   }
   _armaChunk(rec, ch, v, lejos) {
     if (lejos ? ch.lejos : ch.detalle) return;
-    const nombres = Object.keys(v.tipos), C = v.colores, mat = this._matDe(v, rec, true);
+    const nombres = Object.keys(v.tipos), C = v.colores, uVar = v.variacion_ventanas ?? 0.25;
     const geos = nombres.map((n) => this._geoCasa(v.tipos[n], C));
     const d = this._distChunk(ch);
     for (const [clave, lista] of Object.entries(ch.usos)) {
       const [tiS, k] = clave.split(':'), ti = +tiS;
       if (lejos !== k.startsWith('lejos')) continue;
       const g0 = geos[ti][k]; if (!g0 || !lista.length) continue;
-      const g = g0.clone();
-      const col = new THREE.InstancedBufferAttribute(new Float32Array(lista.length * 3), 3), tec = new THREE.InstancedBufferAttribute(new Float32Array(lista.length * 3), 3);
-      g.setAttribute('iCol', col); g.setAttribute('iTec', tec);
-      const mesh = new THREE.InstancedMesh(g, mat, lista.length); mesh.name = `${v.id}:${ch.id}:${k}`; mesh.count = 0;
-      mesh.position.set(rec.ox, 0, rec.oz);
-      lista.forEach(([e, m, q, r], i) => { mesh.setMatrixAt(i, m); col.setXYZ(i, q[0], q[1], q[2]); tec.setXYZ(i, r[0], r[1], r[2]); });
-      mesh.count = lista.length; mesh.visible = lejos ? d >= 420 || !ch.detalle : d < 420; mesh.instanceMatrix.needsUpdate = true; col.needsUpdate = true; tec.needsUpdate = true;
-      this.group.add(mesh);
-      const item = { mesh, lista, col, tec, lejos: k.startsWith('lejos'), villa: v.id, rec, ch, geoPropia: true };
+      const col = new Float32Array(lista.length * 3), tec = new Float32Array(lista.length * 3), ms = new Float32Array(lista.length * 16);
+      lista.forEach(([, m, q, r], i) => { m.toArray(ms, i * 16); col.set([q[0], q[1], q[2]], i * 3); tec.set([r[0], r[1], r[2]], i * 3); });
+      const mesh = { name: `${v.id}:${ch.id}:${k}`, visible: lejos ? d >= 420 || !ch.detalle : d < 420, n: lista.length, m: ms, datos: { iCol: col, iTec: tec }, ox: rec.ox, oz: rec.oz };
+      this._junta(`casa|${firma(g0)}|${uVar}`, 4096, rec.ox, rec.oz, (x0, z0) => new Instancias(this.group, x0, z0, g0, this._matJunto(uVar, true))).pon(mesh);
+      const item = { mesh, lista, lejos: k.startsWith('lejos'), villa: v.id, rec, ch };
       this.mallas.push(item); rec.mallas.push(item); ch.mallas.push(item);
     }
     if (lejos) ch.lejos = true; else { ch.detalle = true; for (const m of ch.mallas) m.mesh.visible = m.lejos ? d >= 420 : d < 420; }
@@ -1033,7 +1055,7 @@ export class Conjuntos {
     return Math.hypot((ix + 0.5) * 250 - (this._px ?? 0), (iz + 0.5) * 250 - (this._pz ?? 0));
   }
   _preparaEdificios(v, rec) {
-    const C = v.colores, cerca = v.cerca_m || 600, hf = this.hf, mat = this._matDe(v, rec, false), ox = rec.ox, oz = rec.oz;
+    const C = v.colores, cerca = v.cerca_m || 600, hf = this.hf, mat = this._matDe(v, rec), ox = rec.ox, oz = rec.oz;
     const M4 = (e, t, y, s, sx = 1) => {
       const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo);
       const m = new THREE.Matrix4().makeRotationY(Math.atan2(-uz, ux));
@@ -1089,7 +1111,7 @@ export class Conjuntos {
     const item = { mesh, eds, geoPropia: true, matPropia: false }; this.lejos.push(item); rec.lejos.push(item);
   }
   _fichas(v, rec) {
-    const hf = this.hf, mat = this._matDe(v, rec, false), ox = rec.ox, oz = rec.oz, lisa = new Pieza(), partes = [];
+    const hf = this.hf, ox = rec.ox, oz = rec.oz, uVar = v.variacion_ventanas ?? 0.25, partes = [];
     for (const F of v.fichas) {
       const P = F.contorno, N = P.length; let y0 = Infinity, cx = 0, cz = 0;
       for (const [x, z] of P) { y0 = Math.min(y0, hf.height(x, z)); cx += x / N; cz += z / N; }
@@ -1099,12 +1121,10 @@ export class Conjuntos {
       const t0 = Math.min(...T), t1 = Math.max(...T), s0 = Math.min(...S), s1 = Math.max(...S), altoBase = F.pisos * F.alto_piso + (F.remate?.parapeto ?? 0.9), alto = F.alto_total ?? altoBase;
       const ed = { x: cx + nt[0] * (t0 + t1) / 2 + ns[0] * (s0 + s1) / 2, z: cz + nt[1] * (t0 + t1) / 2 + ns[1] * (s0 + s1) / 2, largo: t1 - t0, ancho: s1 - s0, rumbo: r, poly: P, y0, cerca: FICHA_CERCA, i: this.ed.length, villa: v.id, alto };
       this.ed.push(ed); rec.eds.push(ed); this.cerca.push(2); this._ponRejilla(ed);
-      const pz = ficha(F, v.colores, ox, oz, y0), pl = fichaLejos(F, v.colores, ox, oz, y0, pz), g = pz.geometria(), mesh = new THREE.InstancedMesh(g, mat, 1);
-      partes.push([ed, lisa.luz.length, pl.luz.length]); for (const k of ['pos', 'nrm', 'col', 'luz', 'pat']) for (const q of pl[k]) lisa[k].push(q);
-      mesh.position.set(ox, 0, oz);
-      mesh.setMatrixAt(0, new THREE.Matrix4()); mesh.name = `${v.id}:${F.numero}`;
-      this.group.add(mesh); this.trisFichas = (this.trisFichas || 0) + g.attributes.position.count / 3;
-      const im = { mesh, lista: [[ed, new THREE.Matrix4()]], geoPropia: true }; this.mallas.push(im); rec.mallas.push(im);
+      const pz = ficha(F, v.colores, ox, oz, y0), pl = fichaLejos(F, v.colores, ox, oz, y0, pz);
+      const bolsa = this._junta(`ficha|${uVar}`, 4096, ox, oz, (x0, z0) => new Bolsa(this.group, x0, z0, this._matJunto(uVar, false)));
+      const mesh = bolsa.pon(pz, ox, oz, true); partes.push([ed, bolsa.pon(pl, ox, oz, false)]); this.trisFichas = (this.trisFichas || 0) + pz.luz.length / 3;
+      const im = { mesh, ed }; this.mallas.push(im); rec.mallas.push(im);
       const k = Math.max(1, Math.round((t1 - t0) / 3)), w = (t1 - t0) / k;
       for (let j = 0; j < k; j++) {
         const a = t0 + j * w, b = a + w; let lo = Infinity, hi = -Infinity;
@@ -1125,11 +1145,7 @@ export class Conjuntos {
         this.bloques.push(bl); rec.bloques.push(bl);
       }
     }
-    // Todas las versiones de lejos del conjunto van en una malla; su índice lleva solo las que están lejos.
-    const gl = lisa.geometria(), ix = new THREE.BufferAttribute(new (lisa.luz.length > 65535 ? Uint32Array : Uint16Array)(lisa.luz.length), 1); gl.setIndex(ix);
-    const ml = new THREE.InstancedMesh(gl, mat, 1); ml.setMatrixAt(0, new THREE.Matrix4()); ml.position.set(ox, 0, oz); ml.name = `${v.id}:lisas`; ml.visible = false;
-    gl.computeBoundingSphere(); gl.setDrawRange(0, 0); this.group.add(ml);
-    const il = { mesh: ml, partes, geoPropia: true }; this.lejos.push(il); rec.lejos.push(il);
+    const il = { partes }; this.lejos.push(il); rec.lejos.push(il); // las versiones de lejos: se prenden cuando su ficha está lejos
   }
   _ponQuita(v) {
     for (const q of v.quita_viejas) {
@@ -1177,7 +1193,9 @@ export class Conjuntos {
     return (skyline || []).filter(([x, z]) => !T.some((t) => Math.hypot(x - t[0], z - t[1]) < 3));
   }
   suma(city) { this._ciudad = city; this._baseSolidos = { b: city.solidos.b, celdas: city.solidos.celdas }; this._refrescaSolidos(); }
-  update(camera, sunElevation) {
+  update(camera, sunElevation) { this._reparte(camera, sunElevation); this._juntas(camera.position); }
+  // Qué se ve de cerca y qué de lejos, y lo que falta armar.
+  _reparte(camera, sunElevation) {
     const c = camera.position, t0 = performance.now();
     this._px = c.x; this._pz = c.z;
     this.uniforms.uCamY.value = c.y;
@@ -1209,17 +1227,14 @@ export class Conjuntos {
     const cambia = new Set();
     for (const e of this.ed) { const k = Math.hypot(e.x - c.x, e.z - c.z, (e.y0 - c.y) * 0.5) < e.cerca ? 1 : 0; if (this.cerca[e.i] !== k) { this.cerca[e.i] = k; cambia.add(e); } }
     if (!cambia.size) return;
-    for (const { mesh, lista, ch } of this.mallas) {
+    for (const { mesh, lista, ch, ed } of this.mallas) {
+      if (ed) { mesh.visible = !!this.cerca[ed.i]; continue; } // ficha
       if (ch || !lista || !lista.some(([e]) => cambia.has(e))) continue;
       let n = 0; for (const [e, m] of lista) if (this.cerca[e.i]) { mesh.setMatrixAt(n, m); n++; }
       mesh.count = n; mesh.boundingSphere = null; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true;
     }
     for (const { mesh, eds, partes } of this.lejos) {
-      if (partes) {
-        if (!partes.some(([e]) => cambia.has(e))) continue;
-        const g = mesh.geometry, ix = g.index; let n = 0; for (const [e, a, k] of partes) if (!this.cerca[e.i]) for (let j = 0; j < k; j++) ix.array[n++] = a + j;
-        ix.needsUpdate = true; g.setDrawRange(0, n); mesh.visible = n > 0; continue;
-      }
+      if (partes) { for (const [e, q] of partes) q.visible = !this.cerca[e.i]; continue; }
       let n = 0; const par = mesh.geometry.attributes.aPar;
       for (const e of eds) if (!this.cerca[e.i]) {
         const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo); const m = new THREE.Matrix4().makeRotationY(Math.atan2(-uz, ux)); m.setPosition(e.x - mesh.position.x, e.y0, e.z - mesh.position.z); m.multiply(new THREE.Matrix4().makeScale(e.largo, e.alto, e.ancho));

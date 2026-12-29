@@ -26,10 +26,16 @@ varying float vAltura, vSobre, vHoja;
 void main() { gl_FragColor = vec4(vAltura, vSobre * (vHoja > 0.5 ? 0.6 : 1.0), vHoja, 1.0); }`;
 const VERT_MALLA = /* glsl */ `
 uniform vec2 uCentro; uniform float uMedio, uCero; varying float vAltura, vSobre, vHoja;
+#ifdef ORI
+attribute vec2 aOri;
+#endif
 void main() {
   vec4 p = vec4(position, 1.0);
   #ifdef USE_INSTANCING
   p = instanceMatrix * p;
+  #endif
+  #ifdef ORI
+  p.xz += aOri; // juntas.js
   #endif
   vec3 w = (modelMatrix * p).xyz; vAltura = w.y - uCero; vSobre = 8.0; vHoja = 0.0;
   gl_Position = vec4((w.xz - uCentro) / uMedio, clamp(-vAltura / 500.0, -1.0, 1.0), 1.0);
@@ -74,13 +80,14 @@ export class Sombras {
       });
     }
     this.matMalla = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT_MALLA, fragmentShader: FRAG_ALTO, side: THREE.DoubleSide });
+    this.matOri = this.matMalla.clone(); this.matOri.uniforms = this.u; this.matOri.defines = { ORI: 1 };
     this.corre = new THREE.ShaderMaterial({ uniforms: { uDe: { value: null }, uSalto: { value: new THREE.Vector2() }, uBaja: { value: 0 }, uPrimera: { value: 0 }, uUltima: { value: 0 }, uLado: { value: lado }, uEsquina: { value: new THREE.Vector2() } }, vertexShader: VERT_PANTALLA, fragmentShader: FRAG_CORRE, depthTest: false, depthWrite: false });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.pantalla = new THREE.Mesh(g, this.corre); this.pantalla.frustumCulled = false;
     env.uSomb.value = this.listo.texture;
   }
   // Compila sus sombreadores de antemano. Se hace con su textura puesta: three.js guarda un programa distinto para cada clase de destino.
   previa(renderer) {
-    const antes = renderer.getRenderTarget(), m = new THREE.Group(); m.add(new THREE.Mesh(this.pantalla.geometry, this.matMalla), new THREE.InstancedMesh(this.pantalla.geometry, this.matMalla, 1));
+    const antes = renderer.getRenderTarget(), m = new THREE.Group(); m.add(new THREE.Mesh(this.pantalla.geometry, this.matMalla), new THREE.InstancedMesh(this.pantalla.geometry, this.matMalla, 1), new THREE.InstancedMesh(this.pantalla.geometry, this.matOri, 1));
     renderer.setRenderTarget(this.alto); const p = [renderer.compileAsync(this.escena, this.cam), renderer.compileAsync(m, this.cam), renderer.compileAsync(this.pantalla, this.cam)]; renderer.setRenderTarget(antes); return Promise.all(p);
   }
   apaga() { this.env.uSombR.value.z = 0; this.cx = NaN; this.obra = null; }
@@ -88,7 +95,7 @@ export class Sombras {
     this.cuadros++;
     if (this.obra) { if (this.obra.next().done) this.obra = null; return; } // un paso por cuadro; mientras, sirve el mapa anterior
     const s = this.env.uSunDir.value, c = camera.position, R = this.env.uSombR.value; if (s.y < 0.035) { if (R.z) this.apaga(); return; }
-    const d = Math.hypot(c.x - this.cx, c.z - this.cz), now = performance.now(); let firma = this.conjuntos ? this.conjuntos.group.children.length : 0;
+    const d = Math.hypot(c.x - this.cx, c.z - this.cz), now = performance.now(); let firma = this.conjuntos ? this.conjuntos.version : 0;
     for (const i in TIPOS) { const t = this.props.types[i]; firma = (firma * 31 + t.lods.reduce((a, l) => a + l.n, 0) + (t.cx || 0) * 7 + (t.cz || 0) * 13) % 1e12; }
     if (d < this.lado * 0.06 && firma === this.firma && this.sol.angleTo(s) < 0.006) return;
     const salto = !(d < this.lado * 0.3); if (!salto && (this.cuadros < 20 || now - this.t < (d < this.lado * 0.06 ? 900 : 350))) return; // a lo más 3 de cada 20 cuadros: en un equipo lento no se come la fluidez
@@ -120,7 +127,7 @@ export class Sombras {
       for (const [m, o] of this.mallas) { m.geometry.instanceCount = o.instanceCount; m.visible = o.instanceCount > 0; }
       renderer.render(this.escena, this.cam); if (this.cerca && this.cerca.visible) renderer.render(this.cerca, this.cam);
       const g = this.conjuntos && this.conjuntos.group; if (!g) return;
-      const cambio = []; g.traverseVisible((m) => { if (m.isMesh) { cambio.push([m, m.material, m.frustumCulled]); m.material = this.matMalla; m.frustumCulled = false; } });
+      const cambio = []; g.traverseVisible((m) => { if (m.isMesh) { cambio.push([m, m.material, m.frustumCulled]); m.material = m.geometry.attributes.aOri ? this.matOri : this.matMalla; m.frustumCulled = false; } });
       renderer.render(g, this.cam); for (const [m, mat, fc] of cambio) { m.material = mat; m.frustumCulled = fc; }
     });
     yield 1;
