@@ -75,9 +75,9 @@ function palmera(M, x, z, y, a, simple) {
     tri(M, [m[0] + l[0], m[1], m[2] + l[1]], f, [m[0] - l[0], m[1], m[2] - l[1]], HOJA);
   }
 }
-function mata(M, x, z, y, r, h, col, n = 16) { // follaje: hojas sueltas repartidas en una bola baja
+function mata(M, x, z, y, r, h, col, n = 24) { // follaje: hojas sueltas repartidas en una bola baja
   for (let i = 0; i < n; i++) {
-    const g = azar(x + i, z, 91) * 6.283, k = Math.sqrt(azar(x, z + i, 92)) * r * 0.85, q = azar(x + i, z + i, 93), t = r * 0.5;
+    const g = azar(x + i, z, 91) * 6.283, k = Math.sqrt(azar(x, z + i, 92)) * r * 0.85, q = azar(x + i, z + i, 93), t = r * 0.34;
     const cx = x + Math.cos(g) * k, cz = z + Math.sin(g) * k, cy = y + h * (0.15 + 0.7 * q * (1 - 0.5 * k / r)), a = g + azar(x, z + i, 94) * 2, c = [col[0] * (0.7 + q * 0.8), col[1] * (0.7 + q * 0.7), col[2]];
     tri(M, [cx - Math.sin(a) * t, cy - t * 0.3, cz + Math.cos(a) * t], [cx + Math.sin(a) * t, cy, cz - Math.cos(a) * t], [cx + Math.cos(a) * t * 0.5, cy + t * 0.9, cz + Math.sin(a) * t * 0.5], c);
   }
@@ -215,7 +215,7 @@ function* muro(M, o, hf, nivel) {
     if (e === 0) { grueso(-0.5, H - 0.14, 0.14, colMuro, MURO); if (!simple) { grueso(H - 0.14, H + 0.04, 0.2, [colMuro[0] * 0.65, colMuro[1] * 0.6, colMuro[2] * 0.55], LISO); caja(M, x0, z0, a, 0.24, 0.22, ya - 0.3, ya + H + 0.18, colMuro, MURO); } }
     else if (e === 5) { grueso(-0.5, H - 0.4, 0.12, HORM, MURO); if (!simple) { poste(H, 0.09, HORM); for (const h of [H - 0.22, H - 0.02]) cara(h, h + 0.03, GRIS, LISO); } }
     else if (e === 1) { grueso(-0.5, 0.6, 0.15, colMuro, MURO); cara(0.6, H, [0.03, 0.05, 0.04], MALLA); poste(H + 0.1, 0.14, colMuro); if (!simple) cara(H - 0.06, H, OSCURO, LISO); }
-    else if (e === 2 || e === 3) { cara(0, e === 3 ? H - 0.3 : H, [0.22, 0.23, 0.24], MALLA); poste(H + 0.05, 0.035, GRIS); if (!simple) { cara((e === 3 ? H - 0.3 : H) - 0.05, e === 3 ? H - 0.3 : H, GRIS, LISO); if (e === 3) for (const h of [H - 0.15, H]) cara(h, h + 0.02, GRIS, LISO); } }
+    else if (e === 2 || e === 3) { cara(0, e === 3 ? H - 0.3 : H, [0.12, 0.125, 0.13], MALLA); poste(H + 0.05, 0.035, GRIS); if (!simple) { cara((e === 3 ? H - 0.3 : H) - 0.05, e === 3 ? H - 0.3 : H, GRIS, LISO); if (e === 3) for (const h of [H - 0.15, H]) cara(h, h + 0.02, GRIS, LISO); } }
     else { const col = elige([[0.45, 0.46, 0.47], [0.05, 0.20, 0.12], [0.05, 0.14, 0.34], [0.68, 0.68, 0.66], [0.36, 0.34, 0.31]], azar(Math.floor(o.x / 90), Math.floor(o.z / 90), 15)); cara(0.03, H, col, ZINC); poste(H, 0.05, MADERA); }
   }
 }
@@ -229,8 +229,8 @@ function portada(M, o, hf) {
     caja(M, 0, 0, a, w, 0.28, base, alto, col, MURO); // dintel
     if (!parque) { for (const s of [1, -1]) tri(M, F(-w * s, 0.28 * s, alto), F(w * s, 0.28 * s, alto), F(0, 0.28 * s, alto + 1.1), col, MURO); for (const s of [1, -1]) quad(M, F(s * w, -0.3, alto), F(0, -0.3, alto + 1.13), F(0, 0.3, alto + 1.13), F(s * w, 0.3, alto), oscuro); }
     if (o.n) for (const s of [1, -1]) { const mira = a + (s * Math.PI) / 2, p = F(0, s * 0.31, 0), P = plano(p[0], base + (alto - base - 0.34) / 2, p[2], mira); texto(M, o.n, 0.34, (u, v) => P(u, v), parque ? BLANCO : OSCURO, o.w - 0.4); }
-    for (const s of [-1, 1]) { // hojas de reja abiertas hacia adentro
-      const p = (t, h) => F(s * (w - 0.05), t * (w * 0.8), y + h);
+    for (const s of lados) { // hojas de reja abiertas hacia adentro
+      const p = (t, h) => F(s * (w - 0.05), -t * (w * 0.8), y + h); // −v es hacia adentro
       quad(M, p(0, 0.1), p(1, 0.1), p(1, 2.7), p(0, 2.7), OSCURO, MALLA, [[0, 0], [w * 0.8, 0], [w * 0.8, 2.6], [0, 2.6]]);
       for (const h of [0.15, 1.4, 2.7]) quad(M, p(0, h - 0.04), p(1, h - 0.04), p(1, h + 0.04), p(0, h + 0.04), OSCURO);
     }
@@ -370,7 +370,7 @@ function* solares(M, o, hf, simple) {
 function* invernadero(M, o, hf, simple) {
   for (const [X, Z, a, L, W] of o.i) {
     yield;
-    const x = X - o.x, z = Z - o.z, F = ejes(x, z, a), m = Math.max(1, Math.ceil(L / (simple ? 16 : 4))), col = azar(X, Z, 51) < 0.75 ? [0.62, 0.66, 0.66] : [0.50, 0.56, 0.52];
+    const x = X - o.x, z = Z - o.z, F = ejes(x, z, a), m = Math.max(1, Math.ceil(L / (simple ? 16 : 4))), col = azar(X, Z, 51) < 0.75 ? [0.46, 0.51, 0.52] : [0.36, 0.43, 0.39];
     const lado = 2.0, alto = Math.min(4.2, 2.6 + W * 0.17), arco = simple ? [[-1, 0], [-0.55, 0.78], [0.55, 0.78], [1, 0]] : [[-1, 0], [-0.87, 0.5], [-0.5, 0.866], [0, 1], [0.5, 0.866], [0.87, 0.5], [1, 0]];
     const perfil = [[-1, -0.3 - lado], ...arco.map(([v, h]) => [v, h * (alto - lado)]), [1, -0.3 - lado]];
     const Y = (u) => hf.height(X + u * Math.cos(a), Z + u * Math.sin(a), true) + lado;
@@ -462,13 +462,13 @@ function* obra(M, o, hf, simple) {
 // ---------- suelo, tranques y canales ----------
 const adentro = (p, x, z) => { let d = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < ((p[j] - p[i]) * (z - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) d = !d; return d; };
 function* terreno(M, o, hf, calles, simple) { // ripio de subestación, tierra de obra
-  const g = simple ? o.g * 2 : o.g, P = o.P, col = o.c === 0 ? RIPIO : [0.27, 0.18, 0.10];
+  const g = o.g, sin = new Set(o.no), P = o.P, col = o.c === 0 ? RIPIO : [0.27, 0.18, 0.10];
   let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < P.length; i += 2) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); z0 = Math.min(z0, P[i + 1]); z1 = Math.max(z1, P[i + 1]); }
   const alturas = new Map(), Y = (i, j) => { const k = i * 65536 + j; let y = alturas.get(k); if (y === undefined) alturas.set(k, (y = hf.height(i * g, j * g, true) + 0.07)); return y; };
   let n = 0;
   for (let i = Math.floor(x0 / g); i * g < x1; i++) for (let j = Math.floor(z0 / g); j * g < z1; j++) {
     const cx = (i + 0.5) * g, cz = (j + 0.5) * g;
-    if (!adentro(P, cx, cz) || (calles && calles.pisa(cx, cz, g * 0.75))) continue;
+    if (!adentro(P, cx, cz) || sin.has(i + ',' + j) || (calles && calles.pisa(cx, cz, g * 0.75))) continue;
     if (++n % 24 === 0) yield;
     const V = (a, b) => [a * g - o.x, Y(a, b), b * g - o.z];
     quad(M, V(i, j), V(i, j + 1), V(i + 1, j + 1), V(i + 1, j), col, SUELO);
@@ -481,7 +481,7 @@ function tranque(M, o, hf, simple) {
   const nivel = Math.min(orden[0] + 2.5, orden[Math.floor(n * 0.6)]) + 0.12;
   const col = o.t === 1 ? [0.085, 0.06, 0.028] : o.t === 2 ? [0.05, 0.075, 0.08] : [0.05, 0.085, 0.06];
   const V = (x, z) => [x, Math.max(nivel, hf.height(o.x + x, o.z + z, true) + 0.12), z];
-  const pila = THREE.ShapeUtils.triangulateShape(pts, []).map((t) => t.map((i) => [pts[i].x, pts[i].y])), max = simple ? 40 : 14;
+  const pila = THREE.ShapeUtils.triangulateShape(pts, []).map((t) => t.map((i) => [pts[i].x, pts[i].y])), max = simple ? 30 : 8;
   for (let v = 0; pila.length && v < 6000; v++) {
     const [a, b, c] = pila.pop(), l = [Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(c[0] - b[0], c[1] - b[1]), Math.hypot(a[0] - c[0], a[1] - c[1])], m = Math.max(...l);
     if (m <= max) { tri(M, V(...a), V(...c), V(...b), col, AGUA); continue; }
@@ -521,7 +521,7 @@ function* canal(M, o, hf, simple) {
       const r = azar(a.x, a.z, 81 + s);
       if (r < 0.7) { // zarzamora y maleza
         const q = V(a, s * (w + 0.5 + r * 0.5), 0.05), zarza = r < 0.35, g = zarza ? 0.55 + r : 0.3 + r * 0.3;
-        mata(M, q[0], q[2], q[1] - 0.15, g, g * (zarza ? 1.25 : 1.5), zarza ? [0.022, 0.052, 0.016] : [0.085, 0.10, 0.028], zarza ? 22 : 12);
+        mata(M, q[0], q[2], q[1] - 0.15, g, g * (zarza ? 1.25 : 1.5), zarza ? [0.022, 0.052, 0.016] : [0.085, 0.10, 0.028], zarza ? 34 : 18);
       }
     }
   }

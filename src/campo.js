@@ -46,7 +46,12 @@ void main() {
     float linea = max(step(fract(vUv.x / 1.05), 0.028), step(fract(vUv.y / 0.66), 0.035)) * (1.0 - smoothstep(0.03, 0.12, max(fw.x, fw.y)));
     col = mix(col, vec3(0.14, 0.16, 0.18), linea);
   } else if (vMat == 7.0) col *= mix(1.0, 0.72 + 0.56 * az(floor(vXZ * 4.0)), 1.0 - smoothstep(20.0, 80.0, d)) * (0.9 + 0.2 * az(floor(vXZ * 0.37)));
-  else if (vMat == 8.0) col *= 1.0 - 0.16 * step(fract(vUv.x / 2.0), 0.04) * (1.0 - smoothstep(0.04, 0.2, fw.x));
+  else if (vMat == 8.0) { // plástico de invernadero: costillas cada 2 m, correas a lo largo y manchas
+    float nitido = 1.0 - smoothstep(0.05, 0.3, fw.x);
+    col *= 1.0 - (0.38 * step(fract(vUv.x / 2.0), 0.05) + 0.18 * step(fract(vUv.y), 0.05) * (1.0 - smoothstep(0.02, 0.1, fw.y))) * nitido;
+    col *= 0.9 + 0.18 * az(floor(vec2(vUv.x / 2.0, vUv.y)));
+    col = mix(col, col * vec3(0.72, 0.9, 0.7), 0.5 * (1.0 - smoothstep(0.0, 1.6, vUv.y)));
+  }
   else if (vMat == 9.0) col *= (0.965 + 0.055 * az(floor(vec2(vUv.x * 1.3, vUv.y * 2.1)) * (1.0 - step(0.08, fw.x)) + 3.0)) * (0.84 + 0.16 * smoothstep(0.0, 0.7, vUv.y));
   else if (vMat == 12.0) { // frente de un pabellón de nichos: lápidas de distintos materiales, sin nombres, y flores
     vec2 t = vec2(0.92, 0.62), c = floor(vUv / t), f = vUv - c * t; float h = az(c + 7.0), h2 = az(c + 19.0);
@@ -65,10 +70,10 @@ void main() {
   } else if (vMat == 13.0) { // placas a ras de suelo en el pasto, con flores de a ratos; lo demás es el suelo de siempre
     vec2 t = vec2(2.4, 1.5), c = floor(vUv / t), f = vUv - c * t; float h = az(c + 3.0), h2 = az(c + floor(vXZ / 40.0));
     bool placa = f.x > 0.9 && f.x < 1.55 && f.y > 0.5 && f.y < 0.92;
-    float fl = h2 < 0.3 ? step(length(f - vec2(0.72, 0.72)), 0.13) : 0.0;
+    float fl = h2 < 0.45 ? step(length(f - vec2(0.72, 0.72)), 0.13) : 0.0;
     if (!placa && fl < 0.5) discard;
     if (max(fw.x, fw.y) > 0.35 && az(floor(gl_FragCoord.xy)) > 0.5) discard;
-    col = fl > 0.5 ? flor(h) : (h < 0.7 ? vec3(0.17, 0.17, 0.165) : vec3(0.11, 0.08, 0.055)) * (f.x > 0.95 && f.x < 1.5 && f.y > 0.55 && f.y < 0.87 ? 1.0 : 1.8);
+    col = fl > 0.5 ? flor(h) : (h < 0.7 ? vec3(0.09, 0.09, 0.088) : vec3(0.07, 0.05, 0.035)) * (f.x > 0.95 && f.x < 1.5 && f.y > 0.55 && f.y < 0.87 ? 1.0 : 1.8);
   }
   float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraDe(vRel);
   vec3 N = normalize(vN); if (dot(N, vRel) > 0.0) N = -N;
@@ -126,9 +131,9 @@ export function leerZona(j, ix, iz) {
   const obj = j.o.map((q) => {
     const o = { ...q, x: X(q.x), z: Z(q.z) };
     if (q.k === 'M') o.s = q.s.map((l) => suma(l, 0.5, x0, z0));
-    else if (q.k === 'Y') o.P = suma(q.P, 0.1, x0, z0);
+    else if (q.k === 'Y') { o.P = suma(q.P, 0.1, x0, z0); const c = suma(q.no || [], 1, Math.floor(x0 / q.g), Math.floor(z0 / q.g)); o.no = []; for (let i = 0; i < c.length; i += 2) o.no.push(c[i] + ',' + c[i + 1]); }
     else if (q.k === 'W' || q.k === 'K') o.P = suma(q.P, 0.1, x0, z0);
-    else if (q.k === 'Z') o.p = suma(q.p, 0.5, x0, z0);
+    else if (q.k === 'Z') o.p = suma(q.p, 1, x0, z0);
     else if (q.k === 'S') o.i = q.i.map(([t, x, z, a]) => [t, X(x), Z(z), a]);
     else if (q.k === 'F') { let x = 0, z = 0; o.i = q.i.map(([dx, dz, a, L, W, s]) => { x += dx; z += dz; return [X(x), Z(z), a, L, W, s]; }); }
     else if (q.k === 'N') o.i = q.i.map(([x, z, a, L, W]) => [X(x), Z(z), a, L, W]);

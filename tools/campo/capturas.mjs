@@ -52,6 +52,20 @@ const medidas = [];
 for (const s of sitios) {
   const t0 = Date.now();
   if (s.auto && s.x === undefined) await elige(s);
+  if (s.aparta) { // dentro de un cementerio: corre la cámara a un punto sin nada encima y con la vista despejada
+    await pag.evaluate((s) => { const J = window.__juego; J.player.teleport(s.x, s.z, 0); }, s);
+    for (let i = 0; i < 30; i++) { const n = await pag.evaluate(() => { const J = window.__juego; J.scene.visible = false; for (let k = 0; k < 3; k++) J.frame(); J.scene.visible = true; for (let k = 0; k < 40; k++) J.campo?.update(J.camera); return J.zones.loading.size + (J.campo ? J.campo.cola.length : 0); }); await pag.waitForTimeout(200); if (i > 4 && !n && pendientes <= 0) break; }
+    Object.assign(s, await pag.evaluate((s) => {
+      const J = window.__juego, L = Math.hypot(s.tx - s.x, s.tz - s.z), ux = (s.tx - s.x) / L, uz = (s.tz - s.z) / L;
+      const libre = (x, z, r) => { if (!J.campo) return true; const c = J.campo.choca(x, z, J.hf.height(x, z, true) + 0.5, r); return Math.hypot(c[0] - x, c[1] - z) < 0.02; };
+      for (let R = 0; R < 25; R += 1.5) for (let i = 0; i < 24; i++) {
+        const x = s.x + Math.cos(i * 0.2618) * R, z = s.z + Math.sin(i * 0.2618) * R;
+        let ok = libre(x, z, 2.5); for (let t = 2; t < 16 && ok; t += 0.7) ok = libre(x + ux * t, z + uz * t, 1);
+        if (ok) return { x, z, tx: x + ux * 30, tz: z + uz * 30, aparta: false };
+      }
+      return { aparta: false };
+    }, s));
+  }
   await pag.evaluate((s) => { const J = window.__juego; J.player.teleport(s.x, s.z, Math.atan2(s.tx - s.x, s.tz - s.z)); J.env.setHour(s.hora ?? 15); }, s);
   let antes = '', iguales = 0;
   for (let i = 0; i < 90 && iguales < 3; i++) {

@@ -138,6 +138,8 @@ const zonas = new Map(), LEJOS = [];
 const Zo = (k) => { let z = zonas.get(k); if (!z) zonas.set(k, (z = { o: [], q: [] })); return z; };
 const ox = (o) => Zo(zonaDe(o.x, o.z)).o.push(o);
 const quita = (l) => { for (const h of l) if (!quitadas.has(h)) { quitadas.add(h); Zo(h.zona).q.push(h); } };
+// Si al final no se pone nada en su lugar, la casa vuelve.
+const devuelve = (l) => { for (const h of l) if (quitadas.delete(h)) { const q = Zo(h.zona).q, i = q.indexOf(h); if (i >= 0) q.splice(i, 1); } };
 const tomado = new Rejilla(); // lo nuestro: nada va dos veces en el mismo lugar
 const toma = (p) => tomado.pon(p, ...caj(p));
 const tomadoEn = (x, z, m = 0) => [...tomado.cerca(x, z, m)].some((p) => dentro(p, x, z) || (m > 0 && aBorde(p, x, z) < m));
@@ -156,7 +158,7 @@ function cierre(p, paso, { huecos = true, adentro = 0.2 } = {}) {
         const q = [ax + (bx - ax) * u0 + nx * d, az + (bz - az) * u0 + nz * d, ax + (bx - ax) * u1 + nx * d, az + (bz - az) * u1 + nz * d];
         const m = Math.ceil((L / n) / 0.7), pts = Array.from({ length: m + 1 }, (_, j) => [q[0] + ((q[2] - q[0]) * j) / m, q[1] + ((q[3] - q[1]) * j) / m]);
         if (huecos && d === adentro && pts.some(([x, z]) => via(x, z, 0.3))) { paso_via = true; break; }
-        if (pts.every(([x, z]) => !calzada(x, z, 0.25) && !vereda(x, z) && !casaEn(x, z, 0.15) && !grande(x, z) && !dentroCancha(x, z) && !via(x, z, 0.3))) { out.push(q); listo = true; break; }
+        if (pts.every(([x, z]) => !calzada(x, z, 0.5) && !vereda(x, z) && !casaEn(x, z, 0.45) && !grande(x, z) && !dentroCancha(x, z) && !via(x, z, 0.3))) { out.push(q); listo = true; break; }
       }
       if (!listo) fuera.push({ x: ax + (bx - ax) * (u0 + u1) / 2, z: az + (bz - az) * (u0 + u1) / 2, nx, nz, via: paso_via, L: L / n });
     }
@@ -179,7 +181,11 @@ function recorta(p, x0, z0, x1, z1) {
   return p;
 }
 // Suelo (ripio, tierra): va el contorno; el juego pone los cuadros de `g` m que caen dentro y no pisan la calle.
-function suelo(p, color, g = 4) { const [x, z] = centro(p); ox({ k: 'Y', x, z, c: color, g, P: p.flat() }); }
+function suelo(p, color, g = 4) {
+  const [x, z] = centro(p), [x0, z0, x1, z1] = caj(p), no = [];
+  for (let i = Math.floor(x0 / g); i * g < x1; i++) for (let j = Math.floor(z0 / g); j * g < z1; j++) if ((dentro(p, (i + 0.5) * g, (j + 0.5) * g) || aBorde(p, (i + 0.5) * g, (j + 0.5) * g) < 1) && Array.from({ length: 9 }, (_, a) => a / 8).some((a) => Array.from({ length: 9 }, (_, b) => b / 8).some((b) => casaEn((i + a) * g, (j + b) * g, 0.1)))) no.push(i, j);
+  ox({ k: 'Y', x, z, c: color, g, P: p.flat(), no });
+}
 const giroDe = (p) => caja(p).a;
 
 // ---------- subestaciones ----------
@@ -235,7 +241,7 @@ for (const o of sinRepetidos(lee('substation'), 15)) {
     const c = Math.cos(a), s = Math.sin(a), n = Math.max(1, Math.ceil(L / 3)), l = L / n;
     let desde = -1;
     for (let i = 0; i <= n; i++) {
-      const ok = i < n && rect(x + c * (-L / 2 + (i + 0.5) * l), z + s * (-L / 2 + (i + 0.5) * l), a, l / 2, W / 2 + 0.2).every(([X, Zz]) => libre(X, Zz, 0.3) && !tomadoEn(X, Zz));
+      const ok = i < n && muestras(rect(x + c * (-L / 2 + (i + 0.5) * l), z + s * (-L / 2 + (i + 0.5) * l), a, l / 2 + 0.2, W / 2 + 0.2), 1).every(([X, Zz]) => libre(X, Zz, 0.3) && !tomadoEn(X, Zz));
       if (ok && desde < 0) desde = i;
       if (!ok && desde >= 0) { const m = (desde + i) / 2 * l - L / 2, largo = (i - desde) * l; if (largo >= 3) filas.push([x + c * m, z + s * m, a, largo, W, sigue]); desde = -1; }
     }
@@ -284,7 +290,7 @@ for (const o of lee('invernadero')) {
   if (!esContorno(o)) continue;
   const [cx, cz] = centro(o.p); if (centrico(cx, cz) || bajoTierra(o.t)) continue;
   hay('invernaderos');
-  quita(cubiertas(o.p));
+  const bajo = cubiertas(o.p); quita(bajo);
   const k = caja(o.p), c = Math.cos(k.a), s = Math.sin(k.a), naves = [];
   const loc = o.p.map(([x, z]) => [(x - k.cx) * c + (z - k.cz) * s, -(x - k.cx) * s + (z - k.cz) * c]);
   const ancho = Math.min(9, Math.max(3, 2 * k.v / Math.max(1, Math.round(2 * k.v / 8)))), n = Math.max(1, Math.floor(2 * k.v / ancho + 0.2));
@@ -295,13 +301,13 @@ for (const o of lee('invernadero')) {
       // se parte donde hay algo
       const trozos = Math.max(1, Math.ceil(L / 3)), l = L / trozos; let desde = -1;
       for (let j = 0; j <= trozos; j++) {
-        const u = a + 0.3 + (j + 0.5) * l, ok = j < trozos && rect(k.cx + u * c - v * s, k.cz + u * s + v * c, k.a, l / 2, ancho * 0.45).every(([X, Zz]) => libre(X, Zz, 0.3) && !tomadoEn(X, Zz));
+        const u = a + 0.3 + (j + 0.5) * l, ok = j < trozos && muestras(rect(k.cx + u * c - v * s, k.cz + u * s + v * c, k.a, l / 2 + 0.2, ancho * 0.48), 1).every(([X, Zz]) => libre(X, Zz, 0.3) && !tomadoEn(X, Zz));
         if (ok && desde < 0) desde = j;
         if (!ok && desde >= 0) { const m = a + 0.3 + ((desde + j) / 2) * l, largo = (j - desde) * l; if (largo >= 4) naves.push([k.cx + m * c - v * s, k.cz + m * s + v * c, k.a, largo, ancho * 0.86]); desde = -1; }
       }
     }
   }
-  if (!naves.length) { cuenta('invernadero: sin lugar'); continue; }
+  if (!naves.length) { devuelve(bajo); cuenta('invernadero: sin lugar'); continue; }
   const m = new Map();
   for (const f of naves) { const key = Math.floor(f[0] / 96) + ',' + Math.floor(f[1] / 96); (m.get(key) || m.set(key, []).get(key)).push(f); }
   for (const l of m.values()) ox({ k: 'N', x: l[0][0], z: l[0][1], i: l });
@@ -328,20 +334,21 @@ for (const [clase, lista] of [['silo', lee('silo')], ['estanque', lee('storage_t
     if (clase === 'silo') h = h || Math.min(22, Math.max(6, r * 3.2 + 3 + rnd * 4));
     else if (clase === 'estanque') h = h || Math.min(14, Math.max(2.2, r * (t.content === 'fuel' || t.content === 'oil' ? 1.1 : 0.9) + 1.5 + rnd * 2));
     else h = h || 22 + rnd * 22;
-    const planta = recto ? o.p : redondo(x, z, r + 0.2);
-    quita(cubiertas(planta));
+    const borde = clase === 'chimenea' ? 0.5 : 0.3, planta = recto ? rect(k.cx, k.cz, k.a, k.u + 0.2, k.v + 0.2) : redondo(x, z, r + borde);
+    const bajo = cubiertas(planta); quita(bajo);
     let pie = planta;
-    if (!todoLibre(pie, 0.2, 1.2)) {
+    if (!todoLibre(pie, 0.2, 0.8)) {
       // chico y sin contorno exacto: se achica o se corre hasta 4 m
       let ok = false;
-      for (const f of [0.75, 0.55]) if (!ok && !recto && r * f >= 0.6 && todoLibre(redondo(x, z, r * f), 0.2, 1.2)) { r *= f; ok = true; }
-      for (let d = 1; d <= 4 && !ok; d++) for (let i = 0; i < 8 && !ok; i++) { const X = x + d * Math.cos(i * 0.785), Zz = z + d * Math.sin(i * 0.785); if (!recto && todoLibre(redondo(X, Zz, Math.min(r, 3)), 0.2, 1)) { x = X; z = Zz; r = Math.min(r, 3); ok = true; } }
+      for (const f of [0.75, 0.55]) if (!ok && !recto && r * f >= 0.6 && todoLibre(redondo(x, z, r * f + borde), 0.2, 0.8)) { r *= f; ok = true; }
+      for (let d = 1; d <= 4 && !ok; d++) for (let i = 0; i < 8 && !ok; i++) { const X = x + d * Math.cos(i * 0.785), Zz = z + d * Math.sin(i * 0.785); if (!recto && todoLibre(redondo(X, Zz, Math.min(r, 3) + borde), 0.2, 0.8)) { x = X; z = Zz; r = Math.min(r, 3); ok = true; } }
       if (!ok) {
+        devuelve(bajo);
         const m = muestras(pie, 1.2), por = (f) => m.filter(([a, b]) => f(a, b)).length / m.length;
         const causa = [['calzada', (a, b) => calzada(a, b, 0.2) || via(a, b, 0.1, true)], ['vereda', vereda], ['casa', (a, b) => !!casaEn(a, b, 0.2)], ['edificio', grande], ['cancha', dentroCancha]].map(([n, f]) => [n, por(f)]).sort((a, b) => b[1] - a[1])[0];
         const h = casaEn(x, z, 0.5); cuenta(clase + ': sin lugar, por ' + causa[0] + (h ? ' (la casa mide ' + (4 * h.hl * h.ha > 3 * 3.14 * r * r ? 'mucho más' : 'parecido') + ')' : '')); continue;
       }
-      pie = recto ? o.p : redondo(x, z, r);
+      pie = recto ? planta : redondo(x, z, r + borde);
     }
     if (tomadoEn(x, z)) { if (tomadoEn(x, z, -0.1)) { cuenta(clase + ': encima de otra cosa nuestra'); } }
     toma(pie);
@@ -381,7 +388,8 @@ for (const [clase, lista] of [['silo', lee('silo')], ['estanque', lee('storage_t
     if (techo !== null) { // en la azotea: un mástil chico sobre el techo
       y0 = techo; h = Math.min(num(t.height) || 6, 12); forma = 5;
     } else {
-      const sirve = (a, b) => !calzada(a, b, 0.5) && !via(a, b, 0.2, true) && !vereda(a, b) && !casaEn(a, b, 0.6) && !dentroCancha(a, b) && !tomadoEn(a, b);
+      const R = forma < 2 ? Math.max(0.75, h * 0.055) + 0.25 : 0.7;
+      const sirve = (a, b) => !calzada(a, b, R) && !via(a, b, R * 0.5, true) && !vereda(a, b) && !casaEn(a, b, R) && !dentroCancha(a, b) && !tomadoEn(a, b);
       if (!sirve(X, Zz)) {
         let ok = null;
         for (let d = 1; d <= 6 && !ok; d++) for (let i = 0; i < 12 && !ok; i++) { const a = x + d * Math.cos(i * 0.5236), b = z + d * Math.sin(i * 0.5236); if (sirve(a, b)) ok = [a, b]; }
@@ -415,7 +423,7 @@ function F_cerca(c, x, z, m) { const co = Math.cos(c.a), si = Math.sin(c.a), dx 
 // 0 pabellón de nichos, 1 fila de mausoleos, 2 patio de tumbas en tierra, 3 cuartel de placas (parque), 4 mausoleo solo,
 // 5 ciprés, 6 palmera, 7 árbol grande, 8 patio con lápidas (israelita)
 {
-  const todos = lee('cementerio').filter(esContorno).map((o) => ({ ...o, A: Math.abs(area(o.p)) })).sort((a, b) => b.A - a.A);
+  const todos = lee('cementerio').filter((o) => esContorno(o) && !(o.t.building && o.t.building !== 'no')).map((o) => ({ ...o, A: Math.abs(area(o.p)) })).sort((a, b) => b.A - a.A);
   const grandes = [], patios = [];
   for (const o of todos) { const c = centro(o.p); if (grandes.some((g) => dentro(g.p, ...c))) patios.push(o); else grandes.push(o); }
   const tumbas = lee('tumba').filter((o) => !bajoTierra(o.t));
@@ -428,24 +436,16 @@ function F_cerca(c, x, z, m) { const co = Math.cos(c.a), si = Math.sin(c.a), dx 
     const israelita = t.religion === 'jewish' || /israelita|jud[ií]o/i.test(nombre);
     const tipo = parque ? 'parque' : israelita ? 'israelita' : 'tradicional';
     const R = Math.sqrt(o.A / Math.PI);
-    // las casas de adentro: en un cementerio antiguo los techos largos son pabellones de nichos y los chicos, mausoleos
-    const items = [], dentroDe = [...casas.cerca(cx, cz, R * 2.5 + 50)].filter((h) => !quitadas.has(h) && dentro(o.p, h.x, h.z));
-    const tumbasAqui = tumbas.filter((q) => dentro(o.p, ...centro(q.p)));
-    for (const q of tumbasAqui) if (esContorno(q)) quita(cubiertas(q.p, 0.3));
-    const roofs = [];
-    for (const h of dentroDe) {
-      if (quitadas.has(h)) continue;
-      const L = 2 * Math.max(h.hl, h.ha), W = 2 * Math.min(h.hl, h.ha), A = L * W;
-      if (parque) { if (A < 45) quita([h]); continue; }
-      if (A >= 250 && L / W < 2.5) continue; // capilla, administración: se queda como edificio
-      quita([h]); roofs.push(h);
-    }
     // cierre y portada
     const { paños, fuera } = cierre(o.p, 4, { huecos: true, adentro: 0.15 });
     let portada = null;
     const candidatas = fuera.filter((f) => f.via).map((f) => ({ ...f, d: calles.nearest(f.x, f.z, 64)?.d ?? 80 }));
     candidatas.sort((a, b) => a.d - b.d);
-    const sirvePortada = (x, z, nx, nz, W) => { const tx = -nz, tz = nx; return [-1, 1].every((s) => { const X = x + tx * s * (W / 2 + 0.5) + nx * 0.4, Zz = z + tz * s * (W / 2 + 0.5) + nz * 0.4; return !calzada(X, Zz, 0.3) && !vereda(X, Zz) && !casaEn(X, Zz, 0.5) && !via(X, Zz, -0.2); }); };
+    const sirvePortada = (x, z, nx, nz, W) => { // los dos pilares y las hojas de la reja, que abren hacia adentro
+      const tx = -nz, tz = nx, P = (u, v) => [x + tx * u + nx * v, z + tz * u + nz * v];
+      return [-1, 1].every((s) => [-0.65, 0, 0.65].every((a) => [-0.65, 0, 0.65].every((b) => { const [X, Zz] = P(s * (W / 2 + 0.45) + a, b); return !calzada(X, Zz, 0.1) && !vereda(X, Zz) && !casaEn(X, Zz, 0.2) && !via(X, Zz, -0.2); }))
+        && [0.3, 0.6, 1].every((t) => { const [X, Zz] = P(s * (W / 2 - 0.05), t * W * 0.4); return !calzada(X, Zz, 0.1) && !casaEn(X, Zz, 0.1); }));
+    };
     for (const f of candidatas) { for (const W of [6, 5, 8, 4]) { if (sirvePortada(f.x, f.z, f.nx, f.nz, W)) { portada = { x: f.x, z: f.z, nx: f.nx, nz: f.nz, W }; break; } } if (portada) break; }
     if (!portada) { // se abre el muro frente a la calle más cercana
       const l = paños.map((q) => { const x = (q[0] + q[2]) / 2, z = (q[1] + q[3]) / 2, L = Math.hypot(q[2] - q[0], q[3] - q[1]) || 1; let nx = -(q[3] - q[1]) / L, nz = (q[2] - q[0]) / L; if (!dentro(o.p, x + nx * 2, z + nz * 2)) { nx = -nx; nz = -nz; } const s = calles.nearest(x, z, 64); const d = s ? s.d : 100; let pasa = true; for (let e = 1; e <= 6; e++) if (casaEn(x - nx * e, z - nz * e, 0.3) || casaEn(x + nx * e, z + nz * e, 0.3)) pasa = false; return { x, z, nx, nz, d: d + (pasa ? 0 : 500) }; }).sort((a, b) => a.d - b.d);
@@ -454,28 +454,49 @@ function F_cerca(c, x, z, m) { const co = Math.cos(c.a), si = Math.sin(c.a), dx 
     }
     if (!portada && fuera.length) portada = { ...fuera[0], W: 5 };
     if (!portada) { cuenta('cementerio sin lugar para muro ni portada'); continue; }
+    // las casas de adentro: en un cementerio antiguo los techos largos son pabellones de nichos y los chicos, mausoleos
+    const items = [], dentroDe = [...casas.cerca(cx, cz, R * 2.5 + 50)].filter((h) => !quitadas.has(h) && dentro(o.p, h.x, h.z));
+    const tumbasAqui = tumbas.filter((q) => dentro(o.p, ...centro(q.p)));
+    const bajoTumbas = tumbasAqui.filter(esContorno).map((q) => [q, cubiertas(q.p, 0.5)]); for (const [, l] of bajoTumbas) quita(l);
+    const roofs = [];
+    for (const h of dentroDe) {
+      if (quitadas.has(h)) continue;
+      const L = 2 * Math.max(h.hl, h.ha), W = 2 * Math.min(h.hl, h.ha), A = L * W;
+      if (parque || (A >= 250 && L / W < 2.5)) continue; // capilla, administración: se queda como edificio
+      quita([h]); roofs.push(h);
+    }
     const tx = -portada.nz, tz = portada.nx;
     const muro = paños.filter((q) => { const u0 = (q[0] - portada.x) * tx + (q[1] - portada.z) * tz, u1 = (q[2] - portada.x) * tx + (q[3] - portada.z) * tz, v = Math.abs(((q[0] + q[2]) / 2 - portada.x) * portada.nx + ((q[1] + q[3]) / 2 - portada.z) * portada.nz); return !(v < 6 && Math.min(u0, u1) < portada.W / 2 && Math.max(u0, u1) > -portada.W / 2); });
     // los paños cortados por la portada se completan hasta sus pilares
     for (const q of paños) if (!muro.includes(q)) { const u0 = (q[0] - portada.x) * tx + (q[1] - portada.z) * tz, u1 = (q[2] - portada.x) * tx + (q[3] - portada.z) * tz; const lim = portada.W / 2; const corta = (a, ua, b, ub) => { if (Math.abs(ua) <= lim + 0.3) return; const s = Math.sign(ua), f = (ua - s * lim) / (ua - ub); muro.push([a[0], a[1], a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); }; corta([q[0], q[1]], u0, [q[2], q[3]], u1); corta([q[2], q[3]], u1, [q[0], q[1]], u0); }
     emiteCierre(muro, parque ? 1 : 0, 96);
-    ox({ k: 'P', x: portada.x, z: portada.z, a: Math.atan2(tz, tx), w: portada.W, t: parque ? 1 : 0, n: nombre, i: israelita ? 1 : 0, c: (() => { const l = [-1, 1].map((s) => !calzada(portada.x + tx * s * (portada.W / 2 + 0.5), portada.z + tz * s * (portada.W / 2 + 0.5), 0.2)); return l[0] && l[1] ? 1 : 0; })() });
+    ox({ k: 'P', x: portada.x, z: portada.z, a: Math.atan2(tz, tx), w: portada.W, t: parque ? 1 : 0, n: nombre, i: israelita ? 1 : 0, c: sirvePortada(portada.x, portada.z, portada.nx, portada.nz, portada.W) ? 1 : 0 });
     toma(rect(portada.x, portada.z, Math.atan2(tz, tx), portada.W / 2 + 1, 4));
     // los pabellones y mausoleos que se ven en la imagen satelital y las tumbas de OSM
-    const pon = (tipo, x, z, a, L, W, margen = 0.15) => {
+    const pon = (tipo, x, z, a, L, W, margen = 0.35) => {
       const r = rect(x, z, a, L / 2, W / 2);
-      if (!r.every(([X, Zz]) => dentro(o.p, X, Zz) && aBorde(o.p, X, Zz) > 1) || !muestras(r, 1.2).every(([X, Zz]) => libre(X, Zz, margen) && !via(X, Zz, 0.3) && !tomadoEn(X, Zz, 0.3))) return false;
+      if (!r.every(([X, Zz]) => dentro(o.p, X, Zz) && aBorde(o.p, X, Zz) > 1) || !muestras(r, 0.9).every(([X, Zz]) => libre(X, Zz, margen) && !via(X, Zz, 0.3) && !tomadoEn(X, Zz, 0.3))) return false;
       items.push([tipo, x, z, a, L, W]); toma(r); return true;
     };
     for (const q of tumbasAqui) {
-      if (esContorno(q)) { const k = caja(q.p), nicho = q.t.tomb === 'columbarium' || (k.u > 5 && k.u / k.v > 1.8); pon(nicho ? 0 : 4, k.cx, k.cz, k.a, Math.max(2, 2 * k.u), Math.min(9, Math.max(1.8, 2 * k.v)), 0); }
+      if (esContorno(q)) { const k = caja(q.p), nicho = q.t.tomb === 'columbarium' || (k.u > 5 && k.u / k.v > 1.8); if (!pon(nicho ? 0 : 4, k.cx, k.cz, k.a, Math.max(2, 2 * k.u), Math.min(9, Math.max(1.8, 2 * k.v)), 0)) devuelve(bajoTumbas.find((b) => b[0] === q)[1]); }
       else pon(4, q.p[0][0], q.p[0][1], giroDe(o.p), 2.6, 2.4, 0);
     }
     for (const h of roofs) {
       const largoX = h.hl >= h.ha, a = Math.atan2(-h.si, h.co) + (largoX ? 0 : Math.PI / 2), L = 2 * Math.max(h.hl, h.ha), W = 2 * Math.min(h.hl, h.ha);
       const nicho = L >= 9 && L / W >= 1.8;
       const ok = nicho ? pon(0, h.x, h.z, a, L, Math.min(8, W), 0) : L * W > 60 ? pon(1, h.x, h.z, a, L, Math.min(7, W), 0) : pon(4, h.x, h.z, a, Math.min(4.5, L), Math.min(4, W), 0);
-      if (!ok) cuenta('cementerio: techo que se saca y no alcanza a reemplazarse');
+      if (!ok) { devuelve([h]); cuenta('cementerio: techo que se queda como está (no cabe su pabellón o mausoleo)'); } else items[items.length - 1].techo = h;
+    }
+    // una casa que volvió puede quedar debajo de algo puesto antes: eso sale, y vuelve su techo
+    for (let cambio = true; cambio;) {
+      cambio = false;
+      for (let i = items.length - 1; i >= 0; i--) {
+        const [t, x, z, a2, L, W] = items[i];
+        if (t > 4 || !muestras(rect(x, z, a2, L / 2 + 0.2, W / 2 + 0.2), 0.8).some(([X, Zz]) => casaEn(X, Zz, 0))) continue;
+        if (items[i].techo) devuelve([items[i].techo]);
+        items.splice(i, 1); cambio = true;
+      }
     }
     // lo que queda libre, en damero alineado con el contorno
     const a = giroDe(o.p), co = Math.cos(a), si = Math.sin(a);
@@ -530,13 +551,13 @@ function F_cerca(c, x, z, m) { const co = Math.cos(c.a), si = Math.sin(c.a), dx 
     const A = Math.abs(area(o.p)); if (A < 30) continue;
     if (yaEsLago(o.p)) { cuenta('tranques que ya se dibujan como lago'); continue; }
     hay('tranques sin dibujar');
-    quita(cubiertas(o.p));
+    const bajo = cubiertas(o.p); quita(bajo);
     let p = o.p;
-    const malo = ([x, z]) => calzada(x, z, 0.6) || !!casaEn(x, z, 0.4) || vereda(x, z) || grande(x, z);
+    const malo = ([x, z]) => calzada(x, z, 2.4) || !!casaEn(x, z, 2.4) || vereda(x, z) || grande(x, z);
     // si el borde pisa algo, se achica hacia el centro
     let ok = false;
     for (const f of [1, 0.93, 0.85, 0.75]) { p = o.p.map(([x, z]) => [cx + (x - cx) * f, cz + (z - cz) * f]); if (!muestras(p, Math.max(2, Math.sqrt(A) / 25)).some(malo)) { ok = true; break; } }
-    if (!ok || tomadoEn(cx, cz)) { cuenta('tranque: pisa calle, casa o algo ya puesto'); continue; }
+    if (!ok || tomadoEn(cx, cz)) { devuelve(bajo); cuenta('tranque: pisa calle, casa o algo ya puesto'); continue; }
     toma(p);
     const tipo = o.t.water === 'wastewater' ? 1 : o.t.man_made === 'clarifier' ? 2 : 0;
     ox({ k: 'W', x: cx, z: cz, t: tipo, P: p.flat(), R: caj(p) });
@@ -601,14 +622,18 @@ function F_cerca(c, x, z, m) { const co = Math.cos(c.a), si = Math.sin(c.a), dx 
     const estado = pts.map(([x, z]) => {
       if (!nucleo(x, z) || centrico(x, z)) return 0; // no cuenta
       if (hechos.en(x, z).some((s) => aTramo(x, z, s[0], s[1], s[2], s[3]) < s[4] + 6) || lagos.some((l) => x > l.c[0] && x < l.c[2] && z > l.c[1] && z < l.c[3] && dentro(l.p, x, z))) return 0; // ya se dibuja
-      const m = w / 2 + 0.7;
+      const m = w / 2 + 1.8;
       if (calzada(x, z, m + 1) || vereda(x, z) || via(x, z, m, true) || casaEn(x, z, m) || grande(x, z) || dentroCancha(x, z) || tomadoEn(x, z, m)) return 1; // va entubado
       return 2;
     });
+    for (let i = 0; i + 1 < pts.length; i++) if (estado[i] === 2 && estado[i + 1] === 2) { // una casa chica entre dos puntos
+      const m = w / 2 + 1.8;
+      if ([0.25, 0.5, 0.75].some((t) => { const x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, z = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t; return calzada(x, z, m) || !!casaEn(x, z, m); })) estado[i + 1] = 1;
+    }
     let trozo = [];
     const corta = () => {
       if (trozo.length >= 3) {
-        for (let i = 0; i + 1 < trozo.length; i += 40) { const q = trozo.slice(i, i + 41); ox({ k: 'Z', x: q[q.length >> 1][0], z: q[q.length >> 1][1], w, t: relave, p: simplifica(q, 1.6).flat() }); }
+        for (let i = 0; i + 1 < trozo.length; i += 40) { const q = trozo.slice(i, i + 41); ox({ k: 'Z', x: q[q.length >> 1][0], z: q[q.length >> 1][1], w, t: relave, p: simplifica(q, 0.8).flat() }); }
         for (let i = 1; i < trozo.length; i++) largo += Math.hypot(trozo[i][0] - trozo[i - 1][0], trozo[i][1] - trozo[i - 1][1]);
         LUGARES.push({ clase: 'canal', x: trozo[trozo.length >> 1][0], z: trozo[trozo.length >> 1][1], a: Math.atan2(trozo[trozo.length - 1][1] - trozo[0][1], trozo[trozo.length - 1][0] - trozo[0][0]), r: w, largo: trozo.length * PASO, nombre: t.name || '' });
       }
@@ -654,8 +679,8 @@ for (const [key, z] of zonas) {
   const o = z.o.map((q) => {
     const b = { k: q.k, x: X(q.x), z: Y(q.z) };
     if (q.k === 'A') Object.assign(b, { h: m(q.h), f: q.f, y: m(q.y) || undefined, b: q.b < 0 ? undefined : A(q.b), r: q.r || undefined });
-    else if (q.k === 'M') Object.assign(b, { e: q.e, s: lineas(q.s).map((l) => { const pts = []; for (let i = 0; i < l.length; i += 2) pts.push([l[i], l[i + 1]]); return delta(pares(simplifica(pts, 0.3).flat()).map((v) => Math.round(v / 5))); }) });
-    else if (q.k === 'Y') Object.assign(b, { c: q.c, g: q.g, P: delta(pares(q.P)) });
+    else if (q.k === 'M') Object.assign(b, { e: q.e, s: lineas(q.s).map((l) => { const pts = []; for (let i = 0; i < l.length; i += 2) pts.push([l[i], l[i + 1]]); return delta(pares(simplifica(pts, 0.2).flat()).map((v) => Math.round(v / 5))); }) });
+    else if (q.k === 'Y') { const i0 = Math.floor(x0 / q.g), j0 = Math.floor(z0 / q.g); Object.assign(b, { c: q.c, g: q.g, P: delta(pares(q.P)), no: q.no.length ? delta(q.no.map((v, k) => v - (k % 2 ? j0 : i0))) : undefined }); }
     else if (q.k === 'S') b.i = q.i.map(([t, x, y, a]) => [t, X(x), Y(y), A(a)]);
     else if (q.k === 'F') { let px = 0, pz = 0; b.i = q.i.map(([x, y, a, L, W, s]) => { const u = X(x), v = Y(y), r = [u - px, v - pz, Math.round(a * 100) / 100, Math.round(L), m(W), s]; px = u; pz = v; return r; }); }
     else if (q.k === 'N') b.i = q.i.map(([x, y, a, L, W]) => [X(x), Y(y), A(a), m(L), m(W)]);
@@ -667,7 +692,7 @@ for (const [key, z] of zonas) {
     else if (q.k === 'W') Object.assign(b, { t: q.t, P: delta(pares(q.P)) });
     else if (q.k === 'K') b.P = delta(pares(q.P));
     else if (q.k === 'O') b.i = q.i.map(([t, x, y, a, h]) => [t, X(x), Y(y), A(a), m(h)]);
-    else if (q.k === 'Z') Object.assign(b, { w: q.w, t: q.t || undefined, p: delta(pares(q.p).map((v) => Math.round(v / 5))) });
+    else if (q.k === 'Z') Object.assign(b, { w: q.w, t: q.t || undefined, p: delta(pares(q.p).map((v) => Math.round(v / 10))) });
     return b;
   });
   const q = z.q.flatMap((h) => [Math.round((h.x - x0) * 16), Math.round((h.z - z0) * 16)]); nq += z.q.length;

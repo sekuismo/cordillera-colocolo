@@ -19,7 +19,7 @@ def portada(nombre, l, lejos=15, lado=4):
 def interior(nombre, l, e=40, lado=0):
     p = l['portada']; x, z, nx, nz = p['x'], p['z'], p['nx'], p['nz']
     if not adentro(l['p'], x + nx * 6, z + nz * 6): nx, nz = -nx, -nz
-    out.append(dict(nombre=nombre, x=x + nx * e - nz * lado, z=z + nz * e + nx * lado, tx=x + nx * (e + 25) - nz * (lado + 16), tz=z + nz * (e + 25) + nx * (lado + 16), alto=0.6, sube=0.4))
+    out.append(dict(nombre=nombre, x=x + nx * e - nz * lado, z=z + nz * e + nx * lado, tx=x + nx * (e + 25) - nz * (lado + 16), tz=z + nz * (e + 25) + nx * (lado + 16), alto=0.6, sube=0.4, aparta=True))
 por = {l['nombre']: l for l in L if l['clase'].startswith('cementerio')}
 for n, c in [('cem_antiguo_general', 'Cementerio General'), ('cem_antiguo_metropolitano', 'Cementerio Metropolitano'), ('cem_antiguo_catolico', 'Cementerio Católico'),
              ('cem_parque_recuerdo', 'Parque del Recuerdo Américo Vespucio'), ('cem_parque_sendero', 'Cementerio Parque del Sendero'), ('cem_parque_prado', 'Cementerio Parque El Prado')]:
@@ -30,7 +30,7 @@ interior('cem_parque_recuerdo_dentro', por['Parque del Recuerdo Américo Vespuci
 def auto(nombre, l, d, alto, libre=6):
     out.append(dict(nombre=nombre, tx=l['x'], tz=l['z'], alto=alto, auto=dict(d=d, libre=libre)))
 cel = [l for l in de('antena de celosía') if l.get('base')]
-auto('antena_celosia_1', cel[0], 45, 20); auto('antena_celosia_2', cel[4], 55, 16); auto('antena_celosia_3', cel[9], 28, 16)
+auto('antena_celosia_1', cel[2], 40, 18); auto('antena_celosia_2', cel[4], 55, 16); auto('antena_celosia_3', cel[9], 28, 16)
 mono = [l for l in de('antena monoposte') if l.get('base')]
 auto('antena_monoposte_1', mono[0], 40, 12); auto('antena_monoposte_2', mono[5], 32, 10)
 auto('torre_de_luz', de('torre de luz')[2], 45, 12)
@@ -42,9 +42,9 @@ for i, l in enumerate([l for l in de('solar') if l['r'] > 40][:2]):
 # invernaderos: de frente a un cabezal o a un costado, mirando el lado más largo del contorno desde afuera
 for i, l in enumerate(sorted(de('invernadero'), key=lambda l: -l['r'])[:2]):
     P = l['p']; k = max(range(len(P)), key=lambda j: math.dist(P[j - 1], P[j])); a, b = P[k - 1], P[k]
-    mx, mz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2; L = math.dist(a, b); nx, nz = -(b[1] - a[1]) / L, (b[0] - a[0]) / L
+    mx, mz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2; D = math.dist(a, b); nx, nz = -(b[1] - a[1]) / D, (b[0] - a[0]) / D
     if adentro(P, mx + nx * 3, mz + nz * 3): nx, nz = -nx, -nz
-    out.append(dict(nombre='invernadero_%d' % (i + 1), x=mx + nx * 13 + (a[0] - b[0]) / L * 8, z=mz + nz * 13 + (a[1] - b[1]) / L * 8, tx=mx, tz=mz, alto=1.5))
+    out.append(dict(nombre='invernadero_%d' % (i + 1), x=mx + nx * 13 + (a[0] - b[0]) / D * 8, z=mz + nz * 13 + (a[1] - b[1]) / D * 8, tx=mx, tz=mz, alto=1.5))
 for nombre, c in [('silo', 'silo'), ('estanque', 'estanque')]:
     l = [l for l in de(c) if l['r'] > 3][1]
     auto(nombre, l, 32 + l['r'], 5, l['r'] + 2)
