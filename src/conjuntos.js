@@ -4,6 +4,7 @@
 // De lejos, cada edificio es una caja con los mismos colores pintados por piso.
 // Para sumar otra villa: su JSON en data/conjuntos y su nombre en data/conjuntos/indice.json; no se toca el código.
 import { compactaPasos } from './dist.js';
+import { Lista } from './lista.js';
 import { anotaCierro } from './cierros_vistos.js';
 import { anotaTono } from './cierros_color.js';
 import * as THREE from 'three';
@@ -136,12 +137,15 @@ void main() {
 
 // --- armado de piezas: cajas sin cara de abajo y losas inclinadas (escaleras), con color y luz por vértice.
 class Pieza {
-  constructor() { this.pos = []; this.nrm = []; this.col = []; this.luz = []; this.pat = []; this.dibujo = 0; }
+  constructor() { this.pos = new Lista(); this.nrm = new Lista(); this.col = new Lista(); this.luz = new Lista(64); this.pat = new Lista(64); this.dibujo = 0; }
   quad(a, b, c, d, n, col, luz = 0) { // los seis vértices de una vez: sin arreglos de paso, que al armar una villa eran millones
-    const d0 = this.dibujo, x = n[0], y = n[1], z = n[2], r = col[0], g = col[1], v = col[2];
-    this.pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]);
-    this.nrm.push(x, y, z, x, y, z, x, y, z, x, y, z, x, y, z, x, y, z); this.col.push(r, g, v, r, g, v, r, g, v, r, g, v, r, g, v, r, g, v);
-    this.luz.push(luz, luz, luz, luz, luz, luz); this.pat.push(d0, d0, d0, d0, d0, d0);
+    const P = this.pos.cabe(18), N = this.nrm.cabe(18), C = this.col.cabe(18), L = this.luz.cabe(6), T = this.pat.cabe(6), x = n[0], y = n[1], z = n[2], r = col[0], g = col[1], v = col[2];
+    let i = this.pos.n, j = this.luz.n;
+    P[i] = a[0]; P[i + 1] = a[1]; P[i + 2] = a[2]; P[i + 3] = b[0]; P[i + 4] = b[1]; P[i + 5] = b[2]; P[i + 6] = c[0]; P[i + 7] = c[1]; P[i + 8] = c[2];
+    P[i + 9] = a[0]; P[i + 10] = a[1]; P[i + 11] = a[2]; P[i + 12] = c[0]; P[i + 13] = c[1]; P[i + 14] = c[2]; P[i + 15] = d[0]; P[i + 16] = d[1]; P[i + 17] = d[2];
+    for (const fin = i + 18; i < fin; i += 3) { N[i] = x; N[i + 1] = y; N[i + 2] = z; C[i] = r; C[i + 1] = g; C[i + 2] = v; }
+    for (const fin = j + 6; j < fin; j++) { L[j] = luz; T[j] = this.dibujo; }
+    this.pos.n = this.nrm.n = this.col.n = i; this.luz.n = this.pat.n = j;
   }
   // t (largo), y (alto), s (ancho). arriba: color de la cara de arriba (si no, el mismo).
   caja(t0, t1, y0, y1, s0, s1, col, { arriba = col, luz = 0, abajo = false } = {}) {
@@ -166,11 +170,11 @@ class Pieza {
   }
   geometria() {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nrm, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    g.setAttribute('aLuz', new THREE.Float32BufferAttribute(this.luz, 1));
-    if (this.pat.some((v) => v)) g.setAttribute('aPat', new THREE.Float32BufferAttribute(this.pat, 1));
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos.f32(), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.nrm.f32(), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(this.col.f32(), 3));
+    g.setAttribute('aLuz', new THREE.BufferAttribute(this.luz.f32(), 1));
+    const pat = this.pat.f32(); if (pat.some((v) => v)) g.setAttribute('aPat', new THREE.BufferAttribute(pat, 1));
     return g;
   }
 }
@@ -528,7 +532,7 @@ function* ficha(F, C, ax, az, y0) { // cede después de cada lado
     const A = P[i], B = P[(i + 1) % N], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 0.05) continue;
     const d = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], nn = A2 > 0 ? [d[1], -d[0]] : [-d[1], d[0]], rumbo = ((Math.atan2(nn[0], -nn[1]) * 180) / Math.PI + 360) % 360;
     const R = { ...F.fachada }; // reglas del lado
-    g.marcas.push([i, g.luz.length, L, nn]);
+    g.marcas.push([i, g.luz.n, L, nn]);
     for (const r of F.lados || []) {
       const dif = r.hacia == null ? 0 : Math.min(...[].concat(r.hacia).map((h) => Math.abs(((rumbo - h + 540) % 360) - 180)));
       if (dif <= (r.tol ?? 45) && L >= (r.min ?? 0) && L <= (r.max ?? 1e9) && (!r.lados || r.lados.includes(i))) Object.assign(R, r);
@@ -648,7 +652,7 @@ function* ficha(F, C, ax, az, y0) { // cede después de cada lado
     q(0, L, H, H + hpar, 0, col(rem.color, mur)); g.quad(pt(0, H + hpar, 0), pt(L, H + hpar, 0), pt(L, H + hpar, -0.25), pt(0, H + hpar, -0.25), [0, 1, 0], col(rem.color, mur));
     yield;
   }
-  g.marcas.push([-1, g.luz.length]);
+  g.marcas.push([-1, g.luz.n]);
   // techo plano
   const tri = THREE.ShapeUtils.triangulateShape(P.map(([x, z]) => new THREE.Vector2(x, z)), []), tc = col(rem.techo || 'techo');
   for (const [a, b, c] of tri) { const v = [a, b, c].map((k) => [P[k][0], y0 + H + 0.05, P[k][1]]); g.quad(v[0], v[1], v[2], v[2], [0, 1, 0], tc); }
@@ -712,12 +716,13 @@ function fichaLejos(F, C, ax, az, y0, g) {
   for (let k = 0; k < g.marcas.length - 1; k++) {
     const [i, ini, L, nn, hz, min_ventanas] = g.marcas[k], fin = g.marcas[k + 1][1];
     const franja = (ya, yb) => { // el primer paño es el fondo; el resto lo tapa según su superficie
+      const P = g.pos.a, N = g.nrm.a, C = g.col.a, V = g.luz.a;
       const A = L * (yb - ya); let base = null, s = 0; const o = [0, 0, 0, 0]; if (A <= 0) return null;
       for (let v = ini; v < fin; v += 6) {
-        const p = v * 3; if (g.nrm[p] * nn[0] + g.nrm[p + 2] * nn[1] < 0.98) continue;
-        const u = Math.hypot(g.pos[p + 3] - g.pos[p], g.pos[p + 5] - g.pos[p + 2]), a = g.pos[p + 1] - y0, b = g.pos[p + 7] - y0, h = Math.min(b, yb) - Math.max(a, ya); if (h <= 0) continue;
-        if (!base) { base = [g.col[p], g.col[p + 1], g.col[p + 2], g.luz[v]]; continue; }
-        const w = (u * h) / A; s += w; for (let q = 0; q < 3; q++) o[q] += w * g.col[p + q]; o[3] += w * g.luz[v];
+        const p = v * 3; if (N[p] * nn[0] + N[p + 2] * nn[1] < 0.98) continue;
+        const u = Math.hypot(P[p + 3] - P[p], P[p + 5] - P[p + 2]), a = P[p + 1] - y0, b = P[p + 7] - y0, h = Math.min(b, yb) - Math.max(a, ya); if (h <= 0) continue;
+        if (!base) { base = [C[p], C[p + 1], C[p + 2], V[v]]; continue; }
+        const w = (u * h) / A; s += w; for (let q = 0; q < 3; q++) o[q] += w * C[p + q]; o[3] += w * V[v];
       }
       if (!base) return null; const m = s > 1 ? 1 / s : 1, r = Math.max(0, 1 - s); return base.map((c, q) => c * r + o[q] * m);
     };
@@ -1047,9 +1052,9 @@ export class Conjuntos {
     }
     if (lejos) ch.lejos = true; else { ch.detalle = true; for (const m of ch.mallas) m.mesh.visible = m.lejos ? d >= 420 : d < 420; }
   }
-  _distChunk(ch) {
-    const [ix, iz] = ch.id.split('_').map(Number);
-    return Math.hypot((ix + 0.5) * 250 - (this._px ?? 0), (iz + 0.5) * 250 - (this._pz ?? 0));
+  _distChunk(ch) { // se pregunta por cada trozo en cada cuadro: su centro se calcula una vez
+    if (ch.cx === undefined) { const [ix, iz] = ch.id.split('_').map(Number); ch.cx = (ix + 0.5) * 250; ch.cz = (iz + 0.5) * 250; }
+    return Math.hypot(ch.cx - (this._px ?? 0), ch.cz - (this._pz ?? 0));
   }
   *_preparaEdificios(v, rec) {
     const C = v.colores, cerca = v.cerca_m || 600, hf = this.hf, mat = this._matDe(v, rec, false), ox = rec.ox, oz = rec.oz;
@@ -1124,7 +1129,7 @@ export class Conjuntos {
       const pz = yield* ficha(F, v.colores, ox, oz, y0); yield;
       const pl = yield* fichaLejos(F, v.colores, ox, oz, y0, pz); yield;
       const g = pz.geometria(), mesh = new THREE.InstancedMesh(g, mat, 1);
-      partes.push([ed, lisa.luz.length, pl.luz.length]); for (const k of ['pos', 'nrm', 'col', 'luz', 'pat']) for (const q of pl[k]) lisa[k].push(q);
+      partes.push([ed, lisa.luz.n, pl.luz.n]); for (const k of ['pos', 'nrm', 'col', 'luz', 'pat']) lisa[k].suma(pl[k]);
       mesh.position.set(ox, 0, oz);
       mesh.setMatrixAt(0, new THREE.Matrix4()); mesh.name = `${v.id}:${F.numero}`;
       this.group.add(mesh); this.trisFichas = (this.trisFichas || 0) + g.attributes.position.count / 3;
@@ -1150,7 +1155,7 @@ export class Conjuntos {
       }
     }
     // Todas las versiones de lejos del conjunto van en una malla; su índice lleva solo las que están lejos.
-    const gl = lisa.geometria(), ix = new THREE.BufferAttribute(new (lisa.luz.length > 65535 ? Uint32Array : Uint16Array)(lisa.luz.length), 1); gl.setIndex(ix);
+    const gl = lisa.geometria(), ix = new THREE.BufferAttribute(new (lisa.luz.n > 65535 ? Uint32Array : Uint16Array)(lisa.luz.n), 1); gl.setIndex(ix);
     const ml = new THREE.InstancedMesh(gl, mat, 1); ml.setMatrixAt(0, new THREE.Matrix4()); ml.position.set(ox, 0, oz); ml.name = `${v.id}:lisas`; ml.visible = false;
     gl.computeBoundingSphere(); gl.setDrawRange(0, 0); this.group.add(ml);
     const il = { mesh: ml, partes, geoPropia: true }; this.lejos.push(il); rec.lejos.push(il);
