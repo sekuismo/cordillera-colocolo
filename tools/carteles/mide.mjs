@@ -6,7 +6,10 @@ import { createRequire } from 'node:module';
 import { servir } from '../pruebas_gpu/servidor.mjs';
 import { gz, zonasDe, dentro, RAIZ, ZONA, Rejilla } from './consultas.mjs';
 import { universo } from './instituciones.mjs';
-import { leerZona } from '../../src/equipamiento.js';
+import { registerHooks } from 'node:module';
+import { pathToFileURL } from 'node:url';
+registerHooks({ resolve: (q, c, n) => (q === 'three' ? { url: pathToFileURL(path.join(RAIZ, 'vendor/three.module.min.js')).href, shortCircuit: true } : n(q, c)) });
+const { leerZona } = await import('../../src/equipamiento.js');
 const { chromium } = createRequire(import.meta.url)('playwright');
 const G = new Rejilla(64), equip = [];
 for (const [f, i, k] of zonasDe('data/equip')) for (const o of leerZona(JSON.parse(gz(f)), i, k).obj) { equip.push(o); const xs = o.P.map((q) => q[0]), zs = o.P.map((q) => q[1]); G.pon(o, Math.min(...xs) - 2, Math.min(...zs) - 2, Math.max(...xs) + 2, Math.max(...zs) + 2); }

@@ -148,7 +148,7 @@ const U = universo(M);
 R.inst = { total: U.length, ya: 0, puestas: 0, sin: 0, porTipo: {} };
 const enMuro = (x, z, nx, nz, w) => { // ¿cabe una placa de ancho w en este plano, sin nada delante?
   for (const f of [-0.45, 0, 0.45]) { const qx = x + nz * w * f + nx * 0.35, qz = z - nx * w * f + nz * 0.35; if (S.pisa(qx, qz, 0) || M.arbol(qx, qz, 0.7) || M.bloque(qx, qz, 0) || M.casa(qx, qz, 0) || M.edificio(qx, qz, 0)) return false; }
-  for (const f of [-0.4, 0, 0.4]) for (const d of [0.5, 1.2, 2, 3]) if (M.cierro(x + nz * w * f + nx * d, z - nx * w * f + nz * d, 0.3)) return false; // ni detrás de otro cierro
+  for (const f of [-0.4, 0, 0.4]) for (let d = 0.35; d < 6; d += 0.5) if (M.cierro(x + nz * w * f + nx * d, z - nx * w * f + nz * d, 0.3)) return false; // ni detrás de otro cierro
   return libreDeCartel(x, z, w / 2 + 1);
 };
 function porton(o) { // como equipamiento_formas.js: el punto de la reja más cercano a la línea que sale de la puerta

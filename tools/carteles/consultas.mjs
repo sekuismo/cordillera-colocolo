@@ -63,7 +63,7 @@ export async function abre(mundo) {
       for (const [ti, p] of l) {
         const [x, z] = W.rejilla.size ? W.mover(ti, p[0], p[1]) : p;
         if (ti === 3) arboles.pon([x, z], x - 3, z - 3, x + 3, z + 3);
-        else if (!abierto(x, z, p[2], p[3])) { const h = p[3] / 2, ax = x - Math.cos(p[2]) * h, az = z + Math.sin(p[2]) * h, bx = x + Math.cos(p[2]) * h, bz = z - Math.sin(p[2]) * h; cierros.pon([ax, az, bx, bz], Math.min(ax, bx) - 2, Math.min(az, bz) - 2, Math.max(ax, bx) + 2, Math.max(az, bz) + 2); }
+        else if (!abierto(p[0], p[1], p[2], p[3])) { const h = p[3] / 2, ax = x - Math.cos(p[2]) * h, az = z + Math.sin(p[2]) * h, bx = x + Math.cos(p[2]) * h, bz = z - Math.sin(p[2]) * h; cierros.pon([ax, az, bx, bz], Math.min(ax, bx) - 2, Math.min(az, bz) - 2, Math.max(ax, bx) + 2, Math.max(az, bz) + 2); } // abre según el lugar original
       }
     }
     vol.arbol = vol.cierro = null;
