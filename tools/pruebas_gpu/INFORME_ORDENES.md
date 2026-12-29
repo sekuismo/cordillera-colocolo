@@ -1,6 +1,22 @@
 # Menos órdenes de dibujo
 
-Rama `claude/nube-ordenes`. Medido sin tarjeta gráfica (Chromium + SwiftShader, 640 × 360, `?q=lo`), base = `main` sin tocar.
+**Ojo: estos cambios ya están en `main`** (commit `905d224`, publicado mientras se medía), con el armado además repartido por tiempo. **No hay que unir esta rama**; queda por el programa de medición y este informe.
+
+`main` en `3220bb9`, medido con el mismo programa (incluye además otros cambios posteriores):
+
+| Lugar (a pie) | Órdenes | Triángulos (mil) | render ms | render frenado |
+|---|---|---|---|---|
+| Centro | 131 | 687 | 1,3 | 5,4 |
+| Maipú | 103 | 637 | 1,2 | 4,8 |
+| Árboles | 171 | 909 | 1,7 | 6,7 |
+| Barrio | 164 | 510 | 1,2 | 5,0 |
+| La Florida | 127 | 858 | 1,4 | 6,7 |
+
+Sin errores en consola. La imagen y la huella de `main` no se compararon aquí.
+
+Lo de abajo es la rama contra su base (`9e9acb2`).
+
+Rama `claude/nube-ordenes`. Medido sin tarjeta gráfica (Chromium + SwiftShader, 640 × 360, `?q=lo`), base = `main` en `9e9acb2`.
 
 ## Resultado
 
