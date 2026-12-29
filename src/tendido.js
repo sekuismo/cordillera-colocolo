@@ -126,29 +126,55 @@ export function marcasPoste(J, px, pz, mt, hw) {
   return m;
 }
 
+// Las casas a menos de 45 m de un poste, juntadas una sola vez: buildingNear en cada punto era lo más caro del armado.
+function casasCerca(P, x, z) {
+  const C = P.types[5].cell, n = Math.ceil(40 / C), i = Math.floor(x / C), j = Math.floor(z / C), out = [];
+  for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) {
+    const l = P.real[5].get((i + a) * 65536 + j + b); if (!l) continue;
+    for (let k = 0; k < l.length; k += 5) {
+      const q = -l[k + 3], L = Math.floor(q / 1000) * 0.1, W = (q - Math.floor(q / 1000) * 1000) * 0.1, r = 45 + (L + W) / 2;
+      if (Math.abs(l[k] - x) > r || Math.abs(l[k + 1] - z) > r) continue;
+      const g = l[k + 2] % (2 * Math.PI);
+      out.push(l[k], l[k + 1], Math.cos(g), Math.sin(g), L / 2, W / 2, Math.floor(l[k + 4]));
+    }
+  }
+  return out;
+}
+// ¿Cae (x, z) a menos de m metros de alguna? Devuelve los pisos de la más alta, o 0.
+function pisos(H, x, z, m) {
+  let n = 0;
+  for (let k = 0; k < H.length; k += 7) {
+    const ox = x - H[k], oz = z - H[k + 1];
+    if (Math.abs(H[k + 2] * ox - H[k + 3] * oz) < H[k + 4] + m && Math.abs(H[k + 3] * ox + H[k + 2] * oz) < H[k + 5] + m && H[k + 6] > n) n = H[k + 6];
+  }
+  return n;
+}
+
 // Más casas con su cable del poste al alero, sin pasar por encima de otra casa, un árbol grande ni bajo un tablero.
 export function acometidas(J, lado, p, tx, tz, hw) {
-  const E = J.ps, P = lado.props; if (!P || !P.buildingNear) return;
+  const P = lado.props; if (!P || !P.real) return;
+  let H = null;
   for (let n = 0; n < 3; n++) {
     const sentido = n === 1 ? -1 : 1, desde = sentido > 0 ? 2 * hw + 1.5 : 0.8, hasta = sentido > 0 ? 2 * hw + 13 : 11, corre = azar(p.x, p.z, 80 + n) * 28 - 14;
     if (azar(p.x, p.z, 84 + n) > 0.75) continue;
+    H ||= casasCerca(P, p.x, p.z);
     for (let d = desde; d < hasta; d += 1.6) {
       const ex = p.x + p.ax * d * sentido + tx * corre, ez = p.z + p.az * d * sentido + tz * corre;
-      if (!P.buildingNear(ex, ez, 0.6, 24)) continue;
+      if (!pisos(H, ex, ez, 0.6)) continue;
       const A = [p.x, p.y + 6.6 + 0.7 * azar(ex, ez, 88), p.z], B = [ex, lado.hf.height(ex, ez, true) + 2.9, ez], f = 0.1 + 0.45 * azar(ex, ez, 89);
-      if (libreVano(lado, A, B, f)) pon(J, A, B, 0.016, f, 1, 0);
+      if (libreVano(lado, H, A, B, f)) pon(J, A, B, 0.016, f, 1, 0);
       break;
     }
   }
 }
-export function libreVano(lado, A, B, f) {
-  const P = lado.props;
+function libreVano(lado, H, A, B, f) {
+  const M = punto(A, B, f, 0.5);
+  if (lado.tapa && lado.tapa(M[0], M[2], 8)) return false;
   for (let t = 0.1; t < 0.71; t += 0.05) {
-    const q = punto(A, B, f, t), e = P.buildingNear(q[0], q[2], 0.05, 24);
-    if (e && q[1] - lado.hf.height(q[0], q[2], true) < 2.7 * e.floors + 0.8) return false;
-    if (lado.tapa && lado.tapa(q[0], q[2], 8)) return false;
+    const q = punto(A, B, f, t), n = pisos(H, q[0], q[2], 0.05);
+    if (n && q[1] - lado.hf.height(q[0], q[2], true) < 2.7 * n + 0.8) return false;
   }
-  const m = punto(A, B, f, 0.5); return !copaGrande(P, m[0], m[2]);
+  return !copaGrande(lado.props, M[0], M[2]);
 }
 
 // ---------- sombreadores ----------
