@@ -71,10 +71,10 @@ void hueso(int h, Cuerpo q, inout vec3 p, inout vec3 n) {
     else if (q.pose == 4.0) { a = 0.42; c = 0.95; m = 0.2; b = 0.06; }
     else if (q.pose == 5.0) { a = 0.16; b = 0.12 + max(0.0, q.grueso); } // brazos cruzados: el antebrazo va atravesado, abajo
     else if (q.pose == 6.0) { float v = sin(t * 2.6); a = (k == 0 ? 0.30 : 0.55) + 0.16 * v; c = k == 0 ? 0.95 : 0.65; m = 0.75; }
-    else if (q.pose == 7.0) { a = 0.50; c = 0.72; m = 0.10; b = 0.03; }
+    else if (q.pose == 7.0) { a = 0.46; c = 0.56; m = 0.10; b = 0.03; }
     else if (q.pose == 8.0 && k == 0) { a = 0.20 + 0.12 * q.A * cg; c = 0.45; b = 0.08; }
     else if (q.pose == 9.0 && k == 0) { a = 0.16 + 0.04 * sin(q.f); c = 0.45; b = 0.12; }
-    else if ((q.pose == 10.0 && k == 0) || (q.pose == 11.0 && k == 1)) { a *= 0.25; c = 0.12; b = 0.20; }
+    else if ((q.pose == 10.0 && k == 0) || (q.pose == 11.0 && k == 1)) { a *= 0.25; c = 0.12; b = q.cabeza > 1.1 ? 0.80 : 0.24; }
     else if (q.pose == 12.0) { if (k == 0) { a = 0.30; c = 0.75; b = 0.22; } else { a = 0.55; c = 0.95; m = 1.5; b = 0.0; } }
     vec3 U = vec3(lado * sin(b), -cos(a) * cos(b), sin(a) * cos(b)), F = normalize(vec3(lado * (sin(b) * 0.5 - m * 0.5), -cos(a + c), sin(a + c)));
     if (q.pose == 5.0) F = normalize(vec3(-lado * 0.93, k == 0 ? 0.08 : 0.20, k == 0 ? 0.36 : 0.30));

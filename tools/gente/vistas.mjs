@@ -10,7 +10,7 @@ const LUGARES = { // [lon, lat, hora]
 };
 const [sal, cual, nombres] = process.argv.slice(2), nueva = cual === 'nueva';
 fs.mkdirSync(sal, { recursive: true });
-const J = await abre({ puerto: 8300 + (process.pid % 600), q: nueva ? 'q=hi' : 'q=hi&gente=0', w: 960, h: 540 });
+const J = await abre({ puerto: 8300 + (process.pid % 600), q: `q=${process.env.Q || 'hi'}` + (nueva ? '' : '&gente=0'), w: 960, h: 540 });
 for (const nombre of nombres.split(',')) {
   const t0 = Date.now(), [lon, lat, hora] = LUGARES[nombre];
   await J.pag.evaluate(([lon, lat, hora]) => {

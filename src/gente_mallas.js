@@ -234,7 +234,7 @@ export function* armaMallas() {
   }
   // Lejos: cabeza y tronco en un parche, las dos piernas en otro y los dos brazos en otro (entre uno y otro, filas en un punto).
   uno('lejos', () => {
-    L.tubo(6, 4, (i, j) => { const [y, rx, rz] = [[0.86, 0.16, 0.10], [1.14, 0.14, 0.095], [1.42, 0.19, 0.095], [1.55, 0.068, 0.085], [1.71, 0.02, 0.03]][j]; return { p: elipse([0, y, 0], rx, rz, angulo(i, 6)), h: j < 1 ? H.pelvis : j < 3 ? H.pecho : H.cabeza, m: j < 3 ? M.torso : M.cara, s: j < 3 ? 1 : 0, u: y }; });
+    L.tubo(6, 4, (i, j) => { const [y, rx, rz] = [[0.86, 0.16, 0.10], [1.40, 0.19, 0.095], [1.50, 0.060, 0.065], [1.62, 0.090, 0.105], [1.71, 0.058, 0.072]][j]; return { p: elipse([0, y, 0], rx, rz, angulo(i, 6)), h: j < 1 ? H.pelvis : j < 2 ? H.pecho : H.cabeza, m: j < 2 ? M.torso : j < 4 ? M.cara : M.pelo, s: j < 2 ? 1 : 0, u: y }; });
     // Cada miembro es un cono: ancho arriba y en punta abajo. Filas: el de un lado, dos puntos (un puente sin área) y el otro.
     const par = (f) => L.tubo(6, 4, (i, j) => f(j < 2 ? -1 : 1, j === 0 || j > 2, angulo(i, 6)));
     par((s, arriba, t) => ({ p: elipse([s * 0.085, arriba ? 0.93 : 0, 0], arriba ? 0.088 : 0, arriba ? 0.10 : 0, t), h: arriba ? (s < 0 ? H.musloI : H.musloD) : (s < 0 ? H.canillaI : H.canillaD), m: M.pierna, s: 0.6, u: arriba ? 0 : 1 }));
