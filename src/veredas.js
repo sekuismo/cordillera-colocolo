@@ -112,33 +112,35 @@ export class Veredas {
       const k = i + '_' + j; if (!this.hay.has(k) || this.zonas.has(k)) continue;
       const zona = { lista: false }; this.zonas.set(k, zona);
       fetch(new URL(k + '.bin', this.base)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
-        .then((datos) => { this._lee(datos, k); zona.lista = true; if (this.alCargar) this.alCargar(i * S, j * S, S); })
+        .then(async (datos) => { await this._lee(datos, k); zona.lista = true; if (this.alCargar) this.alCargar(i * S, j * S, S); })
         .catch((e) => console.warn('veredas', k, e));
     }
   }
-  _lee(datos, zona) {
+  // Se lee de a pocos milisegundos, en rejillas aparte que se suman al final: hasta entonces no se ve ni se pisa nada de la zona.
+  async _lee(datos, zona) {
     // Cada paño une dos cortes seguidos: [x, z, nx, nz, franja, vereda, resto, marcas] × 2.
-    const v = new DataView(datos), n = v.getUint32(0, true); let p = 4;
+    const v = new DataView(datos), n = v.getUint32(0, true), nuevas = { baldosas: new Map(), rejilla: new Map() }; let p = 4, fin = performance.now() + 3;
     for (let r = 0; r < n; r++) {
+      if (r % 16 === 0 && performance.now() > fin) { await new Promise((ok) => setTimeout(ok, 0)); fin = performance.now() + 3; }
       const m = v.getUint16(p, true); p += 2; let antes = null, pav = null, am = false;
       if (m) { let ancho = 0; for (let i = 0; i < m; i++) ancho = Math.max(ancho, v.getUint8(p + i * 14 + 11) / 10); am = amarilla([v.getUint32(p, true) / 100, v.getUint32(p + 4, true) / 100], ancho); }
       for (let i = 0; i < m; i++, p += 14) {
         const a = (v.getUint16(p + 8, true) / 65536) * Math.PI * 2;
         const e = [v.getUint32(p, true) / 100, v.getUint32(p + 4, true) / 100, Math.cos(a), Math.sin(a), v.getUint8(p + 10) / 10, v.getUint8(p + 11) / 10, v.getUint8(p + 12) / 10, v.getUint8(p + 13)];
         if (pav === null) pav = !(e[7] & 2) && pavimentada(e); // el bandejón queda como está
-        if (antes) { const q = [antes, e]; q.zona = zona; q.pav = pav; q.am = am; this._pon(q); }
+        if (antes) { const q = [antes, e]; q.zona = zona; q.pav = pav; q.am = am; this._pon(q, nuevas); }
         antes = e;
       }
     }
-    for (const mapa of [this.baldosas, this.rejilla]) for (const [h, l] of mapa) mapa.set(h, l.slice()); // al tamaño justo: ocupan la mitad
+    for (const m of ['baldosas', 'rejilla']) for (const [h, l] of nuevas[m]) { const ya = this[m].get(h); this[m].set(h, ya ? ya.concat(l) : l.slice()); } // al tamaño justo: ocupan la mitad
   }
-  _pon(q) {
+  _pon(q, { baldosas, rejilla }) {
     const [a, b] = q, k = Math.floor(a[0] / T) + ',' + Math.floor(a[1] / T);
-    let l = this.baldosas.get(k); if (!l) this.baldosas.set(k, (l = [])); l.push(q);
+    let l = baldosas.get(k); if (!l) baldosas.set(k, (l = [])); l.push(q);
     const wa = a[4] + a[5] + a[6], wb = b[4] + b[5] + b[6];
     const xs = [a[0], b[0], a[0] + a[2] * wa, b[0] + b[2] * wb], zs = [a[1], b[1], a[1] + a[3] * wa, b[1] + b[3] * wb];
     for (let i = Math.floor(Math.min(...xs) / G); i <= Math.floor(Math.max(...xs) / G); i++) for (let j = Math.floor(Math.min(...zs) / G); j <= Math.floor(Math.max(...zs) / G); j++) {
-      const h = i * 65536 + j; let c = this.rejilla.get(h); if (!c) this.rejilla.set(h, (c = [])); c.push(q);
+      const h = i * 65536 + j; let c = rejilla.get(h); if (!c) rejilla.set(h, (c = [])); c.push(q);
     }
   }
   // Si (x, z) está sobre una vereda o franja: { s: metros desde la calzada, total, franja, vereda, nx, nz }. Si no, null.
