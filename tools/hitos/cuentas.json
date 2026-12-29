@@ -2,7 +2,7 @@
  "cuentas": {
   "nacional": {
    "ordenes": 64,
-   "triangulos": 276578,
+   "triangulos": 276314,
    "suma": [
     2,
     13087
@@ -10,14 +10,14 @@
    "hitos": {
     "tris": 2323,
     "trisLejos": 10764,
-    "peor": 2.6000000000931323,
-    "ms": 55.3000000002794,
-    "cuadros": 47
+    "peor": 3.599999999627471,
+    "ms": 56.40000000037253,
+    "cuadros": 46
    }
   },
   "monumental": {
-   "ordenes": 71,
-   "triangulos": 350675,
+   "ordenes": 82,
+   "triangulos": 396428,
    "suma": [
     2,
     12527
@@ -25,14 +25,14 @@
    "hitos": {
     "tris": 1763,
     "trisLejos": 10764,
-    "peor": 2.6000000000931323,
-    "ms": 61.40000000037253,
-    "cuadros": 52
+    "peor": 3.599999999627471,
+    "ms": 63.10000000055879,
+    "cuadros": 51
    }
   },
   "fantasilandia": {
-   "ordenes": 102,
-   "triangulos": 409741,
+   "ordenes": 103,
+   "triangulos": 407731,
    "suma": [
     2,
     18271
@@ -40,14 +40,14 @@
    "hitos": {
     "tris": 7507,
     "trisLejos": 10764,
-    "peor": 2.6000000000931323,
-    "ms": 75.80000000121072,
-    "cuadros": 65
+    "peor": 3.599999999627471,
+    "ms": 78.99999999906868,
+    "cuadros": 67
    }
   },
   "planetario": {
-   "ordenes": 83,
-   "triangulos": 320780,
+   "ordenes": 84,
+   "triangulos": 319001,
    "suma": [
     2,
     12546
@@ -55,14 +55,14 @@
    "hitos": {
     "tris": 1782,
     "trisLejos": 10764,
-    "peor": 2.6000000000931323,
-    "ms": 78.60000000149012,
-    "cuadros": 67
+    "peor": 5.5,
+    "ms": 84.69999999925494,
+    "cuadros": 69
    }
   },
   "historianatural": {
-   "ordenes": 78,
-   "triangulos": 442301,
+   "ordenes": 79,
+   "triangulos": 437984,
    "suma": [
     2,
     14602
@@ -70,14 +70,14 @@
    "hitos": {
     "tris": 3838,
     "trisLejos": 10764,
-    "peor": 2.6000000000931323,
-    "ms": 84.90000000130385,
-    "cuadros": 74
+    "peor": 5.5,
+    "ms": 94.3999999994412,
+    "cuadros": 77
    }
   },
   "artequin": {
-   "ordenes": 81,
-   "triangulos": 414759,
+   "ordenes": 82,
+   "triangulos": 412747,
    "suma": [
     2,
     13605
@@ -85,14 +85,14 @@
    "hitos": {
     "tris": 2841,
     "trisLejos": 10764,
-    "peor": 2.6000000000931323,
-    "ms": 87.50000000139698,
-    "cuadros": 76
+    "peor": 5.5,
+    "ms": 97.29999999981374,
+    "cuadros": 79
    }
   },
   "bellasartes": {
    "ordenes": 193,
-   "triangulos": 1048235,
+   "triangulos": 1040956,
    "suma": [
     2,
     14594
@@ -100,14 +100,14 @@
    "hitos": {
     "tris": 3830,
     "trisLejos": 10764,
-    "peor": 2.6000000000931323,
-    "ms": 94.20000000158325,
-    "cuadros": 80
+    "peor": 5.5,
+    "ms": 103.79999999981374,
+    "cuadros": 83
    }
   },
   "memoria": {
-   "ordenes": 86,
-   "triangulos": 553625,
+   "ordenes": 87,
+   "triangulos": 551042,
    "suma": [
     2,
     14252
@@ -115,14 +115,14 @@
    "hitos": {
     "tris": 3488,
     "trisLejos": 10764,
-    "peor": 2.6000000000931323,
-    "ms": 100.60000000102445,
-    "cuadros": 86
+    "peor": 5.5,
+    "ms": 111.5,
+    "cuadros": 89
    }
   },
   "vega": {
-   "ordenes": 134,
-   "triangulos": 886352,
+   "ordenes": 127,
+   "triangulos": 820040,
    "suma": [
     2,
     11435
@@ -130,14 +130,14 @@
    "hitos": {
     "tris": 671,
     "trisLejos": 10764,
-    "peor": 2.6000000000931323,
-    "ms": 102.30000000074506,
-    "cuadros": 89
+    "peor": 5.5,
+    "ms": 113.20000000018626,
+    "cuadros": 92
    }
   },
   "uc": {
-   "ordenes": 122,
-   "triangulos": 830529,
+   "ordenes": 123,
+   "triangulos": 828273,
    "suma": [
     2,
     12640
@@ -145,14 +145,14 @@
    "hitos": {
     "tris": 1876,
     "trisLejos": 10764,
-    "peor": 2.6000000000931323,
-    "ms": 107.00000000046566,
-    "cuadros": 92
+    "peor": 5.5,
+    "ms": 120.3999999994412,
+    "cuadros": 95
    }
   },
   "sacramentinos": {
    "ordenes": 102,
-   "triangulos": 630353,
+   "triangulos": 633981,
    "suma": [
     2,
     14515
@@ -160,14 +160,14 @@
    "hitos": {
     "tris": 3751,
     "trisLejos": 10764,
-    "peor": 4,
-    "ms": 114.1000000005588,
-    "cuadros": 95
+    "peor": 5.5,
+    "ms": 128.3999999994412,
+    "cuadros": 99
    }
   },
   "dominicos": {
-   "ordenes": 66,
-   "triangulos": 451641,
+   "ordenes": 65,
+   "triangulos": 411985,
    "suma": [
     2,
     11720
@@ -175,14 +175,14 @@
    "hitos": {
     "tris": 956,
     "trisLejos": 10764,
-    "peor": 4,
-    "ms": 117,
-    "cuadros": 97
+    "peor": 5.5,
+    "ms": 130,
+    "cuadros": 101
    }
   },
   "movistar": {
-   "ordenes": 85,
-   "triangulos": 412736,
+   "ordenes": 82,
+   "triangulos": 401353,
    "suma": [
     2,
     18271
@@ -190,9 +190,9 @@
    "hitos": {
     "tris": 7507,
     "trisLejos": 10764,
-    "peor": 4,
-    "ms": 129.60000000009313,
-    "cuadros": 108
+    "peor": 5.5,
+    "ms": 143.69999999552965,
+    "cuadros": 114
    }
   },
   "filomena": {
@@ -205,14 +205,14 @@
    "hitos": {
     "tris": 412,
     "trisLejos": 10764,
-    "peor": 4,
-    "ms": 130.60000000009313,
-    "cuadros": 110
+    "peor": 5.5,
+    "ms": 144.39999999571592,
+    "cuadros": 116
    }
   },
   "santalaura": {
-   "ordenes": 94,
-   "triangulos": 637359,
+   "ordenes": 91,
+   "triangulos": 602171,
    "suma": [
     2,
     11827
@@ -220,14 +220,14 @@
    "hitos": {
     "tris": 1063,
     "trisLejos": 10764,
-    "peor": 4,
-    "ms": 132.8000000002794,
-    "cuadros": 113
+    "peor": 5.5,
+    "ms": 146.5999999968335,
+    "cuadros": 119
    }
   },
   "cepal": {
    "ordenes": 75,
-   "triangulos": 521928,
+   "triangulos": 520375,
    "suma": [
     2,
     12506
@@ -235,9 +235,9 @@
    "hitos": {
     "tris": 1742,
     "trisLejos": 10764,
-    "peor": 4,
-    "ms": 137.39999999990687,
-    "cuadros": 116
+    "peor": 5.5,
+    "ms": 150.09999999590218,
+    "cuadros": 122
    }
   }
  },
