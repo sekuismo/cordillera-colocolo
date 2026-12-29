@@ -52,7 +52,8 @@ const conj = new Map();
 for (const e of J.conjuntos?.ed || []) { const p = rect(e.x, e.z, Math.atan2(-Math.sin(e.rumbo), Math.cos(e.rumbo)), e.largo / 2, e.ancho / 2); mete(conj, p, p); }
 
 // ¿Calzada, vereda, edificio grande? Las casas van aparte porque algunas se pueden quitar.
-const calzada = (x, z, m = 0) => calles.pisa(x, z, m) || (!!urban && urban.dentro(x, z) && urban.via(x, z));
+const enVia = (x, z) => !!urban && urban.dentro(x, z) && urban.via(x, z);
+const calzada = (x, z, m = 0) => calles.pisa(x, z, m) || enVia(x, z) || (m > 0 && !!urban && urban.dentro(x, z) && (enVia(x + m, z) || enVia(x - m, z) || enVia(x, z + m) || enVia(x, z - m))); // en el centro, la calzada es la de urban.js
 const vereda = (x, z) => !!veredas.en(x, z) || (!(urban && urban.dentro(x, z)) && calles.pisa(x, z, 1.6));
 const grande = (x, z) => {
   if (urban && urban.dentro(x, z) && urban.edificioEn(x, z)) return true;
@@ -78,7 +79,7 @@ function tapadas(p) {
 }
 const quita = (l) => { for (const h of l) quitadas.add(h); };
 // Un punto para una columna o pilar: fuera de la calzada y de lo que queda en pie.
-const paloLibre = (x, z, r) => !calzada(x, z, r) && !grande(x, z) && !casaEn(x, z, r, quitadas);
+const paloLibre = (x, z, r) => !calzada(x, z, r + 0.2) && !grande(x, z) && !casaEn(x, z, r, quitadas);
 
 // La calle más cercana a un punto: punto del eje, tangente, medio ancho y distancia.
 function calle(x, z) {
@@ -273,7 +274,10 @@ for (const t of techos) {
   const c = centro(t.p), m = muestras(t.p, A > 2000 ? 4 : 1.5);
   if (m.filter(([x, z]) => grande(x, z)).length > m.length * 0.3) { cuenta('techos sobre un edificio grande (no se dibujan)'); continue; }
   if (m.filter(([x, z]) => calzada(x, z, -0.5)).length > m.length * 0.5) { cuenta('techos sobre la calzada (no se dibujan)'); continue; }
-  const h = alturaDe(t.t, A, c[0], c[1]);
+  let h = alturaDe(t.t, A, c[0], c[1]);
+  // los que vuelan sobre una calle (pórticos, pasarelas de acceso) van a lo menos a 4,2 m
+  const borde = t.p.flatMap(([ax, az], i) => { const [bx, bz] = t.p[(i + 1) % t.p.length], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5) || 1; return Array.from({ length: n }, (_, k) => [ax + (bx - ax) * k / n, az + (bz - az) * k / n]); });
+  if (h < 4.2 && [...borde, ...m].some(([x, z]) => calzada(x, z, -0.1))) { h = 4.2; cuenta('techos subidos a 4,2 m porque vuelan sobre una calle'); }
   // pilares en el borde, cada 6 m, hacia adentro si caen en la vereda
   const P = t.p, signo = area(P) > 0 ? 1 : -1, pal = [];
   const pon = (x, z) => { if (paloLibre(x, z, 0.2) && !pal.some((q) => Math.hypot(q[0] - x, q[1] - z) < 2.2)) pal.push([x, z]); };
@@ -328,21 +332,47 @@ for (const o of copas) {
 }
 
 // ---------- salida ----------
-for (const h of quitadas) Zo(h.zona).q.add(h);
+const { leerZona, molde } = await import(path.join(repo, 'src/servicentros.js'));
 const dm = (v) => Math.round(v * 10);
 const salida = path.join(repo, 'data/servicentros'); fs.rmSync(salida, { recursive: true, force: true }); fs.mkdirSync(salida, { recursive: true });
 let total = 0, mayor = 0; const lista = [], casasQuitadas = {};
-for (const [k, z] of porZona) {
-  if (!z.b.length && !z.t.length && !z.w.length && !z.q.size && !z.a.length) continue;
+const hechas = new Map();
+function zonaJSON(k, z) {
   const [i, j] = k.split('_').map(Number), x0 = i * Z, z0 = j * Z, P = (p) => p.flatMap(([x, y]) => [dm(x - x0), dm(y - z0)]), M = (a) => Math.round(a * 1000) / 1000;
-  const q = [...z.q]; casasQuitadas[k] = q.length;
-  const j2 = {
+  return {
     b: z.b.map((o) => ({ b: o.b, n: o.n || undefined, h: o.h, T: o.T.map(P), c: P(o.c), i: o.i.flatMap(([x, y, a, l]) => [dm(x - x0), dm(y - z0), M(a), dm(l)]), s: o.s && [dm(o.s[0] - x0), dm(o.s[1] - z0), M(o.s[2]), dm(o.s[3]), dm(o.s[4])], t: o.t && [dm(o.t[0] - x0), dm(o.t[1] - z0), M(o.t[2])], p: o.p && P(o.p), f: P(o.f) })),
     t: z.t.map((o) => ({ h: Math.round(o.h * 10) / 10, k: o.k, P: P(o.P), c: P(o.c) })),
     w: z.w.map((o) => [dm(o.x - x0), dm(o.z - z0), dm(o.h), dm(o.r), o.k, o.f, o.aa]),
-    q: q.flatMap((h) => [Math.round((h.x - x0) * 16), Math.round((h.z - z0) * 16)]), // casas que no se dibujan
+    q: [],
     a: z.a.map(P), // donde se abren los cierros
   };
+}
+for (const [k, z] of porZona) if (z.b.length || z.t.length || z.w.length || z.a.length) hechas.set(k, zonaJSON(k, z));
+// última pasada con la malla que de verdad se dibuja: la casa que todavía la atraviese tampoco se dibuja
+const antes = quitadas.size;
+for (const [k, j2] of hechas) {
+  const [i, j] = k.split('_').map(Number);
+  for (const o of leerZona(j2, i, j).obj) {
+    const M = molde(o, hf, calles, false), r = o.k === 'w' ? 30 : 90, vecinas = [...cerca(rejilla, o.x, o.z, r)].filter((h) => !quitadas.has(h));
+    if (!vecinas.length) continue;
+    for (let t = 0; t < M.length; t += 30) {
+      const P = [0, 10, 20].map((d) => [M[t + d] + o.x, M[t + d + 1], M[t + d + 2] + o.z]);
+      const L = Math.max(Math.hypot(P[1][0] - P[0][0], P[1][2] - P[0][2]), Math.hypot(P[2][0] - P[0][0], P[2][2] - P[0][2]), Math.abs(P[2][1] - P[0][1])), n = Math.min(40, Math.max(2, Math.ceil(L / 0.6)));
+      for (let a = 0; a <= n; a++) for (let b = 0; a + b <= n; b++) {
+        const u = a / n, v = b / n, x = P[0][0] * (1 - u - v) + P[1][0] * u + P[2][0] * v, z = P[0][2] * (1 - u - v) + P[1][2] * u + P[2][2] * v;
+        const h = casaEn(x, z, -0.1, quitadas); if (!h) continue;
+        const alto = P[0][1] * (1 - u - v) + P[1][1] * u + P[2][1] * v - hf.height(x, z, true);
+        if (alto > 0.3 && alto < Math.floor(h.alto) * 2.6 + 0.7) quitadas.add(h);
+      }
+    }
+  }
+}
+cuenta('casas quitadas en la última pasada (rozaban un borde)', quitadas.size - antes);
+for (const h of quitadas) Zo(h.zona).q.add(h);
+for (const [k, z] of porZona) {
+  const j2 = hechas.get(k) || (z.q.size ? zonaJSON(k, z) : null); if (!j2) continue;
+  const [i, j] = k.split('_').map(Number), q = [...z.q]; casasQuitadas[k] = q.length;
+  j2.q = q.flatMap((h) => [Math.round((h.x - i * Z) * 16), Math.round((h.z - j * Z) * 16)]); // casas que no se dibujan
   const c = zlib.gzipSync(Buffer.from(JSON.stringify(j2)), { level: 9 });
   fs.writeFileSync(path.join(salida, k + '.bin'), c); total += c.length; mayor = Math.max(mayor, c.length); lista.push(k);
 }

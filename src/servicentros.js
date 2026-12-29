@@ -31,7 +31,7 @@ void main() {
   vec3 c = vCol * (uSunColor * max(dot(N, uSunDir), 0.0) * shade + amb * (0.95 + 0.25 * N.y));
   if (N.y < -0.5) c += vCol * dot(uSunColor, vec3(0.333)) * 0.16; // bajo un techo llega la luz que rebota en el patio
   float noche = clamp((0.156 - uSunDir.y) / 0.19, 0.0, 1.0);
-  c += vCol * min(vLuz, 1.0) * noche * 0.85;                            // alumbrado por los focos
+  c += vCol * min(vLuz, 1.0) * noche * 1.3;                            // alumbrado por los focos
   c = mix(c, vCol * (1.0 + 1.1 * noche), clamp(vLuz - 1.0, 0.0, 1.0));  // focos, cifras y vitrinas
   c = applyFog(c, cameraPosition.y, vRel, length(vRel));
   gl_FragColor = vec4(c, 1.0);
@@ -192,15 +192,15 @@ function bencinera(M, o, hf, calles, simple) {
     const P = o.p, xs = P.map((q) => q[0]), zs = P.map((q) => q[1]), G = 2;
     for (let i = Math.floor(Math.min(...xs) / G); i < Math.ceil(Math.max(...xs) / G); i++) for (let j = Math.floor(Math.min(...zs) / G); j < Math.ceil(Math.max(...zs) / G); j++) {
       const q = recorta(P, i * G, j * G, (i + 1) * G, (j + 1) * G); if (!q) continue;
-      const cx = (i + 0.5) * G, cz = (j + 0.5) * G; if (calles && calles.pisa(cx, cz, 0.9)) continue;
-      const bajo = bajoTecho(cx, cz), tono = 0.95 + 0.1 * azar(cx, cz, 1), col = [PATIO[0] * tono, PATIO[1] * tono, PATIO[2] * tono], luz = bajo ? 0.45 : 0.08;
+      const cx = (i + 0.5) * G, cz = (j + 0.5) * G; if (calles && calles.pisa(cx, cz, 1.3)) continue;
+      const bajo = bajoTecho(cx, cz), tono = 0.95 + 0.1 * azar(cx, cz, 1), col = [PATIO[0] * tono, PATIO[1] * tono, PATIO[2] * tono], luz = bajo ? 0.75 : 0.1;
       const v = q.map(([x, z]) => [x - x0, Y(x, z) + 0.05, z - z0]);
       for (let k = 2; k < v.length; k++) tri(M, v[0], v[k], v[k - 1], col, luz);
     }
   }
   for (const p of o.T) { // cubierta: cara de abajo blanca, canto de la marca
     const r = rel(p);
-    losa(M, r, techo, techo + 0.9, BLANCO, 0.4, GRIS_CLARO, K.canto);
+    losa(M, r, techo, techo + 0.9, BLANCO, 0.75, GRIS_CLARO, K.canto);
     if (simple) continue;
     const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]);
     let n = 0; // focos cuadrados en la cara de abajo
@@ -219,7 +219,7 @@ function bencinera(M, o, hf, calles, simple) {
       }
     }
   }
-  for (const [x, z] of o.c) caja(M, x - x0, z - z0, 0, 0.19, 0.19, Y(x, z) - 0.2, techo, BLANCO, 0.35);
+  for (const [x, z] of o.c) caja(M, x - x0, z - z0, 0, 0.19, 0.19, Y(x, z) - 0.2, techo, BLANCO, 0.65);
   if (!simple) for (const i of o.i) { // islas de hormigón con sus surtidores
     const y = Y(i.x, i.z), a = i.x - x0, b = i.z - z0;
     caja(M, a, b, i.a, i.l / 2, 0.6, y - 0.2, y + 0.15, HORM, 0.45);
@@ -264,8 +264,8 @@ function bencinera(M, o, hf, calles, simple) {
         const filas = [['93', 0], ['95', 1], ['97', 2], ['DI', 3]];
         for (const [et, k] of filas) {
           const v = H - 1.9 - k * (H - 3) / 4, precio = String(1180 + k * 45 + Math.floor(azar(o.x, o.z, k + 11) * 40) - (k === 3 ? 330 : 0));
-          escribe(M, et, 0.34, (u, w) => F(u - 0.52, w + v), o.m === 1 || o.m === 0 ? OSCURO : BLANCO, 1.1, 0.42);
-          escribe(M, precio.length > 3 ? precio[0] + '.' + precio.slice(1) : precio, 0.48, (u, w) => F(u + 0.2, w + v - 0.06), cifra, 1.5, 0.95);
+          escribe(M, et, 0.3, (u, w) => F(u - 0.6, w + v), o.m === 1 || o.m === 0 ? OSCURO : BLANCO, 1.1, 0.3);
+          escribe(M, precio.length > 3 ? precio[0] + '.' + precio.slice(1) : precio, 0.48, (u, w) => F(u + 0.22, w + v - 0.06), cifra, 1.5, 1.0);
         }
     }
   }
@@ -330,7 +330,7 @@ function copa(M, o, hf, simple) {
   quad(M, P(-0.45, 0), P(0.45, 0), P(0.45, 2), P(-0.45, 2), [0.07, 0.09, 0.1], 0);
   if (o.aa) for (const g of [0, Math.PI]) { // letras azules alrededor del estanque
     const alto = Math.min(th * 0.3, 1.3);
-    escribe(M, 'AGUAS ANDINAS', alto, (u, v) => { const a = g - u / (R + 0.05); return [Math.cos(a) * (R + 0.05), yt + th * 0.18 + v, Math.sin(a) * (R + 0.05)]; }, AZUL, 0.2, R * 2.6);
+    escribe(M, 'AGUAS ANDINAS', alto, (u, v) => { const a = g - u / (R + 0.05); return [Math.cos(a) * (R + 0.05), yt + th * 0.18 + v, Math.sin(a) * (R + 0.05)]; }, AZUL, 0.2, R * 2);
   }
 }
 // El molde de un objeto, en coordenadas relativas a (o.x, o.z); simple: la versión de lejos.
