@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { CELL } from './overlay.js';
+import * as T from './tendido.js'; // el tendido santiaguino; ?tendido=0 lo apaga
 
 const PASO = 36, ANTES = 3, AVANCE = 4, OTRO_LADO = 44, VANO = 62, JUNTO = 14; // m: separación, cuánto antes se empieza a buscar, avance, desde dónde se acepta el lado del frente, vano máximo, poste que se comparte
 const TROZO = 512, VE_POSTE = 900, VE_CABLE = 430, VE_HALO = 1500;
@@ -21,7 +22,7 @@ const VANO_CAMPO = 100; // m: vano máximo en calles de campo
 const AUTO = 30; // m a la redonda de una autopista o troncal sin cables
 const TORRES_R = 200, TORRES_N = 11, ESQUINA = 30; // m y número de torres (5 pisos o más) alrededor desde el que va soterrado; alcance del cruce en esquinas
 const TRAFO = 1, ROLLO = 2, FAROL = 4, GRANDE = 8; // marcas del poste (iB.w)
-const azar = (x, z, n) => { let h = (Math.imul(Math.round(x * 4), 73856093) ^ Math.imul(Math.round(z * 4), 19349663) ^ Math.imul(n, 83492791)) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h >>> 8) / 16777216; };
+const azar = T.azar;
 
 // --- el poste tipo: x a lo largo de la calle, z hacia la calzada. aT: 0 fijo, 1 altura en fracción del poste, 2 altura desde
 // la punta y solo en los altos, 3 transformador, 4 brazo (z en fracción de su largo), 5 luminaria (z desde la punta), 6 su vidrio,
@@ -43,13 +44,17 @@ function plantilla() {
     cara(P(0, 0, 0), P(1, 0, 0), P(1, 1, 0), P(0, 1, 0), [0, 0, -1], k); cara(P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1), [0, 0, 1], k);
   };
   tronco(-0.4, 0.15, 0.19, 1, 0.085, 0.105, 0, 1);
+  const aro = (y, h, a, b) => { const e = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (let i = 0; i < 4; i++) { const p = e[i], q = e[(i + 1) % 4], P = (o, k) => [[o[0] * a, y + k, o[1] * b], 2.5]; cara(P(p, -h), P(q, -h), P(q, h), P(p, h), [(p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2]); } }; // cuatro lados, sin tapas
+  if (T.TENDIDO) { aro(6.02, 0.045, 0.125, 0.155); aro(7.45, 0.34, 0.06, 0.2); } // abrazadera del manojo y soporte de la baja tensión
   caja(0, BRAZO_Y + 0.42, 0.5, 0.06, 0.07, 1, 4, 0.84);          // brazo, algo levantado
   caja(0, BRAZO_Y + 0.88, 0.28, 0.26, 0.09, 0.62, 5, 0.04, 6);  // luminaria plana, con el vidrio abajo
   caja(0, -0.28, 0, 0.09, 0.11, 1.9, 2);                        // cruceta de la media tensión
-  for (const z of [-0.85, 0, 0.85]) caja(0, -0.13, z, 0.07, 0.2, 0.07, 2);
+  for (const z of [-0.85, 0, 0.85]) if (T.TENDIDO) { // aisladores: cuatro caras, sin tapas
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const P = (u, v) => [[0.04 * a - 0.04 * b * u, v, z + 0.04 * b + 0.04 * a * u], 2]; cara(P(-1, -0.23), P(1, -0.23), P(1, -0.03), P(-1, -0.03), [a, 0, b]); }
+  } else caja(0, -0.13, z, 0.07, 0.2, 0.07, 2);
   caja(0.42, 8.7, 0, 0.56, 1.0, 0.62, 3);                       // transformador, sobre la baja tensión
-  for (let i = 0; i < 8; i++) { // rollo: un aro de cable colgando junto al atado de abajo, a lo largo de la calle
-    const a = (i / 8) * Math.PI * 2, b = ((i + 1) / 8) * Math.PI * 2, R = 0.42, q = 0.34, P = (g, k) => [[0.55 + Math.cos(g) * k, 5.55 + Math.sin(g) * k, 0.2]];
+  for (let i = 0, N = T.TENDIDO ? 6 : 8; i < N; i++) { // rollo: un aro de cable colgando junto al atado de abajo, a lo largo de la calle
+    const a = (i / N) * Math.PI * 2, b = ((i + 1) / N) * Math.PI * 2, R = 0.42, q = 0.34, P = (g, k) => [[0.55 + Math.cos(g) * k, 5.55 + Math.sin(g) * k, 0.2]];
     cara(P(a, q), P(a, R), P(b, R), P(b, q), [0, 0, 1], 7);
   }
   return { pos, nrm, t };
@@ -64,13 +69,17 @@ const POSTE_VERT = /* glsl */ `
 ${COMMON_VERT}
 attribute float aT;
 ${INST}
-varying vec3 vRel, vN; varying vec2 vXZ; varying float vT, vMetal;
+varying vec3 vRel, vN, vLoc; varying vec2 vXZ; varying float vT, vMetal, vViejo, vNum;
 void main() {
   vec3 p = position; float alto = step(10.0, iA.w); vMetal = marca(4.0);
   if (aT == 1.0) p.y = iA.w; else if (aT == 2.0) p = alto > 0.5 ? p + vec3(0.0, iA.w, 0.0) : vec3(0.0, 1.0, 0.0);
   else if (aT == 3.0) { if (marca(1.0) < 0.5) p = vec3(0.0, 1.0, 0.0); } else if (aT == 4.0) p.z *= iB.z; else if (aT == 7.0) { if (marca(2.0) < 0.5) p = vec3(0.0, 1.0, 0.0); }
   else if (aT >= 5.0) p.z += iB.z - 0.1;
   if (vMetal > 0.5 && (aT == 0.0 || aT == 1.0)) p.xz *= 0.6; // el farol es un fierro delgado
+  vViejo = marca(${T.VIEJO}.0); vLoc = p; vNum = fract(sin(dot(iA.xz, vec2(12.99, 78.23))) * 437.58);
+  if (vViejo > 0.5 && aT >= 2.0) p = vec3(0.0, 1.0, 0.0); // viejo o soporte: el fuste pelado
+  if (marca(${T.DOBLE}.0) > 0.5 && aT == 3.0) p = (p - vec3(0.42, 8.7, 0.0)) * vec3(1.35, 1.15, 1.2) + vec3(0.9, 8.75, 0.0); // el grande, entre los dos postes
+  if (marca(${T.INCL}.0) > 0.5) p.x += (marca(${T.INCL_NEG}.0) > 0.5 ? -${T.LADEO} : ${T.LADEO}) * p.y;
   vec3 q = enPoste(p), wp = (modelMatrix * vec4(q, 1.0)).xyz;
   vRel = wp - cameraPosition; vXZ = wp.xz; vT = aT; vN = vec3(iB.x * normal.z - iB.y * normal.x, normal.y, iB.y * normal.z + iB.x * normal.x);
   gl_Position = logDepth(projectionMatrix * modelViewMatrix * vec4(q, 1.0));
@@ -80,11 +89,18 @@ const POSTE_FRAG = /* glsl */ `
 ${ATMOS_GLSL}
 uniform vec2 uCoreSize;
 uniform sampler2D uShadow;
-varying vec3 vRel, vN; varying vec2 vXZ; varying float vT, vMetal;
+varying vec3 vRel, vN, vLoc; varying vec2 vXZ; varying float vT, vMetal, vViejo, vNum;
 ${NOCHE}
 void main() {
   float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraDe(vRel), dist = length(vRel);
-  vec3 N = normalize(vN), base = vT > 5.5 ? vec3(0.55) : vT > 3.5 ? vec3(0.30, 0.31, 0.32) : vT > 2.5 ? vec3(0.24, 0.26, 0.26) : vec3(0.56, 0.53, 0.47);
+  vec3 N = normalize(vN), base = vT > 5.5 ? vec3(0.55) : vT > 3.5 ? vec3(0.30, 0.31, 0.32) : vT > 2.5 ? vec3(0.24, 0.26, 0.26) : vT > 2.2 ? vec3(0.20, 0.21, 0.22) : vec3(0.56, 0.53, 0.47);
+  if (vViejo > 0.5) base = vec3(0.30, 0.25, 0.19) * (0.85 + 0.3 * vNum);
+  // número pintado, hacia la vereda y la calzada: recuadro amarillo o blanco con sus cifras (tres de cada cinco postes)
+  if (${T.TENDIDO ? 'true' : 'false'} && vT <= 1.0 && vMetal < 0.5 && vNum < 0.6 && abs(vLoc.y - 2.85) < 0.15 && abs(vLoc.x) < 0.085) {
+    base = vNum < 0.4 ? vec3(0.75, 0.55, 0.05) : vec3(0.75);
+    vec2 q = vec2((vLoc.x + 0.072) / 0.036, (vLoc.y - 2.77) / 0.032);
+    if (q.x > 0.0 && q.x < 4.0 && q.y > 0.0 && q.y < 5.0 && fract(q.x) < 0.75 && fract(sin(dot(floor(q) + vNum * 91.0, vec2(12.99, 4.14))) * 43758.5) < 0.6) base = vec3(0.04);
+  }
   vec3 c = base * (uSunColor * max(dot(N, uSunDir), 0.0) * shade + mix(uAmbient, vec3(dot(uAmbient, vec3(0.333))), 0.55) * (0.6 + 0.4 * N.y)); // ambiente menos azul, como en las casas
   if (vT > 5.5 && vT < 6.5) c += vec3(1.0, 0.90, 0.74) * 2.5 * noche();
   c = applyFog(c, cameraPosition.y, vRel, dist);
@@ -161,12 +177,12 @@ export class Postes {
     const p = plantilla(), at = (a, n) => new THREE.Float32BufferAttribute(a, n);
     this.tpl = { position: at(p.pos, 3), normal: at(p.nrm, 3), aT: at(p.t, 1) };
     this.quad = at([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0], 3);
-    const c = [], N = 6; for (let i = 0; i < N; i++) { const a = i / N, b = (i + 1) / N; c.push(a, -1, 0, b, -1, 0, b, 1, 0, a, -1, 0, b, 1, 0, a, 1, 0); }
+    const c = [], N = T.SEGMENTOS; for (let i = 0; i < N; i++) { const a = i / N, b = (i + 1) / N; c.push(a, -1, 0, b, -1, 0, b, 1, 0, a, -1, 0, b, 1, 0, a, 1, 0); }
     this.cinta = at(c, 3);
     const mat = (uniforms, vertexShader, fragmentShader, o) => new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, side: THREE.DoubleSide, ...o });
     this.matPoste = mat(u, POSTE_VERT, POSTE_FRAG);
     this.matHalo = mat({ ...u, uAlto: this.alto }, HALO_VERT, HALO_FRAG, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-    this.matCable = mat({ ...u, uAlto: this.alto }, CABLE_VERT, CABLE_FRAG, { transparent: true, depthWrite: false });
+    this.matCable = mat({ ...u, uAlto: this.alto }, T.TENDIDO ? T.CABLE_VERT(COMMON_VERT) : CABLE_VERT, T.TENDIDO ? T.CABLE_FRAG(ATMOS_GLSL) : CABLE_FRAG, { transparent: true, depthWrite: false });
     this.sol = u.uSunDir;
     // autopistas de OSM, en una rejilla de 64 m; si el archivo no llega, se sigue sin ellas
     this.vias = new Map(); this.listo = false;
@@ -231,7 +247,7 @@ export class Postes {
   // Un poste ya puesto a menos de `r` metros, en esta celda o en las vecinas.
   cerca(J, x, z, r) {
     let m = null, md = r;
-    const busca = (mapa) => { const i = Math.floor(x / 32), j = Math.floor(z / 32); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (const p of mapa.get(a * 65536 + b) || []) { const d = Math.hypot(p.x - x, p.z - z); if (d < md) { md = d; m = p; } } };
+    const busca = (mapa) => { const i = Math.floor(x / 32), j = Math.floor(z / 32); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (const p of mapa.get(a * 65536 + b) || []) { const d = Math.hypot(p.x - x, p.z - z); if (d < md && !p.extra) { md = d; m = p; } } };
     busca(J.ps.mapa);
     if (x - J.x0 < 32 || z - J.z0 < 32 || J.x0 + CELL - x < 32 || J.z0 + CELL - z < 32)
       for (const [k, c] of this.lado.cells) if (k !== J.key && c.postes && Math.abs(c.x0 - J.x0) <= CELL && Math.abs(c.z0 - J.z0) <= CELL) busca(c.postes);
@@ -249,10 +265,10 @@ export class Postes {
       for (const o of sitios) {
         const px = x + nx * s * (hw + o), pz = z + nz * s * (hw + o);
         if (!L._libre(px, pz)) continue;
-        const soterrado = this.juntoAuto(px, pz) || this.soterrado(px, pz), ancha = hw >= 3.4;
+        const soterrado = this.juntoAuto(px, pz) || this.soterrado(px, pz) || (T.TENDIDO && T.sinCables(px, pz)), ancha = hw >= 3.4;
         // media tensión: en las avenidas y en una parte de las calles (por manzanas de 256 m)
         const mt = !soterrado && ancha && (hw >= 5 || azar(Math.floor(px / 256), Math.floor(pz / 256), 1) < 0.55);
-        const marcas = soterrado ? FAROL | (hw >= AVENIDA ? GRANDE : 0) : (mt && azar(px, pz, 2) < 0.14 ? TRAFO : 0) | (azar(px, pz, 3) < 0.13 ? ROLLO : 0);
+        const marcas = soterrado ? FAROL | (hw >= AVENIDA ? GRANDE : 0) : (T.TENDIDO ? T.marcasPoste(J, px, pz, mt, hw) : mt && azar(px, pz, 2) < 0.14 ? TRAFO : 0) | (azar(px, pz, 3) < 0.13 ? ROLLO : 0);
         const p = { x: px, z: pz, y: L.hf.height(px, pz, true), ax: -nx * s, az: -nz * s, H: mt ? ALTO : BAJO, brazo: ancha ? 2.3 : 1.5, marcas, tx, tz, nuevo: true, campo: this.lado.cls(px, pz) !== 5, torres: this.soterrado(px, pz, 4) };
         const k = Math.floor(px / 32) * 65536 + Math.floor(pz / 32), l = E.mapa.get(k); if (l) l.push(p); else E.mapa.set(k, [p]);
         E.lista.push(p); c.lado = s; J.poles++;
@@ -283,13 +299,14 @@ export class Postes {
       const d = Math.hypot(o.x - p.x, o.z - p.z); if (o !== p && d > 8 && d < mq && !(o.marcas & FAROL) && Math.abs(o.tx * tx + o.tz * tz) < 0.6) { mq = d; q = o; }
     }
     if (q) this.tiende(J, p, q, true);
+    if (T.TENDIDO) { T.adorna(J, L, p, x, z, tx, tz, hw); T.acometidas(J, L, p, tx, tz, hw); }
     const P = L.props; if (!P || !P.buildingNear) return;
     // acometidas: del poste al frente de la casa más cercana, hacia el frente y hacia su lado, un poco más adelante o atrás
     for (const [sentido, desde, hasta, corre] of [[1, 2 * hw + 1.5, 2 * hw + 13, -7], [1, 2 * hw + 1.5, 2 * hw + 13, 7], [-1, 0.5, 11, azar(p.x, p.z, 4) * 12 - 6], [1, 2 * hw + 1.5, 2 * hw + 13, azar(p.x, p.z, 8) * 22 - 11]]) {
       for (let d = desde; d < hasta; d += 1.6) {
         const ex = p.x + p.ax * d * sentido + tx * corre, ez = p.z + p.az * d * sentido + tz * corre;
         if (!P.buildingNear(ex, ez, 0.6, 24)) continue;
-        E.cables.push(p.x - J.x0, p.y + 7.2, p.z - J.z0, ex - J.x0, L.hf.height(ex, ez, true) + 2.9, ez - J.z0, 0.008, 0.12 + 0.3 * azar(ex, ez, 5), 2, 0.22);
+        E.cables.push(p.x - J.x0, p.y + 7.2, p.z - J.z0, ex - J.x0, L.hf.height(ex, ez, true) + 2.9, ez - J.z0, T.TENDIDO ? 0.011 : 0.008, 0.12 + 0.3 * azar(ex, ez, 5), 2, 0.22);
         break;
       }
     }
@@ -302,17 +319,20 @@ export class Postes {
     const P = this.lado.props;
     if (P && P.buildingNear) for (const t of [0.25, 0.5, 0.75]) { const e = P.buildingNear(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, 0.3, 30); if (e && e.floors > 2) return; } // no atraviesa edificios
     const f = 0.34 * (Math.min(d, VANO) / PASO) ** 2, mismo = a.ax * b.ax + a.az * b.az < 0 ? -1 : 1, v = azar(a.x + b.x, a.z + b.z, 6);
-    const hilo = (h, z, r, q, n = 1, alto = 0, H = 0) => E.cables.push(a.x + a.ax * z - J.x0, a.y + H * a.H + h, a.z + a.az * z - J.z0, b.x + b.ax * z * mismo - J.x0, b.y + H * b.H + h, b.z + b.az * z * mismo - J.z0, r, f * q, n, alto);
+    const hilo = (h, z, r, q, n = 1, alto = 0, H = 0) => { const [ax, az] = T.ladeo(a, H * a.H + h), [bx, bz] = T.ladeo(b, H * b.H + h); E.cables.push(a.x + a.ax * z + ax - J.x0, a.y + H * a.H + h, a.z + a.az * z + az - J.z0, b.x + b.ax * z * mismo + bx - J.x0, b.y + H * b.H + h, b.z + b.az * z * mismo + bz - J.z0, r, f * q, n, alto); };
     // cuánto tendido hay en la manzana (128 m): 2 muy cargado, 1 medio, 0 liviano
     const u = azar(Math.floor(a.x / 128), Math.floor(a.z / 128), 9), carga = a.torres || b.torres ? 0 : u < 0.39 ? 2 : u < 0.72 ? 1 : 0;
-    // telecomunicaciones: el manojo grueso, los hilos que lo acompañan y a veces otro manojo más abajo o más arriba
-    hilo(6.0, 0.16, 0.034 + 0.024 * v + 0.012 * carga, 1.3);
-    hilo(5.75, -0.16, 0.013, 1.7 + v, [3, 6, 8][carga], [0.45, 0.85, 1.25][carga]);
-    if (carga === 2) hilo(5.25, 0.18, 0.02, 2.4 + v, 4, 0.5);
-    else if (v > 0.6) hilo(5.3, 0.18, 0.012, 2.6);
+    if (T.TENDIDO) T.telecom(J, this.lado, a, b, a.campo && b.campo ? 0 : carga, v, f, cruce);
+    else {
+      // telecomunicaciones: el manojo grueso, los hilos que lo acompañan y a veces otro manojo más abajo o más arriba
+      hilo(6.0, 0.16, 0.034 + 0.024 * v + 0.012 * carga, 1.3);
+      hilo(5.75, -0.16, 0.013, 1.7 + v, [3, 6, 8][carga], [0.45, 0.85, 1.25][carga]);
+      if (carga === 2) hilo(5.25, 0.18, 0.02, 2.4 + v, 4, 0.5);
+      else if (v > 0.6) hilo(5.3, 0.18, 0.012, 2.6);
+    }
     if (cruce) { hilo(7.35, 0.1, 0.01, 1, 3, 0.55); return; }
     // baja tensión: tres a cinco conductores, uno sobre otro
-    hilo(7.45, 0.14, 0.01, 0.9, 3 + carga, [0.6, 0.8, 1.0][carga]);
+    hilo(7.45, 0.14, T.TENDIDO ? 0.012 : 0.01, 0.9, 3 + carga, [0.6, 0.8, 1.0][carga]);
     if (a.H > 10 && b.H > 10) for (const z of [-0.85, 0, 0.85]) hilo(-0.03, z, 0.009, 0.8, 1, 0, 1);
   }
   // Reparte lo de la celda en trozos y entrega sus mallas.
