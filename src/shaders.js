@@ -260,21 +260,25 @@ void main() {
   // Derivadas de pantalla, una sola vez: de aquí salen todos los gradientes de textura y los anchos de línea.
   vec2 dRx = dFdx(vRel.xz), dRy = dFdy(vRel.xz);
   float dyx = dFdx(vRel.y), dyy = dFdy(vRel.y);
-  vec3 alb; vec2 nrg;
+  // Imagen de detalle de las zonas cercanas: reemplaza a la del core (34 m/px) hasta ~5 km, donde el anillo se acaba.
+  float zona = 0.0;
+  if (uZoneSize > 0.0 && w >= 1.0) {
+    float zf = 1.0 - smoothstep(4000.0, 5600.0, length(vRel.xz));
+    vec2 zc = floor(xz / uZoneSize), sl = mod(zc, 4.0);
+    if (zf > 0.0 && all(equal(uZoneSlot[int(sl.y * 4.0 + sl.x)], zc))) zona = zf;
+  }
+  vec3 alb = vec3(0.0); vec2 nrg;
   if (w >= 1.0) { // dentro del área jugable (casi todo lo que se ve): no hace falta leer las texturas de contexto
-    alb = textureGrad(uCoreAlb, uvC, dRx / uCoreSize, dRy / uCoreSize).rgb; nrg = textureGrad(uCoreNrm, uvC, dRx / uCoreSize, dRy / uCoreSize).rg;
+    // Donde la zona cubre del todo, la imagen del core se reemplaza entera: no se lee.
+    if (zona < 1.0) alb = textureGrad(uCoreAlb, uvC, dRx / uCoreSize, dRy / uCoreSize).rgb;
+    nrg = textureGrad(uCoreNrm, uvC, dRx / uCoreSize, dRy / uCoreSize).rg;
   } else {
     alb = textureGrad(uCtxAlb, uvX, dRx / uCtxRect.zw, dRy / uCtxRect.zw).rgb; nrg = textureGrad(uCtxNrm, uvX, dRx / uCtxRect.zw, dRy / uCtxRect.zw).rg;
     if (w > 0.0) { alb = mix(alb, textureGrad(uCoreAlb, uvC, dRx / uCoreSize, dRy / uCoreSize).rgb, w); nrg = mix(nrg, textureGrad(uCoreNrm, uvC, dRx / uCoreSize, dRy / uCoreSize).rg, w); }
   }
-  // Imagen de detalle de las zonas cercanas: reemplaza a la del core (34 m/px) hasta ~5 km, donde el anillo se acaba.
-  if (uZoneSize > 0.0 && w >= 1.0) {
-    float zf = 1.0 - smoothstep(4000.0, 5600.0, length(vRel.xz));
-    vec2 zc = floor(xz / uZoneSize), sl = mod(zc, 4.0);
-    if (zf > 0.0 && all(equal(uZoneSlot[int(sl.y * 4.0 + sl.x)], zc))) {
-      float R = uZoneSize * 4.0;
-      alb = mix(alb, textureGrad(uZoneImg, xz / R, dRx / R, dRy / R).rgb, zf);
-    }
+  if (zona > 0.0) {
+    float R = uZoneSize * 4.0;
+    alb = mix(alb, textureGrad(uZoneImg, xz / R, dRx / R, dRy / R).rgb, zona);
   }
   // Imagen de alta resolución: primero el nivel grueso (~8 km) y encima el fino (~2 km). Cada uno se mezcla según
   // el alfa de su textura (0 donde la tesela todavía no llega) y se desvanece hacia el borde de su anillo.
