@@ -316,23 +316,6 @@ export const FICHAS = {
       O.aguas(F, -9, 9, v - 56, v - 40, 15, 5, vidrio, { eje: 'v', muro: C.gris });
     },
   },
-  gam: {
-    n: 'Centro Cultural Gabriela Mistral (GAM)', nota: '',
-    *forma(O, d, s) {
-      const F = marco(d.o, 148), w = F.W / 2, v = F.D / 2, corten = C.corten, rojizo = [0.27, 0.08, 0.03];
-      // tres cuerpos de acero oxidado con plazas entremedio, todo bajo el gran techo
-      for (const [a, b, h] of [[-w, -w * 0.36, 13], [-w * 0.2, w * 0.3, 15], [w * 0.46, w, 22]]) {
-        O.caja(F, a, b, -v + 2, v - 3, 4.6, h, corten, { est: LAMAS, techo: corten });
-        O.caja(F, a + 1.5, b - 1.5, -v + 3.5, v - 5, 0, 4.6, C.vidrio, { est: VIDRIO, H: 4.6 });
-        yield;
-      }
-      // el techo que vuela sobre las plazas
-      O.caja(F, -w, w * 0.4, -v, v, 17, 19, rojizo, { est: LAMAS, techo: corten, solido: false });
-      O.quad(F.p3(-w, 17, v), F.p3(w * 0.4, 17, v), F.p3(w * 0.4, 17, -v), F.p3(-w, 17, -v), corten);
-      for (let u = -w + 3; u < w * 0.4; u += s ? 30 : 14) for (const vv of [-v + 1.5, v - 1.5]) { const [x, z] = F.p(u, vv); if (Math.hypot(x + d.x0 - 14824, z + d.z0 - 43163) < 2.5) continue; O.vara([x, -O.pie, z], [x, 17, z], 0.35, corten, s ? 3 : 6); O.solidos.push({ c: [x, z], r: 0.4, y: 17 }); }
-      if (!s) { O.letrero(F, 'GAM', w * 0.73, 15.5, v - 2.9, 3.6, corten, C.blanco, 16); }
-    },
-  },
   memoria: {
     n: 'Museo de la Memoria', nota: 'y los Derechos Humanos',
     *forma(O, d, s) {
@@ -376,31 +359,6 @@ export const FICHAS = {
       O.columnas(F, -4.5, 4.5, v + 1.6, 0.9, 5.2, 4, 0.35, C.blanco, { lados_: s ? 5 : 8 });
       O.caja(F, -5.4, 5.4, v - 1, v + 2.3, 5.9, 6.9, C.blanco, { solido: false });
       O.escalinata(F, -4.5, 4.5, v + 0.5, 0.9, C.piedra, 0.5);
-    },
-  },
-  mercado: {
-    n: 'Mercado Central', nota: 'Mapocho',
-    *forma(O, d, s) {
-      const p = planta(d, s, 1.2), F = marco(d.o, 355), crema = [0.62, 0.38, 0.14], fierro = [0.035, 0.075, 0.07];
-      // el perímetro de albañilería con sus portales de arco
-      O.prisma(p, 0, 9, crema, { est: ARCOS, H: 8.4, techo: C.grisClaro, pretil: 0.7 });
-      O.faja(p, 8.7, 9.6, 0.4, C.ladrillo);
-      if (!s) O.faja(p, 0, 0.8, 0.2, C.piedra);
-      yield;
-      // la nave de fierro del centro: techos escalonados y linterna
-      const a = d.p.w1185405146, c = centroDe(a), G = marco(a.map(([x, z]) => [x - c[0], z - c[1]]), 355);
-      const M = { ...G, p3: (u, y, v) => { const q = G.p(u, v); return [c[0] + q[0], y, c[1] + q[1]]; }, p: (u, v) => { const q = G.p(u, v); return [c[0] + q[0], c[1] + q[1]]; }, rect: (u0, u1, v0, v1) => [M.p(u0, v1), M.p(u1, v1), M.p(u1, v0), M.p(u0, v0)] };
-      O.caja(M, -20.5, 20.5, -20.5, 20.5, 9, 12.5, fierro, { est: VIDRIO, H: 3.5, techo: null, solido: false });
-      O.cuatroAguas(M, -20.5, 20.5, -20.5, 20.5, 12.5, 6, C.gris, { arriba: 11.5, alero: 1.2, est: TEJA });
-      O.caja(M, -9, 9, -9, 9, 18.5, 22, fierro, { est: VIDRIO, H: 3.5, techo: null, solido: false });
-      O.cuatroAguas(M, -9, 9, -9, 9, 22, 4.5, C.gris, { arriba: 6, alero: 0.9, est: TEJA });
-      O.torno(c[0], c[1], [[3.2, 26.5], [3.2, 29.5]], 8, fierro, { est: ALTAS, H: 3 });
-      O.cupula(c[0], c[1], 29.5, 3.6, 3, C.gris, { n: 8, pasos: 4 });
-      O.vara([c[0], 32.4, c[1]], [c[0], 35.5, c[1]], 0.18, C.oro);
-      if (!s) {
-        O.letrero(F, 'MERCADO CENTRAL', 0, 7.1, F.D / 2 + 0.2, 1.5, C.ladrillo, C.blanco, 26);
-        for (const u of [-F.W / 2 + 8, F.W / 2 - 8]) O.fronton(F, u - 5, u + 5, F.D / 2 + 0.2, 9.6, 2.4, 1.5, crema, C.ladrillo);
-      }
     },
   },
   vega: {

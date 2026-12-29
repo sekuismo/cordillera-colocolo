@@ -11,4 +11,8 @@ for (const l of E.lugares) {
     console.log(l.id.padEnd(20), String(na).padStart(6), String(nb).padStart(5), a.total.toFixed(1).padStart(6), 'ms, trozo', a.peor.toFixed(1), mal);
   } catch (e) { console.log(l.id, 'ERROR', e.stack.split('\n').slice(0, 4).join(' | ')); }
 }
+const trozos = [];
+for (const l of E.lugares) for (const s of [false, true]) { const g = E._arma(l, s); let r; do { const t = performance.now(); r = g.next(); trozos.push(performance.now() - t); } while (!r.done); }
+trozos.sort((a, b) => a - b);
+console.log('pasos de armado (ya en caliente):', trozos.length, 'mediana', trozos[trozos.length >> 1].toFixed(2), 'ms, p95', trozos[Math.floor(trozos.length * 0.95)].toFixed(2), 'ms, peor', trozos.at(-1).toFixed(2), 'ms');
 console.log('total completos', A, 'simples', B, 'trozo más largo', peor.toFixed(1), 'ms');

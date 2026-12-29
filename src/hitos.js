@@ -136,7 +136,7 @@ export class Hitos {
     }));
     this.group = new THREE.Group(); this.group.name = 'hitos';
     this.env = env; this.manifest = manifest; this.shadowTex = shadowTex;
-    this.cola = []; this.armando = null; this.puestos = ''; this.copia = null; this.cargando = null; this.listo = false;
+    this.cola = []; this.armando = null; this.ux = this.uz = 1e9; this.puestos = ''; this.copia = null; this.cargando = null; this.listo = false;
     this.alCargar = null; this.stats = { tris: 0, trisLejos: 0, peor: 0, ms: 0 };
     this._p = [0, 0];
   }
@@ -234,13 +234,14 @@ export class Hitos {
   _cota(l, fino) {
     const h = (x, z) => (fino ? this.hf.height(x + l.x0, z + l.z0, true) : this.hf.base(x + l.x0, z + l.z0));
     const P = l.d.o, v = [];
-    for (let i = 0; i < P.length; i += Math.max(1, Math.floor(P.length / 24))) v.push(h(P[i][0], P[i][1]));
+    for (let i = 0; i < P.length; i += Math.max(1, Math.floor(P.length / 12))) v.push(h(P[i][0], P[i][1]));
     v.sort((a, b) => a - b);
     const cota = v[v.length >> 1];
     return { cota, pie: Math.min(30, cota - v[0]) + 0.8 };
   }
   *_arma(l, simple) {
     const { cota, pie } = this._cota(l, !simple), O = new this.Obra(pie);
+    yield; // medir la cota tiene su costo
     O.simple = simple;
     yield* l.ficha.forma(O, l.d, simple);
     return { M: Float32Array.from(O.M), solidos: O.solidos, pisos: O.pisos, cota };
@@ -272,6 +273,8 @@ export class Hitos {
     const x = camera.position.x, z = camera.position.z, R = CERCA[this.q], lejos = Math.hypot(x - 15000, z - 44000) > 90000;
     this.group.visible = !lejos; if (lejos) return;
     const t0 = performance.now(), quedan = this.cola.length > 0;
+    // Con todo armado y sin haberse movido, no hay nada que mirar (ni se pide memoria).
+    if (!quedan && !this.armando && !this.copia && Math.abs(x - this.ux) < 8 && Math.abs(z - this.uz) < 8) return;
     // qué lugares van completos ahora (con holgura para no ir y venir en el borde)
     const quiero = [];
     for (const l of this.lugares) {
@@ -284,7 +287,8 @@ export class Hitos {
     quiero.sort((a, b) => a[0] - b[0]);
     const falta = quiero.find(([, l]) => !l.obra);
     const firma = quiero.map(([, l]) => l.id).join();
-    if (!quedan && !falta && !this.copia && firma === this.puestos) return;
+    if (!quedan && !falta && !this.copia && firma === this.puestos) { this.ux = x; this.uz = z; return; }
+    this.ux = this.uz = 1e9;
     const fin = t0 + turno.pide('hitos', PLAZO, quiero.length && quiero[0][0] < 120 ? 2 : 1);
     if (falta) {
       const l = falta[1];
@@ -313,6 +317,7 @@ export class Hitos {
       this._avanza(fin);
     }
     const t = performance.now() - t0; this.stats.ms += t; if (t > this.stats.peor) this.stats.peor = t;
+    this.stats.cuadros = (this.stats.cuadros || 0) + 1;
   }
   _avanza(fin) {
     const a = this.armando;
@@ -329,16 +334,16 @@ export class Hitos {
   }
 
   // ---------- choques ----------
-  *_cerca(x, z, m = 2) {
-    for (const l of this.lugares) {
-      const o = l.obra || l.base; if (!o || Math.abs(x - l.x) > l.r + 30 + m || Math.abs(z - l.z) > l.r + 30 + m) continue;
-      yield [l, o];
-    }
+  // El molde del lugar si el punto está cerca (o null). Se pregunta en cada cuadro: sin armar listas.
+  _molde(l, x, z, m) {
+    const o = l.obra || l.base;
+    return o && Math.abs(x - l.x) <= l.r + 30 + m && Math.abs(z - l.z) <= l.r + 30 + m ? o : null;
   }
   // Corrige (x, z) para que un cuerpo de radio r no atraviese muros, rejas ni pilares. y: altura de las patas.
   choca(x, z, y, r = 0.33) {
     const p = this._p; p[0] = x; p[1] = z;
-    for (const [l, o] of this._cerca(x, z)) {
+    for (const l of this.lugares) {
+      const o = this._molde(l, x, z, 2); if (!o) continue;
       const h = y - o.cota, ox = l.x0, oz = l.z0;
       let px = p[0] - ox, pz = p[1] - oz;
       const sale = (ax, az, bx, bz, m) => {
@@ -372,7 +377,9 @@ export class Hitos {
   // Para quien vuela o va muy rápido: el primer muro que cruza el tramo, o null.
   barre(x, z, y, qx, qz, r = 0.4) {
     let f = 2, nx = 0, nz = 0;
-    for (const [l, o] of this._cerca(x, z, Math.hypot(qx - x, qz - z))) {
+    const largo = Math.hypot(qx - x, qz - z);
+    for (const l of this.lugares) {
+      const o = this._molde(l, x, z, largo); if (!o) continue;
       const h = y - o.cota, ux = x - l.x0, uz = z - l.z0, dx = qx - x, dz = qz - z;
       const tramo = (ax, az, bx, bz) => {
         const ex = bx - ax, ez = bz - az, den = dx * ez - dz * ex; if (Math.abs(den) < 1e-9) return;
@@ -389,7 +396,8 @@ export class Hitos {
   // Sobre un volumen se puede posar, y las escalinatas se suben.
   piso(x, z, y) {
     let alto = -Infinity;
-    for (const [l, o] of this._cerca(x, z)) {
+    for (const l of this.lugares) {
+      const o = this._molde(l, x, z, 2); if (!o) continue;
       const px = x - l.x0, pz = z - l.z0;
       for (const s of o.pisos) if (y > o.cota + s.y - 0.7 && dentro(s.p, px, pz)) alto = Math.max(alto, o.cota + s.y);
       for (const s of o.solidos) if (s.p && y > o.cota + s.y - 1.3 && dentro(s.p, px, pz) && !s.hoyos.some((q) => dentro(q, px, pz))) alto = Math.max(alto, o.cota + s.y);
