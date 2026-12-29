@@ -5,8 +5,11 @@
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { MURO_RIO, BANQUETA, ALTO_BANQUETA, RETIRO } from './carve.js';
+import { Elevados } from './puentes.js';
 
 const CHUNK = 4096, BUILD = 5500, DROP = 8000, HASH = 128, MURO = 256;
+const PASO_MS = 3; // ms por cuadro para armar puentes, torres y tubos
+const PUENTES = typeof location === 'undefined' || new URLSearchParams(location.search).get('puentes') !== '0'; // pasos sobre nivel (puentes.js)
 // Colores en espacio lineal (0–255): el asfalto es el mismo de los caminos pintados sobre el terreno.
 const CONCRETE = [74, 72, 67], ASPHALT = [17, 17, 19], STEEL = [52, 54, 56], WOOD = [46, 31, 18], RAIL = [26, 28, 29], PIPE = [40, 50, 43], MAST = [20, 28, 25];
 // Muros del Mapocho según fotos libres de 2016 y 2017 (Commons): mampostería parda, banqueta de hormigón con canto claro, coronación
@@ -21,10 +24,18 @@ attribute vec4 aInfo; // dos coordenadas en metros (según el tipo), tipo de sup
 varying vec3 vRel, vN, vCol;
 varying vec4 vInfo;
 varying vec2 vXZ;
+#ifdef HONDO
+varying float vW;
+#endif
 void main() {
   vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz;
   vRel = wp - cameraPosition; vN = normal; vCol = color; vInfo = aInfo; vXZ = wp.xz;
   vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = logDepth(p);
+#ifdef HONDO
+  // La profundidad va por píxel (abajo): por vértice, un triángulo que pasa por detrás de la cámara se recortaba y desde
+  // arriba de un paso sobre nivel se veía a través del tablero.
+  vW = p.w; gl_Position.z = 0.0;
+#endif
 #ifdef MURO
   // De lejos la malla del terreno es más gruesa y asomaba en dientes por el muro: se le da hasta 1,5 m de ventaja.
   gl_Position.z = (log2(max(1e-6, 1.0 + p.w - min(1.5, 0.005 * p.w))) * uLogF - 1.0) * p.w;
@@ -37,7 +48,14 @@ uniform sampler2D uShadow, uNoise;
 varying vec3 vRel, vN, vCol;
 varying vec4 vInfo;
 varying vec2 vXZ;
+#ifdef HONDO
+uniform float uLogF;
+varying float vW;
+#endif
 void main() {
+#ifdef HONDO
+  gl_FragDepth = log2(max(1e-6, 1.0 + vW)) * uLogF * 0.5;
+#endif
   // La sombra del relieve se lee por píxel: estas mallas tienen muchos vértices y casi ningún píxel.
   float vShade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraDe(vRel);
   vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
@@ -59,6 +77,14 @@ void main() {
     float post = step(fract(vInfo.x / 2.0), 0.06), bar = step(abs(vInfo.y - 0.94), 0.05) + step(abs(vInfo.y - 0.62), 0.045) + step(abs(vInfo.y - 0.3), 0.045);
     if (post + bar < 0.5 && fwidth(vInfo.y) < 0.35) discard;
     col = post > 0.5 ? vec3(0.42, 0.10, 0.045) : vec3(0.60, 0.60, 0.58);
+  } else if (kind > 7.5 && kind < 8.5) {
+    // Baranda de pasarela: barrotes cada 14 cm, pasamanos y zócalo.
+    float bars = step(fract(vInfo.x / 0.14), 0.22) + step(0.9, vInfo.y) + step(vInfo.y, 0.08);
+    if (bars < 0.5 && fwidth(vInfo.x) < 0.07) discard;
+  } else if (kind > 8.5) {
+    // Escalera: huellas con el canto oscuro cada 17 cm de subida (y = cota).
+    float paso = fract(vInfo.y / 0.17), cerca = 1.0 - smoothstep(0.2, 0.6, fwidth(vInfo.y / 0.17));
+    col *= mix(0.85, paso < 0.3 ? 0.4 : 1.15, cerca);
   } else if (kind > 6.5) {
     // Hiedra que cuelga del muro (y = metros desde el borde, negativo hacia abajo): largo irregular y manchas de hoja.
     vec4 n = texture2D(uNoise, vInfo.xy / vec2(83.0, 29.0)), h = texture2D(uNoise, vInfo.xy / 3.1); // matas anchas y hojas de ~30 cm; de costado la hoja se funde, para que no quede en flecos
@@ -194,10 +220,10 @@ const unpack = (flat) => { const p = new Float64Array(flat.length); for (let i =
 const cellKey = (x, z, size) => Math.floor(x / size) * 8192 + Math.floor(z / size);
 
 export class Infra {
-  constructor({ hf, manifest, env, data, shadowTex, cauces, calles, noise }) {
+  constructor({ hf, manifest, env, data, shadowTex, cauces, calles, noise, agua }) {
     this.calles = calles; this.hf = hf; this.group = new THREE.Group(); this.chunks = new Map(); this.features = new Map(); this.stats = { tris: 0, chunks: 0 }; this._tick = 1;
     const uniforms = { ...env, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uShadow: { value: shadowTex }, uNoise: { value: noise } };
-    this.mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }); this.matMuro = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, defines: { MURO: 1 } });
+    this.mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, defines: PUENTES ? { HONDO: 1 } : {} }); this.matMuro = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, defines: { MURO: 1 } });
     this.lineMat = new THREE.ShaderMaterial({ uniforms: { ...env }, vertexShader: LINE_VERT, fragmentShader: LINE_FRAG, transparent: true, depthWrite: false });
     const feat = (x, z) => { const k = cellKey(x, z, CHUNK); let f = this.features.get(k); if (!f) this.features.set(k, (f = { bridges: [], towers: [], pipes: [], lifts: [] })); return f; };
 
@@ -228,6 +254,8 @@ export class Infra {
         }
       }
     }
+    this.HASH = HASH;
+    this.elevados = PUENTES && calles && calles.tramos ? new Elevados(this, calles, agua || [], manifest) : null;
     // --- alta tensión: cada vértice de la línea es una torre; se orienta según la bisectriz del trazado
     for (const [kv, flat] of data.power) {
       const p = unpack(flat), H = kv >= 400 ? 46 : kv >= 200 ? 38 : kv > 0 && kv < 100 ? 24 : 30, line = [];
@@ -379,6 +407,11 @@ export class Infra {
   // el camino pintado) y entre medio el tablero va recto con una leve contraflecha; nunca queda bajo el suelo.
   _profile(b) {
     if (b.st) return b.st;
+    if (!this.elevados) return (b.st = this._perfilBase(b));
+    this.elevados.resolver(b, (o) => o.base || (o.base = this._perfilBase(o))); // los que cruzan calzadas suben (puentes.js)
+    return b.st;
+  }
+  _perfilBase(b) {
     const hf = this.hf, p = b.pts, n = p.length / 2, st = [];
     let s = 0;
     for (let i = 0; i < n - 1; i++) {
@@ -401,32 +434,124 @@ export class Infra {
       q.y = Math.max(h0 + (h1 - h0) * t + rise * Math.sin(Math.PI * t), gc + (Math.max(gc, ga, gb) - gc + 0.35) * inner) + 0.14;
       q.g = Math.min(gc, ga, gb);
     }
+    for (const q of st) q.s ??= 0;
     b.L = L;
-    return (b.st = st);
+    return st;
   }
 
   // Cota de la calzada del puente que pasa por (x, z), o -Infinity si no hay ninguno.
-  deckAt(x, z) {
-    let best = -Infinity;
+  // Para los tableros elevados: con (dx, dz) solo cuentan para quien va a lo largo (lo que pasa por debajo no se sube), y
+  // con `tope` no cuenta el que queda más arriba que eso (quien va por el tablero de abajo se queda en él). En ellos vale el
+  // tramo más cercano: el más alto de los que alcanzan hacía un escalón en cada pendiente.
+  deckAt(x, z, dx, dz, tope = Infinity) {
+    let best = -Infinity, alto = -Infinity, dif = Infinity; // alto: el tablero elevado que le toca
     const cx = Math.floor(x / HASH), cz = Math.floor(z / HASH);
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
-      const list = this.hash.get((cx + dx) * 8192 + cz + dz); if (!list) continue;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const list = this.hash.get((cx + i) * 8192 + cz + j); if (!list) continue;
       for (const b of list) {
         if (b._q === this._tick) continue; b._q = this._tick;
         const st = this._profile(b), lim = (b.hw + b.walk + 0.25) ** 2;
-        for (let i = 0; i < st.length - 1; i++) {
-          const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez || 1e-6)));
-          const px = x - a.x - ex * t, pz = z - a.z - ez * t;
-          if (px * px + pz * pz <= lim) best = Math.max(best, a.y + (c.y - a.y) * t);
+        let cerca = lim, mio = -Infinity;
+        for (let k = 0; k < st.length - 1; k++) {
+          const a = st[k], c = st[k + 1], ex = c.x - a.x, ez = c.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez || 1e-6)));
+          const px = x - a.x - ex * t, pz = z - a.z - ez * t, d2 = px * px + pz * pz;
+          if (d2 > lim) continue;
+          if (b.elev && (k === 0 || k === st.length - 2)) { // un elevado no sigue más allá de sus puntas
+            const l2 = ex * ex + ez * ez || 1e-6, u = ((x - a.x) * ex + (z - a.z) * ez) / Math.sqrt(l2);
+            if ((k === 0 && u < -0.4) || (k === st.length - 2 && u > Math.sqrt(l2) + 0.4)) continue;
+          }
+          const y = a.y + (c.y - a.y) * t;
+          if (!b.elev) { best = Math.max(best, y); continue; }
+          if (dx !== undefined && Math.abs(ex * dx + ez * dz) < 0.8 * Math.sqrt((ex * ex + ez * ez) * (dx * dx + dz * dz))) continue;
+          if (d2 <= cerca) { cerca = d2; mio = y; }
         }
+        // Con dos tableros encima (calzadas gemelas, rampas que se juntan) vale el más parecido a la cota del que pregunta.
+        if (mio === -Infinity || mio > tope) continue;
+        if (tope === Infinity) alto = Math.max(alto, mio); else if (Math.abs(mio - tope + 1.3) < dif) { dif = Math.abs(mio - tope + 1.3); alto = mio; }
       }
     }
     this._tick = (this._tick | 0) + 1;
-    return best;
+    return Math.max(best, alto);
+  }
+
+  // ¿Queda (x, z) bajo un tablero elevado, o en él, a menos de `alto` m del suelo? Para no plantar ahí postes ni letreros.
+  tapa(x, z, alto = 12) {
+    if (!this.elevados) return false;
+    const cx = Math.floor(x / HASH), cz = Math.floor(z / HASH);
+    let g;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (const b of this.hash.get((cx + dx) * 8192 + cz + dz) || []) {
+      const st = this._profile(b); if (!b.elev) continue;
+      const lim = (b.hw + b.walk + 0.5) ** 2;
+      for (let i = 0; i < st.length - 1; i++) {
+        const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez || 1e-6)));
+        const px = x - a.x - ex * t, pz = z - a.z - ez * t;
+        if (px * px + pz * pz <= lim) { g ??= this.hf.height(x, z, true); if (a.y + (c.y - a.y) * t - b.elev.T < g + alto) return true; }
+      }
+    }
+    return false;
+  }
+
+  // ¿Este pilar (o su cabezal) asomaría por el tablero de otro puente? Entonces no se dibuja.
+  _atraviesa(b, k) {
+    const puntos = [[k.x, k.z]];
+    if (k.viga) for (const s of [-0.9, 0, 0.9]) puntos.push([k.cx - k.tz * s * b.hw, k.cz + k.tx * s * b.hw]);
+    const cx = Math.floor(k.x / HASH), cz = Math.floor(k.z / HASH);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (const o of this.hash.get((cx + dx) * 8192 + cz + dz) || []) {
+      if (o === b) continue;
+      const st = this._profile(o), lim = o.hw + o.walk + 0.3;
+      for (let i = 0; i < st.length - 1; i++) {
+        const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z;
+        for (const [x, z] of puntos) {
+          const t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez || 1e-6)));
+          if (Math.hypot(x - a.x - ex * t, z - a.z - ez * t) > lim) continue;
+          const y = a.y + (c.y - a.y) * t;
+          if (y > k.y0 + 1.8 && y - 1 < k.top + (k.viga ? 0.55 : 0)) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  // Paso sobre nivel: tablero con vigas, barandas, muros en los rellenos bajos y pilares (todo en la misma malla).
+  _elevado(M, b) {
+    const st = b.st, hf = this.hf, { T, escalera, pilas } = b.elev, foot = b.foot, hw = b.hw, ow = hw + b.walk;
+    const pt = (q, side, dy = 0, off = hw) => [q.x - q.tz * side * off * q.m, q.y + dy, q.z + q.tx * side * off * q.m];
+    const suelo = (p) => hf.height(p[0], p[2], true);
+    for (let i = 0; i < st.length - 1; i++) {
+      const a = st[i], c = st[i + 1], gradas = foot && escalera && Math.abs(c.y - a.y) > 0.2 * (c.s - a.s);
+      if (gradas) M.quad(pt(a, 1), pt(a, -1), pt(c, -1), pt(c, 1), CONCRETE, 9, hw, -hw, a.y, c.y);
+      else M.quad(pt(a, 1), pt(a, -1), pt(c, -1), pt(c, 1), foot ? CONCRETE : ASPHALT, foot ? 0 : 1, hw, -hw, a.s, c.s, hw);
+      const losa = foot ? T : 0.45;
+      M.quad(pt(a, 1, -losa, ow), pt(c, 1, -losa, ow), pt(c, -1, -losa, ow), pt(a, -1, -losa, ow), CONCRETE);
+      for (const side of [1, -1]) {
+        if (foot) {
+          M.quad(pt(a, side, -losa, ow), pt(c, side, -losa, ow), pt(c, side, 0, ow), pt(a, side, 0, ow), STEEL);
+          M.quad(pt(a, side), pt(c, side), pt(c, side, 1.1), pt(a, side, 1.1), STEEL, 8, a.s, c.s, 0, 1); continue;
+        }
+        // canto de la losa y barrera de hormigón en una cara, su cara interior y, debajo, una viga por lado
+        M.quad(pt(a, side, -losa, ow), pt(c, side, -losa, ow), pt(c, side, 0.9, ow), pt(a, side, 0.9, ow), CONCRETE);
+        M.quad(pt(a, side), pt(c, side), pt(c, side, 0.9, ow), pt(a, side, 0.9, ow), SIDEWALK);
+        M.quad(pt(a, side, -T, hw * 0.62), pt(c, side, -T, hw * 0.62), pt(c, side, -losa, hw * 0.62), pt(a, side, -losa, hw * 0.62), SIDEWALK);
+      }
+      if (!foot) { // donde el relleno es bajo, muros de contención hasta el suelo (no sobre una calzada que cruce)
+        const ha = a.y - T - a.g, hc = c.y - T - c.g;
+        if (Math.min(ha, hc) < 2.2 && Math.max(ha, hc) > -0.7) for (const side of [1, -1]) {
+          const A = pt(a, side, -0.45, ow - 0.05), C = pt(c, side, -0.45, ow - 0.05);
+          M.quad([A[0], suelo(A) - 0.5, A[2]], [C[0], suelo(C) - 0.5, C[2]], C, A, CONCRETE);
+        }
+      }
+    }
+    for (const q of [st[0], st[st.length - 1]]) M.quad(pt(q, 1, -T, ow), pt(q, -1, -T, ow), pt(q, -1, 0, ow), pt(q, 1, 0, ow), CONCRETE);
+    for (const k of pilas) {
+      if (this._atraviesa(b, k)) continue;
+      M.box(k.x, k.y0, k.z, k.tx, k.tz, k.la, k.an, k.top - k.y0, CONCRETE);
+      if (k.viga) M.box(k.cx, k.top - 0.15, k.cz, k.tx, k.tz, 0.55, hw * 0.9, 0.7, CONCRETE); // cabezal sobre las columnas
+    }
   }
 
   _bridge(M, b) {
-    const st = this._profile(b), hw = b.hw, foot = b.foot, T = foot ? 0.3 : Math.min(2.2, Math.max(0.9, b.L / 26)), S = b.style || {};
+    const st = this._profile(b); if (b.elev) return this._elevado(M, b);
+    const hw = b.hw, foot = b.foot, T = foot ? 0.3 : Math.min(2.2, Math.max(0.9, b.L / 26)), S = b.style || {};
     const ow = hw + b.walk; // borde exterior del tablero: la calzada más la vereda
     const pt = (q, side, dy = 0, off = hw) => [q.x - q.tz * side * off, q.y + dy, q.z + q.tx * side * off];
     const top = S.losa ? CONCRETE : foot ? WOOD : ASPHALT, body = S.losa ? CONCRETE : foot ? RAIL : S.truss || CONCRETE;
@@ -471,7 +596,8 @@ export class Infra {
   }
   // Cepas: una cada ~24 m, donde el tablero queda de verdad en el aire. También las usa rio.js para la espuma.
   _cepas(b) {
-    const st = this._profile(b), S = b.style || {}, T = b.foot ? 0.3 : Math.min(2.2, Math.max(0.9, b.L / 26)), out = []; if (b.foot && !S.losa) return out; // las pasarelas colgantes no llevan
+    const st = this._profile(b); if (b.elev) return [];
+    const S = b.style || {}, T = b.foot ? 0.3 : Math.min(2.2, Math.max(0.9, b.L / 26)), out = []; if (b.foot && !S.losa) return out; // las pasarelas colgantes no llevan
     // Junta de un viaducto en pleno cauce: también lleva cepa (la pone el primero de los puentes que se unen).
     for (const [q, k] of [[st[0], this._kj(b.pts[0], b.pts[1])], [st[st.length - 1], this._kj(b.pts[b.pts.length - 2], b.pts[b.pts.length - 1])]]) {
       const l = this.juntas.get(k), h = q.y - T - q.g; if (l.length > 1 && l[0] === b && h >= 0.8) out.push({ q, x: q.x, z: q.z, h, junta: true });
@@ -586,12 +712,15 @@ export class Infra {
     g.setAttribute('color', new THREE.Uint8BufferAttribute(M.col, 3, true)); g.setAttribute('aInfo', new THREE.Float32BufferAttribute(M.info, 4));
     g.computeBoundingSphere(); return g;
   }
-  _build(key, f) {
+  _build(key, f) { const it = this._arma(key, f); for (;;) { const p = it.next(); if (p.done) return p.value; } }
+  // Lo mismo por pasos: un puente (su perfil o su malla) o una torre a la vez, para que update() lo reparta entre cuadros.
+  *_arma(key, f) {
     const cx = Math.floor(key / 8192), cz = key - cx * 8192, ax = (cx + 0.5) * CHUNK, az = (cz + 0.5) * CHUNK, M = new Mesher(ax, az);
-    for (const b of f.bridges) this._bridge(M, b);
-    for (const t of f.towers) this._tower(M, t);
-    for (const p of f.pipes) this._pipe(M, p);
-    for (const p of f.lifts) this._lift(M, p);
+    for (const b of f.bridges) if (!b.st) { this._profile(b); yield; }
+    for (const b of f.bridges) { this._bridge(M, b); yield; }
+    for (const t of f.towers) { this._tower(M, t); yield; }
+    for (const p of f.pipes) { this._pipe(M, p); yield; }
+    for (const p of f.lifts) { this._lift(M, p); yield; }
     const c = { objects: [], tris: M.pos.length / 9 };
     const place = (o) => { o.position.set(ax, 0, az); o.updateMatrixWorld(); o.matrixAutoUpdate = false; this.group.add(o); c.objects.push(o); };
     if (M.pos.length) place(new THREE.Mesh(this._malla(M), this.mat));
@@ -618,17 +747,22 @@ export class Infra {
     for (const [k, o] of this.muroChunks) if (lejos(k) > 1200) { if (o) { this.group.remove(o); o.geometry.dispose(); } this.muroChunks.delete(k); }
   }
 
-  // Por cuadro: arma (de a una) las celdas cercanas que faltan y suelta las que quedaron lejos.
+  // Por cuadro: arma (de a una y por pasos, hasta PASO_MS) las celdas cercanas que faltan y suelta las que quedaron lejos.
   update(camera) {
     const cam = camera.position, cx = Math.floor(cam.x / CHUNK), cz = Math.floor(cam.z / CHUNK), R = Math.ceil(BUILD / CHUNK);
     this._verMuros(cam);
     let best = null, bd = BUILD;
-    for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
+    if (!this.armando) for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
       const key = (cx + dx) * 8192 + cz + dz; if (this.chunks.has(key) || !this.features.has(key)) continue;
       const d = Math.hypot((cx + dx + 0.5) * CHUNK - cam.x, (cz + dz + 0.5) * CHUNK - cam.z);
       if (d < bd) { bd = d; best = key; }
     }
-    if (best !== null) this.chunks.set(best, this._build(best, this.features.get(best)));
+    if (best !== null) this.armando = { key: best, it: this._arma(best, this.features.get(best)) };
+    if (this.armando) {
+      const t0 = performance.now(); let p;
+      do p = this.armando.it.next(); while (!p.done && performance.now() - t0 < PASO_MS);
+      if (p.done) { this.chunks.set(this.armando.key, p.value); this.armando = null; }
+    }
     for (const [key, c] of this.chunks) {
       const kx = Math.floor(key / 8192), kz = key - kx * 8192;
       if (Math.hypot((kx + 0.5) * CHUNK - cam.x, (kz + 0.5) * CHUNK - cam.z) < DROP) continue;

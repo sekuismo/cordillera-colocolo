@@ -298,6 +298,7 @@ export class Letreros {
       if (o.p === undefined) { o.p = o.k < 0 ? this._esquina(o) : this._senal(o); o.m = o.k < 0 ? this._muro(o) : []; }
       for (const m of o.m) plancha(m.x, m.y, m.z, m.yaw, 0.9, 0.32, 0, this._casilla('muro', o.est, m.p.t, m.p.i, m.p.j, Math.abs(m.p.f) === 1 ? (m.der ? m.p.f : -m.p.f) : m.p.f));
       const p = o.p; if (!p || puestos.some((r) => Math.hypot(r.x - p.x, r.z - p.z) < 1.3)) continue;
+      if (this.tapa && this.tapa(p.x, p.z, 4)) continue; // bajo una rampa o un tablero bajo
       puestos.push(p); this.lista.push(o); const y = this.hf.height(p.x, p.z, true);
       if (o.k < 0) {
         poste(p.x, y, p.z, Math.atan2(-o.a[1], o.a[0]), 3, 0.07, NEGRO);

@@ -1293,6 +1293,7 @@ export class Props {
       const m = ti !== 5 && !fijo && this.veredas ? this.veredas.mover(ti, x, z) : null;
       let px = m ? m[0] : x, pz = m ? m[1] : z;
       if (ti === 6 && Math.floor(l[k + 4]) === 4) { const q = this._apartaCalle(px, pz); px = q[0]; pz = q[1]; }
+      if ((ti === 3 || ti === 6 || ti === 9) && this.sinArbol?.(x, z)) continue; // dentro de una cancha, una piscina o un juego (canchas.js)
       if ((ti === 3 || ti === 6 || ti === 9) && !this.fijos?.has(x + ',' + z) && !this.plantado?.(x, z)) { // en medio de una entrada: al costado (paso.js)
         const q = alLado(px, pz, (X, Z) => this._cabeAlLado(X, Z)); if (q === false) continue; if (q) [px, pz] = q;
       }
@@ -1530,6 +1531,7 @@ export class Props {
         x = (ix + (k + 0.5) / 3) * C; z = (iz + 0.5) * C; rot = 0; dens = 1.1 / Math.max(this.amount, 0.5);
       }
       if (r > dens * this.amount) continue;
+      if (ti !== 5 && this.sinMatas && this.sinMatas(x, z)) continue; // canchas, juegos y piscinas (canchas.js)
       // Nada crece en la calzada ni en las huellas de vehículos (las casas ya se retiran solas de su calle).
       if (ti !== 5 && this.streets) { const st = this.streets.nearest(x, z, 12); if (st && st.d < st.hw + (ti === 0 ? 0.4 : ti >= 3 ? 1.6 : 0.9)) continue; }
       if (ti !== 5 && ti !== 1 && this.canal) { const cn = this.canal.near(x, z); if (cn && cn.d < cn.hw + (ti >= 3 ? 4 : 2.4)) continue; } // ni en los muros de un cauce

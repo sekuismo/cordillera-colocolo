@@ -347,7 +347,7 @@ class Rodado {
         if (k < 0) continue; this._saca(k);
       }
       const p = q.puesto === null ? (q.puesto = this._estaciona(q) || false) : q.puesto; if (!p || !this._libre(p.x, p.z, 2.3) || Math.hypot(p.x - J.x, p.z - J.z) < 5) continue;
-      const r = azar(Math.round(q.x * 31 + q.z * 17)), c = PINTURA[Math.floor(r() * PINTURA.length)], t = r(), y = this._y(p.x, p.z), dy = this._y(p.x + p.fx, p.z + p.fz) - this._y(p.x - p.fx, p.z - p.fz);
+      const r = azar(Math.round(q.x * 31 + q.z * 17)), c = PINTURA[Math.floor(r() * PINTURA.length)], t = r(), y = this._y(p.x, p.z, p.fx, p.fz), dy = this._y(p.x + p.fx, p.z + p.fz, p.fx, p.fz) - this._y(p.x - p.fx, p.z - p.fz, p.fx, p.fz);
       q.g = { fijo: true, f: q, m: 0, ...p, y, inc: Math.atan2(dy, 2), v: 0, wx: 0, wz: 0, debe: 0, freno: 0, pres: this.t < 1.5 ? 1 : 0, sol: this.sol(p.x, y + 1.2, p.z), d, c0: c, c1: c, via: {}, sig: null, n: this.nace_++, largo: 0.9 + r() * 0.17, alto: t < 0.42 ? 1.13 + r() * 0.08 : 0.98 + r() * 0.06 };
       this.lista.push(q.g); this.nfijos++;
     }
@@ -473,8 +473,9 @@ class Rodado {
     }
     return (e.v_ = { carriles });
   }
-  _y(x, z) { const y = this.hf.height(x, z, true); return this.infra ? Math.max(y, Math.min(y + 9, this.infra.deckAt(x, z))) : y; }
-  _camino(P, e) { const s = [0]; for (let k = 1; k < P.length; k++) s.push(s[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); return { P, s, L: s[s.length - 1], y: P.map(([x, z]) => this._y(x, z)), e }; }
+  // (dx, dz): hacia dónde va; lo que pasa bajo un paso sobre nivel no se sube a su tablero.
+  _y(x, z, dx, dz) { const y = this.hf.height(x, z, true); return this.infra ? Math.max(y, Math.min(y + (this.infra.elevados ? 14 : 9), this.infra.deckAt(x, z, dx, dz))) : y; }
+  _camino(P, e) { const s = [0]; for (let k = 1; k < P.length; k++) s.push(s[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); return { P, s, L: s[s.length - 1], y: P.map(([x, z], k) => { const a = P[Math.max(0, k - 1)], b = P[Math.min(P.length - 1, k + 1)]; return this._y(x, z, b[0] - a[0], b[1] - a[1]); }), e }; }
   _pto(c, s, g) { let k = g.k || 1; if (k >= c.s.length) k = c.s.length - 1; while (k < c.s.length - 1 && s > c.s[k]) k++; while (k > 1 && s < c.s[k - 1]) k--; g.k = k; const l = c.s[k] - c.s[k - 1] || 1e-6, t = (s - c.s[k - 1]) / l, a = c.P[k - 1], b = c.P[k]; g.px = a[0] + (b[0] - a[0]) * t; g.pz = a[1] + (b[1] - a[1]) * t; g.py = c.y[k - 1] + (c.y[k] - c.y[k - 1]) * Math.min(1, Math.max(0, t)); }
   // Por dónde sigue: solo hacia adelante o doblando desde la pista que corresponde; nunca en U ni a la izquierda contra el tránsito.
   _sigue(e, c, m) {
@@ -574,7 +575,7 @@ class Rodado {
       }
       this._pto(g.via, g.s, g); let ux = g.px - g.rx, uz = g.pz - g.rz; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l; g.rx = g.px - ux * K.D; g.rz = g.pz - uz * K.D; // el eje trasero sigue al delantero
       const x = g.px - ux * K.eje, z = g.pz - uz * K.eje; g.wx = (x - g.x) / dt; g.wz = (z - g.z) / dt; g.x = x; g.z = z; g.fx = ux; g.fz = uz;
-      if ((g.mira -= dt) <= 0 && (g.v > 0.05 || g.mira < -1)) { g.mira = g.d < 80 ? 0.1 : 0.35; const a = this._y(g.px, g.pz), b = this._y(g.rx, g.rz); g.yq = b + ((a - b) * (K.D - K.eje)) / K.D; g.iq = Math.atan2(a - b, K.D); g.solq = this.sol(x, g.y + 1.2, z); }
+      if ((g.mira -= dt) <= 0 && (g.v > 0.05 || g.mira < -1)) { g.mira = g.d < 80 ? 0.1 : 0.35; const a = this._y(g.px, g.pz, g.fx, g.fz), b = this._y(g.rx, g.rz, g.fx, g.fz); g.yq = b + ((a - b) * (K.D - K.eje)) / K.D; g.iq = Math.atan2(a - b, K.D); g.solq = this.sol(x, g.y + 1.2, z); }
       const q = 1 - Math.exp(-dt * 8); g.y += (g.yq - g.y) * q; g.inc += (g.iq - g.inc) * q; g.sol += (g.solq - g.sol) * q;
     }
   }
