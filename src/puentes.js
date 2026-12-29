@@ -218,7 +218,8 @@ export class Elevados {
     const pares = [];
     let hecho = 0;
     for (const o of cerca) {
-      if (!o.camino) { this._camino(o); if (++hecho % 6 === 0) yield; }
+      if (++hecho % 12 === 0) yield;
+      if (!o.camino) { this._camino(o); if (++hecho % 4 === 0) yield; }
       const q = o.camino, ancho = (b.hw + o.hw) * 0.85 + 0.5;
       if (q.caja[0] > x1 + ancho || q.caja[2] < x0 - ancho || q.caja[1] > z1 + ancho || q.caja[3] < z0 - ancho) continue;
       busca: for (let j = 0; j < q.length; j += 4) {
@@ -430,7 +431,7 @@ export class Elevados {
       let sol = null, motivo = '';
       const prueba = function* (yo, activos, planes) {
         for (const intento of planes) {
-          const r = yo._intento(datos, red, activos, intento, T);
+          const r = yield* yo._intento(datos, red, activos, intento, T);
           yield;
           if (typeof r === 'string') motivo = r; else return r;
         }
@@ -494,7 +495,7 @@ export class Elevados {
   }
 
   // Un intento con pendiente dada: la envolvente de lo exigido sobre el grafo del grupo. Devuelve un texto si no se puede.
-  _intento(datos, nodos, tramos, { p, acceso, escalera }, T) {
+  *_intento(datos, nodos, tramos, { p, acceso, escalera }, T) { // por pasos: los accesos largos miran muchas calles
     for (const n of nodos) n.E = -Infinity;
     for (const t of tramos) for (const i of t.i) { const n = t.d.nodos[i]; n.E = Math.max(n.E, t.req); }
     const hf = this.infra.hf;
@@ -526,6 +527,7 @@ export class Elevados {
           if (typeof r === 'string') return r;
           if (r.subir) { n.E = r.subir; subio = true; continue; }
           accesos.push({ d, fin, pts: r });
+          yield;
         }
       }
       if (!subio) break;
@@ -689,7 +691,7 @@ export class Elevados {
         pilas.push({ x, z, tx: q.tx, tz: q.tz, la, an, y0: hf.height(x, z, true) - 0.8, top: q.y - T - (b.foot ? 0 : 0.5), cx: q.x, cz: q.z, viga: !puso && !b.foot }); puso = true;
       }
       if (puso) ultimo = s;
-      if (++hechas % 6 === 0) yield;
+      if (++hechas % 3 === 0) yield;
     }
     return pilas;
   }

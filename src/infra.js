@@ -679,13 +679,14 @@ export class Infra {
   }
 
   // Paso sobre nivel: tablero con vigas, barandas, muros en los rellenos bajos y pilares (todo en la misma malla).
-  _elevado(M, b) {
+  *_elevado(M, b) { // por pasos: los viaductos largos no caben en uno
     const st = b.st, hf = this.hf, { T, escalera, pilas } = b.elev, foot = b.foot, hw = b.hw, ow = hw + b.walk;
     const pt = (q, side, dy = 0, off = hw) => [q.x - q.tz * side * off * q.m, q.y + dy, q.z + q.tx * side * off * q.m];
     const suelo = (p) => hf.height(p[0], p[2], true);
     const choca = !b.choques; // lo que se dibuja es lo que choca; se anota una sola vez
     if (choca) b.choques = true;
     for (let i = 0; i < st.length - 1; i++) {
+      if (i && i % 6 === 0) yield;
       const a = st[i], c = st[i + 1], gradas = foot && escalera && Math.abs(c.y - a.y) > 0.2 * (c.s - a.s);
       if (gradas) M.quad(pt(a, 1), pt(a, -1), pt(c, -1), pt(c, 1), CONCRETE, 9, hw, -hw, a.y, c.y);
       else M.quad(pt(a, 1), pt(a, -1), pt(c, -1), pt(c, 1), foot ? CONCRETE : ASPHALT, foot ? 0 : 1, hw, -hw, a.s, c.s, hw);
@@ -728,7 +729,7 @@ export class Infra {
   }
 
   _bridge(M, b) {
-    const st = this._profile(b); if (b.elev) return this._elevado(M, b);
+    const st = this._profile(b); if (b.elev) return this._elevado(M, b); // un generador: lo recorre _arma
     const hw = b.hw, foot = b.foot, T = foot ? 0.3 : Math.min(2.2, Math.max(0.9, b.L / 26)), S = b.style || {};
     const ow = hw + b.walk; // borde exterior del tablero: la calzada más la vereda
     const pt = (q, side, dy = 0, off = hw) => [q.x - q.tz * side * off, q.y + dy, q.z + q.tx * side * off];
@@ -884,10 +885,13 @@ export class Infra {
     M.quad(P(0.5, -2.7, -w), P(0.5, -2.7, w), P(0, -2.75, w), P(0, -2.75, -w), ASIENTO); M.quad(P(0, -2.75, -w), P(0, -2.75, w), P(-0.15, -1.9, w), P(-0.15, -1.9, -w), ASIENTO);
   }
 
-  _malla(M) {
+  _malla(M) { const it = this._mallaPasos(M); for (;;) { const p = it.next(); if (p.done) return p.value; } }
+  // Un atributo por paso: en las celdas grandes, pasar todo de una vez se sale del cuadro.
+  *_mallaPasos(M) {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(M.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M.nrm, 3));
-    g.setAttribute('color', new THREE.Uint8BufferAttribute(M.col, 3, true)); g.setAttribute('aInfo', new THREE.Float32BufferAttribute(M.info, 4));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(M.pos, 3)); yield;
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(M.nrm, 3)); yield;
+    g.setAttribute('color', new THREE.Uint8BufferAttribute(M.col, 3, true)); g.setAttribute('aInfo', new THREE.Float32BufferAttribute(M.info, 4)); yield;
     g.computeBoundingSphere(); return g;
   }
   _build(key, f) { const it = this._arma(key, f); for (;;) { const p = it.next(); if (p.done) return p.value; } }
@@ -897,13 +901,13 @@ export class Infra {
     for (const b of f.bridges) if (!b.st) { if (this.elevados) yield* this.elevados.perfil(b, this._base); this._profile(b); yield; }
     // los que se pueden montar sobre cada uno: sus perfiles también van antes de dibujarlo
     if (this.elevados) for (const b of f.bridges) if (b.elev) for (const o of this._juntos(b)) if (!o.st) yield* this.elevados.perfil(o, this._base);
-    for (const b of f.bridges) { this._bridge(M, b); yield; }
+    for (const b of f.bridges) { const g = this._bridge(M, b); if (g) yield* g; yield; }
     for (const t of f.towers) { this._tower(M, t); yield; }
     for (const p of f.pipes) { this._pipe(M, p); yield; }
     for (const p of f.lifts) { this._lift(M, p); yield; }
     const c = { objects: [], tris: M.pos.length / 9 };
     const place = (o) => { o.position.set(ax, 0, az); o.updateMatrixWorld(); o.matrixAutoUpdate = false; this.group.add(o); c.objects.push(o); };
-    if (M.pos.length) place(new THREE.Mesh(this._malla(M), this.mat));
+    if (M.pos.length) place(new THREE.Mesh(yield* this._mallaPasos(M), this.mat));
     if (M.lp.length) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(M.lp, 3)); g.setAttribute('aFade', new THREE.Float32BufferAttribute(M.lf, 1));
