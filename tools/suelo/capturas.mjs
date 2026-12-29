@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const [salida, busqueda = '', cuales = ''] = process.argv.slice(2), PUERTO = +process.env.PUERTO || 8123;
-const vistas = JSON.parse(fs.readFileSync(new URL('vistas.json', import.meta.url))).filter((v) => !cuales || cuales.split(',').includes(v[0]));
+const vistas = JSON.parse(fs.readFileSync(process.env.VISTAS || new URL('vistas.json', import.meta.url))).filter((v) => !cuales || cuales.split(',').includes(v[0]));
 fs.mkdirSync(salida, { recursive: true });
 const nav = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const pag = await nav.newPage({ viewport: { width: 800, height: 450 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
@@ -41,9 +41,9 @@ for (const [nombre, x, z, rumbo] of vistas) {
     J.city.update(c, J.env.elevation); J.infra.update(c); J.env.update(c, 10, 0);
     for (let k = 0; k < 6; k++) J.overlay.update(J.renderer, c.position);
     J.terrain.update(c); J.roadside.update(c); J.objetos?.update(c); J.props.update(c, 0);
-    J.cat.group && (J.cat.group.visible = false); J.vida && (J.vida.group.visible = false);
+    J.cat.group && (J.cat.group.visible = false); J.vida && (J.vida.group.visible = false); J.env.uniforms.uTime.value = 100;
     const gl = J.renderer.getContext(), px = new Uint8Array(4), ms = [];
-    for (let k = 0; k < 7; k++) { const t = performance.now(); J.renderer.render(J.scene, c); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); ms.push(performance.now() - t); }
+    for (let k = 0; k < 21; k++) { const t = performance.now(); J.renderer.render(J.scene, c); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); ms.push(performance.now() - t); }
     J.renderer.info.autoReset = false; J.renderer.info.reset(); J.renderer.render(J.scene, c);
     const ordenes = J.renderer.info.render.calls, triangulos = J.renderer.info.render.triangles; J.renderer.info.autoReset = true;
     const png = J.renderer.domElement.toDataURL('image/png');
@@ -52,7 +52,7 @@ for (const [nombre, x, z, rumbo] of vistas) {
     J.renderer.render(J.scene, c); g.drawImage(J.renderer.domElement, 0, 0);
     const d = g.getImageData(0, 0, can.width, can.height).data; let m = 0;
     for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 40 && d[i + 2] > 200) m++;
-    return { png, tierra: +(100 * m / (d.length / 4)).toFixed(2), ordenes, triangulos, ms: +ms.sort((a, b) => a - b)[3].toFixed(1) };
+    return { png, tierra: +(100 * m / (d.length / 4)).toFixed(2), ordenes, triangulos, ms: +ms.sort((a, b) => a - b)[10].toFixed(1) };
   }, { x, z, b });
   fs.writeFileSync(`${salida}/${nombre}.png`, Buffer.from(r.png.split(',')[1], 'base64'));
   delete r.png; res[nombre] = r;
