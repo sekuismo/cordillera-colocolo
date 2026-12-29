@@ -1,6 +1,7 @@
 # Menos cálculo, mismo juego
 
 Medido en Node 22, sin tarjeta gráfica, con el arnés de `tools/huella`. **Huella idéntica: sí, 950 de 950 zonas** (todos los campos, incluidos lotes, torres y choques).
+Las medidas son contra `7d77a2e`. `main` avanzó después hasta `fcfaee6`: la rama se une sin conflictos y la huella de la unión es idéntica a la de ese `main` (950 zonas).
 
 ## Antes y después
 
