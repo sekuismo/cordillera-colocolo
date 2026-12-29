@@ -274,7 +274,7 @@ for (const [k, l] of zonas) {
   fs.writeFileSync(path.join(dir, k + '.bin'), zlib.gzipSync(Buffer.from(B), { level: 9 }));
 }
 // índice: [id, x, z, radio, días (bit 0 domingo), desde, hasta (en cuartos de hora), nombre, zona]
-const titulo = (s) => (s || '').trim().replace(/\s+/g, ' ').toLowerCase().replace(/(^|[\s.(\-"])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los|El|Y|Con)(?=\s)/g, (m) => m.toLowerCase());
+const titulo = (s) => (s || '').trim().replace(/\s+/g, ' ').toLowerCase().replace(/(^|[\s.(\-"])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los|El|Y|Con)(?=\s)/g, (m) => m.toLowerCase()).replace(/\b(Ii|Iii|Iv|Vi|Vii|Viii|Ix|Xi|Xii)\b/g, (m) => m.toUpperCase());
 const indice = lista.map((q) => {
   const xs = q.eje.map((p) => p[0]), zs = q.eje.map((p) => p[1]), x = (Math.min(...xs) + Math.max(...xs)) / 2, z = (Math.min(...zs) + Math.max(...zs)) / 2;
   const R = Math.max(...q.eje.map((p) => Math.hypot(p[0] - x, p[1] - z))) + 8;
