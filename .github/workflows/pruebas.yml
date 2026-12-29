@@ -1,8 +1,9 @@
-# Las pruebas de tools/pruebas en cada empuje. Sin secretos, solo lectura y con las acciones fijadas por SHA.
+# Las pruebas de tools/pruebas en cada empuje a main, y a mano en cualquier rama (Actions > pruebas > Run workflow).
+# No corren solas en las ramas de trabajo, para no mandar un correo por cada falla a medio hacer. Sin secretos, solo lectura y con las acciones fijadas por SHA.
 name: pruebas
 on:
   push:
-    branches: [main, 'claude/**']
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
