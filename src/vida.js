@@ -6,7 +6,6 @@
 //
 // Cuánta gente y cómo es cada persona sale de la semilla y del cuadro, así que se repite. Todo va en cinco llamadas de dibujo.
 // Se apaga con ?vida=0, en Ajustes o con vida.pon(false).
-import { menosDe } from './dist.js';
 import * as THREE from 'three';
 import { ATMOS_GLSL } from './shaders.js';
 import { Estacionados } from './estacionados.js';
@@ -724,7 +723,7 @@ export class Vida {
   *_arma(c) {
     const crudo = new Uint8Array(NB * NB), duro = new Uint8Array(NB * NB), ox = c.x0 - B * C, oz = c.z0 - B * C, U = this.urban;
     const zonaU = U ? U.zonas.filter((u) => u.x0 < c.x0 + LADO + 1 && u.x1 > c.x0 - 1 && u.z0 < c.z0 + LADO + 1 && u.z1 > c.z0 - 1) : [];
-    const disco = (x, z, r, v) => { for (let j = Math.max(0, Math.floor((z - r - oz) / C)); j <= Math.min(NB - 1, (z + r - oz) / C); j++) for (let i = Math.max(0, Math.floor((x - r - ox) / C)); i <= Math.min(NB - 1, (x + r - ox) / C); i++) if (menosDe(ox + (i + 0.5) * C - x, oz + (j + 0.5) * C - z, r + 0.2)) crudo[j * NB + i] = v; };
+    const disco = (x, z, r, v) => { for (let j = Math.max(0, Math.floor((z - r - oz) / C)); j <= Math.min(NB - 1, (z + r - oz) / C); j++) for (let i = Math.max(0, Math.floor((x - r - ox) / C)); i <= Math.min(NB - 1, (x + r - ox) / C); i++) if (Math.hypot(ox + (i + 0.5) * C - x, oz + (j + 0.5) * C - z) < r + 0.2) crudo[j * NB + i] = v; };
     const caja = (x, z, a, b, rot) => { // rectángulo girado: a y b son medios lados
       const co = Math.cos(rot), si = Math.sin(rot), R = Math.hypot(a, b);
       for (let j = Math.max(0, Math.floor((z - R - oz) / C)); j <= Math.min(NB - 1, (z + R - oz) / C); j++) for (let i = Math.max(0, Math.floor((x - R - ox) / C)); i <= Math.min(NB - 1, (x + R - ox) / C); i++) { const px = ox + (i + 0.5) * C - x, pz = oz + (j + 0.5) * C - z; if (Math.abs(co * px - si * pz) < a + 0.2 && Math.abs(si * px + co * pz) < b + 0.2) crudo[j * NB + i] = 0; }

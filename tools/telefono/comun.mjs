@@ -9,7 +9,8 @@ export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const { chromium } = createRequire(import.meta.url)('playwright');
 const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.wasm': 'application/wasm' };
 
-export function servir(raiz = REPO) { // puerto libre cualquiera
+export function servir(carpeta = REPO) { // puerto libre cualquiera
+  const raiz = path.resolve(carpeta);
   const s = http.createServer((q, r) => {
     const f = path.join(raiz, decodeURIComponent(q.url.split('?')[0]).slice(1) || 'index.html');
     let d; try { if (!f.startsWith(raiz)) throw 0; d = fs.readFileSync(f); } catch { r.writeHead(404); r.end(); return; }

@@ -268,7 +268,8 @@ export class Paisaje {
   // Saca (x, z), a la altura y, de las pilas y del canto del tablero. null si no toca nada.
   choque(x, z, y, r = 0.38) {
     let hit = null;
-    for (const t of [...this._sobre(x, z), ...this.nivel.cerca(x, z)]) {
+    const sobre = this._sobre(x, z), junto = this.nivel.cerca(x, z);
+    for (const t of junto.length ? [...sobre, ...junto] : sobre) {
       for (const p of t.P.pilas) {
         const u = (x - p.x) * p.tx + (z - p.z) * p.tz, w = (z - p.z) * p.tx - (x - p.x) * p.tz, eu = p.l / 2 + r - Math.abs(u), ew = p.a / 2 + r - Math.abs(w);
         if (eu <= 0 || ew <= 0 || y > p.top || y < p.y0 - 2) continue;
