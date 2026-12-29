@@ -3,7 +3,7 @@
 // El número de módulos sale del largo de cada huella. Colores planos y pocas caras, sin fotos pegadas.
 // De lejos, cada edificio es una caja con los mismos colores pintados por piso.
 // Para sumar otra villa: su JSON en data/conjuntos y su nombre en data/conjuntos/indice.json; no se toca el código.
-import { compacta } from './dist.js';
+import { compactaPasos } from './dist.js';
 import { anotaCierro } from './cierros_vistos.js';
 import { anotaTono } from './cierros_color.js';
 import * as THREE from 'three';
@@ -517,7 +517,7 @@ const FAMILIAS = { block, torre };
 const enPoligono = (x, z, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < ((P[j][0] - P[i][0]) * (z - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
 const aBorde = (x, z, P) => { let m = Infinity; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, az] = P[j], dx = P[i][0] - ax, dz = P[i][1] - az, L2 = dx * dx + dz * dz || 1, k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); m = Math.min(m, Math.hypot(x - ax - k * dx, z - az - k * dz)); } return m; };
 const FICHA_CERCA = 1200; // m: más allá, una ventana mide menos de un píxel
-function ficha(F, C, ax, az, y0) {
+function* ficha(F, C, ax, az, y0) { // cede después de cada lado
   const g = new Pieza(), P = F.contorno.map(([x, z]) => [x - ax, z - az]), N = P.length, hp = F.alto_piso, n = F.pisos, H = n * hp;
   g.marcas = []; // dónde empieza cada lado, para sacar su versión de lejos
   const col = (k, d) => (k == null ? d : Array.isArray(k) ? k : C[k] || d), muro = col(F.muro), vid = col(F.ventana || 'ventana'), losa = F.losa ? col(F.losa) : null;
@@ -646,6 +646,7 @@ function ficha(F, C, ax, az, y0) {
     }
     // parapeto (o baranda) con su canto
     q(0, L, H, H + hpar, 0, col(rem.color, mur)); g.quad(pt(0, H + hpar, 0), pt(L, H + hpar, 0), pt(L, H + hpar, -0.25), pt(0, H + hpar, -0.25), [0, 1, 0], col(rem.color, mur));
+    yield;
   }
   g.marcas.push([-1, g.luz.length]);
   // techo plano
@@ -1120,8 +1121,9 @@ export class Conjuntos {
       const ed = { x: cx + nt[0] * (t0 + t1) / 2 + ns[0] * (s0 + s1) / 2, z: cz + nt[1] * (t0 + t1) / 2 + ns[1] * (s0 + s1) / 2, largo: t1 - t0, ancho: s1 - s0, rumbo: r, poly: P, y0, cerca: FICHA_CERCA, i: this.ed.length, villa: v.id, alto };
       this.ed.push(ed); rec.eds.push(ed); this.cerca.push(2); this._ponRejilla(ed);
       yield;
-      const pz = ficha(F, v.colores, ox, oz, y0); yield;
-      const pl = fichaLejos(F, v.colores, ox, oz, y0, pz), g = pz.geometria(), mesh = new THREE.InstancedMesh(g, mat, 1);
+      const pz = yield* ficha(F, v.colores, ox, oz, y0); yield;
+      const pl = yield* fichaLejos(F, v.colores, ox, oz, y0, pz); yield;
+      const g = pz.geometria(), mesh = new THREE.InstancedMesh(g, mat, 1);
       partes.push([ed, lisa.luz.length, pl.luz.length]); for (const k of ['pos', 'nrm', 'col', 'luz', 'pat']) for (const q of pl[k]) lisa[k].push(q);
       mesh.position.set(ox, 0, oz);
       mesh.setMatrixAt(0, new THREE.Matrix4()); mesh.name = `${v.id}:${F.numero}`;
@@ -1168,14 +1170,14 @@ export class Conjuntos {
     }
     return false;
   }
-  filtra(d) {
+  *filtra(d) { // generador (zones.porPartes)
     const toca = this.indice.some((m) => m.x0 == null || (m.x1 > d.x0 - 100 && m.x0 < d.x0 + 4196 && m.z1 > d.z0 - 100 && m.z0 < d.z0 + 4196));
     if (!toca && !this.ed.some((e) => e.x > d.x0 - 100 && e.x < d.x0 + 4196 && e.z > d.z0 - 100 && e.z < d.z0 + 4196)) return d;
-    const saca = (A, n, m, fuera = () => false, queda = () => false) => { if (!A) return A; const o = compacta(A, n, (x, z, k) => queda(A, k) || (!this.en(x, z, m) && !fuera(x, z))); return o.length === A.length ? A : o; };
+    const saca = function* (yo, A, n, m, fuera = () => false, queda = () => false) { if (!A) return A; const o = yield* compactaPasos(A, n, (x, z, k) => queda(A, k) || (!yo.en(x, z, m) && !fuera(x, z))); return o.length === A.length ? A : o; };
     const despeje = this.villas.flatMap((v) => v.sin_arboles || []);
     const cierros = this._cierrosFichas(d);
-    return { ...d, cierros, bld: saca(d.bld, 6, 1, undefined, (A, k) => A[k + 5] >= 5 && this.en(A[k], A[k + 1], 1, true)), // la huella alta no se dibuja, pero sin ella la vereda queda sin árboles (hileras.js)
-      trees: saca(d.trees, 4, 0.3, (x, z) => despeje.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < r * r)) };
+    const bld = yield* saca(this, d.bld, 6, 1, undefined, (A, k) => A[k + 5] >= 5 && this.en(A[k], A[k + 1], 1, true)); // la huella alta no se dibuja, pero sin ella la vereda queda sin árboles (hileras.js)
+    return { ...d, cierros, bld, trees: yield* saca(this, d.trees, 4, 0.3, (x, z) => despeje.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < r * r)) };
   }
   // Cierro visto en foto de un edificio con ficha (`cierro: { tipo, tono }`): como su huella genérica ya no está, se entrega su
   // caja (x, z, giro, largo, ancho, tipo) a props.js, que arma el cierro igual que el de cualquier casa. Sin `cierro`, nada.

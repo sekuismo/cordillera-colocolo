@@ -48,6 +48,15 @@ export class Zones {
 
   // Sigue en otra tarea, si la zona sigue siendo la misma: los filtros de main.js, seguidos, no caben en un cuadro.
   luego(key, fn) { const viva = this.bins.get(key); setTimeout(() => { if (this.bins.get(key) === viva) fn(); }, 0); }
+  // Un filtro largo escrito como generador: avanza de a unos 3 ms por tarea y entrega su resultado a `fn`.
+  porPartes(key, pasos, fn) {
+    const viva = this.bins.get(key), sigue = () => {
+      if (this.bins.get(key) !== viva) return;
+      const fin = performance.now() + 3; let r; do r = pasos.next(); while (!r.done && performance.now() < fin);
+      if (r.done) fn(r.value); else setTimeout(sigue, 0);
+    };
+    sigue();
+  }
 
   // Pide lo que falta alrededor de (x, z): imagen en el bloque de 4×4 zonas centrado en el jugador, datos en 3×3.
   update(renderer, x, z) {

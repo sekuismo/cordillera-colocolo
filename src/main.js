@@ -181,7 +181,10 @@ vec3 CustomToneMapping(vec3 color) {
     props.group.add(lejos.group);
     // Un filtro por tarea: todos seguidos pasaban de un cuadro.
     const pasos = [(key, d) => especies.marcar(urban ? urban.filtraZona(d) : d), (key, d) => (verde ? verde.sumar(key, d) : d), (key, d) => (obras ? obras.filtraZona(d) : d), (key, d) => (cuadra ? cuadra.filtra(d, especies.formas) : d), (key, d) => armas.filtra(d, especies.formas), (key, d) => plazaNunoa.filtra(d, especies.formas), (key, d) => { props.addZone(key, d); lejos.sumar(key, d); }];
-    const sigue = (key, d, i) => { const q = pasos[i](key, d); if (i + 1 < pasos.length) { if (q === d) sigue(key, q, i + 1); else zones.luego(key, () => sigue(key, q, i + 1)); } };
+    const sigue = (key, d, i) => {
+      const va = (q) => { if (i + 1 < pasos.length) { if (q === d) sigue(key, q, i + 1); else zones.luego(key, () => sigue(key, q, i + 1)); } };
+      const q = pasos[i](key, d); if (q?.next) zones.porPartes(key, q, va); else va(q); // los largos vienen como generador
+    };
     zones.onBin = (key, d) => sigue(key, d, 0);
     zones.onDrop = (key, d) => { props.dropZone(key, d); lejos.soltar(key); };
   }
@@ -208,7 +211,7 @@ vec3 CustomToneMapping(vec3 color) {
   const estaciones = [...((infra && infra.estaciones) || []), ...(paisaje ? paisaje.estaciones : [])];
   estaciones.push(...city.huellas); // los hitos de la ciudad tampoco comparten lugar con casas
   if (zones && estaciones.length) { const poner = zones.onBin; zones.onBin = (key, d) => { const q = sinCasas(d, estaciones); zones.luego(key, () => poner(key, q)); }; }
-  if (zones && conjuntos) { const poner = zones.onBin; zones.onBin = (key, d) => { const q = conjuntos.filtra(d); zones.luego(key, () => poner(key, q)); }; } // sin casas genéricas en las huellas del conjunto
+  if (zones && conjuntos) { const poner = zones.onBin; zones.onBin = (key, d) => zones.porPartes(key, conjuntos.filtra(d), (q) => zones.luego(key, () => poner(key, q))); } // sin casas genéricas en las huellas del conjunto
   const frentes = zones && new URLSearchParams(location.search).get('locales') !== '0' ? FrentesLocal.carga(manifest.zones.size) : null; // casas con local a la calle (src/frentes_local.js); ?locales=0 las deja como casas
   if (frentes) { const poner = zones.onBin; zones.onBin = (key, d) => { const viva = zones.bins.get(key); frentes.then((f) => { props.frentes = f; if (zones.bins.get(key) === viva) poner(key, d); }); }; }
   const epoca = zones && new URLSearchParams(location.search).get('epoca') !== '0' ? Epoca.carga(manifest) : null; // época y material de cada casa (SII, src/epoca.js); ?epoca=0 lo apaga
