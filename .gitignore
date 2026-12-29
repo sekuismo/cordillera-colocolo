@@ -3,3 +3,4 @@ raw/
 tools/node_modules/
 .claude/
 *.log
+tools/pruebas/resultados/

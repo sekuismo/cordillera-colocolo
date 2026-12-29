@@ -8,5 +8,15 @@
     "osm-pbf-parser-node": "^1.1.4",
     "sharp": "^0.33.5",
     "three": "^0.170.0"
+  },
+  "scripts": {
+    "test": "npm run test:nodo && npm run test:huella && npm run test:juego",
+    "test:nodo": "node --test \"pruebas/nodo/*.test.mjs\" publica/prueba/pruebas.mjs",
+    "test:huella": "node --test pruebas/huella.test.mjs",
+    "huella:guarda": "node pruebas/huella.mjs --guarda",
+    "test:juego": "playwright test -c pruebas/playwright.config.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
   }
 }
