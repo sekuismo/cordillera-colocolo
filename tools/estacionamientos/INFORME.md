@@ -1,7 +1,7 @@
 # Estacionamientos llenos
 
 ## Qué se hizo
-- **228.583 puestos** en toda la región, decididos fuera del juego contra las casas, rejas y árboles que el juego arma, las calles, pasillos, canchas y portones: 193.531 en contornos de estacionamiento, 1.944 puestos sueltos de OSM, 19.887 de micros en 103 patios, 5.242 en automotoras (41 contornos y 98 puntos con antejardín), 5.494 autos de desarmaduría, 913 camiones en 38 bodegas, 517 en revisión técnica y talleres, y 328 taxis en 92 paraderos.
+- **228.584 puestos** en toda la región, decididos fuera del juego contra las casas, rejas y árboles que el juego arma, las calles, pasillos, canchas y portones: 193.531 en contornos de estacionamiento, 1.944 puestos sueltos de OSM, 19.887 de micros en 103 patios, 5.970 en automotoras (41 contornos y 98 puntos con antejardín), 5.494 autos de desarmaduría, 913 camiones en 38 bodegas, 517 en revisión técnica y talleres, y 328 taxis en 92 paraderos.
 - Suelo pintado (asfalto u hormigón, líneas, manchas, puesto azul, topes), postes de luz, rejas y caseta en patios de micros, banderines y letrero con el nombre en automotoras, y letrero con la E en subterráneos y edificios de estacionamiento. Todo en **una sola malla**.
 - Los autos usan la flota y las sombras de siempre. Las micros son RED donde nombre u operador lo dicen o no hay indicio de bus interurbano.
 - Se chocan. La hora cambia la ocupación solo en lo que no se está mirando (probado: 4 cuadros cambiaron, 0 a la vista).
@@ -14,7 +14,7 @@ Para rehacer los datos: `node tools/estacionamientos/generar.mjs . <carpeta>` y 
 | # | Meta | Resultado | ¿Cumple? |
 |---|------|-----------|----------|
 | 1 | 80 % de los contornos de superficie de 300 m² o más con puestos | 93,4 % (2.124 de 2.275) | Cumple |
-| 2 | 0 vehículos montados | 0 de 228.583 | Cumple (ver nota) |
+| 2 | 0 vehículos montados | 0 de 228.584 | Cumple (ver nota) |
 | 3 | 0 puestos fuera de contorno | 0; las automotoras de un punto no tienen contorno (728 puestos) | Cumple |
 | 4 | A lo más 1 orden de dibujo más en 12 vistas | +0 a +4; solo 2 vistas quedan en +1 o menos | **No cumple** |
 | 5 | Triángulos: +400.000 alta, +160.000 liviana | máximo +167.824 alta y +79.506 liviana | Cumple |
