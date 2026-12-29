@@ -82,7 +82,11 @@ let formas = null;
 export async function cargaCumbre() { try { formas = (await (await fetch(new URL('../data/arboles_formas.json', import.meta.url))).json()).formas.map((f) => f.id); } catch { formas = null; } }
 export function plantaCumbre(d, c) {
   if (!formas || !c || d.x0 > 15600 || d.z0 > 41800 || d.x0 + 4096 < 15300 || d.z0 + 4096 < 41500) return d;
-  const T = [], cerca = (x, z, r) => { for (let k = 0; k < d.trees.length; k += 4) if (Math.hypot(d.trees[k] - x, d.trees[k + 1] - z) < r) return true; for (let k = 0; k < T.length; k += 4) if (Math.hypot(T[k] - x, T[k + 1] - z) < r) return true; return false; };
+  // Solo los árboles que están donde se planta (con holgura): preguntar por cada uno de la zona tomaba más de 100 ms.
+  const A = d.trees, junto = []; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const [x, z] of ARBOLES) { x0 = Math.min(x0, x - 3); x1 = Math.max(x1, x + 3); z0 = Math.min(z0, z - 3); z1 = Math.max(z1, z + 3); }
+  for (let k = 0; k < A.length; k += 4) if (A[k] > x0 && A[k] < x1 && A[k + 1] > z0 && A[k + 1] < z1) junto.push(k);
+  const T = [], cerca = (x, z, r) => { for (const k of junto) if (Math.hypot(A[k] - x, A[k + 1] - z) < r) return true; for (let k = 0; k < T.length; k += 4) if (Math.hypot(T[k] - x, T[k + 1] - z) < r) return true; return false; };
   const pon = (x, z, h, f, r) => { if (x >= d.x0 && x < d.x0 + 4096 && z >= d.z0 && z < d.z0 + 4096 && !cerca(x, z, r)) T.push(x, z, h, -(formas.indexOf(f) + 1)); };
   for (const [x, z, h, f] of ARBOLES) pon(x, z, h, f, 2.5);
   const t = new Float32Array(d.trees.length + T.length); t.set(d.trees); t.set(T, d.trees.length); return { ...d, trees: t };
