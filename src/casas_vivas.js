@@ -2,6 +2,7 @@
 // antenas de TV. Las proporciones están contadas en 135 fotos de calle (Mapillary, CC BY-SA 4.0) con 471 casas, por grupo de comunas
 // (data/casas_vivas.bin: grilla de 500 m). Qué casa lleva qué, y sus medidas y colores, son sorteo fijo según su posición: no es un
 // dato de cada casa. Todo va en una sola malla (una llamada de dibujo) que se rehace de a poco al caminar.
+import { rutaZona, sumaPoniente } from './poniente.js';
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
 import { DE_FICHA } from './casas_fichas.js';
@@ -251,8 +252,8 @@ export class CasasVivas {
 
   // Los puntos con nombre de los letreros: en esas casas no va nada, y delante de ellos no va cobertizo.
   _pide(x, z) {
-    const P = 4096, R = this.lejos + 20, ruta = (f) => new URL(`../data/zones/pois/${f}.json`, import.meta.url), lee = (f) => fetch(ruta(f)).then((r) => (r.ok ? r.json() : [])).catch(() => []);
-    this.indice ||= lee('index').then((l) => { this.hay = new Set(l); });
+    const P = 4096, R = this.lejos + 20, ruta = (f) => new URL(rutaZona('pois', `${f}.json`), import.meta.url), lee = (f) => fetch(ruta(f)).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+    this.indice ||= lee('index').then((l) => { this.hay = sumaPoniente(new Set(l), 'pois'); });
     if (!this.hay) return false;
     let listo = true;
     for (let i = Math.floor((x - R) / P); i <= Math.floor((x + R) / P); i++) for (let j = Math.floor((z - R) / P); j <= Math.floor((z + R) / P); j++) {

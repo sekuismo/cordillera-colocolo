@@ -13,6 +13,7 @@ export const OCTAVES = [
   { tile: 1.5, amp: 0.014, off: [0.59, 0.29] },
   { tile: 0.41, amp: 0.004, off: [0.23, 0.67] },
 ];
+export const CARVE_PON = 300;
 export const CORE_BLEND = 1500; // m: banda donde el core se funde con el contexto
 
 // Ruido de gradiente periódico (fBm de 3 octavas) → canales: altura, d/du, d/dv, ruido extra para color.
@@ -69,7 +70,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 // Cuánto relieve procedural admite un punto según su pendiente: nada en agua/planicies, todo en laderas.
 export const roughAmp = (s2) => 0.2 * smooth(0.00008, 0.0008, s2) + 0.8 * smooth(0.002, 0.07, s2);
 
-class Layer {
+export class Layer {
   constructor(d, originX, originZ, sizeX, sizeZ) {
     Object.assign(this, d); // q, w, h, step, normals, mins, maxs, dims
     this.ox = originX; this.oz = originZ; this.sx = sizeX; this.sz = sizeZ;
@@ -121,13 +122,19 @@ export class Heightfield {
     this.carve = null;  // Carve: plataformas de caminos y cauces de ríos
     this.cwin = null;   // ventana de tallado que tiene cargada la GPU ({ ox, oz, s, N })
     this.urban = null;  // Urban: dentro de su rectángulo, el suelo es la calle o la vereda, sin ruido ni tallado
+    this.pon = null;    // Layer del poniente (poniente.js): solo manda en x < 0
     this.lastW = 0;     // cuánto suelo tallado sin plantas había en la última llamada a height()
   }
   coreWeight(x, z) {
     const d = Math.min(x, this.core.sx - x, z, this.core.sz - z);
     return smooth(0, CORE_BLEND, d);
   }
+  ponWeight(x, z) {
+    const p = this.pon; if (!p || x >= 0) return 0;
+    return smooth(0, CORE_BLEND, Math.min(-x, x - p.ox, z - p.oz, p.oz + p.sz - z));
+  }
   base(x, z) {
+    if (x < 0 && this.pon) { const p = this.ponWeight(x, z); if (p > 0) { const c = this.ctx.bilinear(x, z); return c + (this.pon.bilinear(x, z) - c) * p; } }
     const w = this.coreWeight(x, z);
     if (w >= 1) return this.core.bilinear(x, z);
     const c = this.ctx.bilinear(x, z);
@@ -147,6 +154,7 @@ export class Heightfield {
       this.ctx.slope(x, z, s);
       if (w > 0) { const t = this._s2; this.core.slope(x, z, t); s[0] += (t[0] - s[0]) * w; s[1] += (t[1] - s[1]) * w; }
     }
+    if (x < 0 && this.pon) { const p = this.ponWeight(x, z); if (p > 0) { const t = this._s2; this.pon.slope(x, z, t); s[0] += (t[0] - s[0]) * p; s[1] += (t[1] - s[1]) * p; } }
     const s2 = s[0] * s[0] + s[1] * s[1];
     return s2 < 1e-4 && this.urban && this.urban.dentro(x, z) ? 1e-4 : s2; // una plaza plana no es un lago
   }
@@ -161,7 +169,9 @@ export class Heightfield {
     if (!this.carve) return h + nat;
     const c = final ? this.carve.query(x, z) : this.carve.sample(x, z, this.cwin);
     this.lastW = c.s;
-    return h + nat * (1 - c.w) + c.w * c.D;
+    // El tallado (carve.js) no existe en x < 0: con la capa del poniente se apaga de a poco en los últimos 300 m, sin escalón.
+    const cw = this.pon && x < CARVE_PON ? c.w * smooth(0, CARVE_PON, x) : c.w;
+    return h + nat * (1 - cw) + cw * c.D;
   }
   normal(x, z, out, e = 0.6) {
     const hx = this.height(x + e, z) - this.height(x - e, z), hz = this.height(x, z + e) - this.height(x, z - e);
@@ -175,6 +185,7 @@ export class Heightfield {
     if (touchesCore) c.bounds(x0, z0, x1, z1, out);
     if (this.carve && this.carve.relieves) for (const r of this.carve.relieves) if (x1 > r.x0 && z1 > r.z0 && x0 < r.x0 + r.w && z0 < r.z0 + r.h) { out[0] = Math.min(out[0], r.lo - 1); out[1] = Math.max(out[1], r.hi + 1); }
     if (!insideCore) this.ctx.bounds(x0, z0, x1, z1, out);
+    if (this.pon && x0 < 0 && z1 > this.pon.oz && z0 < this.pon.oz + this.pon.sz && x1 > this.pon.ox) this.pon.bounds(x0, z0, x1, z1, out);
     out[0] -= this.detailMax + (this.carve && size <= 4096 ? this.carve.hondura(x0, z0, x1, z1) : 0); out[1] += this.detailMax;
   }
   // ¿Se ve el punto b desde a? Marcha por el DEM base; sirve para ocultar etiquetas tras los cerros.

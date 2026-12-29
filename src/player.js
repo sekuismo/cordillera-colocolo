@@ -28,6 +28,7 @@ export class Player {
   constructor(hf, manifest) {
     this.hf = hf;
     this.max = { x: manifest.core.sizeX - EDGE, z: manifest.core.sizeZ - EDGE };
+    this.poniente = null; // { x0, z0, z1 }: dónde se camina al oeste de EDGE (poniente.js)
     this.x = 0; this.z = 0; this.y = 0; this.vy = 0; this.vx = 0; this.vz = 0;
     this.heading = 0; this.level = 1; this.grounded = true; this.speed = 0; this.atEdge = false; this.odo = 0;
     this.camYaw = 0; this.camPitch = 0.13; this.camDist = 5.5; this.camY = 0; this.fov = 60; this.baseFov = 60;
@@ -81,8 +82,17 @@ export class Player {
     if (this.animal.id === 'condor') { this.thermal = ab.dur; if (this.grounded) { this.grounded = false; this.vy = 9; } }
     return true;
   }
+  // El borde del mundo. Al oeste de EDGE solo se entra por donde ya hay suelo y calles, y ahí el borde es el de ese rectángulo.
+  _limite(x, z, salto) {
+    const P = this.poniente, clamp = THREE.MathUtils.clamp;
+    x = Math.min(x, this.max.x); z = clamp(z, EDGE, this.max.z);
+    if (x >= EDGE) return [x, z];
+    if (!P) return [EDGE, z];
+    if (!salto && this.x < EDGE) return [Math.max(x, P.x0), clamp(z, P.z0, P.z1)];
+    return z >= P.z0 && z <= P.z1 ? [Math.max(x, P.x0), z] : [EDGE, z];
+  }
   teleport(x, z, yaw = this.camYaw) {
-    this.x = THREE.MathUtils.clamp(x, EDGE, this.max.x); this.z = THREE.MathUtils.clamp(z, EDGE, this.max.z);
+    [this.x, this.z] = this._limite(x, z, true);
     // Si ahí hay un edificio, se aparece en su techo y nunca adentro (vale también para reaparecer tras una caída).
     const techo = () => (this.roofAt ? this.roofAt(this.x, this.z) : -Infinity);
     let ground = this.hf.height(this.x, this.z), roof = techo();
@@ -228,7 +238,7 @@ export class Player {
         const c = barre && this.airWalls(this.x, this.z, this.y, nx, nz, 0.5); if (c) { nx = c.x; nz = c.z; } // el punto corregido tampoco puede caer dentro de un muro
       }
     }
-    this.x = THREE.MathUtils.clamp(nx, EDGE, this.max.x); this.z = THREE.MathUtils.clamp(nz, EDGE, this.max.z);
+    [this.x, this.z] = this._limite(nx, nz, false);
     this.atEdge = this.x !== nx || this.z !== nz;
     this.odo += this.speed * dt;
 

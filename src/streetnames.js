@@ -3,17 +3,18 @@
 // Cada medio segundo se eligen las calles más cercanas a un punto unos metros delante de la cámara, y el letrero de
 // cada una se pone en el punto de la calle más próximo a ese: así el nombre acompaña al que va caminando por ella y
 // los de las transversales aparecen en la esquina que viene.
+import { rutaZona, sumaPoniente } from './poniente.js';
 const ZONE = 4096, REACH = [650, 380, 230]; // m a los que se lee el letrero según la clase: avenida, colectora, calle o pasaje
 
 export class StreetNames {
   constructor(labels, hf) {
     this.labels = labels; this.hf = hf; this.index = null; this.zones = new Map(); this.items = new Map();
     this.tick = 0; this.current = ''; // current: la calle por la que va el jugador (para el HUD)
-    fetch(new URL('../data/zones/names/index.json', import.meta.url)).then((r) => (r.ok ? r.json() : [])).then((l) => { this.index = new Set(l); }).catch(() => { this.index = new Set(); });
+    fetch(new URL('../data/zones/names/index.json', import.meta.url)).then((r) => (r.ok ? r.json() : [])).then((l) => { this.index = sumaPoniente(new Set(l), 'names'); }).catch(() => { this.index = new Set(); });
   }
   _load(key, ix, iz) {
     this.zones.set(key, null);
-    fetch(new URL(`../data/zones/names/${key}.json`, import.meta.url)).then((r) => r.json()).then((list) => {
+    fetch(new URL(rutaZona('names', `${key}.json`), import.meta.url)).then((r) => r.json()).then((list) => {
       if (!this.zones.has(key)) return; // el jugador ya se fue
       const ox = ix * ZONE, oz = iz * ZONE;
       this.zones.set(key, list.map(([name, cls, ...polys]) => {
