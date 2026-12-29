@@ -113,7 +113,8 @@ export function techo(P, r) {
   // gris parejo). Las casas y el centro ya toman el color de la foto y no se tocan.
   if (r.clase === 'torre' && !r.villa && r.techo.length === 4) {
     const c = MEMBRANAS[(R() * MEMBRANAS.length) | 0], w = M.w / 2 - 0.9, d = M.d / 2 - 0.9;
-    if (c && w > 1 && d > 1) { const p = (t, s) => { const [x, z] = a(t, s); return [x, r.y + 0.06, z]; }; P.quad(p(-w, d), p(w, d), p(w, -d), p(-w, -d), S.liso, c, 1500); }
+    // (hay plantas de cuatro lados que no son rectángulos: las cuatro esquinas tienen que caer dentro)
+    if (c && w > 1 && d > 1 && [[-w, -d], [w, -d], [w, d], [-w, d]].every(([t, s]) => enPoli(...a(t, s), r.techo))) { const p = (t, s) => { const [x, z] = a(t, s); return [x, r.y + 0.06, z]; }; P.quad(p(-w, d), p(w, d), p(w, -d), p(-w, -d), S.liso, c, 1500); }
     if (r.pisos >= 5) for (let i = 0, n = 1 + ((R() * 2) | 0); i < n; i++) { const q = sitio(2.6, 1.8); if (q) P.caja(q[0], r.y, q[1], 2.4, 1.6, 1.1, M.co, M.si, gris(R() < 0.5 ? 0.62 : 0.14), 900); }
   }
   const y = r.y, torre = r.clase === 'torre' && r.pisos >= 8, oficina = r.t === 4 || (r.clase === 'centro' && r.urbano > 6), nueva = torre && (r.t === 0 || r.t === 2 || r.t === 6) && !r.villa;
