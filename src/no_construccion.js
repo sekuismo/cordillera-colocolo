@@ -1,3 +1,4 @@
+import { compacta } from './dist.js';
 // Huellas del catastro que no son construcciones, según fotos libres de Mapillary (CC BY-SA). Se sacan del juego aquí; el
 // catastro conserva sus números. [x, z, número, qué es, foto]
 export const FALSAS = [
@@ -10,7 +11,7 @@ export const FALSAS = [
 ];
 const falsa = (x, z) => FALSAS.some((f) => Math.abs(f[0] - x) < 0.2 && Math.abs(f[1] - z) < 0.2);
 export function sinFalsas(d) {
-  const b = d.bld, B = []; for (let k = 0; k < b.length; k += 6) if (!falsa(b[k], b[k + 1])) for (let i = 0; i < 6; i++) B.push(b[k + i]);
-  if (B.length !== b.length) d.bld = new Float32Array(B); // en el mismo objeto: main.js descarta la zona si le llega otro
+  const b = d.bld; let k = 0; while (k < b.length && !falsa(b[k], b[k + 1])) k += 6;
+  if (k < b.length) d.bld = compacta(b, 6, (x, z) => !falsa(x, z)); // en el mismo objeto: main.js descarta la zona si le llega otro
   return d;
 }

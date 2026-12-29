@@ -236,6 +236,9 @@ vec4 overlay(vec2 rel, vec2 dx, vec2 dy) {
   ovCover = max(max(w3, w2), max(w1, w0)); ovNear = w0;
   // Una cascada más gruesa solo se lee si la más fina no cubre del todo el punto: casi siempre es 1 lectura (o ninguna, lejos).
   vec4 o = vec4(0.0);
+  const vec2 mitad = vec2(0.5, 1.0);
+  vec2 uvc = (uOv[4].xy + rel) / uOv[4].z + 0.5, ec = abs(uvc - 0.5); float wc = 1.0 - smoothstep(0.33, 0.47, max(ec.x, ec.y));
+  if (wc < 1.0) { // donde la capa de la calle cubre del todo, reemplaza a las cascadas: no se leen
   if (w0 < 1.0) {
     if (w1 < 1.0) {
       if (w2 < 1.0 && w3 > 0.0) o = textureGrad(uOv3, uv3, dx / uOv[3].z, dy / uOv[3].z) * w3;
@@ -243,9 +246,8 @@ vec4 overlay(vec2 rel, vec2 dx, vec2 dy) {
     }
     if (w1 > 0.0) o = mix(o, textureGrad(uOv1, uv1, dx / uOv[1].z, dy / uOv[1].z), w1);
   }
-  const vec2 mitad = vec2(0.5, 1.0);
   if (w0 > 0.0) o = mix(o, textureGrad(uOv0, uv0 * mitad, dx / uOv[0].z * mitad, dy / uOv[0].z * mitad), w0);
-  vec2 uvc = (uOv[4].xy + rel) / uOv[4].z + 0.5, ec = abs(uvc - 0.5); float wc = 1.0 - smoothstep(0.33, 0.47, max(ec.x, ec.y));
+  }
   if (wc > 0.0) o = mix(o, textureGrad(uOv0, uvc * mitad + vec2(0.5, 0.0), dx / uOv[4].z * mitad, dy / uOv[4].z * mitad), wc);
   return o;
 }
@@ -260,21 +262,25 @@ void main() {
   // Derivadas de pantalla, una sola vez: de aquí salen todos los gradientes de textura y los anchos de línea.
   vec2 dRx = dFdx(vRel.xz), dRy = dFdy(vRel.xz);
   float dyx = dFdx(vRel.y), dyy = dFdy(vRel.y);
-  vec3 alb; vec2 nrg;
+  // Imagen de detalle de las zonas cercanas: reemplaza a la del core (34 m/px) hasta ~5 km, donde el anillo se acaba.
+  float zona = 0.0;
+  if (uZoneSize > 0.0 && w >= 1.0) {
+    float zf = 1.0 - smoothstep(4000.0, 5600.0, length(vRel.xz));
+    vec2 zc = floor(xz / uZoneSize), sl = mod(zc, 4.0);
+    if (zf > 0.0 && all(equal(uZoneSlot[int(sl.y * 4.0 + sl.x)], zc))) zona = zf;
+  }
+  vec3 alb = vec3(0.0); vec2 nrg;
   if (w >= 1.0) { // dentro del área jugable (casi todo lo que se ve): no hace falta leer las texturas de contexto
-    alb = textureGrad(uCoreAlb, uvC, dRx / uCoreSize, dRy / uCoreSize).rgb; nrg = textureGrad(uCoreNrm, uvC, dRx / uCoreSize, dRy / uCoreSize).rg;
+    // Donde la zona cubre del todo, la imagen del core se reemplaza entera: no se lee.
+    if (zona < 1.0) alb = textureGrad(uCoreAlb, uvC, dRx / uCoreSize, dRy / uCoreSize).rgb;
+    nrg = textureGrad(uCoreNrm, uvC, dRx / uCoreSize, dRy / uCoreSize).rg;
   } else {
     alb = textureGrad(uCtxAlb, uvX, dRx / uCtxRect.zw, dRy / uCtxRect.zw).rgb; nrg = textureGrad(uCtxNrm, uvX, dRx / uCtxRect.zw, dRy / uCtxRect.zw).rg;
     if (w > 0.0) { alb = mix(alb, textureGrad(uCoreAlb, uvC, dRx / uCoreSize, dRy / uCoreSize).rgb, w); nrg = mix(nrg, textureGrad(uCoreNrm, uvC, dRx / uCoreSize, dRy / uCoreSize).rg, w); }
   }
-  // Imagen de detalle de las zonas cercanas: reemplaza a la del core (34 m/px) hasta ~5 km, donde el anillo se acaba.
-  if (uZoneSize > 0.0 && w >= 1.0) {
-    float zf = 1.0 - smoothstep(4000.0, 5600.0, length(vRel.xz));
-    vec2 zc = floor(xz / uZoneSize), sl = mod(zc, 4.0);
-    if (zf > 0.0 && all(equal(uZoneSlot[int(sl.y * 4.0 + sl.x)], zc))) {
-      float R = uZoneSize * 4.0;
-      alb = mix(alb, textureGrad(uZoneImg, xz / R, dRx / R, dRy / R).rgb, zf);
-    }
+  if (zona > 0.0) {
+    float R = uZoneSize * 4.0;
+    alb = mix(alb, textureGrad(uZoneImg, xz / R, dRx / R, dRy / R).rgb, zona);
   }
   // Imagen de alta resolución: primero el nivel grueso (~8 km) y encima el fino (~2 km). Cada uno se mezcla según
   // el alfa de su textura (0 donde la tesela todavía no llega) y se desvanece hacia el borde de su anillo.

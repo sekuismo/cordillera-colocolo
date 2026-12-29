@@ -84,7 +84,10 @@ void main() {
   float tipo = vB.x, seed = vB.y, dist = length(vRel), lit = 0.0, espejo = 0.0;
   vec3 N = normalize(vN), V = vRel / dist, col = vec3(0.4);
   vec2 xz = vW.xz;
-  vec4 n0 = texture2D(uNoise, xz / 37.0), n1 = texture2D(uNoise, xz / 5.3);
+  // Los muros (casi todo lo que se ve) solo usan el ruido fino: el grueso se lee nada más en el suelo y los techos.
+  // tipo es el mismo en todo el triángulo, así que la lectura dentro del if conserva bien sus derivadas.
+  vec4 n0 = vec4(0.0), n1 = texture2D(uNoise, xz / 5.3);
+  if (tipo < 8.5 || (tipo > 9.5 && tipo < 10.5)) n0 = texture2D(uNoise, xz / 37.0);
   float mancha = n0.w * 0.6 + n1.w * 0.4;
   vec2 suv = (xz + (tipo > 10.5 ? N.xz * 1.7 : vec2(0.0))) / uTam;
   float sombra = 1.0, abierto = 1.0;

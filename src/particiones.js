@@ -1,3 +1,4 @@
+import { primeros } from './dist.js';
 // Sustituciones aditivas; conserva árboles y pisos y permite cargar la zona otra vez.
 const APLICADO = Symbol('particiones');
 export function indiceParticiones(filas) {
@@ -23,9 +24,9 @@ export function origenesParticiones(zonas, destino) {
 export function aplicarParticiones(zona, d, zonas) {
   if (d[APLICADO]) return d;
   const mapa = zonas.get(zona); if (!mapa) return d;
-  const b = d.bld, out = [];
+  const b = d.bld, out = [], xs = primeros(mapa.keys());
   for (let i = 0; i < b.length; i += 6) {
-    const q = mapa.get([b[i], b[i + 1], b[i + 2], b[i + 3]].join(','));
+    const q = xs.has(b[i]) && mapa.get([b[i], b[i + 1], b[i + 2], b[i + 3]].join(','));
     if (!q) { for (let k = 0; k < 6; k++) out.push(b[i + k]); continue; }
     for (const p of q.partes) out.push(p[0], p[1], p[2], p[3], p[4], b[i + 5]);
   }

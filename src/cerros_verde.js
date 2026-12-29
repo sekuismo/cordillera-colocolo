@@ -6,6 +6,7 @@
 //    aleja. Aquí los mismos árboles siguen hasta ~4,5 km como una sola tarjeta cada uno (2 triángulos), que crece justo
 //    donde la malla de cerca se achica. Se leen de props.real, ya con su especie y escala: cada tarjeta tiene en metros
 //    el ancho, el alto y el color de la malla que reemplaza. Más allá de 2 km se ralean, sin agrandarse.
+import { primeros } from './dist.js';
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 
@@ -27,9 +28,10 @@ export async function cargarVerde(liviano) {
       zonas.set(i + '_' + j, q); o += c * 5;
     }
     const quita = new Set((cab.quita || []).map((q) => q.join())); // árboles del dosel sobre el santuario del San Cristóbal
+    const xs = primeros(quita);
     return { sumar(key, d) {
-      const t = zonas.get(key), n = d.trees.length, a = new Float32Array(n + (t ? t.length : 0)); let k = 0;
-      for (let i = 0; i < n; i += 4) if (!quita.has(Math.round(d.trees[i] * 16) + ',' + Math.round(d.trees[i + 1] * 16))) { a.set(d.trees.subarray(i, i + 4), k); k += 4; }
+      const t = zonas.get(key), T = d.trees, n = T.length, a = new Float32Array(n + (t ? t.length : 0)); let k = 0;
+      for (let i = 0; i < n; i += 4) { const x = Math.round(T[i] * 16); if (xs.has(x) && quita.has(x + ',' + Math.round(T[i + 1] * 16))) continue; a[k++] = T[i]; a[k++] = T[i + 1]; a[k++] = T[i + 2]; a[k++] = T[i + 3]; }
       if (t) { a.set(t, k); k += t.length; }
       return { ...d, trees: a.subarray(0, k) };
     } };
@@ -108,7 +110,7 @@ export class ArbolesLejos {
     for (const m of this.zonas.get(key) || []) { this.group.remove(m); m.geometry.dispose(); }
     this.zonas.delete(key);
   }
-  _paso(c) { // de a poco: cada árbol pregunta su cota. Espera a que props.js termine la zona.
+  _paso(c, fin) { // de a poco, hasta la hora `fin`: cada árbol pregunta su cota. Espera a que props.js termine la zona.
     const P = this.props, hf = this.hf, { x0, z0 } = c.d;
     if (!P.zoneCells.has(c.key)) return false;
     if (!c.lista) {
@@ -116,7 +118,8 @@ export class ArbolesLejos {
       for (const ti of [3, 6, 9]) { const C = P.types[ti].cell, m = P.real[ti]; for (let i = Math.floor(x0 / C); i * C < x0 + ZONA; i++) for (let j = Math.floor(z0 / C); j * C < z0 + ZONA; j++) { const l = m.get(i * 65536 + j); if (l) c.lista.push(ti, l); } }
       return false;
     }
-    for (let n = 0, tope = P.amount < 1 ? 600 : POR_CUADRO; c.k < c.lista.length && n < tope; c.k += 2) { // en teléfono, menos por cuadro
+    for (let n = 0, mira = 128, tope = P.amount < 1 ? 600 : POR_CUADRO; c.k < c.lista.length && n < tope; c.k += 2) { // en teléfono, menos por cuadro
+      if (n >= mira) { if (performance.now() > fin) break; mira = n + 128; }
       const ti = c.lista[c.k], l = c.lista[c.k + 1];
       for (let k = 0; k < l.length; k += 5, n++) {
         const x = l[k], z = l[k + 1]; if (x < x0 || z < z0 || x >= x0 + ZONA || z >= z0 + ZONA) continue; // las celdas del borde son de dos zonas
@@ -127,21 +130,25 @@ export class ArbolesLejos {
     }
     return c.k >= c.lista.length;
   }
-  _cierra(c) {
-    const ms = [];
-    for (const { i, j, a } of c.trozos.values()) {
+  _cierra(c, fin) { // un trozo a la vez hasta la hora `fin`; las mallas se muestran todas juntas. true cuando está la zona
+    c.faltan ||= [...c.trozos.values()]; c.ms ||= [];
+    while (c.faltan.length) {
+      const { i, j, a } = c.faltan.shift();
       a.sort((p, q) => p[4] - q[4]); // así basta dibujar los primeros
       const g = new THREE.InstancedBufferGeometry(), t = new Float32Array(a.length * 4), v = new Float32Array(a.length * 4); let y0 = Infinity, y1 = -Infinity;
-      a.forEach((p, k) => { t.set(p.slice(0, 4), k * 4); v.set(p.slice(4), k * 4); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1] + p[3] * 5); });
+      for (let k = 0; k < a.length; k++) { const p = a[k], o = k * 4; t[o] = p[0]; t[o + 1] = p[1]; t[o + 2] = p[2]; t[o + 3] = p[3]; v[o] = p[4]; v[o + 1] = p[5]; v[o + 2] = p[6]; v[o + 3] = p[7]; y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1] + p[3] * 5); }
       g.setAttribute('position', this.quad); g.setIndex(this.idx); g.setAttribute('iT', new THREE.InstancedBufferAttribute(t, 4)); g.setAttribute('iV', new THREE.InstancedBufferAttribute(v, 4));
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, (y0 + y1) / 2, 0), Math.hypot(LADO * 0.71, (y1 - y0) / 2) + 12);
       const m = new THREE.Mesh(g, this.mat); m.position.set((i + 0.5) * LADO, 0, (j + 0.5) * LADO); m.updateMatrixWorld(); m.matrixAutoUpdate = false; m.userData = { n: a.length, y: (y0 + y1) / 2 }; m.visible = false;
-      this.group.add(m); ms.push(m);
+      c.ms.push(m);
+      if (c.faltan.length && performance.now() > fin) return false;
     }
-    this.zonas.set(c.key, ms);
+    for (const m of c.ms) this.group.add(m);
+    this.zonas.set(c.key, c.ms); return true;
   }
   update(camera) {
-    if (this.cola.length && this._paso(this.cola[0])) this._cierra(this.cola.shift());
+    const c = this.cola[0];
+    if (c) { const fin = performance.now() + 3; if (!c.leida) c.leida = this._paso(c, fin); if (c.leida && this._cierra(c, fin)) this.cola.shift(); }
     const p = camera.position, cerca = this.mat.uniforms.uCerca.value * 0.72; let nt = 0, na = 0;
     for (const m of this.group.children) {
       const dx = Math.max(0, Math.abs(m.position.x - p.x) - LADO / 2), dz = Math.max(0, Math.abs(m.position.z - p.z) - LADO / 2), dy = p.y - m.userData.y, d = Math.hypot(dx, dz, dy * 0.7);

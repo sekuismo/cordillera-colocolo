@@ -3,6 +3,7 @@
 // El número de módulos sale del largo de cada huella. Colores planos y pocas caras, sin fotos pegadas.
 // De lejos, cada edificio es una caja con los mismos colores pintados por piso.
 // Para sumar otra villa: su JSON en data/conjuntos y su nombre en data/conjuntos/indice.json; no se toca el código.
+import { compacta } from './dist.js';
 import { anotaCierro } from './cierros_vistos.js';
 import { anotaTono } from './cierros_color.js';
 import * as THREE from 'three';
@@ -1149,7 +1150,7 @@ export class Conjuntos {
   filtra(d) {
     const toca = this.indice.some((m) => m.x0 == null || (m.x1 > d.x0 - 100 && m.x0 < d.x0 + 4196 && m.z1 > d.z0 - 100 && m.z0 < d.z0 + 4196));
     if (!toca && !this.ed.some((e) => e.x > d.x0 - 100 && e.x < d.x0 + 4196 && e.z > d.z0 - 100 && e.z < d.z0 + 4196)) return d;
-    const saca = (A, n, m, fuera = () => false, queda = () => false) => { if (!A) return A; const o = []; for (let k = 0; k < A.length; k += n) if (queda(A, k) || (!this.en(A[k], A[k + 1], m) && !fuera(A[k], A[k + 1]))) for (let i = 0; i < n; i++) o.push(A[k + i]); return o.length === A.length ? A : new Float32Array(o); };
+    const saca = (A, n, m, fuera = () => false, queda = () => false) => { if (!A) return A; const o = compacta(A, n, (x, z, k) => queda(A, k) || (!this.en(x, z, m) && !fuera(x, z))); return o.length === A.length ? A : o; };
     const despeje = this.villas.flatMap((v) => v.sin_arboles || []);
     const cierros = this._cierrosFichas(d);
     return { ...d, cierros, bld: saca(d.bld, 6, 1, undefined, (A, k) => A[k + 5] >= 5 && this.en(A[k], A[k + 1], 1, true)), // la huella alta no se dibuja, pero sin ella la vereda queda sin árboles (hileras.js)
