@@ -640,10 +640,10 @@ void main() {
   col = mix(col, vec3(1.0, 0.16, 0.12) * (0.6 + uSunColor.r * 0.15) * dash, border * 0.82);
 
   col = applyFog(col, uCamPos.y, vRel, dist);
-  ${MARCA ? MARCA_TERRENO : ''}
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  ${MARCA ? MARCA_TERRENO : ''}
 }
 `;
 

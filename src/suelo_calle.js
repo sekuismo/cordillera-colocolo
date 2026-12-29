@@ -12,7 +12,7 @@ export const MARCA_TERRENO = /* glsl */ `
 #ifdef CON_SUELO
     tie *= 1.0 - step(0.5, urbS);
 #endif
-    if (tie > 0.5 && road < 0.4 && length(vRel) < 25.0) col = vec3(1.0, 0.0, 1.0); }`;
+    if (tie > 0.5 && road < 0.4 && length(vRel) < 25.0) gl_FragColor.rgb = vec3(1.0, 0.0, 1.0); }`;
 
 // Zonas a grandes rasgos, en metros del mundo. Donde la tierra es real (La Pintana, Lo Espejo, Bajos de Mena) no se toca nada.
 const REAL = [[12900, 55900, 17500, 60900], [8200, 50000, 12000, 53800], [6800, 51500, 10200, 55500], [16900, 61600, 20000, 64400]]; // x0, z0, x1, z1

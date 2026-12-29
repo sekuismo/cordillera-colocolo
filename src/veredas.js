@@ -82,10 +82,10 @@ ${SUELO ? VEREDA_GLSL : `    vec2 p = vEje / 1.2, f = fwidth(p), g = 0.5 - abs(f
   vec3 amb = vTipo < 0.5 ? mix(uAmbient, vec3(dot(uAmbient, vec3(0.33))), 0.8) * 1.15 : uAmbient * (0.55 + 0.45 * N.y); // la cara de la solera, sin el azul del cielo
   vec3 c = alb * (uSunColor * max(dot(N, uSunDir), 0.0) * shade + amb * cieloDe(vRel));
   c = applyFog(c, cameraPosition.y, vRel, dist);
-  ${MARCA ? 'if (suelo > 2.5 && suelo < 3.5 && dist < 25.0) c = vec3(1.0, 0.0, 1.0);' : ''}
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  ${MARCA ? 'if (suelo > 2.5 && suelo < 3.5 && dist < 25.0) gl_FragColor.rgb = vec3(1.0, 0.0, 1.0);' : ''}
 }`;
 
 export class Veredas {
