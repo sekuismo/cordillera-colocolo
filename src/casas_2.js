@@ -47,8 +47,9 @@ export function elige(x, z, { comuna: com, area, pisos, pegada, clase }) {
   const villa = g === 'popular' || g === 'medio' ? pegada || ep === 1 || ep === 2 : g === 'chicureo';
   const u = villa ? hash(Math.floor(x / VILLA), Math.floor(z / VILLA), 91 + pisos + (ep || 0) * 3) : hash(Math.round(x * 4), Math.round(z * 4), 92);
   let total = 0; for (const [id, p] of lista) if (area >= 55 || !chico.has(id)) total += p;
-  if (!total) return ID.get('solida');
-  let s = u * total; for (const [id, p] of lista) { if (area < 55 && chico.has(id)) continue; if ((s -= p) < 0) return id; }
+  const todas = !total; // en Chicureo todas son grandes: ahí también van en huellas chicas
+  if (todas) for (const [, p] of lista) total += p;
+  let s = u * total; for (const [id, p] of lista) { if (!todas && area < 55 && chico.has(id)) continue; if ((s -= p) < 0) return id; }
   return lista[lista.length - 1][0];
 }
 
@@ -77,9 +78,50 @@ export function casa2(x, z, giro, L, W, pisos, pegada, clase, calles) {
   if (pisos > 2 || L * W < 16 || L * W > 420) return 0;
   const com = comuna(x, z); if (!com) return 0;
   const [cara, libre] = frente(calles && calles.nearest(x, z, 40), giro, L, W);
-  return codigo(x, z, elige(x, z, { comuna: com, area: L * W, pisos, pegada, clase }), cara, libre);
+  const cod = codigo(x, z, elige(x, z, { comuna: com, area: L * W, pisos, pegada, clase }), cara, libre);
+  if (!libre) return cod;
+  const co = Math.cos(giro), si = Math.sin(giro);
+  for (const [px, pz] of huellaPiezas(cod, L, W)) { // lo que sobresale no puede pisar otra casa ni la calzada de la esquina
+    const dx = co * px + si * pz, dz = co * pz - si * px;
+    if (calles && calles.pisa && calles.pisa(x + dx, z + dz, 0.1)) return cod - 8192;
+  }
+  return cod;
 }
 export const clave = (x, z) => Math.round(Math.fround(x) * 16) * 4194304 + Math.round(Math.fround(z) * 16);
+
+// Puntos (x, z locales a la casa) que cubren las piezas que sobresalen del muro: el mismo cálculo de pieza2, para revisarlo en Node.
+export function huellaPiezas(cod, L, W) {
+  const p = partes(cod), b = CASAS2[p.ficha].piezas, Lf = p.cara < 2 ? W : L, medio = p.cara < 2 ? L / 2 : W / 2;
+  if (!p.libre) return [];
+  const [ancho, sale] = b & 8 ? [Lf / 2, 0.16] : b & 4 ? [Lf * 0.48, 1.15] : b & 1 && !(p.dueno & 1) ? [Math.min(Lf * 0.3, 1.5), 0.65] : [0, 0];
+  const o = []; if (!sale) return o;
+  for (let i = -6; i <= 6; i++) for (const f of [0.15, 0.55, 1]) {
+    const a = (ancho * i) / 6, s = medio + sale * f;
+    o.push(p.cara === 2 ? [a, s] : p.cara === 3 ? [-a, -s] : p.cara === 0 ? [s, -a] : [-s, a]);
+  }
+  return o;
+}
+
+// Lo que sobresale no puede pisar una vereda ni otra casa: se mira al armar cada celda (props.js, _tipos), con las casas ya
+// corridas (casas: listas [x, z, giro, sc, v] por celda de `lado` m) y las veredas que haya (llegan después y rehacen la celda).
+export function sinEstorbo(cod, x, z, giro, sc, casas, lado, veredas, grandes) {
+  if (!partes(cod).libre || sc >= 0) return cod;
+  const L = Math.floor(-sc / 1000) * 0.1, W = (-sc % 1000) * 0.1, puntos = huellaPiezas(cod, L, W); if (!puntos.length) return cod;
+  const co = Math.cos(giro), si = Math.sin(giro), P = puntos.map(([px, pz]) => [x + co * px + si * pz, z - si * px + co * pz]);
+  if (veredas && P.some(([a, b]) => veredas.en(a, b))) return cod - 8192;
+  const i = Math.floor(x / lado), j = Math.floor(z / lado), R = Math.hypot(L, W) / 2 + 1.5;
+  const listas = [...(grandes || [])]; // las naves de más de 60 m tienen su centro lejos: van aparte
+  for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) { const l = casas.get((i + a) * 65536 + j + b); if (l) listas.push(l); }
+  for (const l of listas) {
+    for (let k = 0; k < l.length; k += 5) {
+      const q = -l[k + 3], dx = x - l[k], dz = z - l[k + 1]; if (q <= 0 || (Math.abs(dx) < 0.01 && Math.abs(dz) < 0.01 && Math.abs(q + sc) < 0.5)) continue; // ella misma
+      const hl = Math.floor(q / 1000) * 0.05, hw = (q % 1000) * 0.05; if (Math.hypot(dx, dz) > R + Math.hypot(hl, hw)) continue;
+      const c2 = Math.cos(l[k + 2]), s2 = Math.sin(l[k + 2]);
+      if (P.some(([px, pz]) => { const u = px - l[k], w = pz - l[k + 1]; return Math.abs(c2 * u - s2 * w) < hl && Math.abs(s2 * u + c2 * w) < hw; })) return cod - 8192;
+    }
+  }
+  return cod;
+}
 
 // ---------- piezas de cerca (26 triángulos) ----------
 // Coordenadas de molde: x a lo largo (-1..1), y (0..1), z hacia afuera (0..1). uv.x (la parte): 3 losa, 4 y 5 pilares, 6 chimenea.

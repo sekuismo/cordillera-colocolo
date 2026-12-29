@@ -51,7 +51,7 @@ export const GRUPO_DE = {
   oriente: ['Las Condes', 'Vitacura', 'Lo Barnechea', 'La Reina'],
   chicureo: ['Chicureo'],
   medio: ['La Florida', 'Peñalolén', 'Macul', 'San Joaquín', 'La Cisterna', 'Maipú', 'Huechuraba', 'Cerrillos'],
-  campo: ['Paine', 'Buin', 'Pirque', 'Calera de Tango', 'San José de Maipo', 'Colina'],
+  campo: ['Paine', 'Buin', 'Pirque', 'Calera de Tango', 'San José de Maipo', 'Colina', 'Lampa', 'Isla de Maipo'],
 }; // las demás: popular
 export const EXCEPCIONES2 = []; // [x, z, radio en m, id]
 export const PENALOLEN_ALTO = 23000; // Peñalolén al oriente de esta x: se trata como el oriente
