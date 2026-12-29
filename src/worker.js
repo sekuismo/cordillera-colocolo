@@ -218,6 +218,30 @@ function decodeLines(buf) {
   return classes;
 }
 
+// 'PQS1' (tools/empaca.mjs): la cobertura de suelo (un byte de 0 a 15 por texel) con un codificador aritmético que mira los
+// vecinos: ¿igual al de la izquierda?, ¿igual al de arriba?, y si no, sus 4 bits. Pesa la mitad que con gzip y da los mismos bytes.
+function decodeSuelo(buf) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), w = dv.getUint32(4, true), h = dv.getUint32(8, true);
+  const out = new Uint8Array(w * h), igualW = new Uint16Array(4096).fill(2048), igualN = new Uint16Array(4096).fill(2048), arbol = new Uint16Array(4096).fill(2048);
+  let o = 13, rango = 0xffffffff, codigo = dv.getUint32(o, false); o += 4;
+  const bit = (P, i) => {
+    const p = P[i], corte = (rango >>> 12) * p;
+    let b;
+    if (codigo >>> 0 < corte >>> 0) { rango = corte; P[i] = p + ((4096 - p) >> 4); b = 1; }
+    else { codigo = (codigo - corte) >>> 0; rango = (rango - corte) >>> 0; P[i] = p - (p >> 4); b = 0; }
+    while (rango >>> 0 < 0x1000000) { rango = (rango << 8) >>> 0; codigo = ((codigo << 8) | buf[o++]) >>> 0; }
+    return b;
+  };
+  for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) {
+    const W = i ? out[k - 1] : j ? out[k - w] : 0, N = j ? out[k - w] : W;
+    const par = W * 16 + N, c = par * 16 + ((j && i && out[k - w - 1] === N ? 1 : 0) | (j && i + 1 < w && out[k - w + 1] === N ? 2 : 0) | (i > 1 && out[k - 2] === W ? 4 : 0) | (j > 1 && out[k - 2 * w] === N ? 8 : 0));
+    if (bit(igualW, c)) out[k] = W;
+    else if (N !== W && bit(igualN, c)) out[k] = N;
+    else { let n = 1; while (n < 16) n = n * 2 + bit(arbol, W * 16 + n); out[k] = n - 16; }
+  }
+  return out;
+}
+
 self.onmessage = async (e) => {
   const { id, type, url } = e.data;
   try {
@@ -232,6 +256,9 @@ self.onmessage = async (e) => {
       const mm = buildMinMax(q, w, h);
       postMessage({ id, result: { q, w, h, step, normals, ...mm } },
         [q.buffer, normals.buffer, ...mm.mins.map((a) => a.buffer), ...mm.maxs.map((a) => a.buffer)]);
+    } else if (type === 'suelo') {
+      const suelo = String.fromCharCode(...buf.subarray(0, 4)) === 'PQS1' ? decodeSuelo(buf) : buf;
+      postMessage({ id, result: suelo.buffer }, [suelo.buffer]);
     } else if (type === 'lines') {
       if (String.fromCharCode(...buf.subarray(0, 4)) === 'PQL1') buf = await rearmaLineas(buf);
       const classes = decodeLines(buf);

@@ -30,10 +30,10 @@ const desfaseDe = (x, z) => mezcla(Math.round(x / 64), Math.round(z / 64)) * CIC
 const celda = (x, z) => Math.floor(x / 32) * 65536 + Math.floor(z / 32);
 
 export class Transito {
-  constructor({ vida, overlay, objetos, letreros, urban, env, uniforms, audio, bordes, hora }) {
-    const R = (this.R = vida.autos); Object.assign(this, { vida, overlay, objetos, letreros, urban, env, audio, bordes });
+  constructor({ vida, overlay, objetos, letreros, carteles, urban, env, uniforms, audio, bordes, hora }) {
+    const R = (this.R = vida.autos); Object.assign(this, { vida, overlay, objetos, letreros, carteles, urban, env, audio, bordes });
     this.hora = hora || (() => (env ? env.hour : 12));
-    this.motor = []; this.flota = []; this.obstaculos = []; this.juntas = new Map(); this.vistos = null; this.senales = new Map(); this.pares = new Map();
+    this.motor = []; this.flota = []; this.obstaculos = []; this.juntas = new Map(); this.vistos = null; this.senales = new Map(); this.pares = [];
     this.pasos = []; this.cabezas = []; this.lamparas = 0; this.cuando = -9; this.bocinazo = 0; this.peatones = []; this.usados = new Map(); this.bicis = [];
     this.llegada = 3; this.salto = 0; this.ux = this.uz = NaN; this.stats = { cruzaron: 0, detenciones: 0, bocinas: 0, cruzando: 0, sacados: 0, retenidos: 0 };
     this.formas = uniforms ? new Extras(uniforms, R.uNoche) : null; if (this.formas) vida.group.add(...this.formas.meshes);
@@ -54,7 +54,7 @@ export class Transito {
 
   // ---------- semáforos, PARE y pasos: se juntan cada dos segundos ----------
   senas(cx, cz) {
-    const S = this.senales, P = this.pares; S.clear(); P.clear(); this.pasos.length = 0; this.cabezas.length = 0;
+    const S = this.senales, P = this.pares; S.clear(); P.length = 0; this.pasos.length = 0; this.cabezas.length = 0;
     const pon = (M, x, z) => { const k = celda(x, z); let l = M.get(k); if (!l) M.set(k, (l = [])); l.push(x, z); };
     const R2 = 340;
     for (const c of this.overlay?.pasos || []) {
@@ -70,7 +70,9 @@ export class Transito {
       for (let q = 0; q < l.length; q += 5) if (l[q + 2] <= 1) { pon(S, l[q], l[q + 1]); if (Math.hypot(l[q] - cx, l[q + 1] - cz) < 130) this.cabezas.push({ x: l[q], z: l[q + 1], giro: l[q + 3], p: l[q + 4], tipo: l[q + 2], urbano: false, y: null, j: null }); }
     }
     for (const u of this.urban?.zonas || []) for (const [x, z] of u.semaforos || []) { if (Math.abs(x - cx) > R2 || Math.abs(z - cz) > R2) continue; pon(S, x, z); if (Math.hypot(x - cx, z - cz) < 130) this.cabezas.push({ x, z, giro: 0, p: 0, tipo: 0, urbano: true, y: u.hf.base(x, z) + u.alza, j: null }); }
-    for (const zona of this.letreros?.zones.values() || []) if (zona) for (const o of zona) if ((o.k === 0 || o.k === 1) && Math.abs(o.x - cx) < R2 && Math.abs(o.z - cz) < R2) pon(P, o.x, o.z);
+    for (const zona of this.letreros?.zones.values() || []) if (zona) for (const o of zona) if ((o.k === 0 || o.k === 1) && Math.abs(o.x - cx) < R2 && Math.abs(o.z - cz) < R2 && !this.letreros.cede?.(o)) P.push(o.x, o.z, Math.sin(o.r), Math.cos(o.r), o.k);
+    // y las que pone carteles.js (vistas en fotos o por regla): miran a quien llega
+    for (const zona of this.carteles?.zonas.values() || []) if (zona) for (let i = Math.floor((cx - R2) / 64); i <= Math.floor((cx + R2) / 64); i++) for (let j = Math.floor((cz - R2) / 64); j <= Math.floor((cz + R2) / 64); j++) for (const o of zona.get(i * 65536 + j) || []) if (o.t <= 1) P.push(o.x, o.z, -Math.sin(o.yaw), -Math.cos(o.yaw), o.t);
     for (const j of this.juntas.values()) j.visto = false;
   }
   hayEn(M, x, z, r) {
@@ -91,14 +93,25 @@ export class Transito {
       const E = q.value;
       let x = 0, z = 0, p = E[0]; for (const e of E) { const N = R.N[e.b]; if (!N) continue; x += N.x; z += N.z; if (e.v * e.n > p.v * p.n) p = e; } x /= E.length; z /= E.length;
       let radio = 0, cruzan = false; for (const e of E) { const N = R.N[e.b]; if (N) radio = Math.max(radio, Math.hypot(N.x - x, N.z - z)); if (Math.abs(e.fin[0] * p.fin[0] + e.fin[1] * p.fin[1]) < 0.7) cruzan = true; }
-      const j = { x, z, rx: p.fin[0], rz: p.fin[1], n: E.length, cruzan, radio, sem: false, pare: false, desfase: desfaseDe(x, z), visto: false };
+      const j = { x, z, rx: p.fin[0], rz: p.fin[1], n: E.length, cruzan, radio, sem: false, desfase: desfaseDe(x, z), visto: false };
       for (const e of E) this.nuevas.set(e, j);
     }
   }
   junta(e) {
     const j = this.juntas.get(e); if (!j) return null;
-    if (!j.visto) { j.visto = true; j.sem = j.cruzan && this.hayEn(this.senales, j.x, j.z, j.radio + 20); j.pare = !j.sem && j.n > 1 && this.hayEn(this.pares, j.x, j.z, j.radio + 22); }
+    if (!j.visto) { j.visto = true; j.sem = j.cruzan && this.hayEn(this.senales, j.x, j.z, j.radio + 20); }
     return j;
+  }
+  // Lo que manda la señal de esa llegada: 0 PARE, 1 ceda el paso, -1 nada. Vale solo para la calle a la que mira.
+  senal(e, via) {
+    if (via.senalT === this.cuando) return via.senal;
+    const P = this.pares, b = via.P[via.P.length - 1], [ux, uz] = e.fin; via.senal = -1; via.senalT = this.cuando;
+    for (let i = 0; i < P.length; i += 5) {
+      const dx = P[i] - b[0], dz = P[i + 1] - b[1]; if (dx > 26 || dx < -26 || dz > 26 || dz < -26 || P[i + 2] * ux + P[i + 3] * uz < 0.8) continue;
+      const a = dx * ux + dz * uz, l = dz * ux - dx * uz; if (a < -24 || a > 8 || l < -5 || l > 12) continue; // l > 0: a la derecha de quien llega
+      if (P[i + 4] === 0) { via.senal = 0; break; } via.senal = 1;
+    }
+    return via.senal;
   }
   grupo(j, ux, uz) { return Math.abs(ux * j.rx + uz * j.rz) > 0.7 ? 0 : 1; }
   // La línea donde se para: antes del paso pintado si hay uno junto al final de la pista; si no, al final.
@@ -262,6 +275,7 @@ export class Transito {
       if (o.espera > 15 && !o.paso && o.x_ && o.a !== g.a && g.espera < o.espera - 5 && Math.abs(o.x - g.x) < 40 && Math.abs(o.z - g.z) < 40 && this.luzPara(o) === 0 && this.cruzan(g, o)) return false;
       if (o.be === g.be && o.bc === g.bc && o.paso) falta += 2 * o.l + 2;
       if (o.e === g.be && o.c === g.bc && o.v < 2) hay = Math.min(hay, o.s - K(o).eje - o.l);
+      if (o.a === g.a && o.paso && o.be && o.be.ini[0] * g.e.fin[0] + o.be.ini[1] * g.e.fin[1] < -0.5 && (o.s > g.s)) return false; // el de adelante da la vuelta en U: barre la pista hasta terminar
       if (o.a === g.a || (o.e === g.e && o.c === g.c)) continue; // sale de mi pista: va adelante y se sigue
       const ox = o.x - g.x, oz = o.z - g.z; if (ox > 70 || ox < -70 || oz > 70 || oz < -70) continue;
       if (!o.paso) { if (o.v < 0.5 && this.estorbaCurva(g, o)) return false; continue; } // parado encima de mi curva
@@ -341,7 +355,7 @@ export class Transito {
         const cerca = falta < (g.v * g.v) / 4 + 6;
         let puede = cerca;
         if (cerca && j && j.sem) { const gr = this.grupo(j, g.e.fin[0], g.e.fin[1]), l = luz(j.desfase, gr, t); puede = l === 0 ? queda(j.desfase, gr, t) > Math.max(0, falta) / Math.max(2, g.v) + 0.5 : l === 1 && falta < (g.v * g.v) / 7; }
-        else if (cerca && j && j.pare) { if (g.v < 0.15 && falta < 1.5) g.paro = true; puede = g.paro && !this.viene(g, j); }
+        else if (cerca && j && j.n > 1) { const q = this.senal(g.e, g.a); if (q === 0) { if (g.v < 0.15 && falta < 1.5) g.paro = true; puede = g.paro && !this.viene(g, j); } else if (q === 1) puede = !this.viene(g, j); }
         if (falta <= -0.8 && (!j || !j.sem || luz(j.desfase, this.grupo(j, g.e.fin[0], g.e.fin[1]), t) === 0)) puede = true; // ya pasó la línea (cambió la línea o devolvió el paso)
         if (puede) {
           if (this.libre(g, g.espera < 25)) { g.paso = true; g.margen = 0; g.orden = t + g.n * 1e-6; }
@@ -408,7 +422,7 @@ export class Transito {
       for (let i = 0; i < G.length; i++) {
         const o = G[i]; if (o === g) continue; const ox = o.x - g.x, oz = o.z - g.z, lim = g.l + o.l + 0.5; if (ox > lim || ox < -lim || oz > lim || oz < -lim) continue;
         // se frena si queda pisando a otro, salvo que ya lo rozara y con este paso se aleje
-        if (this.choca2(g, o, x0, z0, fx, fz)) { g.s = s0; g.px = px; g.pz = pz; g.rx = rx; g.rz = rz; g.x = x0; g.z = z0; g.fx = fx; g.fz = fz; g.lat = lat; if (fx * o.fx + fz * o.fz > 0.6 && lat !== g.latq) g.fija = t + 1.5; /* dos lado a lado que vuelven a la misma línea: sigue derecho */ g.v = 0; g.ojos = o; g.topo = o; this.stats.retenidos++; break; }
+        if (this.choca2(g, o, x0, z0, fx, fz)) { g.s = s0; g.px = px; g.pz = pz; g.rx = rx; g.rz = rz; g.x = x0; g.z = z0; g.fx = fx; g.fz = fz; g.lat = lat; if (fx * o.fx + fz * o.fz < -0.6) g.defrente = o.defrente = 3; /* de frente: los dos se arriman a su derecha */ else if (fx * o.fx + fz * o.fz > 0.6 && lat !== g.latq) g.fija = t + 1.5; /* dos lado a lado que vuelven a la misma línea: sigue derecho */ g.v = 0; g.ojos = o; g.topo = o; this.stats.retenidos++; break; }
       }
     }
     // el que tiene el paso y queda trancado por uno que espera le pide que retroceda un poco, como en la calle

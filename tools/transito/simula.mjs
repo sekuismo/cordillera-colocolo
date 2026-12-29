@@ -33,14 +33,15 @@ export async function monta(busqueda = '?gente=0') {
 async function senas(J) {
   const b = fs.readFileSync(path.join(repo, 'data/cruces.bin')), N = b.length / 12, p = new Float32Array(N * 4), tipo = new Float32Array(N);
   for (let i = 0; i < N; i++) { const o = i * 12; p[i * 4] = b.readInt32LE(o) / 10; p[i * 4 + 1] = b.readInt32LE(o + 4) / 10; p[i * 4 + 2] = b.readInt16LE(o + 8) / 10000; p[i * 4 + 3] = b.readUInt8(o + 10) / 10; tipo[i] = b.readUInt8(o + 11); }
-  const { leer } = await J.imp('objetos_calle.js'), celdas = new Map(), zones = new Map();
+  const { leer } = await J.imp('objetos_calle.js'), celdas = new Map(), zones = new Map(), zonas = new Map(), ceden = JSON.parse(fs.readFileSync(path.join(repo, 'data/carteles/ceden.json'))), { leer: leeCarteles } = await J.imp('carteles_datos.js');
   return {
-    overlay: { pasos: [{ x0: 0, z0: 0, p, tipo }] }, objetos: { celdas }, letreros: { zones },
+    overlay: { pasos: [{ x0: 0, z0: 0, p, tipo }] }, objetos: { celdas }, letreros: { zones, cede: (o) => o.k >= 0 && o.k <= 2 && ceden.some((c) => Math.abs(c[0] - o.x) < 0.3 && Math.abs(c[1] - o.z) < 0.3) }, carteles: { zonas },
     cerca(x, z) {
       this.overlay.pasos[0].x0 = x - 1024; this.overlay.pasos[0].z0 = z - 1024;
       for (let i = Math.floor((x - 600) / 4096); i <= Math.floor((x + 600) / 4096); i++) for (let j = Math.floor((z - 600) / 4096); j <= Math.floor((z + 600) / 4096); j++) {
         const f = path.join(repo, `data/objetos_calle/${i}_${j}.bin`); if (fs.existsSync(f)) { const u = zlib.gunzipSync(fs.readFileSync(f)); leer(u.buffer.slice(u.byteOffset, u.byteOffset + u.length), i, j, celdas); }
-        const g = path.join(repo, `data/zones/letreros/${i}_${j}.json`); if (fs.existsSync(g)) zones.set(i + '_' + j, JSON.parse(fs.readFileSync(g)).s.map(([k, a, c]) => ({ k, x: a / 10 + i * 4096, z: c / 10 + j * 4096 })));
+        const g = path.join(repo, `data/zones/letreros/${i}_${j}.json`); { const h = path.join(repo, `data/carteles/${i}_${j}.bin`); if (fs.existsSync(h)) { const u = zlib.gunzipSync(fs.readFileSync(h)), m = new Map(); for (const o of leeCarteles(u.buffer.slice(u.byteOffset, u.byteOffset + u.length), i, j)) { const q = Math.floor(o.x / 64) * 65536 + Math.floor(o.z / 64); if (!m.has(q)) m.set(q, []); m.get(q).push(o); } zonas.set(i + '_' + j, m); } }
+        if (fs.existsSync(g)) zones.set(i + '_' + j, JSON.parse(fs.readFileSync(g)).s.map(([k, a, c, r]) => ({ k, x: a / 10 + i * 4096, z: c / 10 + j * 4096, r: (r * Math.PI) / 180 })));
       }
     },
   };
@@ -63,7 +64,7 @@ async function uno(n) {
     let m = null, p = -1; for (const E of R.cruces.values()) { const q = R.N[E[0].b]; if (E.length > 1 && Math.hypot(q.x - cx, q.z - cz) < 140) { const v = E.reduce((s, e) => s + e.n * e.v, 0); if (v > p) { p = v; m = q; } } }
     if (m) { cx = m.x; cz = m.z; }
   }
-  if (!ANTES) { const { Transito } = await J.imp('transito.js'); T = new Transito({ vida, overlay: S.overlay, objetos: S.objetos, letreros: S.letreros, urban, env: null, uniforms: { ...env }, audio: { play: (q) => bocinas.push(q) }, bordes: () => null, hora: () => HORA }); }
+  if (!ANTES) { const { Transito } = await J.imp('transito.js'); T = new Transito({ vida, overlay: S.overlay, objetos: S.objetos, letreros: S.letreros, carteles: S.carteles, urban, env: null, uniforms: { ...env }, audio: { play: (q) => bocinas.push(q) }, bordes: () => null, hora: () => HORA }); }
   const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.5, 1e5); camera.position.set(cx, hf.height(cx, cz, true) + 12, cz); camera.lookAt(cx, hf.height(cx, cz, true) + 8, cz - 50); camera.updateMatrixWorld();
   camera.getWorldDirection(vida._ver);
   const lejos = { x: cx + 5000, y: 0, z: cz + 5000, size: 0.5 };
@@ -116,7 +117,7 @@ async function uno(n) {
   if (global.gc) { global.gc(); r.mb = +((process.memoryUsage().heapUsed - mem0) / 1e6).toFixed(2); }
   if (VER) console.log('fin meta', R.meta, R.reserva, R.nfijos, R.orilla?.length, R.cuenta, R.red.length);
   if (r.tomas) { r.a60 = +(r.a60 / r.tomas).toFixed(1); r.a120 = +(r.a120 / r.tomas).toFixed(1); delete r.tomas; }
-  Object.assign(r, { pasan: pasaron.size, micros: mic.size, media: +(suma / pasos).toFixed(1), ms: +(total / (pasos - 91)).toFixed(3), msmax: +r.msmax.toFixed(1), detenciones: T ? T.stats.detenciones : 0, bocinas: bocinas.length, sacados: T ? T.stats.sacados : 0, sem: T ? [...new Set(T.juntas.values())].filter((j) => j.sem && Math.hypot(j.x - cx, j.z - cz) < 230).length : 0, pare: T ? [...new Set(T.juntas.values())].filter((j) => j.pare && Math.hypot(j.x - cx, j.z - cz) < 230).length : 0 });
+  Object.assign(r, { pasan: pasaron.size, micros: mic.size, media: +(suma / pasos).toFixed(1), ms: +(total / (pasos - 91)).toFixed(3), msmax: +r.msmax.toFixed(1), detenciones: T ? T.stats.detenciones : 0, bocinas: bocinas.length, sacados: T ? T.stats.sacados : 0, sem: T ? [...new Set(T.juntas.values())].filter((j) => j.sem && Math.hypot(j.x - cx, j.z - cz) < 230).length : 0, pare: T ? [...T.juntas].filter(([e, j]) => !T.junta(e)?.sem && j.n > 1 && Math.hypot(j.x - cx, j.z - cz) < 230 && R._via(e).carriles[0] && T.senal(e, R._via(e).carriles[0]) >= 0).length : 0 });
   return r;
 }
 const medidas = (g) => (g.fijo ? { l: (g.mod === undefined ? 2.14 : FICHA_[g.mod].l) * g.largo, a: g.mod === undefined ? 0.88 : FICHA_[g.mod].a } : { l: g.l ?? (g.m ? 6.08 : 2.14) * g.largo, a: g.a_ ?? (g.m ? 1.275 : 0.88) });

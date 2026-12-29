@@ -1,4 +1,5 @@
 // Interfaz: HUD, fichas educativas, guía, mapa con viaje rápido y capas.
+import { alBoton } from './boton.js';
 import { LUGARES, PISOS, ESTACIONES, TORMENTA } from './lugares.js';
 import { ANIMALS, ANIMAL_IDS } from './animals.js';
 import { SEASONS } from './env.js';
@@ -140,7 +141,7 @@ export class UI {
     this.refreshGuide();
 
     // --- mapas
-    this.mapImg = new Image(); this.mapImg.src = new URL('../data/' + manifest.map, import.meta.url).href;
+    this.mapImg = new Image(); alBoton.then(() => { this.mapImg.src = new URL('../data/' + manifest.map, import.meta.url).href; });
     this.mini = $('#mini'); this.mini.addEventListener('click', () => this.toggle('mapa'));
     $('#map-go').addEventListener('click', () => this.mapa?.viaja());
 

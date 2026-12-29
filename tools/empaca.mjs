@@ -15,7 +15,9 @@ const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), d
 export const LISTA = [
   ['core_hi.dem', 'dem'], ['core_lo.dem', 'dem'], ['ctx.dem', 'dem'],
   ['lines.bin', 'lineas'], ['streets_res.bin', 'lineas'],
+  ['land_hi.bin', 'suelo'], ['land_lo.bin', 'suelo'], ['cerros.bin', 'cerros'], ['cruces.bin', 'cruces'], ['cerros_verde.bin', 'arboles'],
 ];
+const ALTO_ANCHO = { 'land_hi.bin': 'hi', 'land_lo.bin': 'lo' };
 const MINIMO = 100e3; // solo se empaqueta lo que ahorra más que esto frente a lo que hoy pesa el archivo
 
 const gz = (b) => zlib.gzipSync(b, { level: 9 });
@@ -39,8 +41,79 @@ function lineas(raw, orden2) {
   return Buffer.concat([Buffer.from('PQL1'), Buffer.from([orden2]), gz(Buffer.concat([raw.subarray(0, 4 + hl), ...C.map((a) => Buffer.from(a))]))]);
 }
 
+// El codificador aritmético que deshace decodeSuelo() de src/worker.js.
+function suelo(raw, w, h) {
+  const igualW = new Uint16Array(4096).fill(2048), igualN = new Uint16Array(4096).fill(2048), arbol = new Uint16Array(4096).fill(2048), sal = [];
+  let bajo = 0, rango = 0xffffffff, cache = 0, pendientes = 1;
+  const corre = () => {
+    if (bajo < 0xff000000 || bajo >= 0x100000000) {
+      const lleva = bajo >= 0x100000000 ? 1 : 0;
+      let b = cache; do { sal.push((b + lleva) & 255); b = 255; } while (--pendientes);
+      cache = Math.floor(bajo / 0x1000000) & 255;
+    }
+    pendientes++; bajo = (bajo % 0x1000000) * 256;
+  };
+  const bit = (P, i, b) => {
+    const p = P[i], corte = (rango >>> 12) * p;
+    if (b) { rango = corte; P[i] = p + ((4096 - p) >> 4); } else { bajo += corte; rango -= corte; P[i] = p - (p >> 4); }
+    while (rango < 0x1000000) { rango *= 256; corre(); }
+  };
+  for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) {
+    const W = i ? raw[k - 1] : j ? raw[k - w] : 0, N = j ? raw[k - w] : W, v = raw[k];
+    if (v > 15) throw new Error('clase de suelo mayor que 15');
+    const par = W * 16 + N, c = par * 16 + ((j && i && raw[k - w - 1] === N ? 1 : 0) | (j && i + 1 < w && raw[k - w + 1] === N ? 2 : 0) | (i > 1 && raw[k - 2] === W ? 4 : 0) | (j > 1 && raw[k - 2 * w] === N ? 8 : 0));
+    bit(igualW, c, v === W);
+    if (v === W) continue;
+    if (N !== W) { bit(igualN, c, v === N); if (v === N) continue; }
+    for (let n = 1, q = 3; q >= 0; q--) { const b = (v >> q) & 1; bit(arbol, W * 16 + n, b); n = n * 2 + b; }
+  }
+  for (let i = 0; i < 5; i++) corre();
+  const cab = Buffer.alloc(12); cab.write('PQS1'); cab.writeUInt32LE(w, 4); cab.writeUInt32LE(h, 8);
+  return Buffer.concat([cab, Buffer.from(sal)]);
+}
+
+// Columnas de diferencias de src/desempaca.js.
+function cerros(raw) {
+  const cajas = Object.values(JSON.parse(fs.readFileSync(dato('cerros.json'), 'utf8'))).map((c) => c.caja.slice(2)), cuerpo = Buffer.alloc(raw.length);
+  let o = 0;
+  for (const [w, h] of cajas) {
+    const m = w * h, y = (k) => raw.readUInt16LE(o + 2 * k);
+    for (let k = 0; k < m; k++) {
+      const i = k % w, r = ((y(k) - (i ? y(k - 1) : 0) - (k >= w ? y(k - w) : 0) + (i && k >= w ? y(k - w - 1) : 0)) << 16) >> 16, z = ((r << 1) ^ (r >> 31)) & 0xffff;
+      cuerpo[o + k] = z & 255; cuerpo[o + m + k] = z >> 8;
+    }
+    raw.copy(cuerpo, o + 2 * m, o + 2 * m, o + 4 * m); o += 4 * m;
+  }
+  const cab = Buffer.alloc(8 + cajas.length * 8); cab.write('PQV1'); cab.writeUInt32LE(cajas.length, 4);
+  cajas.forEach(([w, h], i) => { cab.writeUInt32LE(w, 8 + i * 8); cab.writeUInt32LE(h, 12 + i * 8); });
+  return Buffer.concat([cab, gz(cuerpo)]);
+}
+function cruces(raw) {
+  const n = raw.length / 12, c = Buffer.alloc(raw.length);
+  const pon = (o, k, bytes, v) => { for (let b = 0; b < bytes; b++) c[o + b * n + k] = (v >>> (8 * b)) & 255; };
+  for (let k = 0; k < n; k++) {
+    const q = k * 12, p = q - 12;
+    pon(0, k, 4, (raw.readInt32LE(q) - (k ? raw.readInt32LE(p) : 0)) | 0); pon(4 * n, k, 4, (raw.readInt32LE(q + 4) - (k ? raw.readInt32LE(p + 4) : 0)) | 0);
+    pon(8 * n, k, 2, raw.readUInt16LE(q + 8) - (k ? raw.readUInt16LE(p + 8) : 0)); c[10 * n + k] = raw[q + 10]; c[11 * n + k] = raw[q + 11];
+  }
+  return Buffer.concat([Buffer.from('PQC1'), gz(c)]);
+}
+function arboles(raw) {
+  const n = raw.readUInt32LE(0), c = Buffer.from(raw);
+  let o = 4 + n;
+  for (const [, , m] of JSON.parse(raw.subarray(4, o)).zonas) {
+    for (let col = 0; col < 2; col++, o += 2 * m) for (let k = 0; k < m; k++) { const d = (raw.readUInt16LE(o + 2 * k) - (k ? raw.readUInt16LE(o + 2 * k - 2) : 0)) & 0xffff; c[o + k] = d & 255; c[o + m + k] = d >> 8; }
+    o += m;
+  }
+  return Buffer.concat([Buffer.from('PQA1'), gz(c)]);
+}
+
 const menor = (l) => l.reduce((a, b) => (b.length < a.length ? b : a));
-function empaqueta(raw, formato) {
+function empaqueta(raw, formato, f) {
+  if (formato === 'suelo') { const t = JSON.parse(fs.readFileSync(dato('manifest.json'), 'utf8')).tiers[ALTO_ANCHO[f]]; return suelo(raw, t.w, t.h); }
+  if (formato === 'cerros') return cerros(raw);
+  if (formato === 'cruces') return cruces(raw);
+  if (formato === 'arboles') return arboles(raw);
   if (formato === 'dem') return encodeDem2(Uint16Array.from({ length: (raw.readUInt32LE(4) * raw.readUInt32LE(8)) }, decodificaDem1(raw)), raw.readUInt32LE(4), raw.readUInt32LE(8), raw.readFloatLE(12));
   return menor([lineas(raw, 0), lineas(raw, 1)]);
 }
@@ -71,7 +144,7 @@ for (const [f, formato] of LISTA) {
   const sirve = hay && (await abre(hay).then((b) => b.equals(raw), () => false));
   if (comprueba) { if ((hay || anotados[f]) && (!sirve || anotados[f] !== hay.length)) { console.error('atrasado:', f); mal++; } continue; }
   if (sirve) { nuevos[f] = hay.length; continue; }
-  const p = empaqueta(raw, formato);
+  const p = empaqueta(raw, formato, f);
   if (fs.statSync(orig).size - p.length <= MINIMO) { fs.rmSync(paq, { force: true }); continue; }
   if (!(await abre(p)).equals(raw)) throw new Error(f + ': el paquete no devuelve los mismos bytes');
   fs.writeFileSync(paq, p); nuevos[f] = p.length;
