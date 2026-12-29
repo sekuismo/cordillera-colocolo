@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { cargarEspecies } from './arboles.js';
 import { Pantalla } from './pantalla.js';
 import { cargarMateriales } from './materiales.js';
-import { pickQuality, pickAntialias, loadAll, demTexture, normalTexture, albedoTexture, landTexture } from './data.js';
+import { pickQuality, pickAntialias, loadAll, demTexture, normalTexture, albedoTexture, landTexture, pedidosWorker } from './data.js';
+import { activaCache } from './cache.js';
 import { Heightfield, makeNoise, noiseTexture } from './heightfield.js';
 import { Environment, FAR } from './env.js';
 import { cargarCerros, Cerros } from './cerros.js';
@@ -655,6 +656,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.letreros = letreros;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
+  activaCache(pedidosWorker);
   $('#start').addEventListener('click', () => {
     started = true; $('#intro').classList.add('gone'); $('#hud').hidden = false; audio.start(); audio.play('discover', { gain: 0.6 });
     recorrido.comienza(); ui.intro(); recorrido.presenta(); canvas.focus();
