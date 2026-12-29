@@ -122,7 +122,7 @@ void main() {
   vR = vec4(a.xyz, u);
   int hh = int(a.w), h1 = hh / 32, h2 = hh - h1 * 32;
   vec3 p1 = p, n1 = n; hueso(h1, q, p1, n1);
-  if (h1 == 20) { vec3 w = vec3(0.242, 0.855, -0.006), nw = vec3(0.0, 1.0, 0.0), w0 = w; hueso(12, q, w, nw); p1 = p + w - w0; } // la bolsa cuelga derecha de la mano
+  if (h1 == 20) { vec3 w = vec3(0.244, 0.772, 0.0), nw = vec3(0.0, 1.0, 0.0), w0 = w; hueso(12, q, w, nw); p1 = p + w - w0; } // la bolsa cuelga derecha de la mano
   if (b.w > 0.001 && h2 != h1) { vec3 p2 = p, n2 = n; hueso(h2, q, p2, n2); p1 = mix(p1, p2, b.w); n1 = mix(n1, n2, b.w); }
   p1.y *= alto; p1.xz *= zs;
   float co = cos(g0.w), si = sin(g0.w);
