@@ -3,6 +3,7 @@
 // Al pisar uno, el juego dice cuál es, cuánto mide y cuánto sube; la primera vez sale su ficha. Mientras se camina se
 // van marcando tramos de 100 m, y al haber recorrido casi todo (85 %) queda completado en la bitácora. Así el sendero
 // funciona como lo que es en la montaña de verdad: una línea que otro trazó y que uno decide seguir o no.
+import { pideDespues } from './boton.js';
 const BIN = 100, ON = 22, DONE = 0.85; // m por tramo, m al eje para estar "en" el sendero, fracción para completarlo
 const fmt = (n) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const km = (m) => (m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',');
@@ -12,7 +13,7 @@ export class Senderos {
     Object.assign(this, { labels, ui, audio, player, hf, progress });
     this.items = []; this.cur = null; this.tick = 0; this.lastToast = new Map();
     this.state = (progress.data.senderos ??= {}); // clave → [tramos visitados…] o 'ok' si está completo
-    fetch(new URL('../data/senderos.json', import.meta.url)).then((r) => r.json()).then((d) => this._init(d)).catch(() => {});
+    pideDespues(new URL('../data/senderos.json', import.meta.url)).then((r) => r.json()).then((d) => this._init(d)).catch(() => {});
   }
   _init(d) {
     const count = new Map();

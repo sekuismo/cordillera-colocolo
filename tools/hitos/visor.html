@@ -1,0 +1,34 @@
+<!doctype html><meta charset="utf-8"><title>Visor de hitos</title>
+<style>body{margin:0;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../../vendor/three.module.min.js"}}</script>
+<script type="module">
+// Mira un lugar solo, sin el resto del juego, con su mismo sombreador. ventana.ver(id, rumbo, distancia, alto, mira)
+import * as THREE from 'three';
+import { Hitos } from '../../src/hitos.js';
+const W = 640, H = 400, renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9; document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9db8d6);
+const camera = new THREE.PerspectiveCamera(55, W / H, 0.5, 20000);
+const V = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }), U = (v) => ({ value: v });
+const env = { uSunDir: V(0.35, 0.7, 0.45), uSunColor: V(1.7, 1.55, 1.35), uSkyZenith: V(0.18, 0.32, 0.62), uSkyHorizon: V(0.55, 0.65, 0.78), uAmbient: V(0.36, 0.42, 0.52), uFogColor: V(0.55, 0.65, 0.78), uFogDensity: U(0.000015), uTime: U(0), uSnowLine: U(3000), uStorm: U(0), uGreen: U(0.5), uLeaf: V(0, 0, 0), uLogF: U(2 / Math.log2(20001)) };
+env.uSunDir.value.normalize();
+const sombra = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); sombra.needsUpdate = true;
+const indice = await (await fetch('../../data/hitos/indice.json')).json();
+const E = new Hitos({ indice, hf: { height: () => 0, base: () => 0 }, manifest: { core: { sizeX: 111240, sizeZ: 138652 } }, env, shadowTex: sombra, liviano: false });
+E._carga(); while (!E.listo) await new Promise((r) => setTimeout(r, 30));
+scene.add(E.group);
+const suelo = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x77756c })); scene.add(suelo);
+const hechos = new Map(), M = E.cerca;
+window.lugares = E.lugares.map((l) => ({ id: l.id, r: l.r, x: l.x, z: l.z }));
+window.ver = (id, rumbo, dist, alto, mira, simple = false) => {
+  const l = E.lugares.find((q) => q.id === id), k = id + simple;
+  let m = hechos.get(k); if (!m) { const g = E._arma(l, simple); let r; while (!(r = g.next()).done); hechos.set(k, (m = r.value)); }
+  M.n = 0; E._copia(M, l, m, 0, Infinity); const nv = m.M.length / 14; E._sube(M, 0, nv); M.m.geometry.setDrawRange(0, nv); M.m.visible = true;
+  suelo.position.set(l.x, m.cota - 0.05, l.z);
+  const a = (rumbo * Math.PI) / 180; // desde qué lado se mira: 0 = desde el norte
+  camera.position.set(l.x + Math.sin(a) * dist, alto, l.z - Math.cos(a) * dist); camera.lookAt(l.x, mira, l.z);
+  renderer.render(scene, camera);
+  return renderer.domElement.toDataURL('image/jpeg', 0.85);
+};
+window.listo = true;
+</script>

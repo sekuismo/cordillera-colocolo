@@ -355,7 +355,7 @@ function ficha(b, o) {
   o.set([...col('c', c), s, ...col('s', T === 7 ? de(ANTEPECHO, 15) : T < 6 ? '6C6860' : c), pisos, ...col('m', c).map((v) => (F.m ? v : v * 1.12)), pb, ...col('k', de(CARP, 16)), pb > 0 ? g('P') : 0, ...tono(q), T,
     g('o', 3), w[0], w[1], w[2], g('a'), g('i'), g('z'), g('u'), Math.min(g('j'), pisos - 1), g('l'), g('g_', D.g), F.d || 0, ...pu, ...t, n, F.y || 0, (F.k ? 1 : -1) * (F.x || (T === 2 || T === 4 ? 0.12 : 0)), F.h && F.h[0] !== 'm' ? 1 : 0], b.i * TX * 4);
   if (pb <= 0 && g('P') === 1 && bajo && H > 2.8) { o[b.i * TX * 4 + 11] = H * 0.8; o[b.i * TX * 4 + 15] = 1; } // casa de un piso: todo el frente es el local
-  b.mod = g('o', 3); b.local = pb > 0 && g('P') === 1; b.pb = pb;
+  b.mod = g('o', 3); b.local = pb > 0 && g('P') === 1; b.pb = pb; b.vent = { w, pisos, hierro: !!g('l') }; // el ritmo de sus ventanas, para altura_viva.js
 }
 // Cubiertas con forma: [clase, alto, eje de la cumbrera o retiro]. g a dos aguas, a bóveda, m mansarda o faldón hacia adentro.
 function cubierta(b) {
@@ -682,6 +682,7 @@ export class Urban {
           for (const [t0, t1, vb] of tramos) {
             const e0 = ya + ((yb - ya) * t0) / L, e1 = ya + ((yb - ya) * t1) / L, y = [[t0, base, v0], [t1, base, v0], [t1, top + e1, v1 + e1], [t0, top + e0, v1 + e0]], u = co.canto ? 0 : co.u;
             for (const j of [0, 2, 1, 0, 3, 2]) { const [t, h, v] = y[j]; m.v(ax + dx * t, h, az + dz * t, n, u + t, v, co.canto ? L : co.c.L, H, 11, e, co.canto ? 1 : 0, vb); }
+            if (!co.canto && vb < 2) (b.panos ||= []).push([ax + dx * t0, az + dz * t0, ax + dx * t1, az + dz * t1, n[0], n[2], u + t0, co.c.L, piso, vb]); // muros con ventanas (altura_viva.js)
             // Marquesina continua sobre los locales que dan a un paseo (se ve en Ahumada y Huérfanos). Va a más de 4 m: no se choca con ella a pie.
             if (b.local && vb >= 1 && vb < 2 && t1 - t0 > 3 && H > 9 && b.seed * 7 % 1 < 0.75 && this._capa(mx + n[0] * 3, mz + n[2] * 3) === 3) this._voladizo(m, [ax + dx * t0, az + dz * t0], [ax + dx * t1, az + dz * t1], n, piso + b.pb - 0.12, 1.35, 0.34, b.seed * 13 % 1 < 0.55 ? [0.075, 0.075, 0.078] : [0.21, 0.20, 0.18]);
           }

@@ -118,7 +118,7 @@ class Builder {
 }
 
 export class City {
-  constructor({ hf, manifest, env, skyline, urban }) {
+  constructor({ hf, manifest, env, skyline, urban, sinEstadio }) {
     const m = manifest, X = (lon) => (lon - m.core.west) * m.mPerDegLon, Z = (lat) => (m.core.north - lat) * m.mPerDegLat;
     const ax = (this.ax = X(-70.63)), az = (this.az = Z(-33.45)); // ancla: los vértices van relativos al centro de Santiago
     const B = new Builder(), ground = (x, z) => hf.base(x, z) - 1.5;
@@ -126,7 +126,7 @@ export class City {
     const CONCRETE = [[0.36, 0.34, 0.31], [0.30, 0.29, 0.28], [0.40, 0.37, 0.32], [0.27, 0.25, 0.23]], GLASS = [[0.10, 0.15, 0.19], [0.13, 0.17, 0.18], [0.09, 0.12, 0.16]], ROOF = [0.16, 0.16, 0.17];
 
     // --- skyline: cada edificio alto sobre su huella real, con sus pisos (OSM) o un estimado en los barrios de torres
-    this.towers = [];
+    this.towers = []; this.edificios = []; // lo que se dibuja de cada torre, para altura_viva.js
     const centros = CENTROS.map((e) => dibujarCentro(B, e, { X, Z, ax, az, suelo: (x, z) => hf.base(x, z) }));
     for (const c of centros) this.towers.push(c.x, c.z, c.r);
     this.abiertos = B.pos.length / 3; // hasta aquí, centros de esquí: aleros y balcones abiertos que se ven por los dos lados
@@ -141,6 +141,7 @@ export class City {
       if (T) azotea = levanta(B, x - ax, ground(x, z), z - az, L, W, floors, -a / 1000, T);
       else B.box(x - ax, ground(x, z), z - az, L, W, floors * 3.1 + 1.5, -a / 1000, (isGlass ? GLASS : CONCRETE)[Math.floor(r * 97) % (isGlass ? 3 : 4)], isGlass ? 1 : 0, ROOF);
       this.towers.push(x, z, Math.max(L, W) * 0.6);
+      if (T) this.edificios.push({ x, z, L, W, giro: -a / 1000, pisos: floors, y0: ground(x, z), T, azotea: azotea && { x: azotea.x + ax, z: azotea.z + az, l: azotea.l, w: azotea.w, y: azotea.y } });
       if (PISAN_CALLE.has(x + ',' + z)) continue;
       const co = Math.cos(a / 1000), si = Math.sin(a / 1000), y = ground(x, z) + floors * 3.1 + 1.5; // la misma caja, para chocar y posarse
       bloques.push({ x, z, nt: [co, si], ns: [-si, co], S: W / 2, vuelo: 0, izq: 0, der: 0, T: [[-L / 2, y], [L / 2, y]] });
@@ -181,9 +182,10 @@ export class City {
     cuerpo('telefonica', 13.7, 9.8, 102.7, 20.8, 7.7, 158, [0.36, 0.36, 0.37], 0); // OSM no da alto: dos pisos, supuesto
     cuerpo('telefonica', -44.5, 35.7, 24.7, 16.6, 20.1, 158, PLACA, 0); h.top = y + 143; h.wx = X(h.lon) - 36.1; h.wz = Z(h.lat) + 3.1; // el nombre va sobre la torre
     [x, y, z, h] = at('moneda'); if (!(urban && urban.dentro(X(h.lon), Z(h.lat)))) B.box(x, y, z, 112, 96, 15, 0.07, [0.52, 0.50, 0.45], 0, [0.30, 0.29, 0.27]); h.top = y + 15;
-    [x, y, z, h] = at('estadio'); // coliseo elíptico: graderías como anillo de prismas y la cancha al centro
-    for (let i = 0; i < 30; i++) { const a = (i / 30) * Math.PI * 2; B.box(x + Math.sin(a) * 118, y, z + Math.cos(a) * 142, 30, 26, 22, a, [0.40, 0.39, 0.37], 2, [0.30, 0.30, 0.32]); }
-    B.box(x, y + 1.6, z, 70, 106, 0.4, 0, [0.07, 0.17, 0.05], 2, [0.07, 0.17, 0.05]); h.top = y + 22;
+    [x, y, z, h] = at('estadio'); // coliseo elíptico: graderías como anillo de prismas y la cancha al centro (con hitos.js, lo dibuja él)
+    if (!sinEstadio) for (let i = 0; i < 30; i++) { const a = (i / 30) * Math.PI * 2; B.box(x + Math.sin(a) * 118, y, z + Math.cos(a) * 142, 30, 26, 22, a, [0.40, 0.39, 0.37], 2, [0.30, 0.30, 0.32]); }
+    if (!sinEstadio) B.box(x, y + 1.6, z, 70, 106, 0.4, 0, [0.07, 0.17, 0.05], 2, [0.07, 0.17, 0.05]);
+    h.top = y + 22;
     [x, y, z, h] = at('bahai'); { // nueve velas: 32 m de planta en OSM, unos 30 de alto; panza baja y remate cerrado, como en las fotos
       const P = [[0, 13], [3, 14.6], [9, 16.3], [15, 15.6], [21, 12.6], [26, 8], [30, 2.6], [31, 0.3]], cx = X(h.lon), cz = Z(h.lat); let y0 = y;
       for (let i = 0; i < 9; i++) y0 = Math.min(y0, ground(cx + Math.sin(i * 0.698) * 15, cz + Math.cos(i * 0.698) * 15));

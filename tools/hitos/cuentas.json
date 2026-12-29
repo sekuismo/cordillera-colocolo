@@ -1,0 +1,247 @@
+{
+ "cuentas": {
+  "nacional": {
+   "ordenes": 64,
+   "triangulos": 276314,
+   "suma": [
+    2,
+    13087
+   ],
+   "hitos": {
+    "tris": 2323,
+    "trisLejos": 10764,
+    "peor": 3.599999999627471,
+    "ms": 56.40000000037253,
+    "cuadros": 46
+   }
+  },
+  "monumental": {
+   "ordenes": 82,
+   "triangulos": 396428,
+   "suma": [
+    2,
+    12527
+   ],
+   "hitos": {
+    "tris": 1763,
+    "trisLejos": 10764,
+    "peor": 3.599999999627471,
+    "ms": 63.10000000055879,
+    "cuadros": 51
+   }
+  },
+  "fantasilandia": {
+   "ordenes": 103,
+   "triangulos": 407731,
+   "suma": [
+    2,
+    18271
+   ],
+   "hitos": {
+    "tris": 7507,
+    "trisLejos": 10764,
+    "peor": 3.599999999627471,
+    "ms": 78.99999999906868,
+    "cuadros": 67
+   }
+  },
+  "planetario": {
+   "ordenes": 84,
+   "triangulos": 319001,
+   "suma": [
+    2,
+    12546
+   ],
+   "hitos": {
+    "tris": 1782,
+    "trisLejos": 10764,
+    "peor": 5.5,
+    "ms": 84.69999999925494,
+    "cuadros": 69
+   }
+  },
+  "historianatural": {
+   "ordenes": 79,
+   "triangulos": 437984,
+   "suma": [
+    2,
+    14602
+   ],
+   "hitos": {
+    "tris": 3838,
+    "trisLejos": 10764,
+    "peor": 5.5,
+    "ms": 94.3999999994412,
+    "cuadros": 77
+   }
+  },
+  "artequin": {
+   "ordenes": 82,
+   "triangulos": 412747,
+   "suma": [
+    2,
+    13605
+   ],
+   "hitos": {
+    "tris": 2841,
+    "trisLejos": 10764,
+    "peor": 5.5,
+    "ms": 97.29999999981374,
+    "cuadros": 79
+   }
+  },
+  "bellasartes": {
+   "ordenes": 193,
+   "triangulos": 1040956,
+   "suma": [
+    2,
+    14594
+   ],
+   "hitos": {
+    "tris": 3830,
+    "trisLejos": 10764,
+    "peor": 5.5,
+    "ms": 103.79999999981374,
+    "cuadros": 83
+   }
+  },
+  "memoria": {
+   "ordenes": 87,
+   "triangulos": 551042,
+   "suma": [
+    2,
+    14252
+   ],
+   "hitos": {
+    "tris": 3488,
+    "trisLejos": 10764,
+    "peor": 5.5,
+    "ms": 111.5,
+    "cuadros": 89
+   }
+  },
+  "vega": {
+   "ordenes": 127,
+   "triangulos": 820040,
+   "suma": [
+    2,
+    11435
+   ],
+   "hitos": {
+    "tris": 671,
+    "trisLejos": 10764,
+    "peor": 5.5,
+    "ms": 113.20000000018626,
+    "cuadros": 92
+   }
+  },
+  "uc": {
+   "ordenes": 123,
+   "triangulos": 828273,
+   "suma": [
+    2,
+    12640
+   ],
+   "hitos": {
+    "tris": 1876,
+    "trisLejos": 10764,
+    "peor": 5.5,
+    "ms": 120.3999999994412,
+    "cuadros": 95
+   }
+  },
+  "sacramentinos": {
+   "ordenes": 102,
+   "triangulos": 633981,
+   "suma": [
+    2,
+    14515
+   ],
+   "hitos": {
+    "tris": 3751,
+    "trisLejos": 10764,
+    "peor": 5.5,
+    "ms": 128.3999999994412,
+    "cuadros": 99
+   }
+  },
+  "dominicos": {
+   "ordenes": 65,
+   "triangulos": 411985,
+   "suma": [
+    2,
+    11720
+   ],
+   "hitos": {
+    "tris": 956,
+    "trisLejos": 10764,
+    "peor": 5.5,
+    "ms": 130,
+    "cuadros": 101
+   }
+  },
+  "movistar": {
+   "ordenes": 82,
+   "triangulos": 401353,
+   "suma": [
+    2,
+    18271
+   ],
+   "hitos": {
+    "tris": 7507,
+    "trisLejos": 10764,
+    "peor": 5.5,
+    "ms": 143.69999999552965,
+    "cuadros": 114
+   }
+  },
+  "filomena": {
+   "ordenes": 78,
+   "triangulos": 642173,
+   "suma": [
+    2,
+    11176
+   ],
+   "hitos": {
+    "tris": 412,
+    "trisLejos": 10764,
+    "peor": 5.5,
+    "ms": 144.39999999571592,
+    "cuadros": 116
+   }
+  },
+  "santalaura": {
+   "ordenes": 91,
+   "triangulos": 602171,
+   "suma": [
+    2,
+    11827
+   ],
+   "hitos": {
+    "tris": 1063,
+    "trisLejos": 10764,
+    "peor": 5.5,
+    "ms": 146.5999999968335,
+    "cuadros": 119
+   }
+  },
+  "cepal": {
+   "ordenes": 75,
+   "triangulos": 520375,
+   "suma": [
+    2,
+    12506
+   ],
+   "hitos": {
+    "tris": 1742,
+    "trisLejos": 10764,
+    "peor": 5.5,
+    "ms": 150.09999999590218,
+    "cuadros": 122
+   }
+  }
+ },
+ "avisos": [
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+ ]
+}

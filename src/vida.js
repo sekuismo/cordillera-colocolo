@@ -6,6 +6,7 @@
 //
 // Cuánta gente y cómo es cada persona sale de la semilla y del cuadro, así que se repite. Todo va en cinco llamadas de dibujo.
 // Se apaga con ?vida=0, en Ajustes o con vida.pon(false).
+import { pideDespues } from './boton.js';
 import * as THREE from 'three';
 import { ATMOS_GLSL } from './shaders.js';
 import { Estacionados } from './estacionados.js';
@@ -301,7 +302,7 @@ class Rodado {
     const mat = (defines) => new THREE.ShaderMaterial({ uniforms: { ...env, uNoche: this.uNoche }, vertexShader: V_VERT, fragmentShader: V_FRAG, defines }), campos = [['iP', 4], ['iV', 4], ['iC', 4]];
     this.tandas = flota ? [] : [new Tanda(auto(), mat({ EJE_A: '1.3', EJE_B: '1.32', RADIO_R: '0.32' }), MAXA, campos), new Tanda(micro(), mat({ MICRO: 1, EJE_A: '3.35', EJE_B: '2.65', RADIO_R: '0.48' }), MAXM, campos)];
     if (!flota) this.group.add(...this.tandas.map((t) => t.mesh));
-    this.carga = fetch(new URL('../data/vida_vias.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.formato === 1) this.redes.unshift({ d, rect: [12500, 40200, 19000, 44500] }); }).catch(() => {}); // sin el archivo, solo hay gente
+    this.carga = pideDespues(new URL('../data/vida_vias.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.formato === 1) this.redes.unshift({ d, rect: [12500, 40200, 19000, 44500] }); }).catch(() => {}); // sin el archivo, solo hay gente
   }
   // La red de una comuna (si trae tramos; Providencia usa la del centro) y sus autos estacionados.
   comuna(q, d) {

@@ -3,10 +3,13 @@
 // dependen del orden de la zona ni obligan a tocar urban.js.
 import { ajustaPueblo } from './san_jose.js';
 import { primeros } from './dist.js';
+import { ARBOLADO, formasArbolado } from './arbolado.js';
+import { cargaGrupos } from './casas_vivas.js';
 export async function cargarEspecies(manifest) {
   const base = new URL('../data/', import.meta.url);
   const leer = (f) => fetch(new URL(f, base)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const formas = (await leer('arboles_formas.json'))?.formas || [], porPos = new Map();
+  let formas = (await leer('arboles_formas.json'))?.formas || []; const porPos = new Map();
+  if (ARBOLADO && formas.length) { formas = formasArbolado(formas); formas.grupo = await cargaGrupos().catch(() => null); } // grupo de comunas de cada lugar
   const listas = [].concat(manifest.urban || []).map((f) => f.replace('.json', '_especies.json')).concat('arboles_observados.json');
   for (const z of await Promise.all(listas.map(leer))) {
     if (!z) continue;

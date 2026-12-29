@@ -1,5 +1,6 @@
 // Recorrido por Santiago en nueve etapas, y lugar desde donde parte cada partida.
 // Guarda lo suyo en una clave propia: el progreso y los ajustes de siempre no se tocan.
+import { menu } from './menu.js';
 const STORE = 'cordillera:recorrido:v1';
 const $ = (s) => document.querySelector(s);
 const km = (m) => (m < 950 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(m < 1e4 ? 1 : 0).replace('.', ',')} km`);
@@ -40,41 +41,32 @@ export class Recorrido {
   }
   save() { try { localStorage.setItem(STORE, JSON.stringify(this.d)); } catch { /* sin almacenamiento */ } }
 
-  // --- portada: dónde empezar
+  // --- menú de inicio: dónde empezar. Se rehace cada vez que se vuelve al menú.
   _portada() {
-    const ui = this.ui, d = this.d, antigua = ui.seen.size > 0 || !!ui.saved.bienvenida || !!d.pos;
-    const ops = [];
-    if (d.pos) { const c = ui.labels.nearest(d.pos[0], d.pos[1]); ops.push({ id: 'sigue', n: 'Seguir donde quedaste', t: c ? `Cerca de ${c.name}` : 'Tu última posición' }); }
+    const ui = this.ui, d = this.d, ops = [];
+    if (d.pos) { const c = ui.labels.nearest(d.pos[0], d.pos[1]); ops.push({ id: 'sigue', n: 'Donde quedaste', t: c ? `Cerca de ${c.name}` : 'Tu última posición' }); }
     ops.push({ id: 'plaza', n: 'Plaza de Armas', t: d.etapa > 0 && !d.completo ? `Recorrido: etapa ${d.etapa + 1} de ${T}` : `Recorrido de ${T} etapas` }, { id: 'mahuida', n: 'Parque Mahuida', t: 'Al pie de la cordillera' });
-    this.ops = ops; const caja = $('#partida');
-    for (const o of ops) {
-      const b = document.createElement('button'); b.type = 'button'; b.dataset.id = o.id;
-      b.appendChild(document.createElement('b')).textContent = o.n; b.appendChild(document.createElement('small')).textContent = o.t;
-      b.addEventListener('click', () => { this.elige(o.id); this.audio.play('ui'); }); caja.appendChild(b);
-    }
-    // Quien ya jugaba parte donde siempre; una partida nueva, en la Plaza.
-    this.elige(d.pos ? 'sigue' : antigua ? 'mahuida' : 'plaza');
-    const otro = (s) => { if (!ui.started) { const i = ops.findIndex((o) => o.id === this.inicio); this.elige(ops[(i + s + ops.length) % ops.length].id); this.audio.play('ui'); } };
-    this.input.on('PadUp', () => otro(-1)); this.input.on('PadDown', () => otro(1));
-    addEventListener('keydown', (e) => { if (e.code === 'ArrowUp') otro(-1); else if (e.code === 'ArrowDown') otro(1); });
+    menu.lugares = ops; menu.alLugar = (id) => { this.elige(id); this.audio.play('ui'); };
+    if (!ops.some((o) => o.id === menu.lugar)) menu.lugar = 'plaza';
+    menu.pinta(); this.elige(menu.lugar);
   }
+  alMenu() { this._anota(); this.save(); if (this.d.pos) menu.lugar = 'sigue'; this._portada(); }
   elige(id) {
     this.inicio = id;
-    for (const b of document.querySelectorAll('#partida button')) { b.classList.toggle('on', b.dataset.id === id); b.setAttribute('aria-pressed', b.dataset.id === id); }
     if (id === 'sigue') this.player.teleport(...this.d.pos);
     else { const p = id === 'plaza' ? PLAZA : MAHUIDA; this.player.teleport(...this.xz(p), p.yaw); }
     this.yaw = this.player.heading;
   }
-  // Al apretar Comenzar.
+  // Al apretar Jugar.
   comienza() {
     this.player.camYaw = this.yaw;
     if (this.inicio === 'plaza') { if (this.d.completo) this._cero(); this.d.activo = true; this.save(); this._refresca(); }
   }
-  // Frase para la ficha de bienvenida, o ficha aparte para quien ya la vio.
+  // Frase para la ficha de bienvenida, o un aviso corto para quien ya la vio.
   presenta() {
     if (!this.d.activo) return;
     if (this.ui.bienvenida) { if (this.d.etapa === 0) { this.ui.card.text += `\nTu primera etapa: camina hasta la Catedral, al frente.`; $('#card-text').textContent = this.ui.card.text; } }
-    else this._ficha('Recorrido por Santiago');
+    else this.ui.toast(this.sigue(), 3600);
   }
 
   // --- etapas
@@ -121,22 +113,20 @@ export class Recorrido {
     if (!(this.player.dead > 0) && this._dist() < ETAPAS[this.d.etapa].r) this._llega();
   }
 
-  // --- Guía y puntos de avance
+  // --- Guía
   _guia() {
     const caja = $('#recorrido'), boton = (t, f) => { const b = document.createElement('button'); b.className = 'wide-btn'; b.textContent = t; b.addEventListener('click', f); return b; };
     caja.innerHTML = '<h3>Recorrido por Santiago</h3><p class="note"></p><ol></ol><div class="fila"></div>';
     this.lis = ETAPAS.map((e) => { const li = document.createElement('li'); li.textContent = e.n; caja.querySelector('ol').appendChild(li); return li; });
     this.b = { inicia: boton('', () => this.inicia()), retoma: boton('Retomar', () => this.retoma()), salta: boton('Saltar etapa', () => this.salta()), deja: boton('Dejar por ahora', () => this.deja()) };
     caja.querySelector('.fila').append(this.b.retoma, this.b.salta, this.b.deja, this.b.inicia);
-    const r = $('#place-ruta'); this.puntos = ETAPAS.map(() => r.appendChild(document.createElement('i')));
-    for (const [t, f] of [['Saltar', () => this.salta()], ['Dejar', () => this.deja()]]) { const b = document.createElement('button'); b.textContent = t; b.addEventListener('click', (e) => { f(); if (e.detail > 0) b.blur(); }); r.appendChild(b); }
   }
   _refresca() {
     this.ui.hudTick = -1;
     const d = this.d, empezado = d.etapa > 0 || d.hechas.length + d.saltadas.length > 0 || d.activo, B = this.b;
     const clase = (i) => (d.hechas.includes(i) ? 'hecha' : d.saltadas.includes(i) ? 'saltada' : i === d.etapa && !d.completo && empezado ? 'actual' : '');
-    this.lis.forEach((li, i) => { li.className = clase(i); }); this.puntos.forEach((p, i) => { p.className = clase(i); });
-    $('#place-ruta').hidden = !d.activo; document.body.classList.toggle('ruta', d.activo);
+    this.lis.forEach((li, i) => { li.className = clase(i); });
+    document.body.classList.toggle('ruta', d.activo);
     $('#recorrido .note').textContent = d.completo ? `Llegaste a ${d.hechas.length} de ${T} etapas.` : d.activo ? `Vas en la etapa ${d.etapa + 1} de ${T}.` : empezado ? `Quedaste en la etapa ${d.etapa + 1} de ${T}.` : `${T} etapas, de la Plaza de Armas a San José de Maipo. Te lleva a la Plaza y no cambia nada de lo que ya descubriste.`;
     B.retoma.hidden = d.activo || d.completo || !empezado; B.salta.hidden = B.deja.hidden = !d.activo;
     B.inicia.textContent = d.completo ? 'Hacerlo de nuevo' : empezado ? 'Empezar de nuevo' : 'Iniciar el recorrido';

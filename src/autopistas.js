@@ -2,6 +2,7 @@
 // acústicas. El lugar de los pórticos y los textos son de OpenStreetMap; formas y colores, de las fotos: verde para la
 // salida, azul para las pistas que siguen. Tres mallas: estructuras, caras de los letreros (una lámina de casillas que se
 // pintan de a poco) y pantallas (instanciadas). Lo cercano se arma en trozos de pocos milisegundos.
+import { pideDespues } from './boton.js';
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
 import { sube } from './sube.js';
@@ -222,7 +223,7 @@ export class Autopistas {
     this.pant = new THREE.InstancedMesh(gp, new THREE.ShaderMaterial({ defines: { PROFUNDO: 1 }, uniforms, vertexShader: VERT_P, fragmentShader: FRAG, side: THREE.DoubleSide }), CUPO_P);
     this.pant.count = 0; this.pant.visible = false; this.pant.frustumCulled = false; this.pant.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(this.pant);
     this.cx = this.cz = 1e9; this.rumbo = 9; this.falta = false; this.cerca = []; this.fwd = new THREE.Vector3();
-    fetch(new URL('../data/autopistas.bin', import.meta.url))
+    pideDespues(new URL('../data/autopistas.bin', import.meta.url))
       .then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : null))
       .then((d) => this.carga(d || { e: [], p: [] }))
       .catch((e) => { console.warn('[autopistas]', e); this.carga({ e: [], p: [] }); });
