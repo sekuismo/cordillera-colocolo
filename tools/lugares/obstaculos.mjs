@@ -25,7 +25,7 @@ const aTramo = (x, z, ax, az, bx, bz) => {
   return Math.hypot(x - ax - dx * t, z - az - dz * t);
 };
 
-function lineas(archivo) {
+export function lineas(archivo) {
   const b = zlib.gunzipSync(fs.readFileSync(archivo)), hl = b.readUInt32LE(0), h = JSON.parse(b.subarray(4, 4 + hl));
   let p = 4 + hl;
   const v = () => { let r = 0, s = 0; for (;;) { const q = b[p++]; r += (q & 127) * 2 ** s; s += 7; if (q < 128) return r; } };
