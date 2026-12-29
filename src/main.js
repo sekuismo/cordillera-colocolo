@@ -91,13 +91,15 @@ import { ESRI_KEY } from './config.js';
 import { cargarBorde } from './borde.js';
 import { sinFalsas } from './no_construccion.js';
 import { turno } from './turno.js';
+import { pideDato } from './desempaca.js';
+import { alBoton, yaHayBoton } from './boton.js';
 import { CalleViva } from './calle_viva.js';
 
 const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-29a';
+const VERSION = '2026-12-29b';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -174,7 +176,7 @@ vec3 CustomToneMapping(vec3 color) {
   hf.urban = urban;
   const overlay = new Overlay(quality);
   overlay.setLines(data.lines, data.land, manifest.core);
-  fetch(new URL('../data/cruces.bin', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).then((d) => d && overlay.setPasos(d)).catch((e) => console.warn('[cruces]', e)); // pasos de cebra y cruces con semáforo; opcional
+  alBoton.then(() => pideDato('cruces.bin')).then((d) => d && overlay.setPasos(d)).catch((e) => console.warn('[cruces]', e)); // pasos de cebra y cruces con semáforo; opcional
   const zones = manifest.zones ? new Zones(manifest, quality) : null;
   if (zones) renderer.initTexture(zones.tex);
   const poniente = zones && await cargaPoniente(); // lo que queda al oeste de x = 0: antes de jugar, solo su índice
@@ -206,6 +208,7 @@ vec3 CustomToneMapping(vec3 color) {
     };
     zones.onBin = (key, d) => sigue(key, d, 0);
     zones.onDrop = (key, d) => { props.dropZone(key, d); lejos.soltar(key); };
+    { const poner = zones.onBin; zones.onBin = (key, d) => { const viva = zones.bins.get(key); verde.listo.then(() => { if (zones.bins.get(key) === viva) poner(key, d); }); }; }
   }
   if (data.lines.river) props.river = new RiverIndex(data.lines.river);
   if (data.lines.canal) props.canal = new RiverIndex(data.lines.canal);
@@ -883,6 +886,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.campo = campo;
   window.__juego.plazas = plazas;
   window.__juego.cerros = cerros;
+  yaHayBoton();
   activaCache(pedidosWorker);
   const grande = quality.xl && manifest.tiers[quality.tier].imgXL; // con el ahorro de datos del navegador, solo si se pide (?img=xl)
   if (grande && (!navigator.connection?.saveData || new URLSearchParams(location.search).get('img') === 'xl')) detalleLejano(renderer, tex.coreAlb, new URL('../data/' + grande.file, import.meta.url), () => zones.loading.size + zones.queue.length > 0).then((ok) => { window.__juego.detalle = ok; });

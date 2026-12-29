@@ -4,11 +4,12 @@
 // de cada uno y qué vano lleva cortina, vitrina o puerta son sorteo fijo.
 // Archivo (gzip): u16 zonas; por zona i8 i, i8 j, u16 n, n u32 (centro en 1/16 m, como data/epoca) y n bytes: caras que se ven desde la calle
 // (0 +x, 1 -x, 2 +z, 3 -z; 4 a 7, esquina: +x+z, +x-z, -x+z, -x-z; 8 y 9, dos opuestas: x, z; 10, tres o cuatro) + 16 si solo está en el SII.
+import { pideDespues } from './boton.js';
 export class FrentesLocal {
   constructor(size, zonas) { this.size = size; this.zonas = zonas; }
   static async carga(size) {
     try {
-      const r = await fetch(new URL('../data/frentes_local.bin', import.meta.url)); if (!r.ok) return null;
+      const r = await pideDespues(new URL('../data/frentes_local.bin', import.meta.url)); if (!r.ok) return null;
       const b = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), dv = new DataView(b), zonas = new Map(); let o = 2;
       for (let q = dv.getUint16(0, true); q > 0; q--) {
         const n = dv.getUint16(o + 2, true), llave = dv.getInt8(o) + '_' + dv.getInt8(o + 1); o += 4;
