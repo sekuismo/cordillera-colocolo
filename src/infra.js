@@ -475,6 +475,8 @@ export class Infra {
       }
     }
     this._tick = (this._tick | 0) + 1;
+    // Quien va por un tablero elevado sigue en él: no lo saca de ahí un puente bajo que pase por encima o al lado.
+    if (tope !== Infinity && alto > -Infinity && (best > tope || Math.abs(alto - tope + 1.3) <= 0.35)) return alto;
     return Math.max(best, alto);
   }
 
@@ -516,6 +518,20 @@ export class Infra {
     return false;
   }
 
+  // ¿Cae (x, z), a la cota y, dentro de la calzada de otro tablero elevado? Ahí no van barandas ni muros: se juntan.
+  _enOtro(b, x, z, y) {
+    const cx = Math.floor(x / HASH), cz = Math.floor(z / HASH);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (const o of this.hash.get((cx + dx) * 8192 + cz + dz) || []) {
+      if (o === b) continue;
+      const st = this._profile(o), lim = o.hw - 0.4; if (!o.elev || o.foot !== b.foot) continue;
+      for (let i = 0; i < st.length - 1; i++) {
+        const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z, l2 = ex * ex + ez * ez || 1e-6, t = ((x - a.x) * ex + (z - a.z) * ez) / l2;
+        if (t >= 0 && t <= 1 && Math.hypot(x - a.x - ex * t, z - a.z - ez * t) < lim && Math.abs(a.y + (c.y - a.y) * t - y) < 0.9) return true;
+      }
+    }
+    return false;
+  }
+
   // Paso sobre nivel: tablero con vigas, barandas, muros en los rellenos bajos y pilares (todo en la misma malla).
   _elevado(M, b) {
     const st = b.st, hf = this.hf, { T, escalera, pilas } = b.elev, foot = b.foot, hw = b.hw, ow = hw + b.walk;
@@ -528,6 +544,7 @@ export class Infra {
       const losa = foot ? T : 0.45;
       M.quad(pt(a, 1, -losa, ow), pt(c, 1, -losa, ow), pt(c, -1, -losa, ow), pt(a, -1, -losa, ow), CONCRETE);
       for (const side of [1, -1]) {
+        if (this._enOtro(b, (a.x + c.x) / 2 - ((a.tz + c.tz) / 2) * side * ow, (a.z + c.z) / 2 + ((a.tx + c.tx) / 2) * side * ow, (a.y + c.y) / 2)) continue; // ahí se junta con otro tablero: sin baranda
         if (foot) {
           M.quad(pt(a, side, -losa, ow), pt(c, side, -losa, ow), pt(c, side, 0, ow), pt(a, side, 0, ow), STEEL);
           M.quad(pt(a, side), pt(c, side), pt(c, side, 1.1), pt(a, side, 1.1), STEEL, 8, a.s, c.s, 0, 1); continue;
@@ -541,6 +558,7 @@ export class Infra {
         const ha = a.y - T - a.g, hc = c.y - T - c.g;
         if (Math.min(ha, hc) < 2.2 && Math.max(ha, hc) > -0.7) for (const side of [1, -1]) {
           const A = pt(a, side, -0.45, ow - 0.05), C = pt(c, side, -0.45, ow - 0.05);
+          if (this._enOtro(b, (A[0] + C[0]) / 2, (A[2] + C[2]) / 2, (a.y + c.y) / 2)) continue;
           M.quad([A[0], suelo(A) - 0.5, A[2]], [C[0], suelo(C) - 0.5, C[2]], C, A, CONCRETE);
         }
       }
@@ -720,7 +738,7 @@ export class Infra {
   // Lo mismo por pasos: un puente (su perfil o su malla) o una torre a la vez, para que update() lo reparta entre cuadros.
   *_arma(key, f) {
     const cx = Math.floor(key / 8192), cz = key - cx * 8192, ax = (cx + 0.5) * CHUNK, az = (cz + 0.5) * CHUNK, M = new Mesher(ax, az);
-    if (this.elevados) for (const b of f.bridges) { yield* this.elevados.asegura(b.grupo, this._base); for (const o of yield* this.elevados.parejas(b)) yield* this.elevados.asegura(o.grupo, this._base); }
+    if (this.elevados) for (const b of f.bridges) yield* this.elevados.prepara(b, this._base);
     for (const b of f.bridges) if (!b.st) { this._profile(b); yield; }
     for (const b of f.bridges) { this._bridge(M, b); yield; }
     for (const t of f.towers) { this._tower(M, t); yield; }

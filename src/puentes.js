@@ -212,73 +212,131 @@ export class Elevados {
     return (b.pares ||= pares);
   }
 
-  // El perfil definitivo de b (b.st, b.elev). Primero el "crudo" de su grupo y de sus parejas; donde dos tableros quedan
-  // montados a distinta cota, los dos toman la más alta. Solo mira perfiles crudos: el orden no cambia el resultado.
+  // El perfil definitivo de b (b.st, b.elev). Cada grupo se calcula "crudo" por separado; después, donde dos tableros quedan
+  // montados, los dos toman la cota más alta y el acceso del segundo (el de índice mayor) termina ahí: sigue por el otro.
+  // Todo sale de perfiles crudos y de los índices, así que el orden de cálculo no cambia el resultado.
   resolver(b, base) {
-    if (!this._crudo(b, base)) { b.st = base(b); return; }
-    const cr = b.crudo, otros = [];
-    const it = this.parejas(b); while (!it.next().done);
-    for (const o of b.pares) { const c = this._crudo(o, base); if (c && (c.elev || cr.elev)) otros.push({ o, st: c.st }); }
-    let st = cr.st, elev = cr.elev;
-    if (otros.length && !b.style && !b.cajon && (elev || !this._conAgua(b))) {
-      const r = this._iguala(b, st, otros);
-      if (r) { st = r; elev ||= { T: T_VEH, escalera: false }; b.walk = BORDE_VEH; }
-    }
+    const it = this.prepara(b, base); while (!it.next().done);
+    const k = this._recortado(b, base);
+    if (!k) { b.st = base(b); return; } // cruce de ida y vuelta entre dos grupos: vale el perfil base
+    const otros = [];
+    for (const o of b.pares) if (o.id > b.id) { const c = this._recortado(o, base); if (c) otros.push({ o, ...c }); }
+    let { st, elev } = this._iguala(b, k, otros, false);
+    if (elev && !b.foot) st = this._apoya(b, st, b.pares.map((o) => this._recortado(o, base)).filter(Boolean));
     b.st = st;
     if (!elev) return;
+    b.walk = b.foot ? 0 : BORDE_VEH;
     let s = 0; st.forEach((q, i) => { if (i) s += Math.hypot(q.x - st[i - 1].x, q.z - st[i - 1].z); q.s = s; });
     b.L = s; this._anota(b, st); // los accesos pueden salir de los cuadros del trazado
     b.elev = { ...elev, pilas: this._pilas(b, st, elev.T) };
   }
+  // Calcula por pasos lo que b necesita: su grupo, sus parejas y las de ellas que mandan (índice menor).
+  *prepara(b, base) {
+    const cola = [b], visto = new Set(cola);
+    while (cola.length) {
+      const o = cola.pop();
+      yield* this.asegura(o.grupo, base);
+      for (const u of yield* this.parejas(o)) {
+        if (u.id > o.id && o !== b) continue;
+        yield* this.asegura(u.grupo, base);
+        if (!visto.has(u)) { visto.add(u); cola.push(u); }
+      }
+    }
+  }
   _crudo(b, base) {
     const g = b.grupo;
     while (!g.listo) {
-      if (g.corre) return null; // cruce de ida y vuelta entre dos grupos: vale el perfil base
+      if (g.corre) return null;
       this._avanza(g, base);
     }
     return b.crudo;
   }
-  // Donde otro tablero va montado sobre este y más alto (menos de 4,5 m: no son dos niveles), sube a su cota, y baja de ahí
-  // con 12 %. Si eso pasa en el acceso, el acceso termina ahí: de ese punto sigue el otro tablero. Devuelve el perfil nuevo
-  // o null si no cambia.
-  _iguala(b, st, otros) {
-    const fino = [];
+  // El crudo de b con lo que mandan sus parejas de índice menor: { st, elev }.
+  _recortado(b, base) {
+    if (b.recorte) return b.recorte;
+    const cr = this._crudo(b, base); if (!cr) return null;
+    const it = this.parejas(b); while (!it.next().done);
+    const otros = [];
+    for (const o of b.pares) if (o.id < b.id) { const c = this._recortado(o, base); if (c) otros.push({ o, ...c }); }
+    return (b.recorte = this._iguala(b, cr, otros, true));
+  }
+  // Sube el perfil a la cota del tablero montado más alto (a menos de 4,5 m: si no, son dos niveles) y baja de ahí con 12 %.
+  // Con `corta`, el acceso termina donde lo cubre uno de los otros.
+  _iguala(b, mio, otros, corta) {
+    if (!otros.length || !(mio.elev || otros.some((c) => c.elev)) || (!mio.elev && (b.style || b.cajon || this._conAgua(b)))) return mio;
+    const st = mio.st, fino = [];
     for (let i = 0; i + 1 < st.length; i++) {
-      const a = st[i], c = st[i + 1], n = Math.max(1, Math.ceil(Math.hypot(c.x - a.x, c.z - a.z) / 3));
-      for (let j = 0; j < n; j++) { const t = j / n, q = j ? a : a; fino.push({ x: a.x + (c.x - a.x) * t, z: a.z + (c.z - a.z) * t, y: a.y + (c.y - a.y) * t, g: a.g + (c.g - a.g) * t, tx: j ? (c.x - a.x) / Math.hypot(c.x - a.x, c.z - a.z) : q.tx, tz: j ? (c.z - a.z) / Math.hypot(c.x - a.x, c.z - a.z) : q.tz, m: j ? 1 : a.m || 1 }); }
+      const a = st[i], c = st[i + 1], l = Math.hypot(c.x - a.x, c.z - a.z) || 1e-9, n = Math.max(1, Math.ceil(l / 3));
+      fino.push({ ...a });
+      for (let j = 1; j < n; j++) { const t = j / n; fino.push({ x: a.x + (c.x - a.x) * t, z: a.z + (c.z - a.z) * t, y: a.y + (c.y - a.y) * t, g: a.g + (c.g - a.g) * t, tx: (c.x - a.x) / l, tz: (c.z - a.z) / l, m: 1 }); }
     }
-    fino.push({ ...st[st.length - 1], m: st[st.length - 1].m || 1 });
-    let cambia = false;
+    fino.push({ ...st[st.length - 1] });
+    for (const q of fino) q.m ||= 1;
     const p = b.pts, enTraza = (q) => { for (let k = 0; k + 3 < p.length; k += 2) if (dSeg(q.x, q.z, p[k], p[k + 1], p[k + 2], p[k + 3]) < 0.6) return true; return false; };
-    for (const q of fino) q.y0 = q.y;
-    for (const { o, st: e } of otros) {
-      const ancho = (b.hw + o.hw) * 0.85 + 0.5;
-      for (const q of fino) {
-        let mejor = ancho, y = -Infinity;
+    let cambia = false;
+    for (const q of fino) {
+      const y0 = q.y;
+      for (const { o, st: e } of otros) {
+        let mejor = (b.hw + o.hw) * 0.85 + 0.5, y = -Infinity;
         for (let k = 0; k + 1 < e.length; k++) {
           const a = e[k], c = e[k + 1], ex = c.x - a.x, ez = c.z - a.z, l2 = ex * ex + ez * ez || 1e-9, t = ((q.x - a.x) * ex + (q.z - a.z) * ez) / l2;
           if (t < 0 || t > 1) continue;
           const d = Math.hypot(q.x - a.x - ex * t, q.z - a.z - ez * t);
           if (d < mejor && Math.abs(ex * q.tx + ez * q.tz) > 0.9 * Math.sqrt(l2)) { mejor = d; y = a.y + (c.y - a.y) * t; }
         }
-        if (y > q.y0 - 0.05 && y < q.y0 + 4.5 && mejor < o.hw + 0.4) q.junta = true; // aquí el otro cubre a este
-        if (y > q.y + 0.05 && y < q.y0 + 4.5) { q.y = y; cambia = true; }
+        if (y >= y0 + 4.5 || y === -Infinity) continue;
+        if (y > y0 - 0.05 && mejor < o.hw + 0.4) q.cubre = true;
+        if (y > q.y + 0.05) { q.y = y; cambia = true; }
       }
     }
-    // el acceso se corta donde se junta con otro tablero
-    let i0 = fino.findIndex(enTraza), i1 = fino.length - 1;
-    while (i1 > 0 && !enTraza(fino[i1])) i1--;
-    if (i0 >= 0) {
+    if (corta) {
+      let i0 = 0, i1 = fino.length - 1;
+      while (i0 < i1 && !enTraza(fino[i0])) i0++;
+      while (i1 > i0 && !enTraza(fino[i1])) i1--;
       let a = 0, z = fino.length - 1;
-      for (let i = i0; i >= 0; i--) if (fino[i].junta && (i < i0 || i0 > 0)) { a = i; break; }
-      for (let i = i1; i < fino.length; i++) if (fino[i].junta && (i > i1 || i1 < fino.length - 1)) { z = i; break; }
+      for (let i = i0 - 1; i >= 0; i--) if (fino[i].cubre) { a = i; break; }
+      for (let i = i1 + 1; i < fino.length; i++) if (fino[i].cubre) { z = i; break; }
       if (a > 0 || z < fino.length - 1) { fino.splice(z + 1); fino.splice(0, a); cambia = true; }
     }
-    if (!cambia) return null;
+    if (!cambia) return mio;
     let s = 0; fino.forEach((q, i) => { if (i) s += Math.hypot(q.x - fino[i - 1].x, q.z - fino[i - 1].z); q.s = s; });
     for (let i = 1; i < fino.length; i++) fino[i].y = Math.max(fino[i].y, fino[i - 1].y - 0.12 * (fino[i].s - fino[i - 1].s));
     for (let i = fino.length - 2; i >= 0; i--) fino[i].y = Math.max(fino[i].y, fino[i + 1].y - 0.12 * (fino[i + 1].s - fino[i].s));
-    return this._ralea(fino);
+    for (const q of fino) delete q.cubre;
+    return { st: this._ralea(fino), elev: mio.elev || { T: T_VEH, escalera: false } };
+  }
+  // Una punta que quedó en el aire sin otro tablero donde apoyarse sigue bajando por su calle hasta el suelo.
+  _apoya(b, st, otros) {
+    const hf = this.infra.hf, apoyada = (q) => otros.some(({ st: e }) => {
+      for (let k = 0; k + 1 < e.length; k++) {
+        const a = e[k], c = e[k + 1], ex = c.x - a.x, ez = c.z - a.z, t = Math.max(0, Math.min(1, ((q.x - a.x) * ex + (q.z - a.z) * ez) / (ex * ex + ez * ez || 1e-9)));
+        if (Math.hypot(q.x - a.x - ex * t, q.z - a.z - ez * t) < b.hw + 1 && Math.abs(a.y + (c.y - a.y) * t - q.y) < 0.35) return true;
+      }
+      return false;
+    });
+    for (const fin of [1, 0]) {
+      const q = st[fin ? st.length - 1 : 0];
+      if (q.y - hf.height(q.x, q.z, true) - PIE < 0.35 || (this.vert.get(kj(q.x, q.z)) || []).some((i) => i !== b.id) || apoyada(q)) continue;
+      let x = q.x, z = q.z, y = q.y, ux = fin ? q.tx : -q.tx, uz = fin ? q.tz : -q.tz, resto = 0;
+      const mas = [];
+      for (let paso = 0; paso < 100; paso++) {
+        if (resto < 0.05) {
+          const sig = this._sigue(x, z, ux, uz);
+          if (sig) { resto = Math.hypot(sig.bx - x, sig.bz - z); ux = (sig.bx - x) / resto; uz = (sig.bz - z) / resto; } else resto = 1e9;
+        }
+        const d = Math.min(3, resto); x += ux * d; z += uz * d; resto -= d;
+        const g = hf.height(x, z, true);
+        let baja = y - 0.12 * d;
+        // sobre una calle que cruza no baja: sigue plano mientras la pasa
+        if (baja - g > 0.8 && baja - T_VEH - g < GALIBO - 0.5 && y - T_VEH - g >= GALIBO - 0.5 && this._tapona(x, z, b.hw, (t) => Math.abs(t.tx * ux + t.tz * uz) > 0.87)) baja = y;
+        y = Math.max(baja, g + PIE);
+        const e = { x, z, y, g, tx: fin ? ux : -ux, tz: fin ? uz : -uz, m: 1 };
+        mas.push(e);
+        if (y <= g + PIE + 0.05 || apoyada(e)) break;
+      }
+      st = fin ? st.concat(mas) : mas.reverse().concat(st);
+    }
+    return this._ralea(st);
   }
   // Fuera las estaciones que no cambian nada: en línea recta en planta y en alto.
   _ralea(st) {
