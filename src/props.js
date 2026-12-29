@@ -26,6 +26,7 @@ import { zonaRural, cierreRural } from './zonas_rurales.js';
 import { hilera } from './hileras.js';
 import { zocalo } from './zocalos.js';
 import { cargaGalpones, GALPON_VERT, GALPON_GLSL } from './galpones.js';
+import { menosDe } from './dist.js';
 
 const TYPES = [
   { key: 'pasto', cell: 6, range: 60, per: 14, max: 9000 },
@@ -837,10 +838,14 @@ const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
 
 // ¿Cae (x, z) en alguna caja [x0, z0, x1, z1] o franja { puntos, ancho } de la zona?
 function enZona(Z, x, z) {
-  for (const [x0, z0, x1, z1] of Z.cajas) if (x >= x0 && x < x1 && z >= z0 && z < z1) return true;
-  for (const { puntos: p, ancho } of Z.lineas) for (let i = 0; i + 1 < p.length; i++) {
-    const dx = p[i + 1][0] - p[i][0], dz = p[i + 1][1] - p[i][1], t = Math.min(1, Math.max(0, ((x - p[i][0]) * dx + (z - p[i][1]) * dz) / (dx * dx + dz * dz)));
-    if (Math.hypot(x - p[i][0] - dx * t, z - p[i][1] - dz * t) < ancho) return true;
+  const C = Z.cajas, N = Z.lineas; // por índice y sin Math.hypot: se pregunta por cada árbol y casa, y dejaba basura
+  for (let k = 0; k < C.length; k++) { const c = C[k]; if (x >= c[0] && x < c[2] && z >= c[1] && z < c[3]) return true; }
+  for (let k = 0; k < N.length; k++) {
+    const p = N[k].puntos, ancho = N[k].ancho;
+    for (let i = 0; i + 1 < p.length; i++) {
+      const dx = p[i + 1][0] - p[i][0], dz = p[i + 1][1] - p[i][1], t = Math.min(1, Math.max(0, ((x - p[i][0]) * dx + (z - p[i][1]) * dz) / (dx * dx + dz * dz)));
+      if (menosDe(x - p[i][0] - dx * t, z - p[i][1] - dz * t, ancho)) return true;
+    }
   }
   return false;
 }
@@ -1555,17 +1560,20 @@ export class Props {
   buildingNear(x, z, max, alcance = max + 40) {
     if (!this.real) return null;
     const C = this.types[5].cell, m = this.real[5], n = Math.ceil(alcance / C);
-    let best = null, bd = max;
+    let lista = null, en = 0, bd = max;
     for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) {
       const l = m.get((Math.floor(x / C) + dx) * 65536 + Math.floor(z / C) + dz); if (!l) continue;
       for (let k = 0; k < l.length; k += 5) {
         const q = -l[k + 3], L = Math.floor(q / 1000) * 0.1, W = (q - Math.floor(q / 1000) * 1000) * 0.1, rot = l[k + 2] % (2 * Math.PI), co = Math.cos(rot), si = Math.sin(rot);
-        const ox = x - l[k], oz = z - l[k + 1], lx = co * ox - si * oz, lz = si * ox + co * oz;
-        const d = Math.hypot(Math.max(Math.abs(lx) - L / 2, 0), Math.max(Math.abs(lz) - W / 2, 0));
-        if (d < bd) { bd = d; best = { x: l[k], z: l[k + 1], rot, L, W, floors: Math.floor(l[k + 4]), semilla: l[k + 4], alza: esLocal(l[k + 2]) ? antetecho(l[k + 4]) : 0 }; }
+        const ox = x - l[k], oz = z - l[k + 1], lx = co * ox - si * oz, lz = si * ox + co * oz, a = Math.max(Math.abs(lx) - L / 2, 0), b = Math.max(Math.abs(lz) - W / 2, 0);
+        if (a * a + b * b > bd * bd * 1.000001) continue; // Math.hypot deja basura en cada llamada: solo para las que pueden ganar (dist.js)
+        const d = Math.hypot(a, b);
+        if (d < bd) { bd = d; lista = l; en = k; }
       }
     }
-    return best;
+    if (!lista) return null;
+    const q = -lista[en + 3], v = lista[en + 4];
+    return { x: lista[en], z: lista[en + 1], rot: lista[en + 2] % (2 * Math.PI), L: Math.floor(q / 1000) * 0.1, W: (q - Math.floor(q / 1000) * 1000) * 0.1, floors: Math.floor(v), semilla: v, alza: esLocal(lista[en + 2]) ? antetecho(v) : 0 };
   }
   _tipos(c) { const o = new Float32Array(c.length / 6); if (this.galpones) for (let i = 0; i < c.length; i += 6) if (this.galpones.has(c[i] + ',' + c[i + 2])) o[i / 6] = 1; return o; }
   setSat(sat) { this.satU.uSat.value = sat.tex; this.satU.uSatA.value = sat.A; this.satU.uSatB.value = sat.B; }
@@ -1617,14 +1625,15 @@ export class Props {
   update(camera, speed) {
     const cam = camera.position; this.camX = cam.x; this.camZ = cam.z;
     const inicio = performance.now();
-    if (this.jobs && this.jobs.length) this._work(this.amount < 1 ? 5 : 4); // ms: cada trozo corta a la hora, así que no pasa de unos 6
-    const fin = Math.min(performance.now() + 3, inicio + 5); // celdas nuevas: 3 ms, menos si el armado ya gastó lo suyo
+    if (this.jobs && this.jobs.length) this._work(this.amount < 1 ? 4 : 3.5); // ms: cada trozo corta a la hora; con lo que se pasa, el cuadro entero queda cerca de 6
+    const fin = Math.min(performance.now() + 2, inicio + 4); // celdas nuevas: 2 ms, menos si el armado ya gastó lo suyo
+    let rehecho = false; // y pasado el plazo, un solo tipo más por cuadro: rehacerlos todos juntos pasaba de 10 ms
     this.types.forEach((t, ti) => {
       const cx = Math.floor(cam.x / t.cell), cz = Math.floor(cam.z / t.cell);
       if (cx !== t.cx || cz !== t.cz) {
         // A velocidad Turbo/Híper el pasto y las rocas chicas no alcanzan a verse: no vale la pena regenerarlos.
         if (speed > 45 && ti < 2 && Math.abs(cx - t.cx) + Math.abs(cz - t.cz) < 6) { /* espera a frenar */ }
-        else if (this._prepara(t, ti, cx, cz, fin)) this._rebuild(t, ti, cx, cz);
+        else if (this._prepara(t, ti, cx, cz, fin) && (!rehecho || t.ax === undefined || performance.now() < fin)) { this._rebuild(t, ti, cx, cz); rehecho = true; }
       }
       t.uniforms.uCamRel.value.set(cam.x - t.ax, cam.y, cam.z - t.az);
       t.uniforms.uCamY.value = cam.y;
@@ -1640,10 +1649,10 @@ export class Props {
     return c;
   }
   // Las celdas que faltan para dibujar de nuevo, de a pocas y las cercanas primero: rehacerlas todas en un cuadro tomaba
-  // decenas de ms. true cuando están todas. Las de menos de 30 m (choques) van siempre al tiro, y al partir o al saltar lejos,
-  // todo de una vez, como antes.
+  // decenas de ms. true cuando están todas. Las de menos de 30 m (choques) van siempre al tiro, y al partir, todo de una vez.
+  // Al aparecer lejos también se reparte: mientras tanto queda dibujado lo del lugar anterior, que no se ve.
   _prepara(t, ti, cx, cz, fin) {
-    if (t.ax === undefined || Math.abs((cx + 0.5) * t.cell - t.ax) + Math.abs((cz + 0.5) * t.cell - t.az) > 3 * t.cell) return true;
+    if (t.ax === undefined) return true;
     const R = Math.ceil(t.range / t.cell), tope = (R + 0.5) * (R + 0.5), cerca = Math.ceil(30 / t.cell), orden = (t.orden ||= anillos(R));
     for (let n = 0; n < orden.length; n += 2) {
       const dx = orden[n], dz = orden[n + 1]; if (dx * dx + dz * dz > tope || t.cache.has((cx + dx) * 65536 + cz + dz)) continue;

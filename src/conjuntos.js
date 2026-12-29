@@ -3,10 +3,12 @@
 // El número de módulos sale del largo de cada huella. Colores planos y pocas caras, sin fotos pegadas.
 // De lejos, cada edificio es una caja con los mismos colores pintados por piso.
 // Para sumar otra villa: su JSON en data/conjuntos y su nombre en data/conjuntos/indice.json; no se toca el código.
-import { compacta } from './dist.js';
+import { compactaPasos } from './dist.js';
+import { Lista } from './lista.js';
 import { anotaCierro } from './cierros_vistos.js';
 import { anotaTono } from './cierros_color.js';
 import * as THREE from 'three';
+import { Instancias, Bolsa, firma } from './juntas.js';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { Solidos } from './centros_ski.js';
 
@@ -15,6 +17,9 @@ ${COMMON_VERT}
 attribute vec3 color;
 attribute float aLuz;
 uniform vec3 uAnchorRel;
+#ifdef ORI
+attribute vec2 aOri; // juntas.js: el conjunto respecto del centro de su cuadro
+#endif
 varying vec3 vRel, vN, vCol, vW;
 varying float vLuz;
 #ifndef CASA
@@ -27,12 +32,16 @@ varying float vPat, vU;
 #endif
 void main() {
   vec4 w = instanceMatrix * vec4(position, 1.0);
-  vRel = w.xyz + uAnchorRel; vW = w.xyz; vN = normalize(mat3(instanceMatrix) * normal); vCol = color; vLuz = aLuz;
+  vec3 p = w.xyz;
+  #ifdef ORI
+  p.xz += aOri;
+  #endif
+  vRel = p + uAnchorRel; vW = w.xyz; vN = normalize(mat3(instanceMatrix) * normal); vCol = color; vLuz = aLuz;
   #ifdef CASA
   if (color.r < -1.5) vCol = iTec * color.g; else if (color.r < -0.5) vCol = iCol * color.g;
   vPat = aPat; vU = dot(w.xyz, normalize(abs(normal.x) < 0.5 ? instanceMatrix[0].xyz : instanceMatrix[2].xyz)); // a lo largo de la cara (en los techos, a lo largo de la calle)
   #endif
-  gl_Position = logDepth(projectionMatrix * modelViewMatrix * w);
+  gl_Position = logDepth(projectionMatrix * modelViewMatrix * vec4(p, w.w));
   #ifndef CASA
   vDepth = 1.0 + gl_Position.w;
   #endif
@@ -42,14 +51,21 @@ const VERT_LEJOS = /* glsl */ `
 ${COMMON_VERT}
 attribute vec4 aPar; // alto de piso, pisos, familia (0 block, 1 torre), sin uso
 uniform vec3 uAnchorRel;
+#ifdef ORI
+attribute vec2 aOri;
+#endif
 varying vec3 vRel, vN, vW, vLoc, vNl;
 varying vec4 vPar;
 void main() {
   vec4 w = instanceMatrix * vec4(position, 1.0);
   vec3 esc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
   vLoc = position * esc; vNl = normal; vPar = aPar;
-  vRel = w.xyz + uAnchorRel; vW = w.xyz; vN = normalize(mat3(instanceMatrix) * normal);
-  gl_Position = logDepth(projectionMatrix * modelViewMatrix * w);
+  vec3 p = w.xyz;
+  #ifdef ORI
+  p.xz += aOri;
+  #endif
+  vRel = p + uAnchorRel; vW = w.xyz; vN = normalize(mat3(instanceMatrix) * normal);
+  gl_Position = logDepth(projectionMatrix * modelViewMatrix * vec4(p, w.w));
 }`;
 const LUZ = /* glsl */ `
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -136,8 +152,16 @@ void main() {
 
 // --- armado de piezas: cajas sin cara de abajo y losas inclinadas (escaleras), con color y luz por vértice.
 class Pieza {
-  constructor() { this.pos = []; this.nrm = []; this.col = []; this.luz = []; this.pat = []; this.dibujo = 0; }
-  quad(a, b, c, d, n, col, luz = 0) { for (const p of [a, b, c, a, c, d]) { this.pos.push(...p); this.nrm.push(...n); this.col.push(...col); this.luz.push(luz); this.pat.push(this.dibujo); } }
+  constructor() { this.pos = new Lista(); this.nrm = new Lista(); this.col = new Lista(); this.luz = new Lista(64); this.pat = new Lista(64); this.dibujo = 0; }
+  quad(a, b, c, d, n, col, luz = 0) { // los seis vértices de una vez: sin arreglos de paso, que al armar una villa eran millones
+    const P = this.pos.cabe(18), N = this.nrm.cabe(18), C = this.col.cabe(18), L = this.luz.cabe(6), T = this.pat.cabe(6), x = n[0], y = n[1], z = n[2], r = col[0], g = col[1], v = col[2];
+    let i = this.pos.n, j = this.luz.n;
+    P[i] = a[0]; P[i + 1] = a[1]; P[i + 2] = a[2]; P[i + 3] = b[0]; P[i + 4] = b[1]; P[i + 5] = b[2]; P[i + 6] = c[0]; P[i + 7] = c[1]; P[i + 8] = c[2];
+    P[i + 9] = a[0]; P[i + 10] = a[1]; P[i + 11] = a[2]; P[i + 12] = c[0]; P[i + 13] = c[1]; P[i + 14] = c[2]; P[i + 15] = d[0]; P[i + 16] = d[1]; P[i + 17] = d[2];
+    for (const fin = i + 18; i < fin; i += 3) { N[i] = x; N[i + 1] = y; N[i + 2] = z; C[i] = r; C[i + 1] = g; C[i + 2] = v; }
+    for (const fin = j + 6; j < fin; j++) { L[j] = luz; T[j] = this.dibujo; }
+    this.pos.n = this.nrm.n = this.col.n = i; this.luz.n = this.pat.n = j;
+  }
   // t (largo), y (alto), s (ancho). arriba: color de la cara de arriba (si no, el mismo).
   caja(t0, t1, y0, y1, s0, s1, col, { arriba = col, luz = 0, abajo = false } = {}) {
     if (t1 <= t0 || y1 <= y0 || s1 <= s0) return;
@@ -161,11 +185,11 @@ class Pieza {
   }
   geometria() {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nrm, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    g.setAttribute('aLuz', new THREE.Float32BufferAttribute(this.luz, 1));
-    if (this.pat.some((v) => v)) g.setAttribute('aPat', new THREE.Float32BufferAttribute(this.pat, 1));
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos.f32(), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.nrm.f32(), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(this.col.f32(), 3));
+    g.setAttribute('aLuz', new THREE.BufferAttribute(this.luz.f32(), 1));
+    const pat = this.pat.f32(); if (pat.some((v) => v)) g.setAttribute('aPat', new THREE.BufferAttribute(pat, 1));
     return g;
   }
 }
@@ -512,7 +536,7 @@ const FAMILIAS = { block, torre };
 const enPoligono = (x, z, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < ((P[j][0] - P[i][0]) * (z - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
 const aBorde = (x, z, P) => { let m = Infinity; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, az] = P[j], dx = P[i][0] - ax, dz = P[i][1] - az, L2 = dx * dx + dz * dz || 1, k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); m = Math.min(m, Math.hypot(x - ax - k * dx, z - az - k * dz)); } return m; };
 const FICHA_CERCA = 1200; // m: más allá, una ventana mide menos de un píxel
-function ficha(F, C, ax, az, y0) {
+function* ficha(F, C, ax, az, y0) { // cede después de cada lado
   const g = new Pieza(), P = F.contorno.map(([x, z]) => [x - ax, z - az]), N = P.length, hp = F.alto_piso, n = F.pisos, H = n * hp;
   g.marcas = []; // dónde empieza cada lado, para sacar su versión de lejos
   const col = (k, d) => (k == null ? d : Array.isArray(k) ? k : C[k] || d), muro = col(F.muro), vid = col(F.ventana || 'ventana'), losa = F.losa ? col(F.losa) : null;
@@ -523,7 +547,7 @@ function ficha(F, C, ax, az, y0) {
     const A = P[i], B = P[(i + 1) % N], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 0.05) continue;
     const d = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], nn = A2 > 0 ? [d[1], -d[0]] : [-d[1], d[0]], rumbo = ((Math.atan2(nn[0], -nn[1]) * 180) / Math.PI + 360) % 360;
     const R = { ...F.fachada }; // reglas del lado
-    g.marcas.push([i, g.luz.length, L, nn]);
+    g.marcas.push([i, g.luz.n, L, nn]);
     for (const r of F.lados || []) {
       const dif = r.hacia == null ? 0 : Math.min(...[].concat(r.hacia).map((h) => Math.abs(((rumbo - h + 540) % 360) - 180)));
       if (dif <= (r.tol ?? 45) && L >= (r.min ?? 0) && L <= (r.max ?? 1e9) && (!r.lados || r.lados.includes(i))) Object.assign(R, r);
@@ -641,8 +665,9 @@ function ficha(F, C, ax, az, y0) {
     }
     // parapeto (o baranda) con su canto
     q(0, L, H, H + hpar, 0, col(rem.color, mur)); g.quad(pt(0, H + hpar, 0), pt(L, H + hpar, 0), pt(L, H + hpar, -0.25), pt(0, H + hpar, -0.25), [0, 1, 0], col(rem.color, mur));
+    yield;
   }
-  g.marcas.push([-1, g.luz.length]);
+  g.marcas.push([-1, g.luz.n]);
   // techo plano
   const tri = THREE.ShapeUtils.triangulateShape(P.map(([x, z]) => new THREE.Vector2(x, z)), []), tc = col(rem.techo || 'techo');
   for (const [a, b, c] of tri) { const v = [a, b, c].map((k) => [P[k][0], y0 + H + 0.05, P[k][1]]); g.quad(v[0], v[1], v[2], v[2], [0, 1, 0], tc); }
@@ -706,12 +731,13 @@ function fichaLejos(F, C, ax, az, y0, g) {
   for (let k = 0; k < g.marcas.length - 1; k++) {
     const [i, ini, L, nn, hz, min_ventanas] = g.marcas[k], fin = g.marcas[k + 1][1];
     const franja = (ya, yb) => { // el primer paño es el fondo; el resto lo tapa según su superficie
+      const P = g.pos.a, N = g.nrm.a, C = g.col.a, V = g.luz.a;
       const A = L * (yb - ya); let base = null, s = 0; const o = [0, 0, 0, 0]; if (A <= 0) return null;
       for (let v = ini; v < fin; v += 6) {
-        const p = v * 3; if (g.nrm[p] * nn[0] + g.nrm[p + 2] * nn[1] < 0.98) continue;
-        const u = Math.hypot(g.pos[p + 3] - g.pos[p], g.pos[p + 5] - g.pos[p + 2]), a = g.pos[p + 1] - y0, b = g.pos[p + 7] - y0, h = Math.min(b, yb) - Math.max(a, ya); if (h <= 0) continue;
-        if (!base) { base = [g.col[p], g.col[p + 1], g.col[p + 2], g.luz[v]]; continue; }
-        const w = (u * h) / A; s += w; for (let q = 0; q < 3; q++) o[q] += w * g.col[p + q]; o[3] += w * g.luz[v];
+        const p = v * 3; if (N[p] * nn[0] + N[p + 2] * nn[1] < 0.98) continue;
+        const u = Math.hypot(P[p + 3] - P[p], P[p + 5] - P[p + 2]), a = P[p + 1] - y0, b = P[p + 7] - y0, h = Math.min(b, yb) - Math.max(a, ya); if (h <= 0) continue;
+        if (!base) { base = [C[p], C[p + 1], C[p + 2], V[v]]; continue; }
+        const w = (u * h) / A; s += w; for (let q = 0; q < 3; q++) o[q] += w * C[p + q]; o[3] += w * V[v];
       }
       if (!base) return null; const m = s > 1 ? 1 / s : 1, r = Math.max(0, 1 - s); return base.map((c, q) => c * r + o[q] * m);
     };
@@ -746,7 +772,7 @@ export class Conjuntos {
     this.uniforms = { ...env, uAnchorRel: { value: new THREE.Vector3() }, uCamY: { value: 0 }, uNight: { value: 0 } };
     this.bloques = []; this.ed = []; this.lejos = []; this.mallas = [];
     this.cerca = []; this.rejilla = new Map();
-    this._geo = new Map();
+    this._geo = new Map(); this.juntas = new Map(); this.version = 0; // version: cambia al entrar o salir piezas (sombras.js)
     this._cola = []; this._ciudad = null; this._baseSolidos = null;
     this._zonasVivas = new Set(); this._promesas = new Map();
     this.tris = 0; this.trisFichas = 0; this._t = 0;
@@ -760,26 +786,39 @@ export class Conjuntos {
   muro(x, z, max = 7.5) { for (const m of this.indice) for (const [bx, bz, rot, L, W, floors, ux, uz] of m.letrero || []) if (Math.hypot(bx - x, bz - z) < max) return { x: bx, z: bz, rot, L, W, floors, semilla: 0, calle: ux == null ? null : { px: ux, pz: uz, d: 1 } }; return null; }
   // Cajas del índice (torres) hasta que baje el JSON: el skyline ya se vació, así no queda un hueco ni salen las dos a la vez.
   _cajasIndice() {
-    const hf = this.hf, m = new THREE.Matrix4();
+    const hf = this.hf, m = new THREE.Matrix4(), caja = new THREE.BoxGeometry(1, 1, 1); caja.translate(0, 0.5, 0); caja.deleteAttribute('uv');
     for (const rec of this.porId.values()) {
       const T = rec.meta.torres || []; if (!T.length) continue;
-      const caja = new THREE.BoxGeometry(1, 1, 1); caja.translate(0, 0.5, 0); caja.deleteAttribute('uv');
-      caja.setAttribute('aPar', new THREE.InstancedBufferAttribute(new Float32Array(T.length * 4), 4));
-      const col = (r, g, b) => ({ value: new THREE.Color(r, g, b) });
-      const mat = new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, uAnchorRel: { value: new THREE.Vector3() }, cBlanco: col(0.55, 0.55, 0.52), cPiedra: col(0.42, 0.4, 0.36), cLadrillo: col(0.45, 0.38, 0.32), cVentana: col(0.22, 0.26, 0.3), cTecho: col(0.35, 0.35, 0.34) }, vertexShader: VERT_LEJOS, fragmentShader: FRAG_LEJOS });
-      const mesh = new THREE.InstancedMesh(caja, mat, T.length); mesh.name = `${rec.meta.id}:indice`;
-      mesh.position.set(rec.ox, 0, rec.oz);
-      const par = caja.attributes.aPar;
+      const item = { name: `${rec.meta.id}:indice`, visible: true, n: T.length, m: new Float32Array(T.length * 16), datos: { aPar: new Float32Array(T.length * 4) }, ox: rec.ox, oz: rec.oz };
       T.forEach((t, i) => {
         const x = t[0], z = t[1], alto = t[2] || 18, largo = t[3] || 14, ancho = t[4] || 12, rumbo = t[5] || 0;
         const y0 = hf.height(x, z) - 0.15, ux = Math.cos(rumbo), uz = Math.sin(rumbo);
         m.makeRotationY(Math.atan2(-uz, ux)); m.setPosition(x - rec.ox, y0, z - rec.oz); m.multiply(new THREE.Matrix4().makeScale(largo, alto, ancho));
-        mesh.setMatrixAt(i, m); par.setXYZW(i, 2.7, Math.max(1, Math.round(alto / 2.7)), 1, 0);
+        m.toArray(item.m, i * 16); item.datos.aPar.set([2.7, Math.max(1, Math.round(alto / 2.7)), 1, 0], i * 4);
       });
-      mesh.count = T.length; mesh.instanceMatrix.needsUpdate = true; par.needsUpdate = true;
-      this.group.add(mesh);
-      rec.placeholder = { mesh, geoPropia: true, matPropia: true };
-      rec.matPh = mat;
+      this._junta('indice', 16384, rec.ox, rec.oz, (x0, z0) => new Instancias(this.group, x0, z0, caja, this._matIndice())).pon(item);
+      rec.placeholder = { mesh: item };
+    }
+  }
+  _matIndice() {
+    const col = (r, g, b) => ({ value: new THREE.Color(r, g, b) });
+    return new THREE.ShaderMaterial({ defines: { ORI: 1 }, uniforms: { ...this.uniforms, uAnchorRel: { value: new THREE.Vector3() }, cBlanco: col(0.55, 0.55, 0.52), cPiedra: col(0.42, 0.4, 0.36), cLadrillo: col(0.45, 0.38, 0.32), cVentana: col(0.22, 0.26, 0.3), cTecho: col(0.35, 0.35, 0.34) }, vertexShader: VERT_LEJOS, fragmentShader: FRAG_LEJOS });
+  }
+  _matJunto(uVar, casa) {
+    return new THREE.ShaderMaterial({ defines: casa ? { CASA: 1, ORI: 1 } : { ORI: 1 }, uniforms: { ...this.uniforms, uVar: { value: uVar }, uAnchorRel: { value: new THREE.Vector3() } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
+  }
+  // La junta de esa clase en el cuadro de `lado` metros donde cae el conjunto (juntas.js).
+  _junta(clave, lado, ox, oz, crea) {
+    const i = Math.floor(ox / lado), j = Math.floor(oz / lado), k = `${clave}|${i}|${j}`;
+    let q = this.juntas.get(k); if (!q) this.juntas.set(k, (q = crea((i + 0.5) * lado, (j + 0.5) * lado)));
+    this.version++; return q;
+  }
+  // Rehace lo que cambió, suelta lo vacío y pone cada junta respecto de la cámara.
+  _juntas(c) {
+    for (const [k, q] of this.juntas) {
+      q.actualiza();
+      if (!q.items.length) { q.dispose(); q.material.dispose(); this.juntas.delete(k); continue; }
+      q.material.uniforms.uAnchorRel.value.set(q.x0 - c.x, -c.y, q.z0 - c.z);
     }
   }
   _ph(rec, on) { if (rec.placeholder) rec.placeholder.mesh.visible = on; }
@@ -798,7 +837,7 @@ export class Conjuntos {
   }
   baja(id) {
     const rec = this.porId.get(id); if (!rec) return Promise.resolve();
-    if (this._promesas.has(id)) return this._promesas.get(id); // antes que rec.data: puede estar a medio armar
+    if (this._promesas.has(id)) return this._promesas.get(id);
     if (rec.data) return Promise.resolve();
     const p = (async () => {
       rec.estado = 'cargando';
@@ -807,37 +846,31 @@ export class Conjuntos {
       const v = await r.json();
       const zs = rec.meta.zonas || [];
       if (zs.length && !zs.some((z) => this._zonasVivas.has(z))) { rec.estado = 'idle'; return; } // la zona se soltó mientras bajaba
-      rec.data = v; rec.estado = 'listo';
-      if (!this.villas.includes(v)) this.villas.push(v);
-      // Casas y fichas se arman de a pocos milisegundos (una villa entera tomaba cientos); hasta el final no se muestra nada.
-      const arma = v.casas ? this._preparaCasas(v, rec) : v.fichas ? this._fichas(v, rec) : null;
-      if (arma) { rec.armando = true; if (!(await this._porPartes(arma, rec, v))) return; } else this._preparaEdificios(v, rec);
-      if (v.quita_viejas) this._ponQuita(v);
-      rec.armando = false; this._ph(rec, false);
-      for (const e of rec.eds) this.cerca[e.i] = 2; // que update reparta sus mallas, ya completas
-      if (this._ciudad && this._baseSolidos) {
-        const turno = this._turno = (this._turno || 0) + 1, paso = Solidos.porPartes(this.bloques.slice(), this._baseSolidos);
-        let q, fin = performance.now() + 4;
-        while (!(q = paso.next()).done) if (performance.now() > fin) { await new Promise((ok) => setTimeout(ok, 0)); fin = performance.now() + 4; }
-        if (turno === this._turno) Object.assign(this._ciudad.solidos, q.value); // si otro cambio partió después, manda el suyo
-      }
+      // De a una villa y de a pocos milisegundos (ver _arma): así el orden de casas y choques es el de armarlas enteras.
+      const turno = this._turno; let listo; this._turno = new Promise((ok) => { listo = ok; });
+      try {
+        await turno;
+        if (zs.length && !zs.some((z) => this._zonasVivas.has(z))) { rec.estado = 'idle'; return; }
+        rec.data = v; rec.estado = 'listo'; rec.armando = true;
+        if (!this.villas.includes(v)) this.villas.push(v);
+        const pasos = v.casas ? this._preparaCasas(v, rec) : v.fichas ? this._fichas(v, rec) : this._preparaEdificios(v, rec);
+        for (let fin = performance.now() + 3; !pasos.next().done;) {
+          if (performance.now() < fin) continue;
+          await new Promise((ok) => setTimeout(ok, 0));
+          if (rec.data !== v) return; // se soltó a medio armar: _soltar ya sacó lo que había
+          fin = performance.now() + 3;
+        }
+        rec.armando = false; this._ph(rec, false);
+        if (v.quita_viejas) this._ponQuita(v);
+        this._ciudad?.solidos.agrega(rec.bloques);
+      } finally { listo(); }
       this._cx = 1e9; // que update reparta de nuevo cerca y lejos aunque la cámara no se mueva
     })().catch((e) => { // un conjunto malo no arrastra a su zona: se suelta entero y vuelven sus casas comunes
       console.error(`[conjuntos] ${id} no se pudo armar:`, e);
       if (rec.data) this._soltar(rec); else rec.estado = 'idle';
-    }).finally(() => { if (this._promesas.get(id) === p) this._promesas.delete(id); });
+    }).finally(() => this._promesas.delete(id));
     this._promesas.set(id, p);
     return p;
-  }
-  // Sigue el generador que arma una villa, devolviendo el turno cada 4 ms. false si mientras tanto la villa se soltó.
-  async _porPartes(paso, rec, v) {
-    let fin = performance.now() + 4;
-    while (!paso.next().done) if (performance.now() > fin) {
-      await new Promise((ok) => setTimeout(ok, 0));
-      if (rec.data !== v) return false;
-      fin = performance.now() + 4;
-    }
-    return true;
   }
   zonaFuera(key) {
     this._zonasVivas.delete(key);
@@ -849,7 +882,9 @@ export class Conjuntos {
     }
   }
   _quita(item) {
+    if (item?.partes) { for (const [, q] of item.partes) { q.junta.saca(q); this.version++; } return; }
     if (!item?.mesh) return;
+    if (item.mesh.junta) { item.mesh.junta.saca(item.mesh); this.version++; return; }
     this.group.remove(item.mesh);
     if (item.geoPropia) item.mesh.geometry.dispose();
     if (item.matPropia) item.mesh.material.dispose();
@@ -858,20 +893,20 @@ export class Conjuntos {
   _soltar(rec) {
     for (const m of rec.mallas) { this._quita(m); this.mallas = this.mallas.filter((q) => q !== m); }
     for (const l of rec.lejos) { this._quita(l); this.lejos = this.lejos.filter((q) => q !== l); }
-    if (rec.matCasa) { rec.matCasa.dispose(); rec.matCasa = null; }
     if (rec.matEd) { rec.matEd.dispose(); rec.matEd = null; }
     if (rec.matL) { rec.matL.dispose(); rec.matL = null; }
-    rec.mallas = []; rec.lejos = []; rec.chunks = new Map(); rec.armando = false; this._promesas.delete(rec.meta.id);
+    rec.mallas = []; rec.lejos = []; rec.chunks = new Map();
     const quitar = new Set(rec.eds);
     this.ed = this.ed.filter((e) => !quitar.has(e));
     const qb = new Set(rec.bloques);
     this.bloques = this.bloques.filter((b) => !qb.has(b));
+    if (!rec.armando) this._ciudad?.solidos.saca(qb); // a medio armar todavía no estaban
+    rec.armando = false;
     rec.eds = []; rec.bloques = [];
     this.villas = this.villas.filter((v) => v !== rec.data);
     rec.data = null; rec.estado = 'idle';
     this._ph(rec, true);
     this._rehazRejilla();
-    this._refrescaSolidos();
   }
   _rehazRejilla() {
     this.rejilla = new Map();
@@ -887,23 +922,19 @@ export class Conjuntos {
   }
   _refrescaSolidos() {
     if (!this._ciudad || !this._baseSolidos) return;
-    this._turno = (this._turno || 0) + 1;
     Object.assign(this._ciudad.solidos, new Solidos(this.bloques, this._baseSolidos));
   }
   _ancla(rec, c) {
     const x = rec.ox - c.x, y = -c.y, z = rec.oz - c.z;
-    for (const mat of [rec.matCasa, rec.matEd, rec.matL, rec.matPh]) if (mat?.uniforms?.uAnchorRel) mat.uniforms.uAnchorRel.value.set(x, y, z);
+    for (const mat of [rec.matEd, rec.matL]) if (mat?.uniforms?.uAnchorRel) mat.uniforms.uAnchorRel.value.set(x, y, z);
   }
-  // Un material por villa y por variacion_ventanas: uAnchorRel es el origen de esa villa.
-  _matDe(v, rec, casa) {
-    const slot = casa ? 'matCasa' : 'matEd';
-    if (rec[slot]) return rec[slot];
-    const o = casa ? { defines: { CASA: 1 } } : {};
-    const mat = new THREE.ShaderMaterial({ ...o, uniforms: { ...this.uniforms, uVar: { value: v.variacion_ventanas ?? 0.25 }, uAnchorRel: { value: new THREE.Vector3() } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
-    rec[slot] = mat; return mat;
+  // Un material por villa de edificios repetidos: uAnchorRel es el origen de esa villa.
+  _matDe(v, rec) {
+    if (rec.matEd) return rec.matEd;
+    return (rec.matEd = new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, uVar: { value: v.variacion_ventanas ?? 0.25 }, uAnchorRel: { value: new THREE.Vector3() } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }));
   }
   // Un material de cada clase, para compilar sus sombreadores antes de llegar a la primera villa.
-  muestras() { const g = new THREE.BufferGeometry(); return [true, false].map((casa) => new THREE.InstancedMesh(g, this._matDe({}, {}, casa), 1)); }
+  muestras() { const g = new THREE.BufferGeometry(); return [this._matDe({}, {}), this._matJunto(0.25, true), this._matJunto(0.25, false), this._matIndice()].map((m) => new THREE.InstancedMesh(g, m, 1)); }
   _geoCasa(T, C) {
     const pintado = { ...C, ...(T.colores || {}) };
     const k = JSON.stringify({ T, C: pintado });
@@ -927,9 +958,7 @@ export class Conjuntos {
       return m.multiply(new THREE.Matrix4().makeScale(sx * ex, 1, es));
     };
     const mueve = this.corre?.[rec.meta.id];
-    let n_ = 0;
     for (const [i0, [x0, z0, L, F, r, n, a10, ti, num, ei10 = 0, ed10 = 0, al10 = 0, , ci10 = 0, cd10 = 0]] of v.casas.entries()) {
-      if (n_++ % 4 === 3) yield;
       // La tira se dibuja y choca corrida; las huellas comunes que reemplaza se siguen buscando en su lugar original (fx, fz).
       const x = x0 + (mueve ? mueve[i0 * 2] / 25 : 0), z = z0 + (mueve ? mueve[i0 * 2 + 1] / 25 : 0);
       const T = v.tipos[nombres[ti]], ux = Math.cos(r / 1000), uz = Math.sin(r / 1000), l = L / 2, f = F / 2, ante = a10 / 10, H = (T.pisos ?? 2) * T.alto_piso, ei = ei10 / 10, ed2 = ed10 / 10;
@@ -1023,37 +1052,34 @@ export class Conjuntos {
         const b = { x: x + ux * t - uz * sm, z: z + uz * t + ux * sm, nt: ns, ns: [-ux, -uz], S: 0.06, vuelo: 0, izq: 0, der: 0, T: [[-largoE / 2, ed.y0 + 2], [largoE / 2, ed.y0 + 2]] };
         this.bloques.push(b); rec.bloques.push(b);
       }
+      if (!ch.queued) { ch.queued = true; this._cola.push({ tipo: 'lejos', rec, ch, v }); }
+      yield;
     }
-    for (const ch of rec.chunks.values()) if (!ch.queued) { ch.queued = true; this._cola.push({ tipo: 'lejos', rec, ch, v }); } // con todas sus casas anotadas
   }
   _armaChunk(rec, ch, v, lejos) {
     if (lejos ? ch.lejos : ch.detalle) return;
-    const nombres = Object.keys(v.tipos), C = v.colores, mat = this._matDe(v, rec, true);
+    const nombres = Object.keys(v.tipos), C = v.colores, uVar = v.variacion_ventanas ?? 0.25;
     const geos = nombres.map((n) => this._geoCasa(v.tipos[n], C));
     const d = this._distChunk(ch);
     for (const [clave, lista] of Object.entries(ch.usos)) {
       const [tiS, k] = clave.split(':'), ti = +tiS;
       if (lejos !== k.startsWith('lejos')) continue;
       const g0 = geos[ti][k]; if (!g0 || !lista.length) continue;
-      const g = g0.clone();
-      const col = new THREE.InstancedBufferAttribute(new Float32Array(lista.length * 3), 3), tec = new THREE.InstancedBufferAttribute(new Float32Array(lista.length * 3), 3);
-      g.setAttribute('iCol', col); g.setAttribute('iTec', tec);
-      const mesh = new THREE.InstancedMesh(g, mat, lista.length); mesh.name = `${v.id}:${ch.id}:${k}`; mesh.count = 0;
-      mesh.position.set(rec.ox, 0, rec.oz);
-      lista.forEach(([e, m, q, r], i) => { mesh.setMatrixAt(i, m); col.setXYZ(i, q[0], q[1], q[2]); tec.setXYZ(i, r[0], r[1], r[2]); });
-      mesh.count = lista.length; mesh.visible = lejos ? d >= 420 || !ch.detalle : d < 420; mesh.instanceMatrix.needsUpdate = true; col.needsUpdate = true; tec.needsUpdate = true;
-      this.group.add(mesh);
-      const item = { mesh, lista, col, tec, lejos: k.startsWith('lejos'), villa: v.id, rec, ch, geoPropia: true };
+      const col = new Float32Array(lista.length * 3), tec = new Float32Array(lista.length * 3), ms = new Float32Array(lista.length * 16);
+      lista.forEach(([, m, q, r], i) => { m.toArray(ms, i * 16); col.set([q[0], q[1], q[2]], i * 3); tec.set([r[0], r[1], r[2]], i * 3); });
+      const mesh = { name: `${v.id}:${ch.id}:${k}`, visible: lejos ? d >= 420 || !ch.detalle : d < 420, n: lista.length, m: ms, datos: { iCol: col, iTec: tec }, ox: rec.ox, oz: rec.oz };
+      this._junta(`casa|${firma(g0)}|${uVar}`, 4096, rec.ox, rec.oz, (x0, z0) => new Instancias(this.group, x0, z0, g0, this._matJunto(uVar, true))).pon(mesh);
+      const item = { mesh, lista, lejos: k.startsWith('lejos'), villa: v.id, rec, ch };
       this.mallas.push(item); rec.mallas.push(item); ch.mallas.push(item);
     }
     if (lejos) ch.lejos = true; else { ch.detalle = true; for (const m of ch.mallas) m.mesh.visible = m.lejos ? d >= 420 : d < 420; }
   }
-  _distChunk(ch) {
-    const [ix, iz] = ch.id.split('_').map(Number);
-    return Math.hypot((ix + 0.5) * 250 - (this._px ?? 0), (iz + 0.5) * 250 - (this._pz ?? 0));
+  _distChunk(ch) { // se pregunta por cada trozo en cada cuadro: su centro se calcula una vez
+    if (ch.cx === undefined) { const [ix, iz] = ch.id.split('_').map(Number); ch.cx = (ix + 0.5) * 250; ch.cz = (iz + 0.5) * 250; }
+    return Math.hypot(ch.cx - (this._px ?? 0), ch.cz - (this._pz ?? 0));
   }
-  _preparaEdificios(v, rec) {
-    const C = v.colores, cerca = v.cerca_m || 600, hf = this.hf, mat = this._matDe(v, rec, false), ox = rec.ox, oz = rec.oz;
+  *_preparaEdificios(v, rec) {
+    const C = v.colores, cerca = v.cerca_m || 600, hf = this.hf, mat = this._matDe(v, rec), ox = rec.ox, oz = rec.oz;
     const M4 = (e, t, y, s, sx = 1) => {
       const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo);
       const m = new THREE.Matrix4().makeRotationY(Math.atan2(-uz, ux));
@@ -1087,6 +1113,7 @@ export class Conjuntos {
         ed.alto = alto;
         const b = { x: e.x, z: e.z, nt: [ux, uz], ns: [-uz, ux], S: w, vuelo: 0, izq: 0, der: 0, T: [[-l, ed.y0 + alto], [l, ed.y0 + alto]] };
         this.bloques.push(b); rec.bloques.push(b);
+        yield;
       }
       for (const [k, lista] of Object.entries(usos)) {
         if (!lista.length) continue;
@@ -1095,6 +1122,7 @@ export class Conjuntos {
         lista.forEach(([, m], i) => mesh.setMatrixAt(i, m)); mesh.count = lista.length;
         this.group.add(mesh);
         const item = { mesh, lista }; this.mallas.push(item); rec.mallas.push(item);
+        yield;
       }
     }
     const eds = this.ed.slice(desde); if (!eds.length) return;
@@ -1109,9 +1137,9 @@ export class Conjuntos {
     const item = { mesh, eds, geoPropia: true, matPropia: false }; this.lejos.push(item); rec.lejos.push(item);
   }
   *_fichas(v, rec) {
-    const hf = this.hf, mat = this._matDe(v, rec, false), ox = rec.ox, oz = rec.oz, lisa = new Pieza(), partes = [], mallas = [], ims = [];
+    const hf = this.hf, ox = rec.ox, oz = rec.oz, uVar = v.variacion_ventanas ?? 0.25, partes = [];
+    const il = { partes }; this.lejos.push(il); rec.lejos.push(il); // las versiones de lejos, que se prenden cuando su ficha está lejos. Va primero: si se suelta a medio armar, _soltar las saca
     for (const F of v.fichas) {
-      yield;
       const P = F.contorno, N = P.length; let y0 = Infinity, cx = 0, cz = 0;
       for (const [x, z] of P) { y0 = Math.min(y0, hf.height(x, z)); cx += x / N; cz += z / N; }
       y0 -= 0.15;
@@ -1120,12 +1148,12 @@ export class Conjuntos {
       const t0 = Math.min(...T), t1 = Math.max(...T), s0 = Math.min(...S), s1 = Math.max(...S), altoBase = F.pisos * F.alto_piso + (F.remate?.parapeto ?? 0.9), alto = F.alto_total ?? altoBase;
       const ed = { x: cx + nt[0] * (t0 + t1) / 2 + ns[0] * (s0 + s1) / 2, z: cz + nt[1] * (t0 + t1) / 2 + ns[1] * (s0 + s1) / 2, largo: t1 - t0, ancho: s1 - s0, rumbo: r, poly: P, y0, cerca: FICHA_CERCA, i: this.ed.length, villa: v.id, alto };
       this.ed.push(ed); rec.eds.push(ed); this.cerca.push(2); this._ponRejilla(ed);
-      const pz = ficha(F, v.colores, ox, oz, y0), pl = fichaLejos(F, v.colores, ox, oz, y0, pz), g = pz.geometria(), mesh = new THREE.InstancedMesh(g, mat, 1);
-      partes.push([ed, lisa.luz.length, pl.luz.length]); for (const k of ['pos', 'nrm', 'col', 'luz', 'pat']) for (const q of pl[k]) lisa[k].push(q);
-      mesh.position.set(ox, 0, oz);
-      mesh.setMatrixAt(0, new THREE.Matrix4()); mesh.name = `${v.id}:${F.numero}`;
-      mallas.push(mesh); this.trisFichas = (this.trisFichas || 0) + g.attributes.position.count / 3;
-      ims.push({ mesh, lista: [[ed, new THREE.Matrix4()]], geoPropia: true });
+      yield;
+      const pz = yield* ficha(F, v.colores, ox, oz, y0); yield;
+      const pl = yield* fichaLejos(F, v.colores, ox, oz, y0, pz); yield;
+      const bolsa = this._junta(`ficha|${uVar}`, 4096, ox, oz, (x0, z0) => new Bolsa(this.group, x0, z0, this._matJunto(uVar, false)));
+      const mesh = bolsa.pon(pz, ox, oz, true); partes.push([ed, bolsa.pon(pl, ox, oz, false)]); this.trisFichas = (this.trisFichas || 0) + pz.luz.n / 3;
+      const im = { mesh, ed }; this.mallas.push(im); rec.mallas.push(im);
       const k = Math.max(1, Math.round((t1 - t0) / 3)), w = (t1 - t0) / k;
       for (let j = 0; j < k; j++) {
         const a = t0 + j * w, b = a + w; let lo = Infinity, hi = -Infinity;
@@ -1146,13 +1174,6 @@ export class Conjuntos {
         this.bloques.push(bl); rec.bloques.push(bl);
       }
     }
-    for (const m of mallas) this.group.add(m); // todas juntas, ya armadas
-    this.mallas.push(...ims); rec.mallas.push(...ims);
-    // Todas las versiones de lejos del conjunto van en una malla; su índice lleva solo las que están lejos.
-    const gl = lisa.geometria(), ix = new THREE.BufferAttribute(new (lisa.luz.length > 65535 ? Uint32Array : Uint16Array)(lisa.luz.length), 1); gl.setIndex(ix);
-    const ml = new THREE.InstancedMesh(gl, mat, 1); ml.setMatrixAt(0, new THREE.Matrix4()); ml.position.set(ox, 0, oz); ml.name = `${v.id}:lisas`; ml.visible = false;
-    gl.computeBoundingSphere(); gl.setDrawRange(0, 0); this.group.add(ml);
-    const il = { mesh: ml, partes, geoPropia: true }; this.lejos.push(il); rec.lejos.push(il);
   }
   _ponQuita(v) {
     for (const q of v.quita_viejas) {
@@ -1169,14 +1190,14 @@ export class Conjuntos {
     }
     return false;
   }
-  filtra(d) {
+  *filtra(d) { // generador (zones.porPartes)
     const toca = this.indice.some((m) => m.x0 == null || (m.x1 > d.x0 - 100 && m.x0 < d.x0 + 4196 && m.z1 > d.z0 - 100 && m.z0 < d.z0 + 4196));
     if (!toca && !this.ed.some((e) => e.x > d.x0 - 100 && e.x < d.x0 + 4196 && e.z > d.z0 - 100 && e.z < d.z0 + 4196)) return d;
-    const saca = (A, n, m, fuera = () => false, queda = () => false) => { if (!A) return A; const o = compacta(A, n, (x, z, k) => queda(A, k) || (!this.en(x, z, m) && !fuera(x, z))); return o.length === A.length ? A : o; };
+    const saca = function* (yo, A, n, m, fuera = () => false, queda = () => false) { if (!A) return A; const o = yield* compactaPasos(A, n, (x, z, k) => queda(A, k) || (!yo.en(x, z, m) && !fuera(x, z))); return o.length === A.length ? A : o; };
     const despeje = this.villas.flatMap((v) => v.sin_arboles || []);
     const cierros = this._cierrosFichas(d);
-    return { ...d, cierros, bld: saca(d.bld, 6, 1, undefined, (A, k) => A[k + 5] >= 5 && this.en(A[k], A[k + 1], 1, true)), // la huella alta no se dibuja, pero sin ella la vereda queda sin árboles (hileras.js)
-      trees: saca(d.trees, 4, 0.3, (x, z) => despeje.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < r * r)) };
+    const bld = yield* saca(this, d.bld, 6, 1, undefined, (A, k) => A[k + 5] >= 5 && this.en(A[k], A[k + 1], 1, true)); // la huella alta no se dibuja, pero sin ella la vereda queda sin árboles (hileras.js)
+    return { ...d, cierros, bld, trees: yield* saca(this, d.trees, 4, 0.3, (x, z) => despeje.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < r * r)) };
   }
   // Cierro visto en foto de un edificio con ficha (`cierro: { tipo, tono }`): como su huella genérica ya no está, se entrega su
   // caja (x, z, giro, largo, ancho, tipo) a props.js, que arma el cierro igual que el de cualquier casa. Sin `cierro`, nada.
@@ -1200,7 +1221,9 @@ export class Conjuntos {
     return (skyline || []).filter(([x, z]) => !T.some((t) => Math.hypot(x - t[0], z - t[1]) < 3));
   }
   suma(city) { this._ciudad = city; this._baseSolidos = { b: city.solidos.b, celdas: city.solidos.celdas }; this._refrescaSolidos(); }
-  update(camera, sunElevation) {
+  update(camera, sunElevation) { this._reparte(camera, sunElevation); this._juntas(camera.position); }
+  // Qué se ve de cerca y qué de lejos, y lo que falta armar.
+  _reparte(camera, sunElevation) {
     const c = camera.position, t0 = performance.now();
     this._px = c.x; this._pz = c.z;
     this.uniforms.uCamY.value = c.y;
@@ -1211,7 +1234,7 @@ export class Conjuntos {
       if (q.tipo === 'lejos' && q.rec.chunks.get(q.ch.id) === q.ch) this._armaChunk(q.rec, q.ch, q.v, true);
     }
     for (const rec of this.porId.values()) {
-      if (!rec.data || !rec.data.casas || rec.armando || performance.now() - t0 >= 4) continue;
+      if (!rec.data || rec.armando || !rec.data.casas || performance.now() - t0 >= 4) continue;
       for (const ch of rec.chunks.values()) {
         const d = this._distChunk(ch);
         if (d < 900 && !ch.lejos) this._armaChunk(rec, ch, rec.data, true);
@@ -1232,17 +1255,14 @@ export class Conjuntos {
     const cambia = new Set();
     for (const e of this.ed) { const k = Math.hypot(e.x - c.x, e.z - c.z, (e.y0 - c.y) * 0.5) < e.cerca ? 1 : 0; if (this.cerca[e.i] !== k) { this.cerca[e.i] = k; cambia.add(e); } }
     if (!cambia.size) return;
-    for (const { mesh, lista, ch } of this.mallas) {
+    for (const { mesh, lista, ch, ed } of this.mallas) {
+      if (ed) { mesh.visible = !!this.cerca[ed.i]; continue; } // ficha
       if (ch || !lista || !lista.some(([e]) => cambia.has(e))) continue;
       let n = 0; for (const [e, m] of lista) if (this.cerca[e.i]) { mesh.setMatrixAt(n, m); n++; }
       mesh.count = n; mesh.boundingSphere = null; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true;
     }
     for (const { mesh, eds, partes } of this.lejos) {
-      if (partes) {
-        if (!partes.some(([e]) => cambia.has(e))) continue;
-        const g = mesh.geometry, ix = g.index; let n = 0; for (const [e, a, k] of partes) if (!this.cerca[e.i]) for (let j = 0; j < k; j++) ix.array[n++] = a + j;
-        ix.needsUpdate = true; g.setDrawRange(0, n); mesh.visible = n > 0; continue;
-      }
+      if (partes) { for (const [e, q] of partes) q.visible = !this.cerca[e.i]; continue; }
       let n = 0; const par = mesh.geometry.attributes.aPar;
       for (const e of eds) if (!this.cerca[e.i]) {
         const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo); const m = new THREE.Matrix4().makeRotationY(Math.atan2(-uz, ux)); m.setPosition(e.x - mesh.position.x, e.y0, e.z - mesh.position.z); m.multiply(new THREE.Matrix4().makeScale(e.largo, e.alto, e.ancho));

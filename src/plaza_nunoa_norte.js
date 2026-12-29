@@ -38,11 +38,11 @@ class Norte extends PlazaNunoa {
   sinVereda(x, z) { return this.dentro(x, z) || (x > OX - 29 && x < OX - 19 && z > OZ - 183.4 && z < OZ - 62.5); } // aquí la orilla la ponen este módulo y washington_nunoa
   filtra(d, formas) { // salen los árboles y arbustos genéricos de la plaza y los de las veredas que las fotos muestran despejadas; entran los de OSM
     if (!(OX >= d.x0 && OX < d.x0 + 4096 && OZ - 110 >= d.z0 && OZ - 110 < d.z0 + 4096)) return d;
-    const id = (f) => formas.findIndex((q) => q.id === f) + 1, T = [], B = [];
-    for (let k = 0; k < d.trees.length; k += 4) if (!this.dentro(d.trees[k], d.trees[k + 1]) && !despejado(d.trees[k], d.trees[k + 1])) T.push(d.trees[k], d.trees[k + 1], d.trees[k + 2], d.trees[k + 3]);
-    for (const [x, z, h, f] of ARBOLES) if (!PROPIAS.has(f)) T.push(OX + x, OZ + z, h, id(f) ? -id(f) : 2);
-    for (let k = 0; k < d.bld.length; k += 6) if (!this.dentro(d.bld[k], d.bld[k + 1])) for (let i = 0; i < 6; i++) B.push(d.bld[k + i]);
-    return { ...d, bld: new Float32Array(B), trees: new Float32Array(T) };
+    const id = (f) => formas.findIndex((q) => q.id === f) + 1, A = d.trees, C = d.bld, T = new Float32Array(A.length + ARBOLES.length * 4), B = new Float32Array(C.length); let n = 0, m = 0; // tipados: sin listas para el recolector
+    for (let k = 0; k < A.length; k += 4) if (!this.dentro(A[k], A[k + 1]) && !despejado(A[k], A[k + 1])) { T[n++] = A[k]; T[n++] = A[k + 1]; T[n++] = A[k + 2]; T[n++] = A[k + 3]; }
+    for (const [x, z, h, f] of ARBOLES) if (!PROPIAS.has(f)) { T[n++] = OX + x; T[n++] = OZ + z; T[n++] = h; T[n++] = id(f) ? -id(f) : 2; }
+    for (let k = 0; k < C.length; k += 6) if (!this.dentro(C[k], C[k + 1])) for (let i = 0; i < 6; i++) B[m++] = C[k + i];
+    return { ...d, bld: B.slice(0, m), trees: T.slice(0, n) };
   }
   piso(x, z) { return this.dentro(x, z) ? this.hf.height(x, z, true) + 0.05 : -Infinity; }
   update(camera, elev) {

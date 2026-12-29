@@ -123,10 +123,10 @@ export class PlazaArmas {
   // De la zona salen los árboles genéricos de la plaza y entran los de OSM; alrededor, el cono oscuro pasa a siempreverde.
   filtra(d, formas) {
     if (this.cx < d.x0 || this.cx > d.x0 + 4096 || this.cz < d.z0 || this.cz > d.z0 + 4096) return d;
-    const id = (f) => formas.findIndex((q) => q.id === f) + 1, cono = id('conifera_cono'), T = [];
-    for (let k = 0; k < d.trees.length; k += 4) { const x = d.trees[k], z = d.trees[k + 1], e = d.trees[k + 3]; if (!this.dentro(x, z, PLAZA)) T.push(x, z, d.trees[k + 2], cono && e === -cono && Math.hypot(x - this.cx, z - this.cz) < 130 && d.trees[k + 2] >= 12 && id('perenne_alto') ? -id('perenne_alto') : e); }
-    for (const [x, z, h, f] of ARBOLES) if (!PROPIAS.has(f)) T.push(this.cx + x, this.cz + z, h, id(f) ? -id(f) : 2);
-    return { ...d, trees: new Float32Array(T) };
+    const id = (f) => formas.findIndex((q) => q.id === f) + 1, cono = id('conifera_cono'), A = d.trees, T = new Float32Array(A.length + ARBOLES.length * 4); let n = 0;
+    for (let k = 0; k < A.length; k += 4) { const x = A[k], z = A[k + 1], e = A[k + 3]; if (!this.dentro(x, z, PLAZA)) { T[n++] = x; T[n++] = z; T[n++] = A[k + 2]; T[n++] = cono && e === -cono && Math.hypot(x - this.cx, z - this.cz) < 130 && A[k + 2] >= 12 && id('perenne_alto') ? -id('perenne_alto') : e; } }
+    for (const [x, z, h, f] of ARBOLES) if (!PROPIAS.has(f)) { T[n++] = this.cx + x; T[n++] = this.cz + z; T[n++] = h; T[n++] = id(f) ? -id(f) : 2; }
+    return { ...d, trees: T.slice(0, n) };
   }
   choca(x, z, y) {
     if (Math.abs(x - this.cx) > 60 || Math.abs(z - this.cz) > 60) return [x, z];

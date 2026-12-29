@@ -78,7 +78,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26gq';
+const VERSION = '2026-12-26gr';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -180,7 +180,13 @@ vec3 CustomToneMapping(vec3 color) {
     // Los mismos árboles, de lejos: siguen donde props.js los apaga (cerros_verde.js).
     const lejos = (props.lejos = new ArbolesLejos({ hf, env: env.uniforms, manifest, shadowTex: shadows.tex, props }));
     props.group.add(lejos.group);
-    zones.onBin = (key, d) => { d = especies.marcar(urban ? urban.filtraZona(d) : d); if (verde) d = verde.sumar(key, d); zones.luego(key, () => { if (obras) d = obras.filtraZona(d); if (cuadra) d = cuadra.filtra(d, especies.formas); d = plazaNunoa.filtra(armas.filtra(d, especies.formas), especies.formas); props.addZone(key, d); lejos.sumar(key, d); }); };
+    // Un filtro por tarea: todos seguidos pasaban de un cuadro.
+    const pasos = [(key, d) => especies.marcar(urban ? urban.filtraZona(d) : d), (key, d) => (verde ? verde.sumar(key, d) : d), (key, d) => (obras ? obras.filtraZona(d) : d), (key, d) => (cuadra ? cuadra.filtra(d, especies.formas) : d), (key, d) => armas.filtra(d, especies.formas), (key, d) => plazaNunoa.filtra(d, especies.formas), (key, d) => { props.addZone(key, d); lejos.sumar(key, d); }];
+    const sigue = (key, d, i) => {
+      const va = (q) => { if (i + 1 < pasos.length) { if (q === d) sigue(key, q, i + 1); else zones.luego(key, () => sigue(key, q, i + 1)); } };
+      const q = pasos[i](key, d); if (q?.next) zones.porPartes(key, q, va); else va(q); // los largos vienen como generador
+    };
+    zones.onBin = (key, d) => sigue(key, d, 0);
     zones.onDrop = (key, d) => { props.dropZone(key, d); lejos.soltar(key); };
   }
   if (data.lines.river) props.river = new RiverIndex(data.lines.river);
@@ -206,7 +212,7 @@ vec3 CustomToneMapping(vec3 color) {
   const estaciones = [...((infra && infra.estaciones) || []), ...(paisaje ? paisaje.estaciones : [])];
   estaciones.push(...city.huellas); // los hitos de la ciudad tampoco comparten lugar con casas
   if (zones && estaciones.length) { const poner = zones.onBin; zones.onBin = (key, d) => { const q = sinCasas(d, estaciones); zones.luego(key, () => poner(key, q)); }; }
-  if (zones && conjuntos) { const poner = zones.onBin; zones.onBin = (key, d) => { const q = conjuntos.filtra(d); zones.luego(key, () => poner(key, q)); }; } // sin casas genéricas en las huellas del conjunto
+  if (zones && conjuntos) { const poner = zones.onBin; zones.onBin = (key, d) => zones.porPartes(key, conjuntos.filtra(d), (q) => zones.luego(key, () => poner(key, q))); } // sin casas genéricas en las huellas del conjunto
   const frentes = zones && new URLSearchParams(location.search).get('locales') !== '0' ? FrentesLocal.carga(manifest.zones.size) : null; // casas con local a la calle (src/frentes_local.js); ?locales=0 las deja como casas
   if (frentes) { const poner = zones.onBin; zones.onBin = (key, d) => { const viva = zones.bins.get(key); frentes.then((f) => { props.frentes = f; if (zones.bins.get(key) === viva) poner(key, d); }); }; }
   const epoca = zones && new URLSearchParams(location.search).get('epoca') !== '0' ? Epoca.carga(manifest) : null; // época y material de cada casa (SII, src/epoca.js); ?epoca=0 lo apaga

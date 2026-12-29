@@ -117,27 +117,27 @@ export class Solidos {
   constructor(bloques, base = null) {
     this.b = base ? [...base.b, ...bloques] : bloques;
     for (const b of bloques) { b.t0 = b.T[0][0]; b.t1 = b.T[b.T.length - 1][0]; b.R = Math.hypot(Math.max(-b.t0, b.t1), b.S) + 3; }
-    this.celdas = new Map(base?.celdas); const mias = base && new Set(); // cada bloque, en todas las celdas de 64 m que toca: son miles y se consulta en cada cuadro
+    this.celdas = new Map(base?.celdas); this.mias = base ? new Set() : null; // cada bloque, en todas las celdas de 64 m que toca: son miles y se consulta en cada cuadro
+    this._anota(bloques);
+  }
+  // Lo que llega o se va después, sin rehacer la grilla (rehacerla tomaba decenas de ms). Queda igual que armada de una vez.
+  agrega(bloques) {
+    for (const b of bloques) { b.t0 = b.T[0][0]; b.t1 = b.T[b.T.length - 1][0]; b.R = Math.hypot(Math.max(-b.t0, b.t1), b.S) + 3; this.b.push(b); }
+    this._anota(bloques);
+  }
+  saca(fuera) { // Set de bloques
+    if (!fuera.size) return;
+    this.b = this.b.filter((b) => !fuera.has(b));
+    const tocadas = new Set(); for (const b of fuera) for (let i = Math.floor((b.x - b.R) / 64); i <= Math.floor((b.x + b.R) / 64); i++) for (let j = Math.floor((b.z - b.R) / 64); j <= Math.floor((b.z + b.R) / 64); j++) tocadas.add(i * 65536 + j);
+    for (const k of tocadas) { const l = this.celdas.get(k); if (!l) continue; const q = l.filter((b) => !fuera.has(b)); if (q.length < l.length) { this.celdas.set(k, q); this.mias?.add(k); } }
+  }
+  _anota(bloques) {
+    const mias = this.mias;
     for (const b of bloques) for (let i = Math.floor((b.x - b.R) / 64); i <= Math.floor((b.x + b.R) / 64); i++) for (let j = Math.floor((b.z - b.R) / 64); j <= Math.floor((b.z + b.R) / 64); j++) {
       const k = i * 65536 + j; let l = this.celdas.get(k);
       if (mias && !mias.has(k)) { mias.add(k); this.celdas.set(k, (l = l ? l.slice() : [])); } else if (!l) this.celdas.set(k, (l = []));
       l.push(b);
     }
-  }
-  // Lo mismo que new Solidos(bloques, base), de a pocos (conjuntos.js, al llegar una villa): devuelve el Solidos al terminar.
-  static *porPartes(bloques, base) {
-    const s = new Solidos([], base), mias = new Set();
-    yield;
-    for (let n = 0; n < bloques.length; n++) {
-      const b = bloques[n]; s.b.push(b); b.t0 = b.T[0][0]; b.t1 = b.T[b.T.length - 1][0]; b.R = Math.hypot(Math.max(-b.t0, b.t1), b.S) + 3;
-      for (let i = Math.floor((b.x - b.R) / 64); i <= Math.floor((b.x + b.R) / 64); i++) for (let j = Math.floor((b.z - b.R) / 64); j <= Math.floor((b.z + b.R) / 64); j++) {
-        const k = i * 65536 + j; let l = s.celdas.get(k);
-        if (!mias.has(k)) { mias.add(k); s.celdas.set(k, (l = l ? l.slice() : [])); }
-        l.push(b);
-      }
-      if (n % 64 === 63) yield;
-    }
-    return s;
   }
   _cerca(x, z) { return this.celdas.get(Math.floor(x / 64) * 65536 + Math.floor(z / 64)) || NADA; }
   _alto(b, t) { // cota del techo; los extremos siguen con su pendiente (alero)

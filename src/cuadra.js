@@ -85,7 +85,7 @@ export class Cuadras {
   explanada(x, z) { return this.explanadas.some((c) => { if (Math.abs(x - c.cx) > 160 || Math.abs(z - c.cz) > 160) return false; const [s, d] = this.local(c, x, z), [a, b, p, q] = c.explanada; return s > a - 1 && s < b + 1 && d > p - 1 && d < q + 1; }); }
   hueco(c, s) { return (c.huecos || []).some(([a, b]) => s > a && s < b); } // tramo que la cuadra deja como estaba (una iglesia, un pasaje)
   // Saca de los datos de la zona las casas y los árboles que caen donde va la cuadra.
-  filtra(d, formas = []) {
+  *filtra(d, formas = []) { // generador (zones.porPartes): cede después de cada cuadra
     let bld = d.bld, trees = d.trees; const saca = (A, n, f, x0, x1, z0, z1) => {
       let q = 0; for (; q < A.length; q += n) { const x = A[q], z = A[q + 1]; if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && f(x, z)) break; }
       if (q >= A.length) return A;
@@ -110,11 +110,13 @@ export class Cuadras {
         const quita = (x, z) => (c.quita || []).some(([a, b]) => Math.hypot(x - a, z - b) < 3);
         bld = saca(bld, 6, (x, z) => en(x, z, 1) || quita(x, z), x0, x1, z0, z1); trees = saca(trees, 4, (x, z) => en(x, z, 0.8) || quita(x, z), x0, x1, z0, z1);
         planta(c);
+        yield;
         continue;
       }
       const en = (x, z, a, b, m) => { const [s, e] = this.local(c, x, z); return s > -m && s < c.largo + m && e > a && e < b && !this.hueco(c, s); };
       bld = saca(bld, 6, (x, z) => en(x, z, 2, c.despeja, 1), x0, x1, z0, z1); trees = saca(trees, 4, (x, z) => en(x, z, 3, c.hasta + 0.5, 1.5), x0, x1, z0, z1);
       planta(c); // los de la ficha
+      yield;
     }
     return { ...d, bld, trees };
   }

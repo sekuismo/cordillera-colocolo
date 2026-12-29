@@ -31,7 +31,8 @@ export async function montar({ repo, capa = null, busqueda = '', silencio = true
   const manifest = J('manifest.json');
   // data.js real: solo se simula el hilo aparte (worker.js se ejecuta aquí mismo) y la decodificación de imágenes
   globalThis.Worker = class {
-    constructor() { this.self = {}; new Function('self', 'postMessage', 'fetch', fs.readFileSync(real(path.join(repo, 'src/worker.js')), 'utf8'))(this.self, (data) => this.onmessage({ data }), globalThis.fetch); }
+    constructor(u, o) { if (o?.type === 'module') throw new Error('sin hilo'); // el de las zonas: se hace en este mismo hilo
+      this.self = {}; new Function('self', 'postMessage', 'fetch', fs.readFileSync(real(path.join(repo, 'src/worker.js')), 'utf8'))(this.self, (data) => this.onmessage({ data }), globalThis.fetch); }
     postMessage(data) { this.self.onmessage({ data }); }
     terminate() {}
   };

@@ -576,13 +576,14 @@ export class Urban {
   // agregan los árboles que OpenStreetMap tiene ubicados uno por uno.
   filtraZona(d) {
     if (d.x0 > this.x1 || d.z0 > this.z1 || d.x0 + 4096 < this.x0 || d.z0 + 4096 < this.z0) return d;
-    const B = [], T = [], g = new Set(), key = (x, z) => Math.floor(x / 5) * 65536 + Math.floor(z / 5);
-    for (let k = 0; k < d.bld.length; k += 6) if (!this.dentro(d.bld[k], d.bld[k + 1])) for (let i = 0; i < 6; i++) B.push(d.bld[k + i]);
+    const B = new Float32Array(d.bld.length), T = new Float32Array(d.trees.length + this.arboles.length * 4), g = new Set(), key = (x, z) => Math.floor(x / 5) * 65536 + Math.floor(z / 5); // tipados: sin listas que llenen el recolector
+    let m = 0, n = 0;
+    for (let k = 0; k < d.bld.length; k += 6) if (!this.dentro(d.bld[k], d.bld[k + 1])) for (let i = 0; i < 6; i++) B[m++] = d.bld[k + i];
     for (const [x, z] of this.arboles) if (x >= d.x0 && z >= d.z0 && x < d.x0 + 4096 && z < d.z0 + 4096 && this.libre(x, z, 0)) {
-      const r = Math.abs(Math.sin(x * 12.9 + z * 78.2) * 43758.5) % 1; T.push(x, z, 6 + r * 5, 2.4 + r); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) g.add(key(x + i * 5, z + j * 5));
+      const r = Math.abs(Math.sin(x * 12.9 + z * 78.2) * 43758.5) % 1; T[n++] = x; T[n++] = z; T[n++] = 6 + r * 5; T[n++] = 2.4 + r; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) g.add(key(x + i * 5, z + j * 5));
     }
-    for (let k = 0; k < d.trees.length; k += 4) { const x = d.trees[k], z = d.trees[k + 1]; if (!this.dentro(x, z) || (this.libre(x, z, 0.9) && !g.has(key(x, z)))) T.push(x, z, d.trees[k + 2], d.trees[k + 3]); }
-    return { ...d, bld: new Float32Array(B), trees: new Float32Array(T) };
+    for (let k = 0; k < d.trees.length; k += 4) { const x = d.trees[k], z = d.trees[k + 1]; if (!this.dentro(x, z) || (this.libre(x, z, 0.9) && !g.has(key(x, z)))) { T[n++] = x; T[n++] = z; T[n++] = d.trees[k + 2]; T[n++] = d.trees[k + 3]; } }
+    return { ...d, bld: B.slice(0, m), trees: T.slice(0, n) };
   }
   setSat(s) { this.sat.uSat.value = s.tex; this.sat.uSatA.value = s.A; this.sat.uSatB.value = s.B; }
 
@@ -855,8 +856,8 @@ export class Urban {
     }
   }
 
-  // Altura bajo la cual cada punto queda en sombra: un barrido en el sentido del sol, celda a celda.
-  _sombras(d) {
+  // Altura bajo la cual cada punto queda en sombra: un barrido en el sentido del sol, celda a celda. Generador: entero tomaba decenas de ms.
+  *_sombras(d) {
     const { sx, sz, alt, tope, sdat } = this, hor = Math.hypot(d.x, d.z);
     if (d.y < 0.02 || hor < 1e-3) tope.fill(d.y < 0.02 ? 999 : 0);
     else {
@@ -867,12 +868,14 @@ export class Urban {
         for (let b = 0; b < n2; b++) {
           if (!s) { tope[at(a, b)] = 0; continue; }
           const pb = b + corr, i = Math.floor(pb), t = pb - i; let v = 0;
-          for (const [q, w] of [[i, 1 - t], [i + 1, t]]) if (q >= 0 && q < n2) { const k = at(pa, q); v += Math.max(alt[k], tope[k]) * w; }
+          if (i >= 0 && i < n2) { const k = at(pa, i); v += Math.max(alt[k], tope[k]) * (1 - t); }
+          if (i + 1 >= 0 && i + 1 < n2) { const k = at(pa, i + 1); v += Math.max(alt[k], tope[k]) * t; }
           tope[at(a, b)] = v - baja;
         }
+        if (!(s & 7)) yield;
       }
     }
-    for (let k = 0; k < tope.length; k++) sdat[k * 2] = THREE.DataUtils.toHalfFloat(Math.max(0, Math.min(999, tope[k])));
+    for (let k = 0; k < tope.length; k++) { sdat[k * 2] = THREE.DataUtils.toHalfFloat(Math.max(0, Math.min(999, tope[k]))); if (!(k & 4095)) yield; }
     this.stex.needsUpdate = true;
   }
   update(camera, elevation) {
@@ -882,7 +885,11 @@ export class Urban {
     if (this.biblioteca) this.biblioteca.visible = Math.hypot(c.x - this.x0 - 1192, c.z - this.z0 - 935) < 900;
     this.uniforms.uNight.value = Math.min(1, Math.max(0, (9 - elevation) / 11));
     const s = this.env.uSunDir.value, now = performance.now();
-    if (lejos < 9000 && this.sol.angleTo(s) > 0.012 && now - (this.tSol || -1e9) > 700) { this.sol.copy(s); this.tSol = now; this._sombras(s); }
+    if (!this.barrido && lejos < 9000 && this.sol.angleTo(s) > 0.012 && now - (this.tSol || -1e9) > 700) {
+      if (!this.tSol) this.stex.needsUpdate = true; // la primera vez, mientras se barre: sin sombra, pero con las alturas
+      this.sol.copy(s); this.tSol = now; this.barrido = this._sombras(this.sol.clone());
+    }
+    if (this.barrido) { const fin = now + 2; let r; do r = this.barrido.next(); while (!r.done && performance.now() < fin); if (r.done) this.barrido = null; }
     for (const m of this.trozos) { const g = m.geometry.boundingSphere, d = Math.hypot(this.x0 + g.center.x - c.x, this.y0 + g.center.y - c.y, this.z0 + g.center.z - c.z) - g.radius; m.material = this.mats[d < CERCA ? 0 : 1]; }
   }
 }

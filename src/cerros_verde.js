@@ -10,7 +10,7 @@ import { primeros } from './dist.js';
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 
-const ZONA = 4096, LADO = 512, FIN = 4500, PLENO = 2000, POR_CUADRO = 2500;
+const ZONA = 4096, LADO = 2048, FIN = 4500, PLENO = 2000, POR_CUADRO = 2500;
 
 // Opcional: si el archivo no está o viene de otra versión, el juego sigue con los árboles de siempre.
 export async function cargarVerde(liviano) {
@@ -118,29 +118,36 @@ export class ArbolesLejos {
       for (const ti of [3, 6, 9]) { const C = P.types[ti].cell, m = P.real[ti]; for (let i = Math.floor(x0 / C); i * C < x0 + ZONA; i++) for (let j = Math.floor(z0 / C); j * C < z0 + ZONA; j++) { const l = m.get(i * 65536 + j); if (l) c.lista.push(ti, l); } }
       return false;
     }
-    for (let n = 0, mira = 128, tope = P.amount < 1 ? 600 : POR_CUADRO; c.k < c.lista.length && n < tope; c.k += 2) { // en teléfono, menos por cuadro
-      if (n >= mira) { if (performance.now() > fin) break; mira = n + 128; }
+    for (let n = 0, mira = 16, tope = P.amount < 1 ? 600 : POR_CUADRO; c.k < c.lista.length && n < tope; c.k += 2) { // en teléfono, menos por cuadro
       const ti = c.lista[c.k], l = c.lista[c.k + 1];
-      for (let k = 0; k < l.length; k += 5, n++) {
+      for (let k = c.dentro || 0; k < l.length; k += 5, n++) {
+        if (n >= mira) { if (performance.now() > fin) { c.dentro = k; return false; } mira = n + 16; } // también a mitad de una lista larga
         const x = l[k], z = l[k + 1]; if (x < x0 || z < z0 || x >= x0 + ZONA || z >= z0 + ZONA) continue; // las celdas del borde son de dos zonas
         const y = hf.height(x, z, true); if (hf.lastW > 0.95) continue; // el mismo suelo y la misma regla que _realCell
         const i = Math.floor(x / LADO), j = Math.floor(z / LADO), id = i + ',' + j; let t = c.trozos.get(id); if (!t) c.trozos.set(id, (t = { i, j, a: [] }));
         t.a.push([x - (i + 0.5) * LADO, y - 0.15, z - (j + 0.5) * LADO, l[k + 3], Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, l[k + 4], ti, Math.floor(l[k + 2] / 6.2831853)]);
       }
+      c.dentro = 0;
     }
     return c.k >= c.lista.length;
   }
-  _cierra(c, fin) { // un trozo a la vez hasta la hora `fin`; las mallas se muestran todas juntas. true cuando está la zona
+  _cierra(c, fin) { // por partes hasta la hora `fin`; las mallas se muestran todas juntas. true cuando está la zona
     c.faltan ||= [...c.trozos.values()]; c.ms ||= [];
-    while (c.faltan.length) {
-      const { i, j, a } = c.faltan.shift();
-      a.sort((p, q) => p[4] - q[4]); // así basta dibujar los primeros
-      const g = new THREE.InstancedBufferGeometry(), t = new Float32Array(a.length * 4), v = new Float32Array(a.length * 4); let y0 = Infinity, y1 = -Infinity;
-      for (let k = 0; k < a.length; k++) { const p = a[k], o = k * 4; t[o] = p[0]; t[o + 1] = p[1]; t[o + 2] = p[2]; t[o + 3] = p[3]; v[o] = p[4]; v[o + 1] = p[5]; v[o + 2] = p[6]; v[o + 3] = p[7]; y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1] + p[3] * 5); }
+    while (c.obra || c.faltan.length) {
+      if (!c.obra) { // ordenados al azar de cada uno: así basta dibujar los primeros. Van en 256 grupos, para no ordenar miles de una vez
+        const { i, j, a } = c.faltan.shift(), cubos = Array.from({ length: 256 }, () => []); for (const p of a) cubos[Math.floor(p[4] * 256)].push(p);
+        c.obra = { i, j, n: a.length, cubos, q: 0, k: 0, t: new Float32Array(a.length * 4), v: new Float32Array(a.length * 4), y0: Infinity, y1: -Infinity };
+      }
+      const b = c.obra, { i, j, n, t, v } = b;
+      while (b.q < 256) {
+        for (const p of b.cubos[b.q].sort((p, q) => p[4] - q[4])) { const o = 4 * b.k++; t[o] = p[0]; t[o + 1] = p[1]; t[o + 2] = p[2]; t[o + 3] = p[3]; v[o] = p[4]; v[o + 1] = p[5]; v[o + 2] = p[6]; v[o + 3] = p[7]; b.y0 = Math.min(b.y0, p[1]); b.y1 = Math.max(b.y1, p[1] + p[3] * 5); }
+        b.cubos[b.q++] = null; if (performance.now() > fin) return false;
+      }
+      const { y0, y1 } = b, g = new THREE.InstancedBufferGeometry();
       g.setAttribute('position', this.quad); g.setIndex(this.idx); g.setAttribute('iT', new THREE.InstancedBufferAttribute(t, 4)); g.setAttribute('iV', new THREE.InstancedBufferAttribute(v, 4));
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, (y0 + y1) / 2, 0), Math.hypot(LADO * 0.71, (y1 - y0) / 2) + 12);
-      const m = new THREE.Mesh(g, this.mat); m.position.set((i + 0.5) * LADO, 0, (j + 0.5) * LADO); m.updateMatrixWorld(); m.matrixAutoUpdate = false; m.userData = { n: a.length, y: (y0 + y1) / 2 }; m.visible = false;
-      c.ms.push(m);
+      const m = new THREE.Mesh(g, this.mat); m.position.set((i + 0.5) * LADO, 0, (j + 0.5) * LADO); m.updateMatrixWorld(); m.matrixAutoUpdate = false; m.userData = { n, y0, y1 }; m.visible = false;
+      c.ms.push(m); c.obra = null;
       if (c.faltan.length && performance.now() > fin) return false;
     }
     for (const m of c.ms) this.group.add(m);
@@ -148,11 +155,12 @@ export class ArbolesLejos {
   }
   update(camera) {
     const c = this.cola[0];
-    if (c) { const fin = performance.now() + 3; if (!c.leida) c.leida = this._paso(c, fin); if (c.leida && this._cierra(c, fin)) this.cola.shift(); }
+    if (c) { const fin = performance.now() + 2; if (!c.leida) c.leida = this._paso(c, fin); if (c.leida && this._cierra(c, fin)) this.cola.shift(); }
     const p = camera.position, cerca = this.mat.uniforms.uCerca.value * 0.72; let nt = 0, na = 0;
     for (const m of this.group.children) {
-      const dx = Math.max(0, Math.abs(m.position.x - p.x) - LADO / 2), dz = Math.max(0, Math.abs(m.position.z - p.z) - LADO / 2), dy = p.y - m.userData.y, d = Math.hypot(dx, dz, dy * 0.7);
-      const lejos = Math.hypot(Math.abs(m.position.x - p.x) + LADO / 2, Math.abs(m.position.z - p.z) + LADO / 2, dy);
+      const { y0, y1 } = m.userData, dx = Math.max(0, Math.abs(m.position.x - p.x) - LADO / 2), dz = Math.max(0, Math.abs(m.position.z - p.z) - LADO / 2);
+      const d = Math.hypot(dx, dz, Math.max(0, y0 - p.y, p.y - y1) * 0.7); // al árbol más cercano que pueda haber: nunca se dibujan menos de los que se ven
+      const lejos = Math.hypot(Math.abs(m.position.x - p.x) + LADO / 2, Math.abs(m.position.z - p.z) + LADO / 2, Math.max(p.y - y0, y1 - p.y));
       m.visible = this.activo && d < FIN && lejos > cerca;
       if (m.visible) { const f = d < PLENO ? 1 : Math.min(1, Math.pow(PLENO / d, 1.35) * 0.85 + 0.12); m.geometry.instanceCount = Math.ceil(m.userData.n * f); nt++; na += m.geometry.instanceCount; }
     }

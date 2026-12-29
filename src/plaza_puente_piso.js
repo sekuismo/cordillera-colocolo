@@ -199,13 +199,16 @@ export class PlazaPuentePiso {
     return this.sigue.pisado(x, z);
   }
   // El relieve tiene arrugas más finas que una celda y asomaban por el adoquín: cada nudo toma lo más alto que haya a 1,5 m.
-  _nudo(m, i, j) {
-    const Y = (m.Y ||= new Map()), guarda = (k, f) => { let y = Y.get(k); if (y === undefined) Y.set(k, (y = f())); return y; };
-    return guarda((i + 500) * 2048 + j + 500, () => {
-      let t = -Infinity;
-      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const p = i * 2 + a, q = j * 2 + b; t = Math.max(t, guarda(-((p + 1000) * 4096 + q + 1000), () => this.hf.height(...mundo(m, (p * PASO) / 2, (q * PASO) / 2), true))); }
-      return t + (m === TURRI_PISO ? 0.155 : ALTO);
-    });
+  _nudo(m, i, j) { // sin funciones ni arreglos de paso: se pide miles de veces al armar el piso
+    const Y = (m.Y ||= new Map()), k = (i + 500) * 2048 + j + 500; let y = Y.get(k);
+    if (y !== undefined) return y;
+    let t = -Infinity;
+    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) {
+      const p = i * 2 + a, q = j * 2 + b, c = -((p + 1000) * 4096 + q + 1000); let h = Y.get(c);
+      if (h === undefined) { const s = (p * PASO) / 2, d = (q * PASO) / 2; Y.set(c, (h = this.hf.height(m.o[0] + s * m.u[0] + d * m.u[1], m.o[1] + s * m.u[1] - d * m.u[0], true))); }
+      t = Math.max(t, h);
+    }
+    Y.set(k, (y = t + (m === TURRI_PISO ? 0.155 : ALTO))); return y;
   }
   _alto(m, s, d) {
     const a = s / PASO, b = d / PASO, i = Math.floor(a + 1e-6), j = Math.floor(b + 1e-6), u = a - i, v = b - j;
