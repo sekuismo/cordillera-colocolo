@@ -24,6 +24,7 @@ import { Pausa } from './pausa.js';
 import { Input } from './input.js';
 import { Labels } from './labels.js';
 import { UI } from './ui.js';
+import { menu } from './menu.js';
 import { Props, RiverIndex } from './props.js';
 import { Shadows } from './shadows.js';
 import { City, HITOS } from './city.js';
@@ -96,7 +97,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26hm';
+const VERSION = '2026-12-29a';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -105,8 +106,7 @@ const START = { lat: -33.4546, lon: -70.5176, yaw: 1.75 }; // Parque Mahuida, al
 
 function fail(e) {
   console.error(e);
-  $('#status').textContent = 'No se pudo iniciar: ' + (e && e.message ? e.message : e);
-  $('#bar').hidden = true;
+  menu.falla('No se pudo iniciar: ' + (e && e.message ? e.message : e));
 }
 
 async function boot() {
@@ -135,11 +135,10 @@ vec3 CustomToneMapping(vec3 color) {
   const manifest = await (await fetch(new URL('../data/manifest.json', import.meta.url))).json();
   const extra = Promise.all([cargarEspecies(manifest), cargarMateriales(), cargarVerde(quality.props < 1), cargarCerros(), cargarBorde()]);
   const recortesP = fetch(new URL('../data/recortes.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).catch((e) => { console.warn('recortes', e); return []; }); // sin el archivo, las cajas quedan como vienen
-  const data = await loadAll(manifest, quality, (p) => { $('#bar i').style.width = (p * 100).toFixed(1) + '%'; $('#status').textContent = `Cargando relieve e imagen satelital… ${(p * 100) | 0}%`; });
+  const data = await loadAll(manifest, quality, (p) => menu.avance(p * 0.7));
   const recortes = indiceRecortes(await recortesP);
   const particiones = indiceParticiones(await fetch(new URL('../data/particiones.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).catch((e) => { console.warn('particiones', e); return []; }));
   const [especies, materiales, verde, obras, borde] = await extra; // qué especie es cada árbol y de qué son las casas, donde hay dato
-  $('#status').textContent = 'Levantando la cordillera…';
   await new Promise((r) => setTimeout(r, 40)); // deja pintar el estado antes del trabajo pesado (sin rAF: no corre con la pestaña oculta)
 
   if (borde) borde.suelo(data.land, manifest.core); // antes de subir la cobertura de suelo a la GPU
@@ -594,7 +593,7 @@ vec3 CustomToneMapping(vec3 color) {
   for (const l of ui.lugares) if (ui.seen.has(l.id)) progress.reveal(l.x, l.z, 2500); // lo descubierto antes de que existiera la niebla
   ui.refreshProgress(); player.free = !!ui.saved.libre;
   let offT = 0;
-  ui.pickAnimal(ui.saved.animal, false);
+  ui.pickAnimal(menu.animal, false);
   const recorrido = (ui.recorrido = new Recorrido({ ui, player, hf, audio, input })); // también deja al animal en el punto de partida
   const agua = new Agua({ lagos: data.lines.lake, rios: props.river, calles: props.streets, clase: (x, z) => props._cls(x, z), plano: (x, z) => hf.slope2(x, z) < 2.5e-5 });
   player.agua = (x, z) => agua.hay(x, z);
@@ -650,14 +649,12 @@ vec3 CustomToneMapping(vec3 color) {
     else { audio.play('screech'); ui.toast('Térmica: el aire caliente te sube'); }
   };
   input.on('KeyQ', ability);
-  // En la portada, el control elige animal (cruceta) y parte (A); después, la cruceta cambia de marcha.
-  input.on('PadA', () => { if (!started) $('#start').click(); });
-  input.on('PadLeft', () => (started ? input.handlers.GearDown() : ui.cycleAnimal(-1)));
-  input.on('PadRight', () => (started ? input.handlers.GearUp() : ui.cycleAnimal(1)));
-  addEventListener('keydown', (e) => {
-    if (started || $('#start').hidden) return;
-    if (e.code === 'Enter') $('#start').click(); else if (e.code === 'ArrowLeft') ui.cycleAnimal(-1); else if (e.code === 'ArrowRight') ui.cycleAnimal(1);
-  });
+  // En el menú, la cruceta recorre las opciones y A elige; con un panel abierto, recorre el panel. Jugando, cambia de marcha.
+  const enPanel = (panel, solo) => () => { if (!started) pausa.panel ? panel() : solo(); };
+  input.on('PadA', enPanel(() => { const a = document.activeElement; if (pausa.panel.contains(a)) a.click(); }, () => menu.elige()));
+  input.on('PadUp', enPanel(() => pausa._mueve(-1), () => menu.mueve(-1))); input.on('PadDown', enPanel(() => pausa._mueve(1), () => menu.mueve(1)));
+  const izq = enPanel(() => pausa._lado(-1), () => menu.lado(-1)), der = enPanel(() => pausa._lado(1), () => menu.lado(1));
+  input.on('PadLeft', () => (started ? input.handlers.GearDown() : izq())); input.on('PadRight', () => (started ? input.handlers.GearUp() : der()));
   // Los navegadores solo dejan sonar después de un gesto: el primer clic o tecla enciende el audio (y la música de la portada).
   const unlock = () => audio.start();
   addEventListener('pointerdown', unlock, { once: true }); addEventListener('keydown', unlock, { once: true });
@@ -681,6 +678,8 @@ vec3 CustomToneMapping(vec3 color) {
     renderer.setPixelRatio(Math.min(devicePixelRatio, quality.maxPixelRatio) * scale);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    // En el menú, el animal queda a la derecha de las opciones o, en vertical, sobre ellas.
+    if (started) camera.clearViewOffset(); else camera.setViewOffset(w, h, w > h ? -w * 0.2 : 0, w > h ? 0 : h * 0.2, w, h);
     // En pantallas verticales se abre el campo vertical para no perder visión hacia los lados.
     player.baseFov = Math.min(88, Math.max(60, (2 * Math.atan(Math.tan((34 * Math.PI) / 180) / camera.aspect) * 180) / Math.PI));
     camera.updateProjectionMatrix();
@@ -843,10 +842,9 @@ vec3 CustomToneMapping(vec3 color) {
     }
   };
   const listos = Promise.all([...antes, renderer.compileAsync(scene, camera)]); // la segunda pasada suma lo creado después (animal, personajes)
-  $('#status').textContent = 'Preparando los gráficos…'; $('#bar i').style.width = '0%';
   const avance = setInterval(() => {
     const p = renderer.info.programs, n = p.filter((x) => x.isReady()).length;
-    $('#bar i').style.width = ((100 * n) / p.length).toFixed(0) + '%'; $('#status').textContent = `Preparando los gráficos… ${n} de ${p.length}`;
+    menu.avance(0.7 + (0.3 * n) / p.length);
   }, 200);
   await Promise.race([listos, new Promise((r) => setTimeout(r, 60000))]).catch((e) => console.warn('[sombreadores]', e)); // si algo falla, compila al dibujar, como antes
   clearInterval(avance);
@@ -885,13 +883,20 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.campo = campo;
   window.__juego.plazas = plazas;
   window.__juego.cerros = cerros;
-  $('#start').hidden = false; $('#animals').hidden = false;
   activaCache(pedidosWorker);
   const grande = quality.xl && manifest.tiers[quality.tier].imgXL; // con el ahorro de datos del navegador, solo si se pide (?img=xl)
   if (grande && (!navigator.connection?.saveData || new URLSearchParams(location.search).get('img') === 'xl')) detalleLejano(renderer, tex.coreAlb, new URL('../data/' + grande.file, import.meta.url), () => zones.loading.size + zones.queue.length > 0).then((ok) => { window.__juego.detalle = ok; });
   $('#start').addEventListener('click', () => {
-    started = true; $('#intro').classList.add('gone'); $('#hud').hidden = false; audio.start(); audio.play('discover', { gain: 0.6 });
+    if (started) return;
+    started = true; pendingResize = true; ui.toggle(null); menu.cierra(); $('#hud').hidden = false; audio.start(); audio.play('discover', { gain: 0.6 });
     recorrido.comienza(); ui.intro(); recorrido.presenta(); canvas.focus();
-  }, { once: true });
+  });
+  // Desde la pausa: guarda dónde quedó y vuelve al menú, sin recargar la página.
+  ui.alMenu = () => {
+    pausa.sigue(); if (mirador.q) mirador.end(true); ui.death(null); ui.queue.length = 0; ui.closeCard();
+    ui.started = started = false; pendingResize = true; player.firstPerson = input.auto = false; $('#hud').hidden = true;
+    recorrido.alMenu(); menu.abre();
+  };
+  if (menu.queda(ui)) $('#start').click(); // apretó Jugar mientras cargaba
 }
 boot().catch(fail);
