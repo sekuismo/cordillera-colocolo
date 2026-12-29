@@ -836,7 +836,7 @@ export class Conjuntos {
   }
   _refrescaSolidos() {
     if (!this._ciudad || !this._baseSolidos) return;
-    Object.assign(this._ciudad.solidos, new Solidos([...this._baseSolidos, ...this.bloques]));
+    Object.assign(this._ciudad.solidos, new Solidos(this.bloques, this._baseSolidos));
   }
   _ancla(rec, c) {
     const x = rec.ox - c.x, y = -c.y, z = rec.oz - c.z;
@@ -1134,7 +1134,7 @@ export class Conjuntos {
     if (!T.length) return skyline || [];
     return (skyline || []).filter(([x, z]) => !T.some((t) => Math.hypot(x - t[0], z - t[1]) < 3));
   }
-  suma(city) { this._ciudad = city; this._baseSolidos = city.solidos.b; this._refrescaSolidos(); }
+  suma(city) { this._ciudad = city; this._baseSolidos = { b: city.solidos.b, celdas: city.solidos.celdas }; this._refrescaSolidos(); }
   update(camera, sunElevation) {
     const c = camera.position, t0 = performance.now();
     this._px = c.x; this._pz = c.z;
