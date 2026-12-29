@@ -125,7 +125,7 @@ export class City {
     const CONCRETE = [[0.36, 0.34, 0.31], [0.30, 0.29, 0.28], [0.40, 0.37, 0.32], [0.27, 0.25, 0.23]], GLASS = [[0.10, 0.15, 0.19], [0.13, 0.17, 0.18], [0.09, 0.12, 0.16]], ROOF = [0.16, 0.16, 0.17];
 
     // --- skyline: cada edificio alto sobre su huella real, con sus pisos (OSM) o un estimado en los barrios de torres
-    this.towers = [];
+    this.towers = []; this.edificios = []; // lo que se dibuja de cada torre, para altura_viva.js
     const centros = CENTROS.map((e) => dibujarCentro(B, e, { X, Z, ax, az, suelo: (x, z) => hf.base(x, z) }));
     for (const c of centros) this.towers.push(c.x, c.z, c.r);
     this.abiertos = B.pos.length / 3; // hasta aquí, centros de esquí: aleros y balcones abiertos que se ven por los dos lados
@@ -140,6 +140,7 @@ export class City {
       if (T) azotea = levanta(B, x - ax, ground(x, z), z - az, L, W, floors, -a / 1000, T);
       else B.box(x - ax, ground(x, z), z - az, L, W, floors * 3.1 + 1.5, -a / 1000, (isGlass ? GLASS : CONCRETE)[Math.floor(r * 97) % (isGlass ? 3 : 4)], isGlass ? 1 : 0, ROOF);
       this.towers.push(x, z, Math.max(L, W) * 0.6);
+      if (T) this.edificios.push({ x, z, L, W, giro: -a / 1000, pisos: floors, y0: ground(x, z), T, azotea: azotea && { x: azotea.x + ax, z: azotea.z + az, l: azotea.l, w: azotea.w, y: azotea.y } });
       if (PISAN_CALLE.has(x + ',' + z)) continue;
       const co = Math.cos(a / 1000), si = Math.sin(a / 1000), y = ground(x, z) + floors * 3.1 + 1.5; // la misma caja, para chocar y posarse
       bloques.push({ x, z, nt: [co, si], ns: [-si, co], S: W / 2, vuelo: 0, izq: 0, der: 0, T: [[-L / 2, y], [L / 2, y]] });
