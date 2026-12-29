@@ -50,7 +50,7 @@ export const pedidosWorker = []; // URL que baja el worker: la página no las ve
 export async function loadAll(manifest, quality, onProgress) {
   const base = new URL('../data/', import.meta.url);
   const streets = (manifest.streets || []).filter((s) => s.tiers.includes(quality.tier) && (quality.calles || s.file !== 'streets_res.bin')).map((s) => s.file);
-  const tier = manifest.tiers[quality.tier], coreImgFile = quality.xl && tier.imgXL ? tier.imgXL.file : tier.img;
+  const tier = manifest.tiers[quality.tier], coreImgFile = tier.img; // la grande (imgXL) llega después: detalle.js
   const files = [tier.dem, coreImgFile, manifest.ctx.dem, manifest.ctx.img, manifest.lines, ...streets];
   const total = files.reduce((s, f) => s + (manifest.bytes[f] || 0), 0), loaded = {};
   const report = (f, n) => { loaded[f] = n; onProgress(Math.min(1, Object.values(loaded).reduce((a, b) => a + b, 0) / total)); };
