@@ -153,7 +153,7 @@ export class Estacionados {
       if (this._excluido(f.x - fz * s.hw, f.z + fx * s.hw) || this._excluido(f.x, f.z)) return null;
       return f;
     };
-    const cabe = (p) => p && !(this.infra && this.infra.deckAt(p.x, p.z) > -Infinity) && !autos.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 5) && !this._agua(p.x, p.z);
+    const cabe = (p) => p && !(this.infra && this.infra.deckAt(p.x, p.z) > -Infinity) && !this.props.vias?.some((v) => v.arbol(p.x, p.z)) && !autos.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 5) && !this._agua(p.x, p.z);
     // Antes de acomodar el auto (lo caro) se mira dónde quedaría, más o menos.
     const prueba = (s, lado, u) => {
       const f = lugar(s, lado, u, 0); if (!f) return null;

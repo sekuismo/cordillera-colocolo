@@ -1,5 +1,5 @@
 // Huella dorada: arma TODAS las zonas con el código y los datos reales y guarda, por zona, conteos y hash de lo que se dibuja.
-//   node dorada.mjs <repo> <salida.json> [--capa carpeta] [--zonas 4_12,5_15] [--procesos 4] [--datos carpeta] [--sin-cierros]
+//   node dorada.mjs <repo> <salida.json> [--capa carpeta] [--busqueda '?rieles=0'] [--zonas 4_12,5_15] [--procesos 4] [--datos carpeta] [--sin-cierros]
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -7,9 +7,9 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const [repo, salida, ...r] = process.argv.slice(2), op = (n, d = null) => { const i = r.indexOf('--' + n); return i < 0 ? d : r[i + 1]; };
-const capa = op('capa'), datos = op('datos'), cierros = !r.includes('--sin-cierros'), hijo = op('hijo');
+const capa = op('capa'), busqueda = op('busqueda', ''), datos = op('datos'), cierros = !r.includes('--sin-cierros'), hijo = op('hijo');
 if (hijo) {
-  const { montar } = await import('./arnes.mjs'), t0 = performance.now(), J = await montar({ repo, capa }), out = {};
+  const { montar } = await import('./arnes.mjs'), t0 = performance.now(), J = await montar({ repo, capa, busqueda }), out = {};
   const VU = 2 * Math.PI; let giro = 0, sx = 0; const grupos = {};
   for (const k of JSON.parse(fs.readFileSync(hijo, 'utf8'))) {
     const z = await J.zona(k, { cierros, crudo: true });
@@ -28,7 +28,7 @@ const P = Math.min(+op('procesos', 4), 4, todas.length), lotes = Array.from({ le
 for (const [k, n] of todas) { const l = lotes.reduce((a, b) => (b.n < a.n ? b : a)); l.k.push(k); l.n += n; }
 const partes = await Promise.all(lotes.map((l, i) => new Promise((ok) => {
   const lista = salida + '.lista' + i, parte = salida + '.parte' + i; fs.writeFileSync(lista, JSON.stringify(l.k)); let err = '';
-  const h = spawn(process.execPath, ['--max-old-space-size=4000', fileURLToPath(import.meta.url), repo, parte, '--hijo', lista, ...(capa ? ['--capa', capa] : []), ...(datos ? ['--datos', datos] : []), ...(cierros ? [] : ['--sin-cierros'])]);
+  const h = spawn(process.execPath, ['--max-old-space-size=4000', fileURLToPath(import.meta.url), repo, parte, '--hijo', lista, ...(capa ? ['--capa', capa] : []), ...(busqueda ? ['--busqueda', busqueda] : []), ...(datos ? ['--datos', datos] : []), ...(cierros ? [] : ['--sin-cierros'])]);
   h.stderr.on('data', (d) => { err += d; }); h.stdout.resume();
   h.on('close', (c) => { let j = null; try { j = JSON.parse(fs.readFileSync(parte, 'utf8')); } catch { /* murió */ } for (const f of [lista, parte]) fs.rmSync(f, { force: true }); ok({ c, err, j, k: l.k }); });
 })));
