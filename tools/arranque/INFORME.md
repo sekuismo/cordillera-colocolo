@@ -85,3 +85,17 @@ Si se regenera `land_*.bin`, `cerros.bin`, `cruces.bin` o `cerros_verde.bin`, ha
 - Huella: `dorada.mjs --procesos 3` en las dos versiones. Con 2 procesos la base ya difiere de sí misma en 3 zonas.
 - Supuesto: que el servidor real comprime como el de prueba.
 - No se probó: GitHub Pages de verdad, teléfono, Safari, Firefox ni una gráfica real.
+
+## Al 29-12, con `main` al día (nube)
+
+- 950 zonas iguales a `main`, paquetes al día, 15 de 15 pruebas de publicación.
+- Alta, sin frenar la red, 1 pasada: 16,34 MB antes del botón contra 20,42 de `main`; 0 archivos perdidos. Los 6 avisos de
+  consola son la foto aérea, que este medidor bloquea a propósito, y salen igual en `main`.
+
+**Falta en un computador real** (Google Chrome, nada más abierto, alternando con una copia de `main` en otra carpeta):
+
+    node tools/arranque/mide.mjs . rama.json --real --q hi --mbps 20 --veces 3
+    node tools/arranque/mide.mjs <carpeta de main> main.json --real --q hi --mbps 20 --veces 3
+
+Se publica si el botón no sale más tarde que en `main`, no hay archivos perdidos ni errores nuevos y, al partir, no se ve nada
+que falte después de 10 segundos.

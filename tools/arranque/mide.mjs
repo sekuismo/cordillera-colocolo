@@ -1,5 +1,5 @@
 // Primera visita con la caché vacía: cada archivo pedido, peso en la red, cuándo, quién lo pide y si llegó antes del botón.
-//   node tools/arranque/mide.mjs <carpeta del juego> <salida.json> --q hi|lo --mbps 20 [--lat 80] [--veces 1] [--despues 8]
+//   node tools/arranque/mide.mjs <carpeta del juego> <salida.json> --q hi|lo --mbps 20 [--lat 80] [--veces 1] [--despues 8] [--real] (Chrome con la gráfica del equipo)
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -11,7 +11,7 @@ const q = op('q', 'hi'), mbps = +op('mbps', 20), latencia = +op('lat', 80), vece
 const pasadas = [];
 for (let v = 0; v < veces; v++) {
   const s = await servir(path.resolve(raiz), { mbps, latencia });
-  const nav = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--ignore-certificate-errors'] });
+  const nav = await chromium.launch(process.argv.includes('--real') ? { channel: 'chrome', headless: false, args: ['--ignore-certificate-errors'] } : { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--ignore-certificate-errors'] });
   const ctx = await nav.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1, serviceWorkers: 'block', ignoreHTTPSErrors: true });
   const pag = await ctx.newPage(), errores = [], quien = new Map();
   pag.on('pageerror', (e) => errores.push('PAGEERROR ' + e.message));
