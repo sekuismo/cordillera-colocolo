@@ -11,18 +11,17 @@ export class Pausa {
     this.activa = false; this.porPanel = false; this.ficha = false; this.redibuja = 0; this.rep = {}; this.t0 = 0;
     const el = (this.el = $('#pausa')); this.caja = el.firstElementChild;
     $('#pausar').addEventListener('click', () => this.pausa());
-    el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.abre) ui.toggle(b.dataset.abre); else this.sigue(); });
+    el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.abre) ui.toggle(b.dataset.abre); else if ('menu' in b.dataset) ui.alMenu(); else this.sigue(); });
     input.on('Pausa', () => (this.activa ? this.atras(true) : this.pausa()));
     input.on('PadOn', () => ui.toast('Control conectado: los botones están en Pausa (Start), Controles', 3600));
     // Va en captura: decide antes que los atajos del juego, que en pausa no deben enterarse de ninguna tecla.
     addEventListener('keydown', (e) => this._tecla(e), true);
     // Con control, un panel abierto detiene el juego, y así la cruceta sirve para recorrerlo.
-    const toggle = ui.toggle.bind(ui), showCard = ui.showCard.bind(ui), closeCard = ui.closeCard.bind(ui), teleport = player.teleport.bind(player), intro = ui.intro.bind(ui);
+    const toggle = ui.toggle.bind(ui), showCard = ui.showCard.bind(ui), closeCard = ui.closeCard.bind(ui), teleport = player.teleport.bind(player);
     ui.toggle = (n) => { toggle(n); const p = this.panel; if (p && input.dePad && !this.activa && ui.started) { this.pausa(); this.porPanel = true; } if (this.activa) { if (!p && this.porPanel && !this.ficha) this.sigue(); else this._muestra(); } };
     ui.showCard = (c, now) => { showCard(c, now); if (this.activa && now) { this.ficha = true; this._muestra(); } }; // leer un lugar desde la Guía
     ui.closeCard = () => { closeCard(); if (this.ficha) { this.ficha = false; this._muestra(); } };
     player.teleport = (...a) => { this.sigue(); teleport(...a); }; // viajar es seguir jugando
-    ui.intro = () => { intro(); if (ui.bienvenida && !$('#menu [data-panel=ayuda]').offsetWidth) $('#card-foot').textContent = 'El resto de los controles está en Pausa (❚❚).'; };
     for (const t of ['input', 'change', 'click']) document.addEventListener(t, () => this._pide());
     addEventListener('resize', () => this._pide());
   }

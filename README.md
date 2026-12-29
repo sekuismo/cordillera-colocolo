@@ -47,7 +47,7 @@ Desarrollado por **Esteban Muñoz**.
 
 En móvil: joystick en el lado izquierdo, arrastrar en el derecho para mirar, pellizcar para alejar.
 
-Con control (mapeo estándar): stick izquierdo para moverse y derecho para mirar, `A` salta o aletea, `B`/`LT` baja, `X` habilidad, `Y` mapa, `LB`/`RB` marchas, `RT` acelera, cruceta arriba/abajo acerca la cámara, `Select` cambia de animal y `Start` abre la ayuda.
+Con control (mapeo estándar): stick izquierdo para moverse y derecho para mirar, `A` salta o aletea, `B`/`LT` baja, `X` habilidad, `Y` mapa, `LB`/`RB` marchas, `RT` acelera, cruceta arriba/abajo acerca la cámara, `Select` cambia de animal y `Start` pausa. En el menú de inicio, la cruceta recorre las opciones y `A` elige.
 
 ## Cómo está hecho
 
@@ -71,6 +71,7 @@ Es solo frontend estático, sin build: módulos ES + [three.js](https://threejs.
 | Física | Sin motor de física: el animal es un punto que cae con gravedad y choca contra la función de altura (`src/player.js`). De ahí salen los saltos en las lomas, el resbalón en laderas, las caídas, el aguante y las piruetas. |
 | Imagen por streaming | `src/sat.js`: tres niveles (zoom 18, 16 y 15) centrados en la cámara, cada uno un anillo de 8×8 teselas en una capa de una textura de arreglo. De la foto se usa el detalle (foto dividida por su promedio de ~32 m) aplicado sobre el color de la imagen propia, para que no se vea lavada ni cambie con la fecha de captura. La clave va en `src/config.js`, restringida por dominio. Nada se guarda. |
 | Calles, carteles y pueblos | `tools/build_street_names.mjs` y `tools/build_pois.mjs` sacan del extracto de OSM los nombres de las calles y de los locales, por zona de 4 km (`data/zones/names/`, `data/zones/pois/`). `src/streetnames.js` pone los letreros, `src/signs.js` pinta los carteles en un lienzo y los instancia sobre la fachada que da a la calle, `src/roadside.js` arma defensas y postes, y `src/pueblos.js` guarda los edificios relevados a mano. |
+| Menú de inicio | `src/menu.js` y `css/interfaz.css`: se carga antes que el resto y se usa mientras el mundo baja por detrás; si se aprieta Jugar antes de tiempo, la partida empieza sola al terminar. El fondo (`data/portada.webp`) es una captura del propio juego. Letra: Barlow Condensed (SIL OFL, `vendor/barlow/`). |
 | Progreso | `src/progreso.js`: niebla de exploración (una celda cada 500 m), libro de cumbres y secretos (`src/secretos.js`), guardados en el navegador. |
 | Sonido | `src/audio.js`: Web Audio. Música generativa en La menor pentatónica con instrumentos sintetizados (Karplus-Strong para el charango) y capas que entran según lo que hace el animal. Dos piezas grabadas en `data/musica/` comparten turno con las generadas. |
 | Color | Tone mapping AgX más un ajuste propio de saturación y contraste (`CustomToneMapping` en `src/main.js`): ACES teñía de morado el cielo y saturaba los cerros. |
