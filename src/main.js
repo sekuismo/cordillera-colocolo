@@ -216,6 +216,15 @@ vec3 CustomToneMapping(vec3 color) {
   // El teleférico del San Cristóbal lo dibuja paisaje.js: aquí se vacía (sin correr los índices) para que no salga dos veces.
   const propio = (l) => { const t = data.paisaje && data.paisaje.teleferico && data.paisaje.teleferico.linea; return !!t && [0, 1, l.length - 2, l.length - 1].every((k, i) => Math.abs(l[k] - t[i < 2 ? i : t.length - 4 + i]) < 100); };
   const infra = data.infra ? new Infra({ hf, manifest, env: env.uniforms, data: { ...data.infra, lifts: data.infra.lifts.map((l) => (propio(l) ? [] : l)) }, shadowTex: shadows.tex, cauces: data.lines.canal, agua: [data.lines.river, data.lines.canal], calles: props.streets, noise: tex.noise }) : null;
+  if (infra && infra.elevados) props.cortado = (ti, x, z, giro, medida, v) => { // lo que un paso sobre nivel atraviesa no se dibuja ni choca
+    if (ti === 5) { // casa: el mismo rectángulo con que choca (props.collide)
+      const k = 1 + Math.floor(v) * 0.05, q = -medida, hx = medida < 0 ? Math.floor(q / 1000) * 0.05 : 3.5 * medida * k, hz = medida < 0 ? (q - Math.floor(q / 1000) * 1000) * 0.05 : 2.7 * medida * k;
+      return infra.cortaRect(x, z, giro, hx - 0.3, hz - 0.3, 2.7 * Math.max(1, Math.floor(v)) + 0.6);
+    }
+    if (ti === 8) return infra.cortaRect(x, z, giro, medida / 2, 0.1, 1.9); // paño de cierro
+    if (ti === 3 || ti === 6 || ti === 9) return infra.corta(x, z, Math.min(1.5, 0.3 * medida), 2.6 * medida); // árbol y su copa
+    return infra.corta(x, z, 0.3, 1.2);
+  };
   const paisaje = infra && data.paisaje ? new Paisaje({ hf, data: data.paisaje, infra }) : null;
   const estaciones = [...((infra && infra.estaciones) || []), ...(paisaje ? paisaje.estaciones : [])];
   estaciones.push(...city.huellas); // los hitos de la ciudad tampoco comparten lugar con casas

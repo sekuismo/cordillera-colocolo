@@ -485,22 +485,71 @@ export class Infra {
     return Math.max(best, alto);
   }
 
-  // ¿Queda (x, z) bajo un tablero elevado, o en él, a menos de `alto` m del suelo? Para no plantar ahí postes ni letreros.
-  tapa(x, z, alto = 12) {
-    if (!this.elevados) return false;
-    const cx = Math.floor(x / HASH), cz = Math.floor(z / HASH);
-    let g;
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (const b of this.hash.get((cx + dx) * 8192 + cz + dz) || []) {
-      const st = this._profile(b); if (!b.elev) continue;
-      const lim = (b.hw + b.walk + 0.5) ** 2;
-      for (let i = 0; i < st.length - 1; i++) {
-        const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez || 1e-6)));
-        const px = x - a.x - ex * t, pz = z - a.z - ez * t;
-        if (px * px + pz * pz <= lim) { g ??= this.hf.height(x, z, true); if (a.y + (c.y - a.y) * t - b.elev.T < g + alto) return true; }
+  // ---- lo que cortan los pasos sobre nivel ----
+  // Por cuadros de 256 m: los tramos y pilares de los elevados que pasan por ahí. La primera vez se calculan todos los puentes
+  // que podrían llegar (sus accesos se alejan del trazado), así la respuesta no depende de lo que ya esté calculado.
+  _cuadro(x, z) {
+    const C = 256, i = Math.floor(x / C), j = Math.floor(z / C), k = i * 8192 + j;
+    if (!this.alcance) {
+      this.alcance = new Map(); this.cuadros = new Map();
+      for (const b of this.bridges) {
+        const p = b.pts, m = b.foot ? 80 : 650; let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+        for (let n = 0; n < p.length; n += 2) { x0 = Math.min(x0, p[n]); x1 = Math.max(x1, p[n]); z0 = Math.min(z0, p[n + 1]); z1 = Math.max(z1, p[n + 1]); }
+        for (let u = Math.floor((x0 - m) / C); u <= Math.floor((x1 + m) / C); u++) for (let v = Math.floor((z0 - m) / C); v <= Math.floor((z1 + m) / C); v++) { const q = u * 8192 + v, l = this.alcance.get(q); if (l) l.push(b); else this.alcance.set(q, [b]); }
       }
+    }
+    let c = this.cuadros.get(k); if (c !== undefined) return c;
+    c = null;
+    for (const b of this.alcance.get(k) || []) {
+      this._profile(b); if (!b.elev) continue;
+      const st = b.st, m = b.hw + b.walk + 8;
+      for (let n = 0; n + 1 < st.length; n++) {
+        const a = st[n], d = st[n + 1];
+        if (Math.max(a.x, d.x) < i * C - m || Math.min(a.x, d.x) > (i + 1) * C + m || Math.max(a.z, d.z) < j * C - m || Math.min(a.z, d.z) > (j + 1) * C + m) continue;
+        (c ||= { tramos: [], pilas: [] }).tramos.push({ b, a, c: d });
+      }
+      for (const q of b.elev.pilas) if (q.x > i * C - 8 && q.x < (i + 1) * C + 8 && q.z > j * C - 8 && q.z < (j + 1) * C + 8) (c ||= { tramos: [], pilas: [] }).pilas.push(q);
+    }
+    this.cuadros.set(k, c);
+    return c;
+  }
+  // ¿Un tablero, un relleno o un pilar corta algo de `alto` m parado en (x, z), de radio r?
+  corta(x, z, r, alto) {
+    if (!this.elevados) return false;
+    const c = this._cuadro(x, z); if (!c) return false;
+    let g;
+    for (const { b, a, c: d } of c.tramos) {
+      const lim = b.hw + b.walk + r, ex = d.x - a.x, ez = d.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez || 1e-6)));
+      const px = x - a.x - ex * t, pz = z - a.z - ez * t; if (px * px + pz * pz > lim * lim) continue;
+      g ??= this.hf.height(x, z, true);
+      const y = a.y + (d.y - a.y) * t; if (y - b.elev.T >= g + alto) continue;
+      // al nivel del suelo sobre el trazado de siempre no cambia nada: solo cuenta lo que se levantó o el acceso nuevo
+      if (y - g > 0.6 || !this._enTraza(b, a.x + ex * t, a.z + ez * t)) return true;
+    }
+    return c.pilas.some((q) => Math.abs((x - q.x) * q.tx + (z - q.z) * q.tz) < q.la + r && Math.abs((z - q.z) * q.tx - (x - q.x) * q.tz) < q.an + r);
+  }
+  _enTraza(b, x, z) {
+    const p = b.pts;
+    for (let k = 0; k + 3 < p.length; k += 2) {
+      const ex = p[k + 2] - p[k], ez = p[k + 3] - p[k + 1], t = Math.max(0, Math.min(1, ((x - p[k]) * ex + (z - p[k + 1]) * ez) / (ex * ex + ez * ez || 1e-9)));
+      if (Math.hypot(x - p[k] - ex * t, z - p[k + 1] - ez * t) < 0.6) return true;
     }
     return false;
   }
+  // Una casa o un paño de cierro: rectángulo de semilados hx (a lo largo, rumbo `giro`) y hz. ¿Algo lo corta?
+  cortaRect(x, z, giro, hx, hz, alto) {
+    if (!this.elevados) return false;
+    const R = Math.hypot(hx, hz);
+    if (!this._cuadro(x, z) && !this._cuadro(x - R, z - R) && !this._cuadro(x + R, z + R) && !this._cuadro(x - R, z + R) && !this._cuadro(x + R, z - R)) return false;
+    const co = Math.cos(giro), si = Math.sin(giro), nx = Math.max(1, Math.ceil((2 * hx) / 1.8)), nz = Math.max(1, Math.ceil((2 * hz) / 1.8));
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) {
+      const u = -hx + (2 * hx * i) / nx, w = -hz + (2 * hz * j) / nz;
+      if (this.corta(x + co * u + si * w, z - si * u + co * w, 0, alto)) return true;
+    }
+    return false;
+  }
+  // ¿Queda (x, z) bajo un tablero elevado, o en él, a menos de `alto` m del suelo? Para no plantar ahí postes ni letreros.
+  tapa(x, z, alto = 12) { return this.corta(x, z, 0.5, alto); }
 
   // ---- choques de los pasos sobre nivel ----
   _pared(ax, az, bx, bz, lo0, lo1, hi0, hi1, b, que) {

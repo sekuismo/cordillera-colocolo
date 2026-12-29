@@ -611,7 +611,7 @@ const empuja = (extras, x, z, y) => extras.some((f) => { const q = f(x, z, y); r
 export class Vida {
   constructor({ hf, manifest, env, urban, props, shadows, skyline, urbanData, infra, paisaje, liviano, pasos }) {
     this.parte = liviano ? 0.55 : 1; this.maxg = Math.round(MAXG * this.parte); // en el teléfono, menos gente y vehículos
-    Object.assign(this, { hf, urban, props, shadows, paisaje }); const m = manifest;
+    Object.assign(this, { hf, urban, props, shadows, paisaje, infra }); const m = manifest;
     this.extras = []; this.piso = null; // otros que chocan, (x, z, y) -> [x, z]: la iglesia de San José, las cuadras hechas en Blender
     this.group = new THREE.Group(); this.cuadros = new Map(); this.gente = []; this.obra = null; this.ax = this.az = NaN; this.vx = this.vz = this.estreno = 0; this.cuadro = 0; this.version = 0;
     this.zonas = ZONAS.map((z) => ({ ...z, x0: (z.r[0] - m.core.west) * m.mPerDegLon, z0: (m.core.north - z.r[1]) * m.mPerDegLat, x1: (z.r[2] - m.core.west) * m.mPerDegLon, z1: (m.core.north - z.r[3]) * m.mPerDegLat }));
@@ -732,6 +732,8 @@ export class Vida {
     // Pilas y cuerpos de estación de los viaductos.
     for (const p of pilas(this.paisaje, ox, oz, ox + NB * C, oz + NB * C)) caja(p.x, p.z, p.l / 2, p.a / 2, Math.atan2(-p.tz, p.tx));
     if (this.extras.length) for (let j = 0; j < NB; j++) { const z = oz + (j + 0.5) * C; for (let i = 0; i < NB; i++) { if (!crudo[j * NB + i]) continue; const x = ox + (i + 0.5) * C; if (empuja(this.extras, x, z, this.hf.height(x, z) + 0.5)) crudo[j * NB + i] = 0; } if (j % 16 === 15) yield; }
+    // Rellenos, pilares y tableros bajos de los pasos sobre nivel: por ahí no se camina.
+    if (this.infra) for (let j = 0; j < NB; j++) { const z = oz + (j + 0.5) * C; for (let i = 0; i < NB; i++) if (crudo[j * NB + i] && this.infra.corta(ox + (i + 0.5) * C, z, 0.3, 1.8)) crudo[j * NB + i] = 0; if (j % 16 === 15) yield; }
     // Postes del tendido, con la misma regla con que los reparte roadside.js: cada 38 m, a 1,3 m de la calzada.
     for (const [ax, az, bx, bz, hw] of tramos) { const L = Math.hypot(bx - ax, bz - az); if (L < 2) continue; const tx = (bx - ax) / L, tz = (bz - az) / L, a0 = ax * tx + az * tz; for (let q = Math.ceil(a0 / 38); q <= Math.floor((a0 + L) / 38); q++) { const d = q * 38 - a0; disco(ax + tx * d - tz * (hw + 1.3), az + tz * d + tx * (hw + 1.3), 0.12, 0); } }
     yield;
