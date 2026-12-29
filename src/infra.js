@@ -518,12 +518,12 @@ export class Infra {
     return false;
   }
 
+  // Con quiénes se puede juntar el tablero de b: su grupo y sus parejas.
+  _juntos(b) { return new Set([...b.grupo.puentes, ...(b.pares || [])].filter((o) => o !== b)); }
   // ¿Cae (x, z), a la cota y, dentro de la calzada de otro tablero elevado? Ahí no van barandas ni muros: se juntan.
   _enOtro(b, x, z, y) {
-    const cx = Math.floor(x / HASH), cz = Math.floor(z / HASH);
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (const o of this.hash.get((cx + dx) * 8192 + cz + dz) || []) {
-      if (o === b) continue;
-      const st = this._profile(o), lim = o.hw - 0.4; if (!o.elev || o.foot !== b.foot) continue;
+    for (const o of this._juntos(b)) {
+      const st = this._profile(o), lim = o.hw - 0.4; if (!o.elev) continue;
       for (let i = 0; i < st.length - 1; i++) {
         const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z, l2 = ex * ex + ez * ez || 1e-6, t = ((x - a.x) * ex + (z - a.z) * ez) / l2;
         if (t >= 0 && t <= 1 && Math.hypot(x - a.x - ex * t, z - a.z - ez * t) < lim && Math.abs(a.y + (c.y - a.y) * t - y) < 0.9) return true;
@@ -739,8 +739,9 @@ export class Infra {
   // Lo mismo por pasos: un puente (su perfil o su malla) o una torre a la vez, para que update() lo reparta entre cuadros.
   *_arma(key, f) {
     const cx = Math.floor(key / 8192), cz = key - cx * 8192, ax = (cx + 0.5) * CHUNK, az = (cz + 0.5) * CHUNK, M = new Mesher(ax, az);
-    if (this.elevados) for (const b of f.bridges) yield* this.elevados.prepara(b, this._base);
-    for (const b of f.bridges) if (!b.st) { this._profile(b); yield; }
+    for (const b of f.bridges) if (!b.st) { if (this.elevados) yield* this.elevados.perfil(b, this._base); this._profile(b); yield; }
+    // los que se pueden montar sobre cada uno: sus perfiles también van antes de dibujarlo
+    if (this.elevados) for (const b of f.bridges) if (b.elev) for (const o of this._juntos(b)) if (!o.st) yield* this.elevados.perfil(o, this._base);
     for (const b of f.bridges) { this._bridge(M, b); yield; }
     for (const t of f.towers) { this._tower(M, t); yield; }
     for (const p of f.pipes) { this._pipe(M, p); yield; }

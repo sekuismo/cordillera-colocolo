@@ -224,19 +224,26 @@ export class Elevados {
   // montados, los dos toman la cota más alta y el acceso del segundo (el de índice mayor) termina ahí: sigue por el otro.
   // Todo sale de perfiles crudos y de los índices, así que el orden de cálculo no cambia el resultado.
   resolver(b, base) {
-    const it = this.prepara(b, base); while (!it.next().done);
+    const it = this.perfil(b, base); while (!it.next().done);
+  }
+  // Lo mismo por pasos, para repartirlo entre cuadros. Si alguien lo pide entero a medio camino, sale igual.
+  *perfil(b, base) {
+    if (b.st) return;
+    yield* this.prepara(b, base);
     const k = this._recortado(b, base);
     if (!k) { b.st = base(b); return; } // cruce de ida y vuelta entre dos grupos: vale el perfil base
+    yield;
     const otros = [];
-    for (const o of b.pares) if (o.id > b.id) { const c = this._recortado(o, base); if (c) otros.push({ o, ...c }); }
+    for (const o of b.pares) if (o.id > b.id) { const c = this._recortado(o, base); if (c) otros.push({ o, ...c }); yield; }
     let { st, elev } = this._iguala(b, k, otros, false);
-    if (elev && !b.foot) st = this._apoya(b, st, b.pares.map((o) => this._recortado(o, base)).filter(Boolean));
-    b.st = st;
-    if (!elev) return;
-    b.walk = b.foot ? 0 : BORDE_VEH;
-    let s = 0; st.forEach((q, i) => { if (i) s += Math.hypot(q.x - st[i - 1].x, q.z - st[i - 1].z); q.s = s; });
-    b.L = s; this._anota(b, st); // los accesos pueden salir de los cuadros del trazado
-    b.elev = { ...elev, pilas: this._pilas(b, st, elev.T) };
+    if (elev && !b.foot) { st = this._apoya(b, st, b.pares.map((o) => this._recortado(o, base)).filter(Boolean)); yield; }
+    if (!elev) { b.st ||= st; return; }
+    const walk = b.foot ? 0 : BORDE_VEH, hw = b.hw;
+    let s = 0; st = st.map((q) => ({ ...q })); st.forEach((q, i) => { if (i) s += Math.hypot(q.x - st[i - 1].x, q.z - st[i - 1].z); q.s = s; });
+    const pilas = yield* this._pilas(b, st, elev.T, hw);
+    if (b.st) return;
+    b.walk = walk; b.L = s; this._anota(b, st); // los accesos pueden salir de los cuadros del trazado
+    b.elev = { ...elev, pilas }; b.st = st;
   }
   // Calcula por pasos lo que b necesita: su grupo, sus parejas y las de ellas que mandan (índice menor).
   *prepara(b, base) {
@@ -643,7 +650,7 @@ export class Elevados {
   }
 
   // Pilares: cada tanto donde el tablero queda en el aire, corridos para no pisar ninguna calzada.
-  _pilas(b, st, T) {
+  *_pilas(b, st, T) {
     const pilas = [], hf = this.infra.hf, L = st[st.length - 1].s, paso = b.foot ? 14 : 24;
     const en = (s) => {
       let i = 0; while (i < st.length - 2 && st[i + 1].s < s) i++;
@@ -660,7 +667,7 @@ export class Elevados {
       return true;
     };
     const la = b.foot ? 0.22 : 0.45, an = b.foot ? 0.22 : 0.45, lados = b.foot ? [0] : [-0.62 * b.hw, 0.62 * b.hw];
-    let ultimo = -paso * 0.6;
+    let ultimo = -paso * 0.6, hechas = 0;
     for (let s = 1.5; s < L - 1; s += 1.5) {
       if (s - ultimo < paso) continue;
       const q = en(s), g = hf.height(q.x, q.z, true); if (q.y - T - g < 2.2) continue;
@@ -670,6 +677,7 @@ export class Elevados {
         pilas.push({ x, z, tx: q.tx, tz: q.tz, la, an, y0: hf.height(x, z, true) - 0.8, top: q.y - T - (b.foot ? 0 : 0.5), cx: q.x, cz: q.z, viga: !puso && !b.foot }); puso = true;
       }
       if (puso) ultimo = s;
+      if (++hechas % 6 === 0) yield;
     }
     return pilas;
   }
