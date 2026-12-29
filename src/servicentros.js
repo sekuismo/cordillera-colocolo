@@ -85,7 +85,7 @@ const TRAZOS = {};
 for (const k in LETRAS) TRAZOS[k] = LETRAS[k].split('|').map((s) => { const n = s.split(' ').map(Number), l = []; for (let i = 0; i < n.length; i += 2) l.push([n[i], n[i + 1]]); return l; });
 const limpia = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 .&-]/g, '');
 // Escribe `texto` de alto `h`, centrado; punto(u, v) lleva (metros a la derecha del centro, metros sobre la base) al mundo.
-function escribe(M, texto, h, punto, col, luz, anchoMax = 1e9) {
+export function escribe(M, texto, h, punto, col, luz, anchoMax = 1e9) {
   const t = limpia(texto); if (!t) return;
   let e = h / 6; const total = t.length * 5.6 - 1.6; if (total * e > anchoMax) e = anchoMax / total;
   const g = e * 0.55; let u0 = -(total * e) / 2;

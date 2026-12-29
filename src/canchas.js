@@ -15,7 +15,7 @@ const BUSCA = 24; // m: celda de los choques
 const R_SUELO = [420, 240], R_FIERRO = [230, 120], R_AGUA = [2200, 900], V_SUELO = [90000, 45000], V_FIERRO = [180000, 70000], N_AGUA = [4096, 1500];
 
 // Una malla grande repartida en trozos: se pide uno, se escribe y se devuelve cuando ya no se necesita.
-class Trozos {
+export class Trozos {
   constructor(max, atributos, material) {
     this.max = max; this.tope = 0; this.libres = [[0, max]];
     const geo = new THREE.BufferGeometry();

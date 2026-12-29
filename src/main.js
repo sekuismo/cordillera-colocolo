@@ -36,6 +36,7 @@ import { CasasVivas } from './casas_vivas.js';
 import { FaunaCalle } from './fauna_calle.js';
 import { Servicentros } from './servicentros.js';
 import { Canchas } from './canchas.js';
+import { Estacionamientos } from './estacionamientos.js';
 import { casasFuera } from './casas_fuera.js';
 import { Rio } from './rio.js';
 import { Paisaje, sinCasas } from './paisaje.js';
@@ -281,6 +282,16 @@ vec3 CustomToneMapping(vec3 color) {
   if (infra) vida.extras.push((x, z) => infra.cauce(x, z), (x, z) => { const r = props.river?.near(x, z); return r && r.d < r.hw + 0.3 && !(infra.deckAt(x, z) > -Infinity) && !props.streets.nearest(x, z, 4) ? [x + r.hw * 2, z] : [x, z]; });
   if (cuadra) { vida.extras.push((x, z, y) => cuadra.choca(x, z, y)); vida.piso = (x, z) => cuadra.piso(x, z); }
   scene.add(vida.group);
+  // estacionamientos llenos, patios de micros, automotoras y paraderos de taxi (data/estacionamientos/); ?estac=0 los apaga.
+  // Antes de jugar solo se pide su índice. Comparten la flota y las sombras de los estacionados de la calle.
+  const estac = new URLSearchParams(location.search).get('estac') !== '0' ? new Estacionamientos({ hf, manifest, env, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
+  if (estac) {
+    scene.add(estac.group); estac.vida = vida; vida.calle.estac = estac;
+    const matas = props.sinMatas; props.sinMatas = (x, z) => (!!matas && matas(x, z)) || estac.ocupado(x, z);
+    estac.alLlegar = (x0, z0) => { if (props.zoneCells) props._invalidate(x0, z0, [0, 1, 4, 7]); };
+    estac.alTaxi = () => { for (const c of vida.calle.cuadros.values()) c.vieja = true; vida.calle.al_dia = ''; };
+    vida.extras.push((x, z, y) => estac.choca(x, z, y));
+  }
   const letreros = new Letreros({ env: env.uniforms, hf, props, renderer, liviano: quality.tier !== 'hi' }); // placas de calle y señales de tránsito
   scene.add(letreros.group);
   // el letrero chico de destino de letreros.js no se repite donde va el grande
@@ -435,6 +446,10 @@ vec3 CustomToneMapping(vec3 color) {
     const { collide, airWalls } = player;
     player.collide = (x, z, y) => { const c = collide(x, z, y); return canchas.choca(c[0], c[1], y); };
     player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls && airWalls(x, z, y, nx, nz, r), h = canchas.barre(x, z, y, c ? c.x : nx, c ? c.z : nz); return h || c; };
+  }
+  if (estac) {
+    estac.omite = canchas?.omite || ((x, z) => armas.dentro(x, z) || plazaNunoa.dentro(x, z) || puentePiso.pisado(x, z) || (!!cuadra && cuadra.tapa(x, z, true))); // ahí manda lo hecho a mano
+    const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return estac.choca(c[0], c[1], y); };
   }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
@@ -616,6 +631,7 @@ vec3 CustomToneMapping(vec3 color) {
     fauna?.update(camera, player, dt);
     servicentros?.update(camera);
     if (started) canchas?.update(camera);
+    if (started) estac?.update(camera);
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);
@@ -724,6 +740,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.fauna = fauna;
   window.__juego.servicentros = servicentros;
   window.__juego.canchas = canchas;
+  window.__juego.estac = estac;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
   activaCache(pedidosWorker);
