@@ -15,12 +15,16 @@ export class Ambiente {
     this.stats = { ms: [], pasos: 0, suelo: '' }; this.mira = null;
     this._o = { t: 0, vol: 0, tono: 1, prio: 0 };
   }
+  // Se arma en tres cuadros o más: el motor, las voces de a cuatro y el worker.
   _arma() {
     const a = this.J.audio;
-    this.motor = new Motor(a.ctx, a.ambVol); this.director = new Director(this.motor);
+    if (!this.motor) { this.motor = new Motor(a.ctx, a.ambVol); return false; }
+    if (!this.motor.prepara(4)) return false;
+    this.director = new Director(this.motor);
     this.worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
     this.worker.onmessage = ({ data }) => this.cola.push(data);
     this.worker.onerror = (e) => console.warn('[sonido]', e.message);
+    return true;
   }
   // Suelo bajo las patas.
   suelo() {
@@ -65,8 +69,9 @@ export class Ambiente {
   update(dt, camera, activo) {
     const a = this.J.audio;
     if (!a.ready) return;
-    if (!this.motor) { this._arma(); return; }
-    const t0 = performance.now(), t = a.ctx.currentTime + 0.012, M = this.motor;
+    const t0 = performance.now();
+    if (!this.worker) { this._arma(); this.stats.ms.push(performance.now() - t0); return; }
+    const t = a.ctx.currentTime + 0.012, M = this.motor;
     // de a un sonido por cuadro, para no juntar copias
     if (this.cola.length) { const d = this.cola.shift(); M.carga(d.nombre, d.datos, d.sr); if (M.buffers.has('paso_asfalto0') && M.buffers.has('paso_techo2')) a.sinPasos = true; }
     this.mundo.cuadro(dt);

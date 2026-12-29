@@ -27,17 +27,25 @@ async function abre(extra) {
 }
 
 const R = { puntos: [], voces: 0 };
-const { pag, avisos, pedidos, antes } = await abre('');
+// el medidor va a la salida del sonido nuevo
+async function prepara() {
+  const q = await abre('');
+  await q.pag.evaluate(() => window.__anda(4000));
+  await q.pag.evaluate(() => {
+    const J = window.__juego, A = J.ambiente, c = J.audio.ctx, n = c.createAnalyser(); n.fftSize = 16384; A.motor.sorda.connect(n); const d = new Float32Array(n.fftSize);
+    window.__nivel = () => { n.getFloatTimeDomainData(d); let s = 0, p = 0; for (const v of d) { s += v * v; p = Math.max(p, Math.abs(v)); } return [Math.sqrt(s / d.length), p]; };
+  });
+  return q;
+}
+// los puntos se reparten en PAGINAS páginas a la vez, para terminar antes
+const PAGINAS = +process.env.PAGINAS || 2, paginas = await Promise.all(Array.from({ length: PAGINAS }, prepara));
+const { pag, pedidos, antes } = paginas[0], avisos = paginas.flatMap((q) => q.avisos);
 R.pedidosAntesDeJugar = antes;
-await pag.evaluate(() => window.__anda(4000));
-await pag.evaluate(() => { // medidor a la salida del sonido nuevo
-  const J = window.__juego, A = J.ambiente, c = J.audio.ctx, n = c.createAnalyser(); n.fftSize = 16384; A.motor.sorda.connect(n); const d = new Float32Array(n.fftSize);
-  window.__nivel = () => { n.getFloatTimeDomainData(d); let s = 0, p = 0; for (const v of d) { s += v * v; p = Math.max(p, Math.abs(v)); } return [Math.sqrt(s / d.length), p]; };
-});
 
-for (const [k, P] of PUNTOS.entries()) {
-  if (solo && !solo.includes(k + 1)) continue;
-  const r = await pag.evaluate(async (P) => {
+await Promise.all(paginas.map(async (q, j) => {
+  for (const [k, P] of PUNTOS.entries()) {
+    if (k % PAGINAS !== j || (solo && !solo.includes(k + 1))) continue;
+  const r = await q.pag.evaluate(async (P) => {
     const J = window.__juego, A = J.ambiente;
     const yaw = ((180 - P.rumbo) * Math.PI) / 180;
     J.env.setHour(P.hora); J.player.teleport(P.x, P.z, yaw); J.player.camYaw = yaw;
@@ -65,7 +73,9 @@ for (const [k, P] of PUNTOS.entries()) {
   }, P);
   R.puntos.push({ n: k + 1, nombre: P.nombre, espera: P.espera, ...r });
   console.log(k + 1, P.nombre, JSON.stringify(r));
-}
+  }
+}));
+R.puntos.sort((a, b) => a.n - b.n);
 
 // Ajustes y pausa
 R.ajustes = await pag.evaluate(async () => {

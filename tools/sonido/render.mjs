@@ -21,7 +21,8 @@ async function una(amb) {
   const b64 = await pag.evaluate(async ({ amb, SEG, SR }) => {
     const S = await import('/src/sonido/sintesis.js'), { Motor } = await import('/src/sonido/motor.js'), { Director, escenaVacia } = await import('/src/sonido/director.js');
     const c = new OfflineAudioContext(2, SEG * SR, SR), sal = c.createGain(); sal.gain.value = 0.8 * 0.8 * 0.9; sal.connect(c.destination); // maestro × efectos × ambiente
-    const M = new Motor(c, sal), D = new Director(M), E = escenaVacia();
+    const M = new Motor(c, sal); M.prepara();
+    const D = new Director(M), E = escenaVacia();
     M.carga('_impulso', S.impulso(), S.SR); for (const n of S.NOMBRES) M.carga(n, S.genera(n), S.SR);
     const HORA = { pasaje: 17, feria: 11, parque: 9, obra: 10, colegio: 10.1, cerro: 9, cordillera: 12, metro: 19 };
     E.hora = HORA[amb] ?? 13; E.ciudad = ['cerro', 'cordillera', 'pasos'].includes(amb) ? 0 : 1;

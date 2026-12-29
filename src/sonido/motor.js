@@ -12,13 +12,19 @@ export class Motor {
     this.bus = ctx.createGain(); this.bus.connect(this.sorda);
     this.eco = ctx.createGain(); this.eco.gain.value = 0; this.conv = ctx.createConvolver(); this.conv.normalize = false;
     this.vuelta = ctx.createGain(); this.vuelta.gain.value = 0.55; this.bus.connect(this.eco); this.eco.connect(this.conv); this.conv.connect(this.vuelta); this.vuelta.connect(this.sorda);
-    this.voces = Array.from({ length: VOCES }, () => {
-      const g = ctx.createGain(), f = ctx.createBiquadFilter(), p = ctx.createPanner();
+    this.voces = [];
+    this.maximo = 0; this.negadas = 0; this.cuenta = 0;
+  }
+  // Crea hasta n voces más (de a pocas por cuadro, al partir). Devuelve true cuando están todas.
+  prepara(n = VOCES) {
+    const c = this.ctx;
+    for (; n > 0 && this.voces.length < VOCES; n--) {
+      const g = c.createGain(), f = c.createBiquadFilter(), p = c.createPanner();
       g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 16000; f.Q.value = 0.3; p.panningModel = 'equalpower'; p.rolloffFactor = 0;
       g.connect(f);
-      return { g, f, p, puesto: false, src: null, fin: 0, prio: 0, id: 0, bucle: false };
-    });
-    this.maximo = 0; this.negadas = 0; this.cuenta = 0;
+      this.voces.push({ g, f, p, puesto: false, src: null, fin: 0, prio: 0, id: 0, bucle: false });
+    }
+    return this.voces.length === VOCES;
   }
   carga(nombre, datos, sr) {
     if (nombre === '_impulso' && sr !== this.ctx.sampleRate) { // la reverberación exige la frecuencia del contexto

@@ -1,0 +1,137 @@
+{
+ "carga": null,
+ "vistas": [
+  {
+   "vista": "Plaza de Armas (campanas de la Catedral)",
+   "con": {
+    "ordenes": 94,
+    "triangulos": 588135
+   },
+   "sin": {
+    "ordenes": 94,
+    "triangulos": 588135
+   }
+  },
+  {
+   "vista": "Alameda",
+   "con": {
+    "ordenes": 106,
+    "triangulos": 727572
+   },
+   "sin": {
+    "ordenes": 108,
+    "triangulos": 737132
+   }
+  },
+  {
+   "vista": "Pasaje en Ñuñoa",
+   "con": {
+    "ordenes": 75,
+    "triangulos": 692443
+   },
+   "sin": {
+    "ordenes": 75,
+    "triangulos": 692443
+   }
+  },
+  {
+   "vista": "Feria Matta Oriente",
+   "con": {
+    "ordenes": 110,
+    "triangulos": 938973
+   },
+   "sin": {
+    "ordenes": 101,
+    "triangulos": 863925
+   }
+  },
+  {
+   "vista": "Parque Forestal",
+   "con": {
+    "ordenes": 154,
+    "triangulos": 1280788
+   },
+   "sin": {
+    "ordenes": 154,
+    "triangulos": 1280382
+   }
+  },
+  {
+   "vista": "Orilla del Mapocho",
+   "con": {
+    "ordenes": 105,
+    "triangulos": 801114
+   },
+   "sin": {
+    "ordenes": 105,
+    "triangulos": 801114
+   }
+  },
+  {
+   "vista": "Viaducto de la línea 5",
+   "con": {
+    "ordenes": 96,
+    "triangulos": 677107
+   },
+   "sin": {
+    "ordenes": 116,
+    "triangulos": 760855
+   }
+  },
+  {
+   "vista": "Autopista a lo lejos",
+   "con": {
+    "ordenes": 83,
+    "triangulos": 623859
+   },
+   "sin": {
+    "ordenes": 83,
+    "triangulos": 621081
+   }
+  },
+  {
+   "vista": "Obra",
+   "con": {
+    "ordenes": 69,
+    "triangulos": 613633
+   },
+   "sin": {
+    "ordenes": 69,
+    "triangulos": 613633
+   }
+  },
+  {
+   "vista": "Colegio en recreo (Liceo Comercial de Ñuñoa)",
+   "con": {
+    "ordenes": 101,
+    "triangulos": 1011158
+   },
+   "sin": {
+    "ordenes": 101,
+    "triangulos": 1011158
+   }
+  },
+  {
+   "vista": "Cerro San Cristóbal",
+   "con": {
+    "ordenes": 80,
+    "triangulos": 748932
+   },
+   "sin": {
+    "ordenes": 80,
+    "triangulos": 748932
+   }
+  },
+  {
+   "vista": "Cordillera (El Yeso)",
+   "con": {
+    "ordenes": 22,
+    "triangulos": 227506
+   },
+   "sin": {
+    "ordenes": 22,
+    "triangulos": 227506
+   }
+  }
+ ]
+}

@@ -29,7 +29,7 @@ export class Lineas {
           if (key === ult) continue; ult = key;
           let l = this.m.get(key); if (!l) this.m.set(key, (l = [])); l.push(x0, z0, x1, z1);
         }
-        if (!(++n & 63)) yield;
+        if (!(++n & 7)) yield;
       }
     }
     this.listo = true;
