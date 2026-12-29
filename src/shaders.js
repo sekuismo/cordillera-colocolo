@@ -78,10 +78,21 @@ vec3 airTransmit(float camY, vec3 rel, float dist) {
   float air = exp(-(camY + 0.5 * rel.y) / 8000.0) * RAYLEIGH * mix(0.45, 1.0, smoothstep(0.07, 0.5, uSunDir.y));
   return exp(-dist * (uFogDensity * integral + air * vec3(5.8e-6, 13.5e-6, 33.1e-6)));
 }
+// Capa de esmog de Santiago (miradores.js): pareja bajo uSmog.y, con un borde de 120 m. x = 0: apagada (a pie, siempre).
+uniform vec4 uSmog; // x: densidad por metro, y: altura del borde, z: 0..1 tono de mañana
+float smogG(float y) { float u = y - uSmog.y; return u <= -60.0 ? u : u >= 60.0 ? 0.0 : u * 0.5 - u * u / 240.0 - 15.0; }
+float smogPaso(float camY, float dy, float dist) { // metros del rayo que van dentro de la capa
+  return abs(dy) < 1.0 ? dist * clamp((uSmog.y - camY) / 120.0 + 0.5, 0.0, 1.0) : dist * (smogG(camY + dy) - smogG(camY)) / dy;
+}
+vec3 smogColor(vec3 v) {
+  return dot(uFogColor, vec3(0.333)) * mix(vec3(0.80, 0.83, 0.90), vec3(0.90, 0.82, 0.77), uSmog.z) + uSunColor * 0.035 * pow(max(dot(v, uSunDir), 0.0), 8.0);
+}
 vec3 applyFog(vec3 col, float camY, vec3 rel, float dist) {
   vec3 v = rel / dist;
   vec3 fc = uFogColor + uSunColor * 0.12 * pow(max(dot(v, uSunDir), 0.0), 8.0);
-  return mix(fc, col, airTransmit(camY, rel, dist));
+  vec3 r = mix(fc, col, airTransmit(camY, rel, dist));
+  if (uSmog.x > 0.0) r = mix(smogColor(v), r, exp(-uSmog.x * smogPaso(camY, rel.y, dist)));
+  return r;
 }
 `;
 
@@ -249,12 +260,77 @@ const satLevel = (i) => `  if (uSatB[${i}].z > 0.5 && sat < 0.985) {
     }
   }`;
 
+// La ciudad y los cerros vistos desde un mirador (miradores.js). Sin texturas nuevas: lotes, copas, techos y galpones salen de
+// un sorteo fijo por lugar, teñido con la foto. Qué techo va en qué casa es SUPUESTO. Cada escala se apaga antes de centellear.
+const LEJOS_GLSL = /* glsl */ `
+float lum3(vec3 c) { return dot(c, vec3(0.3, 0.55, 0.15)); }
+vec3 techoLejos(float h, float barrio, float verde) { // h elige la cubierta; barrio corre las proporciones de la manzana
+  float copa = 0.15 + 0.42 * verde;
+  if (h < copa) return mix(vec3(0.024, 0.048, 0.017), vec3(0.060, 0.092, 0.032), fract(h * 37.0));
+  h = fract((h - copa) / (1.0 - copa) + barrio * 0.35);
+  if (h < 0.26) return mix(vec3(0.25, 0.085, 0.045), vec3(0.23, 0.13, 0.085), fract(h * 53.0)); // teja
+  if (h < 0.52) return vec3(0.27, 0.29, 0.31) * (0.75 + 0.6 * fract(h * 41.0));                   // zinc
+  if (h < 0.70) return vec3(0.185, 0.170, 0.150) * (0.8 + 0.4 * fract(h * 29.0));                 // losa
+  if (h < 0.80) return vec3(0.070, 0.068, 0.070);                                                 // techo oscuro
+  if (h < 0.86) return vec3(0.50, 0.50, 0.48);                                                    // blanco
+  return vec3(0.105, 0.092, 0.075);                                                               // patio
+}`;
+const LEJOS_USO = /* glsl */ `
+  float lejosW = uMirador * smoothstep(300.0, 800.0, dist);
+  float fa = length(dRx), fb = length(dRy), fp = mix(min(fa, fb), max(fa, fb), 0.22); // m por píxel (algo hacia el lado corto: el suelo se ve rasante)
+  float urb = lejosW * max(step(0.75, suelo.g), IS(5.0)) * (1.0 - smoothstep(0.02, 0.06, s2));
+  if (urb > 0.001) {
+    vec2 q = vec2(xz.x * 0.995 - xz.y * 0.1, xz.y * 0.995 + xz.x * 0.1);
+    float verde = smoothstep(-0.012, 0.018, foto.g - foto.r);
+    vec2 man = floor(q / vec2(118.0, 92.0)); float barrio = parcelHash(man + 91.0);
+    float galpon = step(0.86, parcelHash(floor(q / vec2(236.0, 184.0)) + 13.0)) * smoothstep(0.13, 0.24, lum3(foto)); // manzanas de techos grandes y claros
+    vec2 lado = mix(vec2(13.0, 11.0), vec2(38.0, 26.0), galpon);
+    vec2 fila = q / lado; fila.x += 0.5 * mod(floor(fila.y), 2.0);
+    vec2 c = floor(fila), f = fract(fila);
+    float h = parcelHash(c + 11.0);
+    vec3 lote = galpon > 0.5 ? mix(vec3(0.30, 0.31, 0.32), vec3(0.55, 0.55, 0.54), parcelHash(c + 5.0)) : techoLejos(h, barrio, verde);
+    vec2 sd = vec2(uSunDir.x * 0.995 - uSunDir.z * 0.1, uSunDir.z * 0.995 + uSunDir.x * 0.1); // sombra en el borde que da la espalda al sol
+    vec2 e = mix(f, 1.0 - f, step(0.0, sd));
+    lote *= 1.0 - 0.55 * max(1.0 - smoothstep(0.12, 0.26, e.x), 1.0 - smoothstep(0.14, 0.30, e.y)) * min(1.0, length(sd) * 1.6) * (1.0 - smoothstep(1.2, 3.0, fp));
+    // Escalas cada vez más gruesas: de cerca el lote, después medias manzanas, manzanas y barrios.
+    vec3 medio = techoLejos(parcelHash(floor(q / vec2(39.0, 46.0)) + 29.0), barrio, verde);
+    vec3 grueso = techoLejos(parcelHash(man + 57.0), barrio, verde);
+    vec3 promedio = mix(vec3(0.165, 0.140, 0.122), vec3(0.085, 0.108, 0.058), verde * 0.75);
+    vec3 m = mix(grueso, promedio, 0.45);
+    m = mix(m, promedio, smoothstep(45.0, 100.0, fp));
+    m = mix(mix(medio, promedio, 0.22), m, smoothstep(10.0, 24.0, fp));
+    m = mix(lote, m, smoothstep(3.5, 8.0, fp));
+    m *= 1.0 + (parcelHash(floor(q / vec2(410.0, 370.0)) + 3.0) - 0.5) * 0.30; // barrios más claros y más oscuros
+    m *= clamp(0.55 + 2.8 * lum3(foto), 0.75, 1.3);
+    // Las calles de la trama entre manzanas (donde no llegan las de OpenStreetMap).
+    vec2 ge = 0.5 - abs(fract(q / vec2(118.0, 92.0)) - 0.5);
+    float calle = max(1.0 - smoothstep(0.05, 0.05 + fp / 118.0, ge.x), 1.0 - smoothstep(0.06, 0.06 + fp / 92.0, ge.y)) * (1.0 - smoothstep(12.0, 40.0, fp));
+    m = mix(m, mix(vec3(0.075, 0.072, 0.070), vec3(0.040, 0.066, 0.028), step(0.62, parcelHash(floor(q / vec2(944.0, 92.0)) + 71.0))), calle * 0.7); // algunas, arboladas
+    alb = mix(alb, m, urb * 0.9 * (1.0 - 0.7 * sat));
+  }
+  // Cerros: matorral y espinos en la umbría y las quebradas, pasto más claro en los filos.
+  float silvestre = clamp(IS(0.0) + IS(1.0) + IS(2.0) + IS(3.0) + IS(6.0) * 0.4, 0.0, 1.0) * lejosW * (1.0 - smoothstep(2200.0, 2800.0, y));
+  if (silvestre > 0.001 && w >= 1.0 && s2 > 0.004) {
+    vec2 ex = vec2(90.0, 0.0) / uCoreSize.x, ez = vec2(0.0, 90.0) / uCoreSize.y;
+    float div = unpackSlope(textureLod(uCoreNrm, uvC + ex, 0.0).rg).x - unpackSlope(textureLod(uCoreNrm, uvC - ex, 0.0).rg).x
+              + unpackSlope(textureLod(uCoreNrm, uvC + ez, 0.0).rg).y - unpackSlope(textureLod(uCoreNrm, uvC - ez, 0.0).rg).y; // < 0: hondonada
+    float quebrada = smoothstep(0.04, 0.22, -div), filo = smoothstep(0.05, 0.25, div);
+    float umbria = smoothstep(0.02, 0.35, nxz.y); // +z es el sur
+    float zona_ = clamp(umbria * 0.85 + quebrada, 0.0, 1.0) * smoothstep(0.004, 0.03, s2);
+    float mata = mix(smoothstep(0.62 - 0.45 * zona_, 0.72 - 0.45 * zona_, parcelHash(floor(xz / 9.0))), zona_ * 0.7, smoothstep(3.0, 9.0, fp));
+    mata *= smoothstep(-0.55, 0.15, t1.w + t2.w * 0.5 + quebrada);
+    alb = mix(alb, mix(vec3(0.030, 0.048, 0.020), vec3(0.062, 0.078, 0.030), uGreen), silvestre * mata * 0.8 * (1.0 - smoothstep(0.3, 0.6, s2)));
+    alb *= 1.0 + silvestre * (0.16 * filo - 0.22 * quebrada - 0.10 * umbria);
+  }
+`;
+
 export const TERRAIN_FRAG = /* glsl */ `
 ${ATMOS_GLSL}
 ${HEIGHT_GLSL}
 varying vec3 vRel;
 uniform vec3 uCamPos, uCapSun, uCatPos;
 uniform float uCatR;      // tamaño del animal: escala su sombra de contacto
+uniform float uMirador;   // 0 a pie, 1 mirando desde un cerro o en vuelo (miradores.js)
 uniform sampler2D uCoreAlb, uCtxAlb, uOv0, uOv1, uOv2, uOv3;
 uniform vec2 uCamFrac[${OCTAVES.length}];
 uniform vec2 uWaterFrac;
@@ -282,6 +358,7 @@ float parcelHash(vec2 c) {
 }
 float hash21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 ${SUELO ? ZONA_GLSL : ''}
+${LEJOS_GLSL}
 float ovCover, ovNear; // cuánto cubren las cascadas vectoriales este punto (1 cerca de la cámara, 0 más allá de ~26 km) y cuánto la más fina
 vec4 overlay(vec2 rel, vec2 dx, vec2 dy) {
   vec2 uv0 = (uOv[0].xy + rel) / uOv[0].z + 0.5, uv1 = (uOv[1].xy + rel) / uOv[1].z + 0.5, uv2 = (uOv[2].xy + rel) / uOv[2].z + 0.5, uv3 = (uOv[3].xy + rel) / uOv[3].z + 0.5;
@@ -353,6 +430,7 @@ void main() {
   vec3 satC = vec3(0.0);
   ${[0, 1, 2].map(satLevel).join('\n')}
   if (sat > 0.0) alb = mix(alb, satC / sat, sat);
+  vec3 foto = alb; // el color de la imagen tal como viene: miradores lo usa para saber qué hay ahí
   float inv = 1.0 - sat; // donde hay foto real, lo inventado (cultivos sorteados, parches de suelo) se retira
   vec2 nxz = unpackSlope(nrg);
   float s2 = dot(nxz, nxz);
@@ -523,6 +601,7 @@ void main() {
     patio *= 1.0 - 0.65 * smoothstep(250.0, 1500.0, dist);
     alb = mix(alb, lote, patio * (1.0 - 0.75 * satP));
   }
+  if (uMirador > 0.0) { ${LEJOS_USO} }
   // San Cristóbal: manto de matorral y copas en el suelo (de media distancia y de lejos). No se cubre con más árboles.
   // Ausente en cumbre, roca, caminos, funicular (vía en overlay) y construcciones; de cerca se desvanece.
   {
@@ -677,6 +756,8 @@ void main() {
     float ov = 0.75 + (uStorm > 0.01 ? 0.25 * textureLod(uNoise, p * 0.7 + uTime * 0.004, 0.0).w : 0.0);
     col = mix(col, (uSkyHorizon * 0.8 + uAmbient * 0.35) * ov, uStorm * 0.92);
   }
+  // El cielo detrás de la capa de esmog: desde dentro tiñe el horizonte; desde arriba deja ver su borde.
+  if (uSmog.x > 0.0) col = mix(smogColor(d), col, exp(-uSmog.x * smogPaso(uCamY, d.y * 40000.0, 40000.0)));
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

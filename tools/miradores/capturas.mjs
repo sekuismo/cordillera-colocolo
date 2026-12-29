@@ -40,11 +40,11 @@ for (const s of sitios) {
     window.__ver(0);
   }, s);
   let antes = '', iguales = 0;
-  for (let i = 0; i < 90 && iguales < 4; i++) {
+  for (let i = 0; i < 120 && (iguales < 4 || !/\/0\/0$/.test(antes)); i++) {
     const firma = await pag.evaluate((s) => {
-      const J = window.__juego; window.__ver(0); J.scene.visible = false; for (let k = 0; k < 6; k++) J.frame(); J.scene.visible = true;
+      const J = window.__juego; window.__ver(0); J.scene.visible = false; for (let k = 0; k < 30; k++) J.frame(); J.scene.visible = true;
       let n = 0, v = 0; J.scene.traverse((o) => { if (o.isMesh && o.geometry.attributes.position) { n++; v += o.geometry.attributes.position.count; } });
-      return n + '/' + v + '/' + (J.zones ? J.zones.loading.size + J.zones.queue.length : 0);
+      return n + '/' + v + '/' + (J.zones ? J.zones.loading.size + J.zones.queue.length + J.zones.bins.size : 0) + '/' + J.props.jobs.length + '/' + (J.props.lejos?.cola.length || 0);
     }, s);
     await pag.waitForTimeout(350);
     iguales = pendientes <= 0 && firma === antes ? iguales + 1 : 0; antes = firma;
