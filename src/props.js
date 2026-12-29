@@ -1001,10 +1001,11 @@ export class Props {
     }
   }
   // Las listas por celda crecen de a saltos (parten con 17 lugares aunque guarden 5): con la zona lista, se copian al tamaño justo.
-  _ajusta(key) {
-    const put = this.zoneCells.get(key); if (!put) return;
-    for (let k = 0; k < put.length; k += 2) { const m = this.real[put[k]], l = m.get(put[k + 1]); if (l) m.set(put[k + 1], l.slice()); }
-    this.zoneCells.set(key, put.slice());
+  _ajusta(key, k = 0, put = this.zoneCells.get(key)) {
+    if (!put || this.zoneCells.get(key) !== put) return; // la zona se soltó
+    for (const fin = Math.min(put.length, k + 4000); k < fin; k += 2) { const m = this.real[put[k]], l = m.get(put[k + 1]); if (l) m.set(put[k + 1], l.slice()); }
+    if (k < put.length) setTimeout(() => this._ajusta(key, k, put), 0); // de a 2.000 celdas, para no dar un tirón
+    else this.zoneCells.set(key, put.slice());
   }
   _step(job, n) { // procesa hasta n elementos; true cuando terminó la zona
     const { data, put } = job, hf = this.hf, A = this.amount;
