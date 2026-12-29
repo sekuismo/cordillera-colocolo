@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { cartelRefugio } from './refugios.js';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
+import { turno } from './turno.js';
 
 const ZONE = 4096, COLS = 8, ROWS = 20, CW = 256, CH = 64, MAX = 128, REACH = 230; // más casillas que carteles: los largos usan dos
 // Colores de tablero y de letra según el tipo (ver build_pois.mjs); el comercio sortea entre varios, como en la calle.
@@ -141,6 +142,11 @@ export class Signs {
   }
   update(dt, px, pz, camera) {
     this.uniforms.uCamRel.value.copy(camera.position).sub(this.mesh.position); this.uniforms.uCamY.value = camera.position.y;
+    if (this.obra) { // se sigue rehaciendo: de una vez tomaba más de 10 ms
+      const fin = performance.now() + turno.pide('letreros', 2, 0.5); let r; do r = this.obra.next(); while (!r.done && performance.now() < fin);
+      if (r.done) { this.obra = null; this.alArmar?.(); this.uniforms.uCamRel.value.copy(camera.position).sub(this.mesh.position); } // el ancla cambió
+      return;
+    }
     if ((this.tick -= dt) > 0 || !this.index) return;
     this.tick = 1;
     const cx = Math.floor(px / ZONE), cz = Math.floor(pz / ZONE);
@@ -160,7 +166,7 @@ export class Signs {
     const sig = near.map((o) => o.s.n + (o.s.x | 0)).join('|'), zv = this.props.zoneVersion || 0;
     if (sig === this.sig && zv === this.zv) return;
     this.sig = sig; this.zv = zv;
-    this._build(near.map((o) => o.s), px, pz);
+    this.obra = this._build(near.map((o) => o.s), px, pz);
   }
   // ¿Se puede plantar un poste aquí? Ni calzada, ni agua, ni dentro de un edificio.
   _seco(x, z) {
@@ -220,13 +226,15 @@ export class Signs {
     }
     return null;
   }
-  _build(list, px, pz) {
-    const g = this.g, P = this.iPR.array, S = this.iSC.array, streets = this.props.streets;
-    this.mesh.position.set(Math.round(px), 0, Math.round(pz)); // ancla: los carteles van relativos a ella
-    const ax = this.mesh.position.x, az = this.mesh.position.z;
+  // Generador: todo se escribe aparte y pasa a las mallas al final, así lo puesto se sigue viendo entero mientras tanto.
+  *_build(list, px, pz) {
+    const g = this.g, streets = this.props.streets, CA = this.cuerpos.geometry.attributes;
+    const destino = [this.iPR, this.iSC, CA.iPR, CA.iSC, CA.iCol, this.pPR, this.pH], aparte = (this.aparte ||= destino.map((a) => a.array.slice()));
+    const [P, S, cPR, cSC, cCol, pPR, pH] = aparte;
+    const ax = Math.round(px), az = Math.round(pz); // ancla: los carteles van relativos a ella
     g.clearRect(0, 0, this.cv.width, this.cv.height);
-    let n = 0, np = 0, cas = 0, nc = 0; const puestos = [], tablas = [], quien = (this.quien = []), fondos = (this.fondos = []); // cas: próxima casilla libre
-    const CA = this.cuerpos.geometry.attributes, color = new THREE.Color();
+    let n = 0, np = 0, cas = 0, nc = 0; const puestos = [], tablas = [], quien = [], fondos = []; // cas: próxima casilla libre
+    const color = new THREE.Color();
     // ¿Choca con un tablero ya puesto? Se recorre el ancho del nuevo y se mide a cada tablero que comparta altura.
     const choca = (x, y, z, yaw, w, h) => tablas.some((q) => {
       if (Math.abs(q.y - y) >= (q.h + h) / 2 + 0.05 || Math.hypot(q.x - x, q.z - z) > (q.w + w) / 2 + 0.3) return false;
@@ -236,7 +244,7 @@ export class Signs {
     });
     const pon = (x, y, z, yaw, w, h) => { tablas.push({ x, y, z, yaw, w, h }); P[n * 4] = x - ax; P[n * 4 + 1] = y; P[n * 4 + 2] = z - az; P[n * 4 + 3] = yaw; S[n * 3] = w; S[n * 3 + 1] = h; S[n * 3 + 2] = cas++; n++; };
     for (const s of [...list].sort((a, b) => a.x - b.x || a.z - b.z)) { // orden fijo: al caminar no cambia cuál queda
-      if (n >= MAX || cas >= COLS * ROWS) break; quien.length = n; quien.push(s); // si este no se pone, el siguiente ocupa su lugar
+      if (n >= MAX || cas >= COLS * ROWS) break; yield; quien.length = n; quien.push(s); // si este no se pone, el siguiente ocupa su lugar
       const U = this.props.urban, W = Math.min(6.4, Math.max(2.3, s.n.length * 0.27)), uf = U && U.dentro(s.x, s.z) ? U.fachada(s.x, s.z, W) : null; if (uf && uf.no) continue; // fachada que en la realidad no lleva letreros
       // --- tablero: color según el tipo, letra que se achica hasta caber
       const h = [...s.n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), st = STYLE[s.k] || STYLE[6], [bg, fg] = s.col || st[h % st.length];
@@ -269,7 +277,7 @@ export class Signs {
           const G = !ficha && s.k <= 2 && !this.extra.includes(s) && this._local(b, s, nx, nz, fondo, largo, porLargo, choca);
           if (G) {
             const dos = G.w / G.h > 5 && cas % COLS < COLS - 1 && cas + 2 < COLS * ROWS - (list.length - n); this._pinta(cas, dos, bg, fg, text, G.w / G.h);
-            CA.iPR.array.set([G.x - ax, G.y, G.z - az, G.yaw], nc * 4); CA.iSC.array.set([G.w, G.h, G.sale], nc * 3); color.set(bg); CA.iCol.array.set([color.r * 0.6 + 0.03, color.g * 0.6 + 0.03, color.b * 0.6 + 0.03], nc * 3); nc++;
+            cPR.set([G.x - ax, G.y, G.z - az, G.yaw], nc * 4); cSC.set([G.w, G.h, G.sale], nc * 3); color.set(bg); cCol.set([color.r * 0.6 + 0.03, color.g * 0.6 + 0.03, color.b * 0.6 + 0.03], nc * 3); nc++;
             fondos[n] = G.sale; pon(G.x, G.y, G.z, G.yaw, G.w, G.h); if (dos) { S[n * 3 - 1] += 0.5; cas++; } continue;
           }
           const w1 = Math.min(w, 3, largo - 0.3); if (w1 < 1.2) continue;
@@ -292,15 +300,16 @@ export class Signs {
       if (!b) { // sin fachada: poste y tablero encima
         const w1 = Math.min(w, 1.8), q = this._alBorde(s, puestos, w1); if (!q) continue; // la casilla la ocupa el siguiente
         puestos.push(q); const y0 = this.hf.height(q.x, q.z, true);
-        this.pPR.array.set([q.x - ax, y0 - 0.2, q.z - az, q.yaw], np * 4); this.pH.array[np++] = 2.25;
+        pPR.set([q.x - ax, y0 - 0.2, q.z - az, q.yaw], np * 4); pH[np++] = 2.25;
         P[n * 4] = q.x - ax; P[n * 4 + 1] = y0 + 2.05 + w1 / 8; P[n * 4 + 2] = q.z - az; P[n * 4 + 3] = q.yaw;
         S[n * 3] = w1; S[n * 3 + 1] = w1 / 4; S[n * 3 + 2] = cas++; n++; continue;
       }
       const yf = this.hf.height(x, z, true) + y; if (!choca(x, yf, z, yaw, w, hgt)) pon(x, yf, z, yaw, w, hgt);
     }
-    this.iPR.needsUpdate = this.iSC.needsUpdate = true; this.tex.needsUpdate = true;
-    this.pPR.needsUpdate = this.pH.needsUpdate = true; this.postes.geometry.instanceCount = np;
-    quien.length = n; for (const k of ['iPR', 'iSC', 'iCol']) CA[k].needsUpdate = true; this.cuerpos.geometry.instanceCount = nc;
+    quien.length = n; this.quien = quien; this.fondos = fondos;
+    destino.forEach((a, i) => { a.array.set(aparte[i]); a.needsUpdate = true; });
+    this.mesh.position.set(ax, 0, az); this.tex.needsUpdate = true;
+    this.postes.geometry.instanceCount = np; this.cuerpos.geometry.instanceCount = nc;
     this.mesh.geometry.instanceCount = n; this.mesh.visible = n > 0;
   }
 }

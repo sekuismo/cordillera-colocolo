@@ -174,8 +174,7 @@ export class Comercios {
       l.push({ x, z, L, W, rot: -a / 1000, floors });
     }
     // Se anota qué letreros con nombre puso signs.js, para no repetirlos ni taparlos.
-    const arma = signs._build;
-    signs._build = (list, px, pz) => { arma.call(signs, list, px, pz); this.nombres = signs.quien || list.slice(); this.nv++; };
+    signs.alArmar = () => { this.nombres = signs.quien; this.nv++; };
     fetch(new URL('../data/comercios.json', import.meta.url)).then((r) => r.json()).then(({ tipos, p }) => {
       let n = 0; const pinta = (k, color, toldo) => { tex.image.color(n, k, color, toldo); return n++; };
       this.locales = p.map(([x, z, t, color, toldo]) => ({ x, z, k: t < 0 ? 'neutro' : tipos[t], foto: color ? pinta(tipos[t], color) : -1, tela: toldo ? pinta(tipos[t], toldo, true) : -1 }));
