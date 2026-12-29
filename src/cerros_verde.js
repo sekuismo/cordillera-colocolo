@@ -118,15 +118,16 @@ export class ArbolesLejos {
       for (const ti of [3, 6, 9]) { const C = P.types[ti].cell, m = P.real[ti]; for (let i = Math.floor(x0 / C); i * C < x0 + ZONA; i++) for (let j = Math.floor(z0 / C); j * C < z0 + ZONA; j++) { const l = m.get(i * 65536 + j); if (l) c.lista.push(ti, l); } }
       return false;
     }
-    for (let n = 0, mira = 128, tope = P.amount < 1 ? 600 : POR_CUADRO; c.k < c.lista.length && n < tope; c.k += 2) { // en teléfono, menos por cuadro
-      if (n >= mira) { if (performance.now() > fin) break; mira = n + 128; }
+    for (let n = 0, mira = 64, tope = P.amount < 1 ? 600 : POR_CUADRO; c.k < c.lista.length && n < tope; c.k += 2) { // en teléfono, menos por cuadro
       const ti = c.lista[c.k], l = c.lista[c.k + 1];
-      for (let k = 0; k < l.length; k += 5, n++) {
+      for (let k = c.dentro || 0; k < l.length; k += 5, n++) {
+        if (n >= mira) { if (performance.now() > fin) { c.dentro = k; return false; } mira = n + 64; } // también a mitad de una lista larga
         const x = l[k], z = l[k + 1]; if (x < x0 || z < z0 || x >= x0 + ZONA || z >= z0 + ZONA) continue; // las celdas del borde son de dos zonas
         const y = hf.height(x, z, true); if (hf.lastW > 0.95) continue; // el mismo suelo y la misma regla que _realCell
         const i = Math.floor(x / LADO), j = Math.floor(z / LADO), id = i + ',' + j; let t = c.trozos.get(id); if (!t) c.trozos.set(id, (t = { i, j, a: [] }));
         t.a.push([x - (i + 0.5) * LADO, y - 0.15, z - (j + 0.5) * LADO, l[k + 3], Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, l[k + 4], ti, Math.floor(l[k + 2] / 6.2831853)]);
       }
+      c.dentro = 0;
     }
     return c.k >= c.lista.length;
   }
