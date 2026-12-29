@@ -13,7 +13,7 @@
 Fuera del módulo: 3 líneas en `main.js`, 1 en `overlay.js` (guarda el tipo de paso), la bocina en `audio.js` y la malla nueva en `src/transito_formas.js`.
 
 ## Criterio
-Simulación en Node (`node tools/transito/simula.mjs`), 12 cruces × 10 min, 8:00.
+Simulación en Node (`node tools/transito/simula.mjs`), 12 cruces × 10 min, 8:00. Repetida después de juntar `origin/main`: mismo resultado.
 
 | # | Meta | Resultado | |
 |---|---|---|---|
@@ -51,6 +51,7 @@ Antes y ahora son corridas distintas y el mapa no carga igual cada vez: lo atrib
 Del mapa (OpenStreetMap, Mapillary): calles, sentido, pistas, paraderos, PARE, pasos y dónde hay semáforo. **Todo lo demás es supuesto:** fase y tiempos, eje de cada luz, cantidad por hora, proporción de cada vehículo, velocidades, qué peatón cruza, bicis por el lado contrario a la calle. El furgón escolar sale por hora, no por cercanía a un colegio.
 
 ## Qué no se probó o falta
+- **Junto a la cámara a veces hay menos autos que antes.** En varias láminas (la 02 de Providencia es la más clara) la pista de al lado sale vacía donde antes había fila. En la simulación, a menos de 60 m hay en promedio igual o más que antes, pero un cuadro suelto puede salir vacío. Conviene mirarlo jugando.
 - No se probó en un notebook Intel ni en teléfono; Chromium fue por software.
 - No se jugó en tiempo real: las capturas son cuadros sueltos tras simular. Fluidez de giros, puertas, corrimiento ante el animal y sonido de la bocina (solo que no da error) están sin ver ni oír.
 - Las micros articuladas ya no circulan (rígidas de 18 m, barrían la esquina).
