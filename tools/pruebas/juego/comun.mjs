@@ -8,6 +8,8 @@ const AJENOS = [/KHR_parallel_shader_compile extension not supported/, /GPU stal
 // Las zonas del poniente no tienen data/corre y el juego igual lo pide.
 const CONOCIDOS = [/\/data\/corre\/-\d+_\d+\.bin$/];
 
+const BLANCO = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64');
+
 export const test = base.extend({
   juego: async ({ page }, use, info) => {
     const problemas = [];
@@ -27,6 +29,8 @@ export const test = base.extend({
       else problemas.push(`archivo perdido (HTTP ${r.status()}): ${r.url()}`);
     });
     await page.route((u) => u.protocol.startsWith('http') && u.hostname !== 'localhost', (r) => { problemas.push(`pedido a internet: ${new URL(r.request().url()).hostname}`); return r.abort(); });
+    // El mapa grande pide sus calles en vivo a OpenStreetMap: en las pruebas se contestan aquí con un cuadro en blanco.
+    await page.route('https://tile.openstreetmap.org/**', (r) => r.fulfill({ contentType: 'image/png', body: BLANCO }));
     // La imagen de alta resolución se pide a un servicio de afuera: en las pruebas va apagada, como permite el propio juego en Ajustes.
     await page.addInitScript(() => { if (!localStorage.getItem('cordillera:v1')) localStorage.setItem('cordillera:v1', JSON.stringify({ sat: false })); });
 

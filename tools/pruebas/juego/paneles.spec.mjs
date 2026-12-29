@@ -25,7 +25,8 @@ test('abre y cierra cada panel, pausa, viaja por el mapa y cambia la hora', asyn
   await test.step('mapa', async () => {
     const a = await juego.estado();
     await page.locator('#menu button[data-panel="mapa"]').click();
-    const caja = await page.locator('#bigmap').boundingBox();
+    await expect(page.locator('#mapa .leaflet-marker-pane')).toBeAttached(); // el mapa (Leaflet) se baja al abrirlo
+    const caja = await page.locator('#mapa').boundingBox();
     await page.mouse.click(caja.x + caja.width * 0.35, caja.y + caja.height * 0.5);
     await page.locator('#map-go').click();
     await expect(page.locator('#panel-mapa')).toBeHidden();
