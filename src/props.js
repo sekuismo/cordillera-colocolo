@@ -1625,8 +1625,8 @@ export class Props {
   update(camera, speed) {
     const cam = camera.position; this.camX = cam.x; this.camZ = cam.z;
     const inicio = performance.now();
-    if (this.jobs && this.jobs.length) this._work(this.amount < 1 ? 5 : 4); // ms: cada trozo corta a la hora, así que no pasa de unos 6
-    const fin = Math.min(performance.now() + 2, inicio + 4.5); // celdas nuevas: 2 ms, menos si el armado ya gastó lo suyo
+    if (this.jobs && this.jobs.length) this._work(this.amount < 1 ? 4 : 3.5); // ms: cada trozo corta a la hora; con lo que se pasa, el cuadro entero queda cerca de 6
+    const fin = Math.min(performance.now() + 2, inicio + 4); // celdas nuevas: 2 ms, menos si el armado ya gastó lo suyo
     let rehecho = false; // y pasado el plazo, un solo tipo más por cuadro: rehacerlos todos juntos pasaba de 10 ms
     this.types.forEach((t, ti) => {
       const cx = Math.floor(cam.x / t.cell), cz = Math.floor(cam.z / t.cell);
