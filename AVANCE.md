@@ -24,7 +24,7 @@ La entrega visual está completa pero **sin publicar**, en la rama `claude/pendi
 ## Qué sigue, en orden
 
 1. **Encontrar qué pesa en `claude/pendiente-visual` y publicarla por partes.** Los árboles cuestan unos 2 ms por cuadro (`?arbolado=0` los apaga), pero no son los únicos: sin ellos sigue pesada. Primero, medir con todo apagado (`?arbolado=0&casas2=0&altura=0&tendido=0&barrio=0&hitos=0`): si sigue pesada, el costo está en el código común que cambió (sospecha sin comprobar: los sombreadores de `src/props.js`). Después, prender de a una. Para los árboles: menos matas superpuestas y no calcular hoja por hoja de lejos. Al publicar los emblemáticos hay que declarar `casa,alto` en la huella.
-2. **Señales de tránsito reales** (rama `claude/pendiente-senales`, hecha sobre la 26hm). 53.649 vistas en fotos y 29.093 PARE y ceda puestos por regla. Falta medir en Intel. Calzó con la foto en 10 de 16 lugares; en los otros 6 no se pudo juzgar.
+2. **Señales de tránsito reales** (publicadas, `2026-12-29c`; `?carteles=0` las apaga). 53.649 vistas en fotos y 29.093 PARE y ceda puestos por regla. Calzó con la foto en 10 de 16 lugares; los otros 6 quedan por juzgar.
 3. **Carga más rápida** (publicada, `2026-12-29b`). Baja 4,1 MB menos antes de jugar (20,4 a 16,3 en alta; 13,7 a 10,1 en liviana). Queda el empaquetado de módulos (`tools/publica/paquete.mjs`), que es opcional.
 4. **Pruebas automáticas** (listas, en `tools/pruebas`). Corren solas en cada empuje a `main`, y a mano en cualquier rama. Si un cambio querido mueve casas, cierros o árboles, se guarda de nuevo la huella con `npm run huella:guarda` en el mismo cambio.
 5. **Vista desde los cerros** (`claude/nube-cerros`). Mejora hasta unos 4 km. Falta verla con la foto aérea y medirla en Intel.

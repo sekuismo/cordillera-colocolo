@@ -1,0 +1,3 @@
+Se corren desde una carpeta de trabajo con datos/ al lado (usan el PBF de OSM, la red de calles y el acceso a Mapillary del entorno de investigación; el token no va aquí).
+baja.py (señales) · cob.py (fotos) · osm.py (calles) · arma.py · det.py todo · arma.py otra vez → datos/cand.json
+JUEGO=<repo> CAND=<cand.json> node ../mundo.mjs <tmp> ; node --max-old-space-size=4500 ../arma.mjs <tmp> ; node ../revisa.mjs <tmp>

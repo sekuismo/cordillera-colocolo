@@ -57,6 +57,7 @@ import { Corre } from './corre.js';
 import { Sat } from './sat.js';
 import { StreetNames } from './streetnames.js';
 import { Letreros } from './letreros.js';
+import { Carteles } from './carteles.js';
 import { Autopistas } from './autopistas.js';
 import { Progress } from './progreso.js';
 import { Recorrido } from './recorrido.js';
@@ -99,7 +100,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-29b';
+const VERSION = '2026-12-29c';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -356,6 +357,9 @@ vec3 CustomToneMapping(vec3 color) {
   if (monumentos) monumentos.letreros = () => letreros.lista; // nada queda metido en un poste de letrero
   // el letrero chico de destino de letreros.js no se repite donde va el grande
   if (autopistas) { const s0 = letreros._senal.bind(letreros); letreros._senal = (o) => (o.k !== 5 && o.k !== 7 ? s0(o) : !autopistas.items ? undefined : autopistas.anuncia(o.x, o.z) ? null : s0(o)); }
+  // señales, placas de instituciones y carteles que faltaban (data/carteles/); ?carteles=0 los apaga. Antes de jugar solo se pide su índice.
+  const carteles = new URLSearchParams(location.search).get('carteles') !== '0' ? new Carteles({ env: env.uniforms, hf, renderer, liviano: quality.tier !== 'hi' }) : null;
+  if (carteles) { letreros.cede = (o) => carteles.cede(o); scene.add(carteles.group); carteles.postesLuz = () => roadside.cells; carteles.sinPlacas = new URLSearchParams(location.search).get('equip') === '0'; if (infra) carteles.tapa = (x, z, alto) => infra.tapa(x, z, alto); if (cuadra) carteles.omite = (x, z) => cuadra.tapa(x, z); }
   scene.add(armas.group, plazaNunoa.group); vida.extras.push((x, z, y) => plazaNunoa.choca(x, z, y));
   // colegios, templos, tiendas, bomberos, salud y otros edificios de uso público (data/equip/); ?equip=0 los apaga. Antes de jugar solo se pide su índice.
   const equip = new URLSearchParams(location.search).get('equip') !== '0' ? new Equipamiento({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, calles: props.streets, liviano: quality.tier !== 'hi' }) : null;
@@ -386,7 +390,7 @@ vec3 CustomToneMapping(vec3 color) {
   // Dibujar sin esto los compila uno detrás de otro y congela la página varios segundos.
   // Se piden aquí para que avancen mientras se espera al worker de tallado.
   // Los grupos de `despues` no se ven al partir: se sacan de la escena, se compilan aparte y vuelven cuando están listos.
-  const despues = [vida.group, props.lejos?.group, paisaje?.group, letreros.group, ferias?.group].filter(Boolean).map((g) => ({ g, padre: g.parent }));
+  const despues = [vida.group, props.lejos?.group, paisaje?.group, letreros.group, ferias?.group, carteles?.group].filter(Boolean).map((g) => ({ g, padre: g.parent }));
   for (const { g, padre } of despues) padre.remove(g);
   // Materiales cuya malla se arma recién al acercarse (o que solo se asignan de cerca): una malla vacía basta para pedirlos.
   const vacia = new THREE.BufferGeometry(), previos = new THREE.Group();
@@ -804,6 +808,7 @@ vec3 CustomToneMapping(vec3 color) {
       if ((labelTick -= dt) <= 0) { labelTick = 0.25; labels.refresh(camera); }
       labels.update(camera, lastW, lastH);
       letreros.update(dt, player.x, player.z, camera);
+      carteles?.update(camera);
       ui.update(dt, camera);
     }
     frames++; acc += dt;
@@ -880,6 +885,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.rieles = rieles;
   window.__juego.aeropuerto = aeropuerto;
   window.__juego.equip = equip;
+  window.__juego.carteles = carteles; window.__juego.signs = signs;
   window.__juego.estac = estac;
   window.__juego.ferias = ferias;
   window.__juego.calle = calle;
