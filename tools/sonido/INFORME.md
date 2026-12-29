@@ -21,6 +21,9 @@ Al publicar hay que rehacer `archivos.json` (`tools/publica/archivos.mjs`), que 
 
 ## Criterio
 
+Se terminó trayendo `main` (animales y agua nuevos). La prueba de los 16 puntos se repitió encima; las de dibujo, huella y
+carga son de justo antes.
+
 | # | Meta | Resultado | |
 | --- | --- | --- | --- |
 | 1 | 11 audios ≤150 KB, pico ≤ −1 dBFS, sin saturar, RMS −45 a −12 | los 11 (más fuentes y pasos) entran; tabla abajo | cumple |
@@ -68,7 +71,6 @@ Los ambientes quedaron suaves a propósito, para no tapar la música. Es lo prim
 - Campanas: la hora del juego no avanza sola, así que suenan al llegar cerca de una iglesia, al cambiar la hora y cada 4 a
   6 minutos, entre las 8 y las 21.
 - Con la misma semilla y el mismo lugar y hora salen los mismos sorteos, pero el momento depende de cuándo se llega.
-- El juego marca suelos muy llanos como "nadando"; en la ciudad no se hace sonar como agua (el chapuzón antiguo al caer sigue igual).
 
 ## Qué no se probó
 

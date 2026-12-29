@@ -29,8 +29,7 @@ export class Ambiente {
   // Suelo bajo las patas.
   suelo() {
     const J = this.J, p = J.player, M = this.mundo;
-    // el juego toma por agua todo suelo muy llano: en la ciudad no suena a chapoteo
-    if (p.swimming && M.E.ciudad < 0.3 && !(J.veredas && J.veredas.cota(p.x, p.z) > -Infinity)) return 'agua';
+    if (p.swimming) return 'agua';
     if (p.y > J.env.snowLine + 120) return 'nieve';
     if (p.roofAt) { const r = p.roofAt(p.x, p.z); if (r > -Infinity && Math.abs(p.y - r) < 0.6 && r > J.hf.height(p.x, p.z) + 1.5) return 'techo'; }
     if (p.onDeck && p.y > J.hf.height(p.x, p.z) + 1.2) return 'asfalto';
