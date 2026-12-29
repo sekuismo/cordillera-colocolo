@@ -259,7 +259,8 @@ function arma(o) {
 
   // 5. suelo: no va en cerros ni en los parques enormes
   const pend = pendiente(o);
-  if (pend > 0.09 || o.A > 400000) { s.marcas |= F.SIN_SUELO; suma(pend > 0.09 ? 'sin suelo: en cerro' : 'sin suelo: más de 40 ha'); }
+  const enorme = o.A > 800000 || (o.A > 400000 && o.t.landuse === 'recreation_ground');
+  if (pend > 0.09 || enorme) { s.marcas |= F.SIN_SUELO; suma(pend > 0.09 ? 'sin suelo: en cerro' : 'sin suelo: enorme'); }
 
   // 6. lo demás lo propone plazas_armado.js a partir de lo ya redondeado; aquí se contesta si cabe
   const [ix, iz] = [Math.floor(o.cx / F.ZONA), Math.floor(o.cz / F.ZONA)];

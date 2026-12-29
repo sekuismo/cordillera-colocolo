@@ -47,7 +47,7 @@ void main() {
   if (k == ${G.PASTO} || k == ${G.PARQUE}) { // pasto a medio secar con peladeros de tierra; en los parques, más parejo
     float parejo = k == ${G.PARQUE} ? 1.0 : 0.0, mata = ruido(vXZ * 1.9);
     float seco = smoothstep(0.3, 0.75, ruido(vXZ * 0.23) * 0.75 + ruido(vXZ * 0.9) * 0.35);
-    col = mix(mix(vec3(0.030, 0.062, 0.014), vec3(0.066, 0.105, 0.027), mata), vec3(0.165, 0.140, 0.060), seco * (0.8 - 0.45 * parejo));
+    col = mix(mix(vec3(0.046, 0.066, 0.022), vec3(0.090, 0.106, 0.038), mata), vec3(0.178, 0.148, 0.070), seco * (0.88 - 0.45 * parejo));
     col *= 1.0 + 1.3 * grano + 0.55 * (ruido(vXZ * vec2(61.0, 57.0)) - 0.5) * fino;
     float pelado = smoothstep(0.62, 0.74, ruido(vXZ * 0.31 + 17.0) * 0.72 + ruido(vXZ * 1.4) * 0.28 + 0.04 * seco - 0.09 * parejo);
     col = mix(col, vec3(0.215, 0.150, 0.095) * (1.0 + 0.6 * grano), pelado);
@@ -303,7 +303,8 @@ export class Plazas {
     const origen = this.ox;
     if (nivel < 2) for (const e of t.lugares) { yield* this._suelo(M, t, e, nivel); yield; }
     const y = (x, z) => this.hf.height(x, z, true), luz = (x, z) => this._luz(x, z);
-    const ctxDe = (o) => ({ y, luz, nivel, lugar: o.lugar, otros: o.senderos, circulo: o.circulo, nombre: o.nombre, escribe: (mm, texto, h, punto, col, l) => {
+    const sobre = (x, z) => { const q = this.calles && this.calles.nearest(x, z, 14); return (!!q && q.d < q.hw + 0.1) || !!(this.veredas && this.veredas.en(x, z)); };
+    const ctxDe = (o) => ({ y, luz, sobre, nivel, lugar: o.lugar, otros: o.senderos, circulo: o.circulo, nombre: o.nombre, escribe: (mm, texto, h, punto, col, l) => {
       const tmp = []; escribe(tmp, texto, h, punto, col, 0, 1.45);
       for (let i = 0; i < tmp.length; i += 10) mm._v(tmp[i], tmp[i + 1], tmp[i + 2], tmp[i + 3], tmp[i + 4], tmp[i + 5], G.LISO, col, 0.25, 0, 0);
     } });

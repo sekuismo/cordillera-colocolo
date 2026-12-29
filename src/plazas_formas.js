@@ -223,6 +223,12 @@ export function tramo(M, l, ax, az, bx, bz, s, ctx) {
   }
 }
 
+// un cuadro pegado al suelo, con la luz de los faroles en cada esquina
+function suelo(M, q, uv, mat, ctx) {
+  const lu = q.map((p) => ctx.luz(p[0], p[2]));
+  for (const i of [0, 1, 2, 0, 2, 3]) M._v(q[i][0], q[i][1], q[i][2], 0, 1, 0, mat, NEGRO, lu[i], uv[i * 2], uv[i * 2 + 1]);
+}
+
 // El sendero: su cinta y, de cerca, las solerillas a los dos lados (no donde lo cruza otro sendero ni en el círculo).
 export function sendero(M, l, ax, az, bx, bz, s, ctx) {
   const L = Math.hypot(bx - ax, bz - az); if (L < 0.02) return;
@@ -235,17 +241,18 @@ export function sendero(M, l, ax, az, bx, bz, s, ctx) {
     const nc = Math.max(1, Math.ceil(l.ancho / 1.6));
     for (let k = 0; k < nc; k++) { // a lo ancho en dos o tres, para que siga el terreno
       const d0 = -w + (l.ancho * k) / nc, d1 = -w + (l.ancho * (k + 1)) / nc;
-      const q = [pt(t0, d0), pt(t1, d0), pt(t1, d1), pt(t0, d1)];
-      const lu = q.map((p) => ctx.luz(p[0], p[2]));
-      M.tri(q[0], q[1], q[2], NEGRO, mat, lu[0], [d0, s + t0, d0, s + t1, d1, s + t1], [0, 1, 0]);
-      M.tri(q[0], q[2], q[3], NEGRO, mat, lu[2], [d0, s + t0, d1, s + t1, d1, s + t0], [0, 1, 0]);
+      if (ctx.sobre(ax + ux * (t0 + t1) / 2 + nx * (d0 + d1) / 2, az + uz * (t0 + t1) / 2 + nz * (d0 + d1) / 2)) continue; // ahí manda la vereda o la calle
+      suelo(M, [pt(t0, d0), pt(t1, d0), pt(t1, d1), pt(t0, d1)], [d0, s + t0, d0, s + t1, d1, s + t1, d1, s + t0], mat, ctx);
     }
-    if (l.tipo === F.ASFALTO || ctx.nivel > 0) continue;
-    for (const lado of [-1, 1]) {
-      const tm = (t0 + t1) / 2, xm = ax + ux * tm + nx * lado * (w + 0.05), zm = az + uz * tm + nz * lado * (w + 0.05);
-      const C = ctx.circulo;
-      if ((C && Math.hypot(xm - C[0], zm - C[1]) < C[2]) || borde.some((o) => o !== l && distLinea(o.p, xm, zm) < o.ancho / 2)) continue;
-      const p = (t, d, h) => { const x = ax + ux * t + nx * lado * d, z = az + uz * t + nz * lado * d; return [x, ctx.y(x, z) + h, z]; };
+  }
+  if (l.tipo === F.ASFALTO || ctx.nivel > 0) return;
+  // las solerillas, en piezas de 1 m: se salta la que caiga (de punta o al medio) en otro sendero, el círculo, la vereda o la calle
+  const m = Math.max(1, Math.ceil(L)), C = ctx.circulo;
+  for (const lado of [-1, 1]) {
+    const p = (t, d, h) => { const x = ax + ux * t + nx * lado * d, z = az + uz * t + nz * lado * d; return [x, ctx.y(x, z) + h, z]; };
+    for (let i = 0; i < m; i++) {
+      const t0 = (L * i) / m, t1 = (L * (i + 1)) / m;
+      if ([t0, (t0 + t1) / 2, t1].some((t) => { const x = ax + ux * t + nx * lado * (w + 0.05), z = az + uz * t + nz * lado * (w + 0.05); return (C && Math.hypot(x - C[0], z - C[1]) < C[2] + 0.1) || ctx.sobre(x, z) || borde.some((o) => o !== l && distLinea(o.p, x, z) < o.ancho / 2 + 0.08); })) continue;
       M.quad(p(t0, w, 0.095), p(t1, w, 0.095), p(t1, w + 0.1, 0.095), p(t0, w + 0.1, 0.095), SOLERILLA);
       M.quad(p(t0, w, 0), p(t1, w, 0), p(t1, w, 0.095), p(t0, w, 0.095), SOLERILLA);
       M.quad(p(t1, w + 0.1, 0), p(t0, w + 0.1, 0), p(t0, w + 0.1, 0.095), p(t1, w + 0.1, 0.095), SOLERILLA);
@@ -262,9 +269,8 @@ export function circulo(M, c, ctx) {
     const a = (i / N) * 6.2832, b = ((i + 1) / N) * 6.2832;
     for (let k = 0; k + 1 < anillos.length; k++) {
       const q0 = anillos[k], q1 = anillos[k + 1], uv = (g, q) => [Math.cos(g) * q, Math.sin(g) * q];
-      const A = pt(a, q0, 0.045), B = pt(b, q0, 0.045), C = pt(b, q1, 0.045), D = pt(a, q1, 0.045), l = ctx.luz(c.x, c.z);
-      M.tri(A, D, C, NEGRO, CIRCULO, l, [...uv(a, q0), ...uv(a, q1), ...uv(b, q1)], [0, 1, 0]);
-      if (q0 > 0) M.tri(A, C, B, NEGRO, CIRCULO, l, [...uv(a, q0), ...uv(b, q1), ...uv(b, q0)], [0, 1, 0]);
+      const A = pt(a, q0, 0.045), B = pt(b, q0, 0.045), C = pt(b, q1, 0.045), D = pt(a, q1, 0.045);
+      suelo(M, [A, D, C, B], [...uv(a, q0), ...uv(a, q1), ...uv(b, q1), ...uv(b, q0)], CIRCULO, ctx);
     }
     if (!fina) continue;
     const m = (a + b) / 2, x = c.x + Math.cos(m) * (r + 0.05), z = c.z + Math.sin(m) * (r + 0.05);
