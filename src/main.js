@@ -591,6 +591,17 @@ vec3 CustomToneMapping(vec3 color) {
     bordes = new Bordes({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi', suave: quality.antialias }); bordes.scene = scene; bordes.veredas = veredas; if (infra) bordes.deck = (x, z) => infra.deckAt(x, z);
     const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return bordes.choca(c[0], c[1], y); }; if (window.__juego) window.__juego.bordes = bordes;
   }).catch((e) => console.warn('[bordes]', e)); });
+  // la vida alrededor de los locales: cortinas, mercadería, pizarras, carros y muros pintados (src/barrio.js); ?barrio=0 lo apaga.
+  // Su código se baja recién al jugar.
+  let barrio = null;
+  if (qf.get('barrio') !== '0') {
+    $('#start').addEventListener('click', () => import('./barrio.js').then(({ Barrio }) => {
+      barrio = window.__juego.barrio = new Barrio({ hf, env, shadowTex: shadows.tex, manifest, props, veredas, signs, comercios, letreros, objetos, roadside, calle, dia: qf.get('dia'), liviano: quality.tier !== 'hi',
+        excluye: (x, z) => !!emblemas?.despejado(x, z, 0.3) || !!equip?.edificio(x, z, 0.3) || obras2.some((o) => o.arbol(x, z)) || !!ferias?.tapa(x, z) || !!canchas?.ocupado(x, z) || !!estac?.ocupado(x, z) || !!monumentos?.ocupado(x, z) || !!campo?.ocupado(x, z) || armas.dentro(x, z) || plazaNunoa.dentro(x, z) || puentePiso.pisado(x, z) || (!!cuadra && cuadra.tapa(x, z, true)) });
+      scene.add(barrio.group);
+    }).catch((e) => console.warn('[barrio]', e)), { once: true });
+    const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return barrio ? barrio.choca(c[0], c[1], y) : c; };
+  }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
   const npcs = new Npcs({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, urban, audio });
@@ -825,6 +836,7 @@ vec3 CustomToneMapping(vec3 color) {
       if ((labelTick -= dt) <= 0) { labelTick = 0.25; labels.refresh(camera); }
       labels.update(camera, lastW, lastH);
       letreros.update(dt, player.x, player.z, camera);
+      barrio?.update(camera);
       ui.update(dt, camera);
     }
     frames++; acc += dt;
