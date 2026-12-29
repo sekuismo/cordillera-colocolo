@@ -25,12 +25,13 @@ function rejilla() {
     },
     junto(x, z, giro, largo) {
       const ux = Math.cos(giro), uz = -Math.sin(giro); let van = 0;
-      for (const f of [-0.35, 0, 0.35]) {
-        const px = x + ux * largo * f, pz = z + uz * largo * f;
-        for (const [ax, az, dx, dz, l] of m.get(llave(Math.floor(px / G), Math.floor(pz / G))) || []) {
+      for (let k = -1; k <= 1; k++) { // tres puntos del paño; sin desarmar arreglos: se pregunta por cada paño
+        const f = k * 0.35, px = x + ux * largo * f, pz = z + uz * largo * f, c = m.get(llave(Math.floor(px / G), Math.floor(pz / G))); if (!c) continue;
+        for (let n = 0; n < c.length; n++) {
+          const s = c[n], ax = s[0], az = s[1], dx = s[2], dz = s[3];
           if (Math.abs(dx * ux + dz * uz) < PARALELO) continue;
-          const t = Math.max(0, Math.min(l, (px - ax) * dx + (pz - az) * dz));
-          if (Math.hypot(px - ax - dx * t, pz - az - dz * t) <= CERCA) { van++; break; }
+          const t = Math.max(0, Math.min(s[4], (px - ax) * dx + (pz - az) * dz)), ex = px - ax - dx * t, ez = pz - az - dz * t, d2 = ex * ex + ez * ez;
+          if (d2 <= CERCA * CERCA * 1.000001 && (d2 < CERCA * CERCA * 0.999999 || Math.hypot(ex, ez) <= CERCA)) { van++; break; }
         }
       }
       return van >= 2;

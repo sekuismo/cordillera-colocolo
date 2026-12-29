@@ -1079,6 +1079,11 @@ export class Props {
     }
     const antes = job.t; job.t = n; if (n < T.length || (n > antes && performance.now() > fin)) return false; // las casas parten en otro cuadro
     const B = data.bld;
+    if (!job.pegada) { // quién está pegado a quién: se arma de a poco, antes de la primera casa
+      job.arma ||= pegadas(B);
+      let r; while (!(r = job.arma.next()).done) if (performance.now() > fin) return false;
+      job.pegada = r.value; job.arma = null;
+    }
     for (n = job.b; n < B.length; n += 6) {
       if (n % 48 === 0 && n > job.b && performance.now() > fin) break; // cada 8 casas
       if (B[n + 5] >= 5) { if (!data.cierros?.some((q) => Math.hypot(q[0] - B[n], q[1] - B[n + 1]) < Math.min(q[3], q[4]) / 2)) job.casas.push(B[n], B[n + 1], -B[n + 4], B[n + 2], B[n + 3], cierroVisto(B[n], B[n + 1]), !cierroVisto(B[n], B[n + 1])), job.centros.push(B[n], B[n + 1]); continue; } // los edificios altos están en el skyline (city.js), que se dibuja a cualquier distancia
@@ -1095,7 +1100,6 @@ export class Props {
       if (rv && rv.hito) continue; // los hitos (la iglesia) se construyen aparte, a mano: hitos_pueblo.js
       if (rv && rv.pisos) floors = rv.pisos;
       // Tipo de casa (casas_tipos.js): por comuna, tamaño y si está pegada a otra. Los edificios relevados quedan como se vieron.
-      if (!job.pegada) job.pegada = pegadas(B);
       const casa = rv ? { tipo: 0, pisos: floors } : casaDe(sx, sz, { area: areaSemilla, pisos: floors, pegada: partido ? false : job.pegada(n), sinDato: !B[n + 5], u: hash2(Math.round(sx * 4), Math.round(sz * 4), 71), w: hash2(Math.round(sx * 4), Math.round(sz * 4), 72) });
       const areaEpoca = partido ? areaSemilla : area, ficha = fichaDe(sx, sz);
       // Pisos del SII (epoca.js): mandan sobre el sorteo, sin cambiar el tipo ni el color. No en casas relevadas, rurales o con tono visto.
@@ -1149,7 +1153,7 @@ export class Props {
       job.cuadras = job.porOrdenar.sort((a, b) => b[0] - a[0]); job.porOrdenar = null; job.cerca = job.cuadras.some((q) => q[0] < 260);
       return false;
     }
-    const C = this.types[8].cell, m = this.real[8], pone = (x, z, giro, largo, v) => { const k = Math.floor(x / C) * 65536 + Math.floor(z / C); let l = m.get(k); if (!l) { m.set(k, (l = [])); job.put.push(8, k); } l.push(x, z, giro, largo, v); }, pon = (x, z, giro, largo, v, visto, osm) => { const rj = job.rj; if (rj && !osm) { if (visto) rj.visto(x, z, giro, largo); else if (rj.tapa(x, z, giro, largo)) return; } if (this.omiteCierro && [0, -0.45, 0.45].some((f) => this.omiteCierro(x + Math.cos(giro) * largo * f, z - Math.sin(giro) * largo * f, visto))) return; if (visto) (this.vistos ||= new Set()).add(Math.fround(v)); const t = job.entradas && job.entradas.corta(x, z, giro, largo, visto); if (!t) pone(x, z, giro, largo, v); else for (const [px, pz, l] of t) pone(px, pz, giro, l, v); }; // donde entra un auto no va cierro (entradas.js)
+    const C = this.types[8].cell, m = this.real[8], pone = (x, z, giro, largo, v) => { const k = Math.floor(x / C) * 65536 + Math.floor(z / C); let l = m.get(k); if (!l) { m.set(k, (l = [])); job.put.push(8, k); } l.push(x, z, giro, largo, v); }, pon = (x, z, giro, largo, v, visto, osm) => { const rj = job.rj; if (rj && !osm) { if (visto) rj.visto(x, z, giro, largo); else if (rj.tapa(x, z, giro, largo)) return; } if (this.omiteCierro) { const ax = Math.cos(giro) * largo, az = Math.sin(giro) * largo; if (this.omiteCierro(x + ax * 0, z - az * 0, visto) || this.omiteCierro(x + ax * -0.45, z - az * -0.45, visto) || this.omiteCierro(x + ax * 0.45, z - az * 0.45, visto)) return; } if (visto) (this.vistos ||= new Set()).add(Math.fround(v)); const t = job.entradas && job.entradas.corta(x, z, giro, largo, visto); if (!t) pone(x, z, giro, largo, v); else for (const [px, pz, l] of t) pone(px, pz, giro, l, v); }; // donde entra un auto no va cierro (entradas.js)
     if (job.rejas && !job.rj) { // rejas y muros de OSM (rejas.js)
       job.arma ||= reparte(job.rejas, job.data.x0, job.data.z0, job.casas, job.centros);
       let r; while (!(r = job.arma.next()).done) if (performance.now() > fin) return false;
@@ -1606,7 +1610,7 @@ export class Props {
 
   update(camera, speed) {
     const cam = camera.position; this.camX = cam.x; this.camZ = cam.z;
-    if (this.jobs && this.jobs.length) this._work(this.amount < 1 ? 6 : 3);
+    if (this.jobs && this.jobs.length) this._work(this.amount < 1 ? 5 : 4); // ms: cada trozo corta a la hora, así que no pasa de unos 6
     this.types.forEach((t, ti) => {
       const cx = Math.floor(cam.x / t.cell), cz = Math.floor(cam.z / t.cell);
       if (cx !== t.cx || cz !== t.cz) {

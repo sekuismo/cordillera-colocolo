@@ -35,23 +35,27 @@ const PESOS = [
 ];
 
 // Casas pegadas: otra huella a menos de 0,8 m de alguna de las cuatro caras. B: edificios de la zona, de a 6 (x, z, largo, ancho, giro, pisos).
-export function pegadas(B) {
+// Es un generador: armar la rejilla de una zona densa (45.000 huellas) no cabe en un cuadro. Al terminar entrega pegada(n).
+export function* pegadas(B) {
   // Por huella, una sola vez: seno y coseno del giro, medio largo y medio ancho (con 0,2 m) y el cuadrado del radio que los
   // encierra. Cada una se anota en las celdas de 16 m que alcanza su radio: así cada pregunta mira unas pocas vecinas.
   // La rejilla son dos arreglos (dónde parte cada celda y sus huellas): armarla no crea listas ni deja basura.
   const C = 16, N = B.length / 6, F = new Float64Array(N * 5), caja = new Int32Array(N * 4);
   let i0 = Infinity, i1 = -Infinity, j0 = Infinity, j1 = -Infinity;
   for (let n = 0, q = 0, c = 0; n < B.length; n += 6, q += 5, c += 4) {
+    if (q % 20480 === 0) yield;
     const hx = B[n + 2] / 2 + 0.2, hz = B[n + 3] / 2 + 0.2; F[q] = Math.cos(-B[n + 4]); F[q + 1] = Math.sin(-B[n + 4]); F[q + 2] = hx; F[q + 3] = hz; F[q + 4] = (hx * hx + hz * hz) * 1.000001;
     const r = Math.sqrt(F[q + 4]) + 1e-6, x = B[n], z = B[n + 1];
     const a = caja[c] = Math.floor((x - r) / C), b = caja[c + 1] = Math.floor((x + r) / C), d = caja[c + 2] = Math.floor((z - r) / C), e = caja[c + 3] = Math.floor((z + r) / C);
     if (a < i0) i0 = a; if (b > i1) i1 = b; if (d < j0) j0 = d; if (e > j1) j1 = e;
   }
+  yield;
   const ancho = N ? i1 - i0 + 1 : 0, alto = N ? j1 - j0 + 1 : 0, parte = new Int32Array(ancho * alto + 1);
-  for (let c = 0; c < N * 4; c += 4) for (let i = caja[c] - i0; i <= caja[c + 1] - i0; i++) for (let j = caja[c + 2] - j0; j <= caja[c + 3] - j0; j++) parte[i * alto + j]++;
+  for (let c = 0; c < N * 4; c += 4) { if (c % 32768 === 0) yield; for (let i = caja[c] - i0; i <= caja[c + 1] - i0; i++) for (let j = caja[c + 2] - j0; j <= caja[c + 3] - j0; j++) parte[i * alto + j]++; }
   for (let k = 1; k <= ancho * alto; k++) parte[k] += parte[k - 1];
+  yield;
   const huellas = new Int32Array(parte[ancho * alto]);
-  for (let c = 0; c < N * 4; c += 4) for (let i = caja[c] - i0; i <= caja[c + 1] - i0; i++) for (let j = caja[c + 2] - j0; j <= caja[c + 3] - j0; j++) huellas[--parte[i * alto + j]] = (c / 4) * 6;
+  for (let c = 0; c < N * 4; c += 4, c % 32768 === 0 && (yield)) for (let i = caja[c] - i0; i <= caja[c + 1] - i0; i++) for (let j = caja[c + 2] - j0; j <= caja[c + 3] - j0; j++) huellas[--parte[i * alto + j]] = (c / 4) * 6;
   const toca = (x, z, yo) => {
     const i = Math.floor(x / C) - i0, j = Math.floor(z / C) - j0; if (!(i >= 0 && j >= 0 && i < ancho && j < alto)) return false;
     for (let k = parte[i * alto + j], fin = parte[i * alto + j + 1]; k < fin; k++) {
