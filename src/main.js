@@ -293,6 +293,7 @@ vec3 CustomToneMapping(vec3 color) {
   scene.add(vida.group);
   const letreros = new Letreros({ env: env.uniforms, hf, props, renderer, liviano: quality.tier !== 'hi' }); // placas de calle y señales de tránsito
   scene.add(letreros.group);
+  if (monumentos) monumentos.letreros = () => letreros.lista; // nada queda metido en un poste de letrero
   // el letrero chico de destino de letreros.js no se repite donde va el grande
   if (autopistas) { const s0 = letreros._senal.bind(letreros); letreros._senal = (o) => (o.k !== 5 && o.k !== 7 ? s0(o) : !autopistas.items ? undefined : autopistas.anuncia(o.x, o.z) ? null : s0(o)); }
   scene.add(armas.group, plazaNunoa.group); vida.extras.push((x, z, y) => plazaNunoa.choca(x, z, y));

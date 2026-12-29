@@ -2,10 +2,7 @@
 // por vértice posición, normal, color (lineal), modo y cuatro números de animación. Ejes propios: x a lo ancho, y arriba,
 // z hacia el frente. Nada copia una obra ni el parecido de una persona: son siluetas y formas genéricas.
 import * as F from './monumentos_datos.js';
-
-export const PASO = 14; // números por vértice
-export const [LISO, CHILE, GOTA, AGUA, LLAMA, REMOLINO, TEXTO, PANO, PAPEL] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-export const VIENTO = [0.83, -0.56]; // hacia dónde flamean las banderas: al nororiente, el viento de la tarde
+import { PASO, LISO, CHILE, GOTA, AGUA, LLAMA, REMOLINO, PANO, PAPEL, VIENTO } from './monumentos_datos.js';
 
 const PIE = [0.30, 0.28, 0.245], PIE2 = [0.21, 0.19, 0.17], GRA = [0.17, 0.16, 0.155], GRA2 = [0.34, 0.31, 0.29], HORM = [0.36, 0.35, 0.33], HORM2 = [0.25, 0.245, 0.235];
 const FIERRO = [0.028, 0.030, 0.033], GALV = [0.30, 0.31, 0.32], BLANCO = [0.66, 0.66, 0.63], NEGRO = [0.012, 0.012, 0.014], PLACA = [0.095, 0.062, 0.028], LETRA = [0.42, 0.33, 0.17];
@@ -15,12 +12,17 @@ const PINTURA = [[0.33, 0.30, 0.25], [0.23, 0.070, 0.022], [0.38, 0.37, 0.35], [
 const FLOR = [[0.62, 0.02, 0.015], [0.85, 0.55, 0.01], [0.80, 0.78, 0.74], [0.25, 0.04, 0.36], [0.78, 0.12, 0.26], [0.88, 0.22, 0.01]];
 const VIVOS = [[0.02, 0.30, 0.50], [0.75, 0.06, 0.05], [0.85, 0.52, 0.02], [0.05, 0.36, 0.12], [0.82, 0.80, 0.74], [0.80, 0.16, 0.34], [0.36, 0.05, 0.40], [0.85, 0.25, 0.01]];
 
+// Un solo búfer que se reutiliza: armar una cosa no deja arreglos grandes tirados (la limpieza de memoria se notaba).
+const BUF = new Float32Array(1 << 20);
 export class Molde {
-  constructor() { this.a = []; this.marco(0, 0, 0, 0); this.placa = null; }
+  constructor() { this.a = BUF; this.n = 0; this.marco(0, 0, 0, 0); this.placa = null; }
   marco(x, y, z, rumbo) { this.x = x; this.y = y; this.z = z; this.co = Math.cos(rumbo); this.si = Math.sin(rumbo); }
   w(p) { return [this.x + p[0] * this.co + p[2] * this.si, this.y + p[1], this.z - p[0] * this.si + p[2] * this.co]; }
   wn(n) { return [n[0] * this.co + n[2] * this.si, n[1], -n[0] * this.si + n[2] * this.co]; }
-  v(p, n, c, modo = LISO, a0 = 0, a1 = 0, a2 = 0, a3 = 0) { this.a.push(p[0], p[1], p[2], n[0], n[1], n[2], c[0], c[1], c[2], modo, a0, a1, a2, a3); }
+  v(p, n, c, modo = LISO, a0 = 0, a1 = 0, a2 = 0, a3 = 0) {
+    const a = this.a, i = this.n; if (i + PASO > a.length) return;
+    a[i] = p[0]; a[i + 1] = p[1]; a[i + 2] = p[2]; a[i + 3] = n[0]; a[i + 4] = n[1]; a[i + 5] = n[2]; a[i + 6] = c[0]; a[i + 7] = c[1]; a[i + 8] = c[2]; a[i + 9] = modo; a[i + 10] = a0; a[i + 11] = a1; a[i + 12] = a2; a[i + 13] = a3; this.n = i + PASO;
+  }
   tri(a, b, c, col, modo = LISO, A = null, B = null, C = null) {
     const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
     const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, N = this.wn([n[0] / l, n[1] / l, n[2] / l]);
@@ -299,16 +301,23 @@ function pileta(M, o, nivel, liviano, poligono) {
 function bici(M, x, color, nivel, publica) {
   const R = 0.33, Y = 0.34, W = [-0.52, 0.52];
   if (nivel === 1) { for (const z of W) M.quad([x, Y - R, z - R * 0.8], [x, Y - R, z + R * 0.8], [x, Y + R * 0.7, z + R * 0.8], [x, Y + R * 0.7, z - R * 0.8], NEGRO); M.barra([x, 0.55, -0.5], [x, 0.62, 0.45], 0.09, color); M.barra([x, 0.4, 0], [x, 0.9, -0.2], 0.05, color); return; }
+  // en las estaciones hay hasta 20 juntas: cuadro de tiras planas y ruedas de menos lados
+  const tira = (p, q, g) => { const dy = q[1] - p[1], dz = q[2] - p[2], l = Math.hypot(dy, dz) || 1, a = (-dz / l) * g * 0.5, b = (dy / l) * g * 0.5; M.quad([x, p[1] - a, p[2] - b], [x, p[1] + a, p[2] + b], [x, q[1] + a, q[2] + b], [x, q[1] - a, q[2] - b], color); };
   for (const z of W) {
-    const k = 10, p = (i, r) => { const a = (i / k) * 6.2832; return [x, Y + Math.sin(a) * r, z + Math.cos(a) * r]; };
+    const k = publica === 1 ? 7 : 10, p = (i, r) => { const a = (i / k) * 6.2832; return [x, Y + Math.sin(a) * r, z + Math.cos(a) * r]; };
     for (let i = 0; i < k; i++) M.quad(p(i, R), p(i + 1, R), p(i + 1, R - 0.055), p(i, R - 0.055), publica === 2 ? BLANCO : NEGRO);
   }
   const eje = [x, 0.32, -0.08], asiento = [x, 0.78, -0.22], cuello = [x, 0.78, 0.34], g = publica === 1 ? 0.055 : 0.032;
+  if (publica === 1) {
+    for (const [p, q] of [[[x, Y, -0.52], eje], [[x, Y, -0.52], asiento], [eje, asiento], [eje, cuello], [[x, 0.5, -0.14], cuello], [cuello, [x, Y, 0.52]], [cuello, [x, 0.98, 0.3]]]) tira(p, q, 0.06);
+    M.quad([x - 0.24, 0.98, 0.26], [x + 0.24, 0.98, 0.26], [x + 0.24, 1.01, 0.3], [x - 0.24, 1.01, 0.3], NEGRO);
+    M.quad([x - 0.05, 0.84, -0.38], [x + 0.05, 0.84, -0.38], [x + 0.05, 0.84, -0.12], [x - 0.05, 0.84, -0.12], NEGRO); M.caja(x, 0.64, 0.56, 0.3, 0.17, 0.22, GRIS);
+    return;
+  }
   M.barra([x, Y, -0.52], eje, g * 0.7, color); M.barra([x, Y, -0.52], asiento, g * 0.7, color); M.barra(eje, asiento, g, color); M.barra(eje, cuello, g * 1.2, color);
-  M.barra(publica === 1 ? [x, 0.5, -0.14] : asiento, cuello, g, color); M.barra(cuello, [x, Y, 0.52], g * 0.8, color); M.barra(cuello, [x, 0.98, 0.3], 0.028, publica === 2 ? BLANCO : GRIS);
+  M.barra(asiento, cuello, g, color); M.barra(cuello, [x, Y, 0.52], g * 0.8, color); M.barra(cuello, [x, 0.98, 0.3], 0.028, publica === 2 ? BLANCO : GRIS);
   M.barra([x - 0.24, 0.99, 0.28], [x + 0.24, 0.99, 0.28], 0.032, publica === 2 ? BLANCO : NEGRO);
   M.caja(x, 0.83, -0.25, 0.1, 0.05, 0.26, publica === 2 ? BLANCO : NEGRO); M.barra(asiento, [x, 0.85, -0.24], 0.025, GRIS);
-  if (publica === 1) { M.caja(x, 0.64, 0.56, 0.3, 0.17, 0.22, GRIS); M.quad([x - 0.05, 0.68, -0.66], [x + 0.05, 0.68, -0.66], [x + 0.05, 0.7, -0.4], [x - 0.05, 0.7, -0.4], color); }
 }
 function estacion(M, o, nivel) {
   const n = o.e, x0 = -((n - 1) * 0.75) / 2, hx = (n * 0.75) / 2 + 0.7;
@@ -316,8 +325,8 @@ function estacion(M, o, nivel) {
   M.caja(0, -0.15, 0.55, n * 0.75, 0.21, 0.2, GRIS);
   for (let i = 0; i < n; i++) {
     const x = x0 + i * 0.75;
-    M.caja(x + 0.14, 0, 0.68, 0.09, 0.72, 0.14, GRIS); if (!nivel) M.caja(x + 0.14, 0.72, 0.68, 0.11, 0.09, 0.16, NARANJO);
-    if (F.azar(o.x, o.z, 30 + i) < 0.72) bici(M, x, NARANJO, nivel, 1);
+    M.caja(x + 0.14, 0, 0.68, 0.09, 0.78, 0.14, GRIS); if (!nivel) M.quad([x + 0.09, 0.66, 0.607], [x + 0.19, 0.66, 0.607], [x + 0.19, 0.76, 0.607], [x + 0.09, 0.76, 0.607], NARANJO);
+    if (F.azar(o.x, o.z, 30 + i) < 0.68) bici(M, x, NARANJO, nivel, 1);
   }
   M.caja(hx - 0.2, 0, 0, 0.46, 1.5, 0.14, GRIS); M.caja(hx - 0.2, 1.5, 0, 0.46, 0.6, 0.14, NARANJO);
   for (const s of [1, -1]) M.quad([hx - 0.2 - s * 0.16, 0.9, s * 0.072], [hx - 0.2 + s * 0.16, 0.9, s * 0.072], [hx - 0.2 + s * 0.16, 1.36, s * 0.072], [hx - 0.2 - s * 0.16, 1.36, s * 0.072], BLANCO);
@@ -369,7 +378,7 @@ function flores(M, o, nivel, poligono, y) {
   if (nivel === 2) return;
   const x0 = Math.min(...P.map((p) => p[0])), x1 = Math.max(...P.map((p) => p[0])), z0 = Math.min(...P.map((p) => p[1])), z1 = Math.max(...P.map((p) => p[1]));
   const en = (x, z) => P.reduce((s, a, i) => { const b = P[(i + 1) % P.length]; return (a[1] > z) !== (b[1] > z) && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0] ? !s : s; }, false);
-  const paso = Math.max(nivel ? 1.1 : 0.36, Math.sqrt(((x1 - x0) * (z1 - z0)) / (nivel ? 40 : 200))), uno = Math.floor(F.azar(o.x, o.z, 4) * 6);
+  const paso = Math.max(nivel ? 1.1 : 0.36, Math.sqrt(((x1 - x0) * (z1 - z0)) / (nivel ? 40 : 180))), uno = Math.floor(F.azar(o.x, o.z, 4) * 6);
   let k = 0;
   for (let x = x0 + paso / 2; x < x1; x += paso) for (let z = z0 + paso / 2; z < z1; z += paso, k++) {
     const px = x + (F.azar(o.x, k, 1) - 0.5) * paso * 0.7, pz = z + (F.azar(o.z, k, 2) - 0.5) * paso * 0.7;
@@ -513,6 +522,6 @@ function plano(M, z, x0, y0, w, h, o) {
 }
 // Escala alrededor del eje, con la base en y0: para las figuras sobre su pedestal.
 function escala(M, y0, k, hacer) {
-  const desde = M.a.length, { x, y, z } = M; hacer();
-  for (let i = desde; i < M.a.length; i += PASO) { M.a[i] = x + (M.a[i] - x) * k; M.a[i + 1] = y + y0 + (M.a[i + 1] - y) * k; M.a[i + 2] = z + (M.a[i + 2] - z) * k; }
+  const desde = M.n, { x, y, z } = M; hacer();
+  for (let i = desde; i < M.n; i += PASO) { M.a[i] = x + (M.a[i] - x) * k; M.a[i + 1] = y + y0 + (M.a[i + 1] - y) * k; M.a[i + 2] = z + (M.a[i + 2] - z) * k; }
 }

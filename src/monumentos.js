@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { CELL as CAMINO } from './overlay.js';
 import * as F from './monumentos_datos.js';
-import { Molde, PASO, VIENTO, TEXTO, arma } from './monumentos_formas.js';
+const { PASO, VIENTO, TEXTO } = F; // las formas (monumentos_formas.js) se piden recién al jugar
 
 const CELDA = 128, BUSCA = 16, PLAZO = 1.8, MOVER = 6, LEJOS_ORIGEN = 1500; // m, ms por cuadro, m para revisar y para cambiar el origen
 // hasta dónde llega cada nivel (cerca, medio, lejos) y lo alto, en m; [calidad alta, liviana]
@@ -126,8 +126,8 @@ export class Monumentos {
     this.trozos = new Trozos(VERTICES[q], new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }));
     this.group = new THREE.Group(); this.group.name = 'monumentos'; this.group.add(this.trozos.malla);
     this.celdas = new Map(); this.rejilla = new Map(); this.zonas = new Set(); this.index = null;
-    this.hechos = new Set(); this.cola = []; this.cx = this.cz = this.ox = this.oz = 1e9; this.cambio = false; this.cuando = 0;
-    this.veredas = null; this.piso = null; this.urban = null; this.tapa = null; this.postes = null; this.alLlegar = null;
+    this.formas = this.pidiendo = null; this.hechos = new Set(); this.cola = []; this.cx = this.cz = this.ox = this.oz = 1e9; this.cambio = false; this.cuando = 0;
+    this.veredas = null; this.piso = null; this.urban = null; this.tapa = null; this.postes = null; this.letreros = null; this.alLlegar = null;
     this.placas = Array.from({ length: PLACAS }, () => ({ o: null, k: -1, texto: '' })); this.letreo = null;
     this.stats = { cosas: 0, vertices: 0, peor: 0, armadas: 0 };
     fetch(new URL('../data/monumentos/index.json', import.meta.url)).then((r) => (r.ok ? r.json() : [])).catch(() => []).then((l) => { this.index = new Set(l); });
@@ -185,6 +185,7 @@ export class Monumentos {
   // ---------- cada cuadro ----------
   update(camera) {
     if (!this.index) return;
+    if (!this.formas) { if (!this.pidiendo) this.pidiendo = import('./monumentos_formas.js').then((m) => { this.formas = m; this.cambio = true; }).catch((e) => { console.warn('[monumentos]', e); this.pidiendo = null; }); return; }
     const x = camera.position.x, z = camera.position.z, t0 = performance.now();
     if (this.cambio || Math.abs(x - this.cx) > MOVER || Math.abs(z - this.cz) > MOVER || t0 - this.cuando > 2000) this._revisa(x, z, t0);
     else if (this.cola.length) this._avanza(t0 + PLAZO);
@@ -222,7 +223,7 @@ export class Monumentos {
         const d = Math.hypot(o.x - x, o.z - z), n = this._nivel(o, d);
         if (n < 0) continue;
         // el relieve de cerca se termina de tallar después: si el suelo cambió, se rehace
-        if (n !== o.nivel || (n === 0 && o.n && Math.abs(this.cota(o.x, o.z) - o.yc) > 0.06)) { o.d = d; o.quiere = n; cola.push(o); }
+        if (n !== o.nivel || (n === 0 && o.n && (this._esquiva(o) || Math.abs(this.cota(o.x, o.z) - o.yc) > 0.06))) { o.d = d; o.quiere = n; cola.push(o); }
       }
     }
     cola.sort((a, b) => b.d - a.d); this.cola = cola; // se saca del final: primero lo cercano
@@ -244,19 +245,26 @@ export class Monumentos {
     this.stats.cosas = this.hechos.size; this.stats.vertices = this.trozos.tope;
   }
 
-  // Si un poste del camino (que se pone al caminar) quedó metido, la cosa se corre lo justo, una sola vez.
+  // Los postes del camino y de los letreros se ponen al caminar. Si uno quedó metido, la cosa se corre hacia atrás lo justo
+  // (su frente mira a la calle: así nunca va a parar a la calzada). Devuelve si se movió.
   _esquiva(o) {
-    if (o.movido || !this.postes) return;
-    const celdas = this.postes(); if (!celdas) return;
-    const r = Math.min(1.4, Math.min(...F.huella(o))) + 0.2;
-    let c = null;
-    for (const q of celdas.values()) if (o.x >= q.x0 && o.z >= q.z0 && o.x < q.x0 + CAMINO && o.z < q.z0 + CAMINO) { c = q; break; }
-    if (!c || !c.postes) return; // todavía no está puesta esa parte del camino
-    for (const l of c.postes.values()) for (const p of l) {
-      const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz);
-      if (d < r) { const k = (r - d) / (d || 1); o.x += (d ? dx : r) * k; o.z += dz * k; o.sol = null; }
+    if (o.c === F.PILETA || o.c === F.FLORES) return false;
+    let movio = false;
+    const [hx, hz] = F.huella(o), c = Math.cos(o.a), s = Math.sin(o.a);
+    const uno = (x, z) => {
+      if (Math.abs(x - o.x) > 12 || Math.abs(z - o.z) > 12) return;
+      const [u, v] = this._local(o, x, z);
+      if (Math.abs(u) >= hx + 0.1 || Math.abs(v) >= hz + 0.1) return;
+      const atras = hz + 0.15 - v; if (atras > 2.4) return;
+      o.x -= s * atras; o.z -= c * atras; o.sol = null; movio = true;
+    };
+    const celdas = this.postes && this.postes();
+    if (celdas) for (const q of celdas.values()) {
+      if (!q.postes || o.x < q.x0 - 2 || o.z < q.z0 - 2 || o.x >= q.x0 + CAMINO + 2 || o.z >= q.z0 + CAMINO + 2) continue;
+      for (const l of q.postes.values()) for (const p of l) uno(p.x, p.z);
     }
-    o.movido = true;
+    if (this.letreros) for (const l of this.letreros()) if (l.p) uno(l.p.x, l.p.z);
+    return movio;
   }
 
   _arma(o, nivel) {
@@ -272,13 +280,13 @@ export class Monumentos {
       o.hondo = y - lo + 0.15;
     }
     o.y = y;
-    const M = new Molde(); M.marco(o.x - this.ox, y, o.z - this.oz, o.a);
+    const M = new this.formas.Molde(); M.marco(o.x - this.ox, y, o.z - this.oz, o.a);
     const co = Math.cos(o.a), si = Math.sin(o.a);
-    arma(M, o, nivel, { liviano: this.liviano, poligono: (P) => THREE.ShapeUtils.triangulateShape(P.map((p) => new THREE.Vector2(p[0], p[1])), []), y: (u, v) => this.cota(o.x + u * co + v * si, o.z - u * si + v * co) - y });
-    const n = M.a.length / PASO;
+    this.formas.arma(M, o, nivel, { liviano: this.liviano, poligono: (P) => THREE.ShapeUtils.triangulateShape(P.map((p) => new THREE.Vector2(p[0], p[1])), []), y: (u, v) => this.cota(o.x + u * co + v * si, o.z - u * si + v * co) - y });
+    const n = M.n / PASO;
     if (!n) return;
     const k = this.trozos.pide(n); if (k < 0) return;
-    o.of = k; o.n = n; o.placa = M.placa; this.trozos.escribe(k, M.a); this.stats.armadas++;
+    o.of = k; o.n = n; o.placa = M.placa; this.trozos.escribe(k, M.a.subarray(0, M.n)); this.stats.armadas++;
   }
 
   // ---------- nombres en las placas ----------

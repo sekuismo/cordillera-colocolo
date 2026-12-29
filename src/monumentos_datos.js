@@ -2,6 +2,9 @@
 // formato, huella en el suelo y sólidos para chocar.
 
 export const ZONA = 4096; // m
+export const PASO = 14; // números por vértice de un Molde (monumentos_formas.js)
+export const [LISO, CHILE, GOTA, AGUA, LLAMA, REMOLINO, TEXTO, PANO, PAPEL] = [0, 1, 2, 3, 4, 5, 6, 7, 8]; // modos del sombreador
+export const VIENTO = [0.83, -0.56]; // hacia dónde flamean las banderas: al nororiente, el viento de la tarde
 export const [ESTATUA, BUSTO, ESCULTURA, PLACA, PIEDRA, MURO, OBELISCO, CRUZ, GHOST, ANIMITA, PILETA, MASTIL,
   BICI_PUB, BICI_FIERRO, PUNTO, SOS, BEBEDERO, MESA, JARDINERA, FLORES, TECHO, AVION, CANON, RELOJ, PANEL, BANO] = Array.from({ length: 26 }, (_, i) => i);
 export const NOMBRES = ['estatua', 'busto', 'escultura', 'placa', 'piedra', 'muro', 'obelisco', 'cruz', 'ghost_bike', 'animita', 'pileta', 'mastil',
