@@ -150,7 +150,6 @@ body.quiz #crosshair { display: block; }
 #guia-list button:hover { border-color: var(--ochre); color: var(--ochre); }
 
 #map-wrap { position: relative; border-radius: 10px; overflow: hidden; line-height: 0; }
-#bigmap { width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 190px - var(--sat) - var(--sab)); display: block; margin: 0 auto; cursor: crosshair; touch-action: none; }
 #map-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; min-height: 34px; color: var(--dim); font-size: 12.5px; }
 #map-go, #start { background: var(--ochre); color: #1c1407; font-weight: 700; border-radius: 10px; padding: 8px 14px; white-space: nowrap; }
 
@@ -208,7 +207,6 @@ body.quiz #crosshair { display: block; }
   #jump { bottom: calc(80px + var(--sab)); width: 58px; height: 58px; }
   .panel { left: auto; right: calc(12px + var(--sar)); top: calc(50px + var(--sat)); width: min(380px, 62vw); max-height: calc(100dvh - 60px - var(--sat) - var(--sab)); }
   .panel.wide { width: min(520px, 72vw); }
-  #bigmap { max-height: calc(100dvh - 150px - var(--sat) - var(--sab)); }
   #intro { padding: 10px; } #intro h1 { font-size: 50px; margin: 2px 0 6px; } .lead { font-size: 14px; margin-bottom: 12px; } #start { padding: 10px 22px; font-size: 15px; margin-top: 2px; }
 }
 /* ---------- animales, habilidad y sonido ---------- */

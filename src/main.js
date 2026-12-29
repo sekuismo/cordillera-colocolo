@@ -90,12 +90,13 @@ import { ESRI_KEY } from './config.js';
 import { cargarBorde } from './borde.js';
 import { sinFalsas } from './no_construccion.js';
 import { turno } from './turno.js';
+import { CalleViva } from './calle_viva.js';
 
 const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26hh';
+const VERSION = '2026-12-26hk';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -428,6 +429,14 @@ vec3 CustomToneMapping(vec3 color) {
        c = hitos.choca(p[0], p[1], y); return urban ? urban.collide(c[0], c[1], y) : c; };
   // ¿Hay camino de vehículos bajo las patas? (calles, rutas y huellas; los senderos no cuentan.) Turbo e Híper dependen de esto.
   player.road = (x, z) => { if (urban && urban.dentro(x, z)) return urban.via(x, z); const s = props.streets.nearest(x, z, 16); return !!s && s.d < s.hw + 4.5; };
+  // La calle más cercana a un punto del mapa (hasta max metros): al viajar se llega ahí y no a un patio entre muros.
+  player.calle = (x, z, max = 120) => {
+    for (let r = 0; r <= max; r += 20) for (let k = 0; k < (r ? 12 : 1); k++) {
+      const a = (k / 12) * Math.PI * 2, qx = x + Math.sin(a) * r, qz = z + Math.cos(a) * r, s = props.streets.nearest(qx, qz, 24); if (!s) continue;
+      const c = { x: qx - s.px, z: qz - s.pz, yaw: Math.atan2(s.tx, s.tz) }; if (player.road(c.x, c.z)) return c;
+    }
+    return null;
+  };
   // Veredas fuera del centro y de las teselas: si no están los datos, el juego sigue igual.
   const veredas = await fetch(new URL('../data/veredas/indice.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null)
     .then((indice) => (indice ? new Veredas({ base: new URL('../data/veredas/', import.meta.url), indice, hf, env: env.uniforms, shadowTex: shadows.tex, manifest,
@@ -546,6 +555,10 @@ vec3 CustomToneMapping(vec3 color) {
     const nombres = () => { labels.items = labels.items.filter((l) => l.kind !== 'feria'); const hh = (h) => `${Math.floor(h)}${h % 1 ? ':' + String(Math.round((h % 1) * 60)).padStart(2, '0') : ''}`; labels.add(ferias.lista.filter((q) => ferias.hoy(q)).map((q) => ({ kind: 'feria', name: ferias.rotulo(q), note: `${ferias.semana}, ${hh(q.h0)} a ${hh(q.h1)}`, x: q.x, z: q.z, range: 450, lift: 7 }))); };
     ferias.listo.then(nombres); ferias.alCambiar = nombres;
   }
+  // número de casa, medidores, carteles, tapas, bolsas, afiches y demás detalles chicos (src/calle_viva.js); ?calle=0 los apaga
+  const calle = new URLSearchParams(location.search).get('calle') !== '0' ? new CalleViva({ hf, manifest, env, shadowTex: shadows.tex, props, veredas, roadside, objetos, liviano: quality.tier !== 'hi',
+    excluye: (x, z) => !!equip?.edificio(x, z, 0.3) || obras2.some((o) => o.arbol(x, z)) || !!ferias?.tapa(x, z) || armas.dentro(x, z) || plazaNunoa.dentro(x, z) || puentePiso.pisado(x, z) || (!!cuadra && cuadra.tapa(x, z, true)) }) : null;
+  if (calle) { scene.add(calle.group); const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return calle.choca(c[0], c[1], y); }; }
   if (campo) {
     const { collide, airWalls } = player;
     player.collide = (x, z, y) => { const c = collide(x, z, y); return campo.choca(c[0], c[1], y); };
@@ -730,6 +743,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (infra) infra.update(camera);
     defensas?.update(camera);
     objetos?.update(camera);
+    if (started) calle?.update(camera);
     vivas?.update(camera);
     autopistas?.update(camera);
     fauna?.update(camera, player, dt);
@@ -863,6 +877,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.equip = equip;
   window.__juego.estac = estac;
   window.__juego.ferias = ferias;
+  window.__juego.calle = calle;
   window.__juego.campo = campo;
   window.__juego.plazas = plazas; window.__juego.altura = altura;
   window.__juego.cerros = cerros;

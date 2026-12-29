@@ -85,14 +85,8 @@ export class Pausa {
     const a = document.activeElement;
     if (a?.type === 'range') { const paso = Math.max(+a.step || 0, (a.max - a.min) / 20); a.value = +a.value + d * paso; a.dispatchEvent(new Event('input', { bubbles: true })); a.dispatchEvent(new Event('change', { bubbles: true })); } else this._mueve(d);
   }
-  // En el mapa, la cruceta salta al destino permitido más cercano en esa dirección, y A viaja.
-  _mapa(dx, dz) {
-    const u = this.ui, m = u.m.core, desde = u.target || this.player, big = $('#bigmap'), r = big.getBoundingClientRect();
-    const L = u.labels.items.filter((t) => !t.far && t.group === 'localidades' && t.rank <= 2 && t.x > 0 && t.z > 0 && t.x < m.sizeX && t.z < m.sizeZ).concat(u.lugares.filter((l) => u.seen.has(l.id)));
-    let mejor = null, bc = Infinity;
-    for (const t of L) { const x = t.x - desde.x, z = t.z - desde.z, a = x * dx + z * dz, b = Math.abs(x * dz - z * dx); if (a < 400 || b > a * 1.2) continue; const c = a + b * 2; if (c < bc) { bc = c; mejor = t; } }
-    if (mejor) big.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.left + (mejor.x / m.sizeX) * r.width, clientY: r.top + (mejor.z / m.sizeZ) * r.height }));
-  }
+  // En el mapa, la cruceta salta al pueblo o lugar más cercano en esa dirección, y A viaja.
+  _mapa(dx, dz) { this.ui.mapa?.salta(dx, dz); }
   _control() {
     const g = this.input._pad(); if (!g) return;
     const b = g.buttons, P = this.input.padPrev, ax = g.axes, t = real(), down = (i) => !!b[i] && (b[i].pressed || b[i].value > 0.5);
