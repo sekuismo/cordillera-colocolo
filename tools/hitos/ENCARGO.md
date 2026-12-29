@@ -1,0 +1,42 @@
+Trabajas en un juego web estático (módulos ES, three.js r170, WebGL2, sin build) que recrea Santiago de Chile y la Región Metropolitana lo más parecido posible. Se recorre a pie. Escribe todo en español de Chile, claro y corto (comentarios, informe, commits).
+
+TU TAREA: que los edificios y lugares que TODO santiaguino reconoce tengan su forma propia. Hoy solo la tienen los 9 de `HITOS` en `src/city.js` (Costanera, Titanium, Entel, Telefónica, La Moneda, Estadio Nacional, Bahá'í, la Virgen y el Templo Votivo), la zona del centro que cubre `src/urban.js`, el cerro Santa Lucía y la cumbre del San Cristóbal (`src/cerros.js`), la Estación Central, el aeropuerto y la Estación Mapocho. El resto son cajas con ventanas o casas.
+
+PARTIDA
+1. `git fetch origin && git checkout -B claude/nube-hitos origin/claude/nube-hitos && git merge origin/main`. Trabaja y empuja solo a `claude/nube-hitos`. Commits chicos y push seguido, para que no se pierda nada.
+2. Lee `tools/hitos/LEEME.md` y `tools/hitos/hitos_osm.json.gz` (contornos, partes con altura y etiquetas de OpenStreetMap).
+3. Mira cómo se hace hoy: `src/city.js` (HITOS, `city.huellas`, skyline), `src/equipamiento.js` y `src/equipamiento_formas.js` (edificios por contorno, casas que se quitan y se declaran, datos por zona: es el mejor patrón), `src/aeropuerto.js`, `src/rieles.js` (nave de la Estación Central), `src/hitos_pueblo.js`, `src/monumentos.js`, `src/urban.js` (`dentro`: lo que caiga ahí ya está hecho, sáltalo salvo que hoy se vea como caja lisa).
+
+LISTA, en orden de importancia (confirma cada uno en el archivo de OSM por nombre y contorno; si no está o no calza, sáltalo y anótalo)
+1. Estadios y canchas grandes: Estadio Nacional (mejorarlo: anillo de graderías, marquesina del lado poniente, torres de luz, explanada y rejas), Monumental, Santa Laura, San Carlos de Apoquindo (Claro Arena, techado), Bicentenario de La Florida, Movistar Arena (cúpula rebajada), Velódromo, Club Hípico (tribunas antiguas y pistas), Hipódromo Chile, medialunas grandes.
+2. Parques y ciencia: Fantasilandia (montañas rusas siguiendo su trazado de OSM, rueda, torre, cierro), cúpula del Planetario, Museo Interactivo Mirador, Zoológico, Parque O'Higgins (elipse, pueblito), Quinta Normal (museo de Historia Natural, Artequin de fierro y vidrio, MAC).
+3. Torres y conjuntos que hacen el perfil de la ciudad: Torres de Tajamar, remodelación San Borja, Torres de Carlos Antúnez, Unidad Vecinal Portales, Villa Frei, Villa Olímpica, torres del sector El Golf y Nueva Las Condes (vidrio, coronas y cuerpos inclinados según sus partes), Marriott, Torre Santa María, hotel Sheraton, Territoria 3000, Edificio Consorcio (fachada con enredaderas), Edificio de la Industria, los caracoles comerciales de Providencia y Ñuñoa, CEPAL, Centro de Innovación UC y Torres Siamesas en San Joaquín, campus San Joaquín, Escuela Militar.
+4. Templos: Sacramentinos, Basílica de Lourdes, Basílica del Salvador, Los Dominicos (dos cúpulas de cobre), Recoleta Dominica y Recoleta Franciscana, San Francisco (torre roja) si no la trae `urban.js`, Gratitud Nacional, Monasterio Benedictino, Santa Filomena, catedrales de San Bernardo y Melipilla si están en el área jugable, y las parroquias que son la cara de su plaza (Puente Alto, Maipú antiguo, Ñuñoa, La Florida, Colina, Buin, Isla de Maipo).
+5. Cultura y mercados: Bellas Artes, GAM, Museo de la Memoria (la barra de vidrio verde sobre el agua), Biblioteca de Santiago, Matucana 100, Palacio Cousiño, Teatro Municipal, Mercado Central y Vega Central (galpones y techo), Persa Biobío, Lo Valledor, Casa Central de la Universidad de Chile y de la Católica (con su Cristo arriba), USACH, Teatro Caupolicán, Teatro Coliseo.
+6. Hospitales y otros grandes que se usan como referencia: Clínica Alemana, Clínica Las Condes, Hospital Salvador, Posta Central, Sótero del Río, Barros Luco, Hospital Militar, cárcel de Santiago 1, Casa de Moneda (Quinta Normal), Matadero, viñas con casona (Cousiño Macul, Concha y Toro, Santa Rita).
+
+CÓMO
+- Manda lo que uno reconoce desde la vereda del frente y desde lejos: silueta, techo, ritmo de la fachada, color real, torres, cúpulas, columnas, marquesinas, escalinatas. Usa lo que sabes de cada edificio; si no te acuerdas bien de cómo es, haz la versión sobria que sale de su contorno y sus alturas, y anótalo como dudoso. No inventes un detalle vistoso que no recuerdas.
+- Un juego de piezas reutilizables (cúpula, torre campanario, columnata, frontón, gradería en anillo, marquesina, muro cortina, celosía de fierro, techo en diente de sierra, arcadas) y una ficha por lugar en `src/hitos_fichas.js`; las piezas en `src/hitos_formas.js` y el módulo en `src/hitos.js`. Entre 800 y 8.000 triángulos por lugar de cerca, 200 a 600 de lejos; los que se ven desde los cerros mantienen la versión simple a cualquier distancia.
+- Donde pongas uno, no se dibujan la casa, la torre del skyline ni el edificio de equipamiento que había: decláralos en los datos, zona por zona. El jugador choca con los muros y no puede quedar encerrado; los accesos abiertos (portales, explanadas) se caminan.
+- El nombre va en la etiqueta que ya usa el juego para los hitos y, si el edificio lo tiene escrito en la fachada, en letras simples sin logo.
+- Cada lugar terminado se mira de frente, en escorzo y de lejos antes de pasar al siguiente. Mejor 25 que se reconozcan altiro que 70 a medias.
+
+El interruptor es `?hitos=0`; los datos, en `data/hitos/` (hasta 400 KB); tu carpeta de herramientas, `tools/hitos/`.
+
+REGLAS
+- Trabajo aditivo: no rehagas ni muevas lo aprobado. Un interruptor en la dirección (abajo dice cuál) deja todo como antes. Lejos de lo nuevo, el juego queda igual.
+- Es peor algo inventado que algo que falta: posiciones, contornos y nombres son de OpenStreetMap; lo demás es supuesto y se dice en el informe. Sin logos ni marcas.
+- Lo mismo da siempre el mismo resultado (semilla fija por lugar).
+- Nada sobre calzada, vereda, vía, cancha, monumento, estacionamiento, edificio de `equipamiento.js`, feria ni dentro de una casa, salvo lo que se reemplaza y se declara. Lo revisa un programa en TODOS los lugares.
+- RENDIMIENTO, tan importante como el parecido (tiene que andar bien en un notebook con gráfica Intel): a lo más 2 órdenes de dibujo nuevas; versión simple de lejos; armado repartido con `src/turno.js`, tope 2 ms por cuadro; nada de objetos nuevos por cuadro; nada nuevo antes del botón de jugar salvo un índice de pocos KB. Nunca `gl.getParameter`, `renderer.copyTextureToTexture` ni lecturas de la gráfica en pleno juego: para subir una imagen a una textura usa `src/sube.js`. En el vértice escribe `gl_Position.z = 0.0` si el píxel pone `gl_FragDepth` (mira `PROFUNDO_FRAG` en `src/shaders.js` y cómo lo usa `src/monumentos.js`).
+- No toques `version.json`, `archivos.json`, `index.html` ni `sw.js`. Sin dependencias nuevas. Sin datos personales, correos ni rutas de tu máquina en los archivos. En los programas de Node usa `pathToFileURL(...).href` para los `import()` con ruta: también se corren en Windows.
+- La rama principal cambia seguido: `git merge origin/main` antes de terminar, resuelve lo que choque y deja tus cambios en `main.js` y `props.js` lo más chicos posible.
+
+PRUEBAS
+- Antes de medir, escribe `CRITERIO.md` en tu carpeta de `tools/` con metas objetivas y no las cambies después: lugares puestos sobre el total, choques (0), órdenes y triángulos antes y después en 12 vistas, ms de armado, KB.
+- `node tools/huella/dorada.mjs . salida.json --procesos 3` calcula la huella de casas, cierros y árboles de todas las zonas: solo puede cambiar lo que declares.
+- Con Chromium por software (Playwright, `--use-angle=swiftshader --enable-unsafe-swiftshader`; mira `tools/puentes/capturas.mjs`) saca láminas antes y después a la altura de los ojos y MÍRALAS una por una; corrige lo que se vea raro antes de terminar. Es lo que más importa: tiene que reconocerse altiro. La consola, sin errores.
+- Que cada programa de revisión termine en cerca de un minuto: parte lo lento en pedazos que corran al mismo tiempo.
+
+AL TERMINAR deja `INFORME.md` (corto) en tu carpeta de `tools/`: qué se hizo, tabla del criterio con cumple o no cumple sin adornos, qué es supuesto, qué no se probó, 16 puntos (x, z, hacia dónde mirar en grados, 0 = norte y creciendo hacia el este) para comparar con fotos, y las láminas en JPG liviano. Commit y push. Los mensajes de commit terminan con la línea `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
