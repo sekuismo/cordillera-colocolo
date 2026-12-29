@@ -89,6 +89,7 @@ import { ESRI_KEY } from './config.js';
 import { cargarBorde } from './borde.js';
 import { sinFalsas } from './no_construccion.js';
 import { turno } from './turno.js';
+import { Barrio } from './barrio.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -550,6 +551,10 @@ vec3 CustomToneMapping(vec3 color) {
   // lo de adentro de plazas y parques (data/plazas/); ?plazas=0 lo apaga. Antes de jugar solo pide su índice.
   const plazas = new URLSearchParams(location.search).get('plazas') !== '0' ? new Plazas({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
   if (plazas) { despues.push({ g: plazas.group, padre: scene }); plazas.engancha({ player, props, veredas, canchas, estac, rieles, armas, plazaNunoa, puentePiso, cuadra }); }
+  // la vida alrededor de los locales: cortinas, mercadería, pizarras, carros y muros pintados (src/barrio.js); ?barrio=0 lo apaga
+  const barrio = qf.get('barrio') !== '0' ? new Barrio({ hf, env, shadowTex: shadows.tex, manifest, props, veredas, signs, comercios, letreros, objetos, roadside, dia: qf.get('dia'), liviano: quality.tier !== 'hi',
+    excluye: (x, z) => !!equip?.edificio(x, z, 0.3) || obras2.some((o) => o.arbol(x, z)) || !!ferias?.tapa(x, z) || !!canchas?.ocupado(x, z) || !!estac?.ocupado(x, z) || !!monumentos?.ocupado(x, z) || !!campo?.ocupado(x, z) || armas.dentro(x, z) || plazaNunoa.dentro(x, z) || puentePiso.pisado(x, z) || (!!cuadra && cuadra.tapa(x, z, true)) }) : null;
+  if (barrio) { scene.add(barrio.group); const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return barrio.choca(c[0], c[1], y); }; }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
   const npcs = new Npcs({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, urban, audio });
@@ -779,6 +784,7 @@ vec3 CustomToneMapping(vec3 color) {
       if ((labelTick -= dt) <= 0) { labelTick = 0.25; labels.refresh(camera); }
       labels.update(camera, lastW, lastH);
       letreros.update(dt, player.x, player.z, camera);
+      barrio?.update(camera);
       ui.update(dt, camera);
     }
     frames++; acc += dt;
@@ -859,6 +865,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.estac = estac;
   window.__juego.ferias = ferias;
   window.__juego.campo = campo;
+  window.__juego.barrio = barrio;
   window.__juego.plazas = plazas;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;

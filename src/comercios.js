@@ -458,7 +458,7 @@ export class Comercios {
           pone(bx, y, bz, yaw + Math.PI / 2, bl, bl, s.foto >= 0 ? R.fotoIcono(s.foto) : R.icono(tipo), 0, 1); break;
         }
       }
-      lista.push({ osm: !!s.osm, k: s.k, x, z, nx: w.nx, nz: w.nz, y: g + (frente ? tope / 2 : w.rotulo), suelo: g, w: W, tope, nombrado: !conLetrero, letrero: puesto, ajeno: otro, frente, arco: !!w.arco, clase: w.clase, sinCalle: !!w.sinCalle });
+      lista.push({ s: s.osm || s, osm: !!s.osm, k: s.k, x, z, nx: w.nx, nz: w.nz, y: g + (frente ? tope / 2 : w.rotulo), suelo: g, w: W, tope, nombrado: !conLetrero, letrero: puesto, ajeno: otro, frente, arco: !!w.arco, clase: w.clase, sinCalle: !!w.sinCalle });
     }
     for (const at of [this.iPR, this.iSC, this.iUV]) at.needsUpdate = true;
     this.mesh.geometry.instanceCount = n; this.mesh.visible = n > 0; this.puestos = lista;
