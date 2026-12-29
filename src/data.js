@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { ponerTerraplenes } from './carve.js';
 import { sumarAguas } from './aguas.js';
 import { CUADRAS } from './cuadras_datos.js';
+import { PAQUETES } from './paquete.js';
 
 // ¿Suavizado de bordes (MSAA 4x)? Medido en una gráfica integrada: cada cuadro cuesta ~44 % más con él.
 // Por defecto va apagado en gráficas integradas y en pantallas de alta densidad (donde casi no se nota);
@@ -52,7 +53,7 @@ export async function loadAll(manifest, quality, onProgress) {
   const streets = (manifest.streets || []).filter((s) => s.tiers.includes(quality.tier) && (quality.calles || s.file !== 'streets_res.bin')).map((s) => s.file);
   const tier = manifest.tiers[quality.tier], coreImgFile = quality.xl && tier.imgXL ? tier.imgXL.file : tier.img;
   const files = [tier.dem, coreImgFile, manifest.ctx.dem, manifest.ctx.img, manifest.lines, ...streets];
-  const total = files.reduce((s, f) => s + (manifest.bytes[f] || 0), 0), loaded = {};
+  const total = files.reduce((s, f) => s + (PAQUETES[f] || manifest.bytes[f] || 0), 0), loaded = {};
   const report = (f, n) => { loaded[f] = n; onProgress(Math.min(1, Object.values(loaded).reduce((a, b) => a + b, 0) / total)); };
 
   const worker = new Worker(new URL('./worker.js', import.meta.url));
@@ -63,11 +64,17 @@ export async function loadAll(manifest, quality, onProgress) {
     pending.delete(data.id);
     data.error ? p.reject(new Error(data.error)) : p.resolve(data.result);
   };
-  const viaWorker = (type, file, extra = {}) => new Promise((resolve, reject) => {
+  const pide = (type, file, nombre, extra) => new Promise((resolve, reject) => {
     const id = ++seq; pending.set(id, { resolve, reject, file });
-    const url = new URL(file, base).href; pedidosWorker.push(url);
+    const url = new URL(nombre, base).href; pedidosWorker.push(url);
     worker.postMessage({ id, type, url, ...extra });
   });
+  // Primero el archivo empaquetado (src/paquete.js), si lo hay; si falta o el worker es anterior, el original.
+  const viaWorker = async (type, file, extra = {}) => {
+    if (!PAQUETES[file]) return pide(type, file, file, extra);
+    if (type === 'dem') pedidosWorker.push(new URL('./dem2.wasm', import.meta.url).href);
+    return pide(type, file, file + '.p', extra).catch((e) => { console.warn('[paquete]', file, e); return pide(type, file, file, extra); });
+  };
   const image = async (file) => {
     const res = await fetch(new URL(file, base));
     if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);

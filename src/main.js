@@ -72,6 +72,7 @@ import { Npcs } from './npcs.js';
 import { ESRI_KEY } from './config.js';
 import { cargarBorde } from './borde.js';
 import { sinFalsas } from './no_construccion.js';
+import { bajar } from './paquete.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -156,7 +157,7 @@ vec3 CustomToneMapping(vec3 color) {
   hf.urban = urban;
   const overlay = new Overlay(quality);
   overlay.setLines(data.lines, data.land, manifest.core);
-  fetch(new URL('../data/cruces.bin', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).then((d) => d && overlay.setPasos(d)).catch((e) => console.warn('[cruces]', e)); // pasos de cebra y cruces con semáforo; opcional
+  bajar('cruces.bin').then((d) => overlay.setPasos(d)).catch((e) => console.warn('[cruces]', e)); // pasos de cebra y cruces con semáforo; opcional
   const zones = manifest.zones ? new Zones(manifest, quality) : null;
   if (zones) renderer.initTexture(zones.tex);
   const terrain = new Terrain({ manifest, hf, tex, env: env.uniforms, quality, overlay, zones });

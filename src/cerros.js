@@ -5,6 +5,7 @@
 // su planta de OSM y las proporciones de las fotos. Todo va en una malla por cerro, que se arma al acercarse.
 import { compacta } from './dist.js';
 import * as THREE from 'three';
+import { bajar } from './paquete.js';
 import { SOLID_VERT, SOLID_FRAG } from './roadside.js';
 import { Solidos } from './centros_ski.js';
 import { armaCumbre, cargaCumbre, matasCumbre, nivelaCumbre, ocupadoCumbre, plantaCumbre } from './cumbre.js';
@@ -18,9 +19,9 @@ const VER = 1500, CERCA = 420; // m: hasta dónde se dibuja cada cerro; más cer
 // Carga los datos; sin ellos el juego sigue igual que antes.
 export async function cargarCerros() {
   try {
-    const [j, b] = await Promise.all([...['cerros.json', 'cerros.bin'].map((f) => fetch(new URL('../data/' + f, import.meta.url))), cargaCumbre()]);
-    if (!j.ok || !b.ok) return null;
-    const D = await j.json(), buf = await b.arrayBuffer(), relieves = [];
+    const [j, buf] = await Promise.all([fetch(new URL('../data/cerros.json', import.meta.url)), bajar('cerros.bin'), cargaCumbre()]);
+    if (!j.ok) return null;
+    const D = await j.json(), relieves = [];
     for (const [id, c] of Object.entries(D)) {
       const [x0, z0, w, h] = c.caja, n = w * h, q = new Uint16Array(buf.slice(c.desde, c.desde + n * 2)), y = new Float32Array(n);
       let lo = Infinity, hi = -Infinity; for (let i = 0; i < n; i++) { const v = (y[i] = c.y0 + q[i] / 50); if (v < lo) lo = v; if (v > hi) hi = v; }

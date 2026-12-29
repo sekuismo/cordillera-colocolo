@@ -144,3 +144,5 @@ for (i, j), l in sorted(zonas.items()):
 h = json.dumps({'v': 2, 'zonas': cab, 'quita': quita, 'fuente': 'Contiene datos Copernicus Sentinel modificados 2026; vías, cauces, bosques y edificios © colaboradores de OpenStreetMap (ODbL)'}, ensure_ascii=False).encode()
 sal.write_bytes(gzip.compress(struct.pack('<I', len(h)) + h + cuerpo, 9, mtime=0))
 print(sum(c[2] for c in cab), 'árboles en', len(cab), 'zonas; quita', len(quita), 'del dosel;', sal.stat().st_size // 1024, 'kB')
+import subprocess, pathlib  # rehace los .p que el juego lee
+subprocess.run(['node', str(pathlib.Path(__file__).resolve().parent / 'empaca.mjs')], check=True)

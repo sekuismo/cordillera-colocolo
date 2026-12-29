@@ -8,6 +8,7 @@
 //    el ancho, el alto y el color de la malla que reemplaza. Más allá de 2 km se ralean, sin agrandarse.
 import { primeros } from './dist.js';
 import * as THREE from 'three';
+import { bajar } from './paquete.js';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 
 const ZONA = 4096, LADO = 512, FIN = 4500, PLENO = 2000, POR_CUADRO = 2500;
@@ -15,8 +16,7 @@ const ZONA = 4096, LADO = 512, FIN = 4500, PLENO = 2000, POR_CUADRO = 2500;
 // Opcional: si el archivo no está o viene de otra versión, el juego sigue con los árboles de siempre.
 export async function cargarVerde(liviano) {
   try {
-    const r = await fetch(new URL('../data/cerros_verde.bin', import.meta.url)); if (!r.ok) return null;
-    const b = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    const b = new Uint8Array(await bajar('cerros_verde.bin'));
     const dv = new DataView(b.buffer), n = dv.getUint32(0, true), cab = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n)));
     if (cab.v !== 2) return null;
     const zonas = new Map(); let o = 4 + n;

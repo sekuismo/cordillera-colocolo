@@ -1,6 +1,7 @@
 // Cuadra con la foto como textura del frente: relieve simple (cornisas, vanos hundidos, letreros) y encima la foto enderezada.
 // Fotos de Mapillary, CC BY-SA (ver créditos). La malla sale de arma.py; usa la misma luz, niebla, nieve y noche que cuadra.js.
 import * as THREE from 'three';
+import { bajar } from './paquete.js';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 
 const VERT = /* glsl */ `
@@ -53,7 +54,7 @@ void main() {
 
 export async function carga(Q, c) {
   const t0 = performance.now(), ruta = (f) => new URL(`../data/cuadras/${c.id}${f}`, import.meta.url).href;
-  const [b, img] = await Promise.all([fetch(ruta('.bin')).then((r) => { if (!r.ok) throw new Error('falta ' + r.url); return r.arrayBuffer(); }), new THREE.TextureLoader().loadAsync(ruta(Q.liviana ? '_telefono.webp' : '.webp'))]);
+  const [b, img] = await Promise.all([bajar(`cuadras/${c.id}.bin`), new THREE.TextureLoader().loadAsync(ruta(Q.liviana ? '_telefono.webp' : '.webp'))]);
   img.colorSpace = THREE.SRGBColorSpace; img.anisotropy = Q.aniso;
   // Perfil del suelo a lo largo de la cuadra: el mismo cálculo de cuadra.js.
   const n = Math.ceil((c.largo + 6) / 1.5) + 2, h = (s, d) => Q.hf.height(...Q.punto(c, s, d), true), B = Array.from({ length: n }, (_, k) => { const s = -3 + k * 1.5; return Math.max(h(s, c.calzada - 1) + 0.13, h(s, c.calzada + 0.2) + 0.05, h(s, c.fachada) + 0.05); });

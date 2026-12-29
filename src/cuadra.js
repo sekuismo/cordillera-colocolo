@@ -1,6 +1,7 @@
 // Cuadras modeladas en Blender (GLB) puestas en su lugar: reemplazan las casas genéricas de esa cuadra y usan la misma
 // luz, niebla, sombra del relieve, nieve y noche que el resto del juego. Los datos de cada una salen de su ficha y viven en cuadras/ID.js; cuadras_datos.js es el índice.
 import * as THREE from 'three';
+import { bajar } from './paquete.js';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { CUADRAS } from './cuadras_datos.js';
 import { comunes, armaMalla, lejosMalla, sueltaMalla } from './cuadra_malla.js';
@@ -295,7 +296,7 @@ export class Cuadras {
   async carga(c) {
     if (c.foto) return (await import('./cuadra_foto.js')).carga(this, c); // frente con foto enderezada: .bin y .webp en vez de GLB
     const t0 = performance.now(), { GLTFLoader } = await import('../vendor/loaders/GLTFLoader.js');
-    const texturas = c.formato === 'malla' ? comunes(this) : null, { scene } = await new GLTFLoader().loadAsync(new URL(`../data/cuadras/${c.id}${this.liviana ? '_telefono' : ''}.glb`, import.meta.url).href);
+    const texturas = c.formato === 'malla' ? comunes(this) : null, { scene } = await new GLTFLoader().parseAsync(await bajar(`cuadras/${c.id}${this.liviana ? '_telefono' : ''}.glb`), new URL('../data/cuadras/', import.meta.url).href);
     // Perfil del suelo a lo largo de la cuadra: la vereda va sobre la calzada y nunca bajo el relieve.
     const n = Math.ceil((c.largo + 6) / 1.5) + 2, h = (s, d) => this.hf.height(...this.punto(c, s, d), true), B = Array.from({ length: n }, (_, k) => { const s = -3 + k * 1.5; return c.libre ? Math.max(h(s, c.fachada - 1), h(s, c.fachada + 1)) + 0.05 : Math.max(h(s, c.calzada - 1) + 0.13, h(s, c.calzada + 0.2) + 0.05, h(s, c.fachada) + 0.05); });
     const M = B.map((_, k) => Math.max(...B.slice(Math.max(0, k - 1), k + 2))); c.base = M.map((_, k) => { const v = M.slice(Math.max(0, k - 2), k + 3); return v.reduce((a, b) => a + b) / v.length; });

@@ -224,3 +224,5 @@ sal['san_cristobal']['funicular'] = funicular()
 (RAIZ / 'data/cerros.bin').write_bytes(binario)
 (RAIZ / 'data/cerros.json').write_text(json.dumps(sal, ensure_ascii=False, separators=(',', ':')), encoding='utf8')
 print('cerros.bin', len(binario) // 1024, 'kB; cerros.json', (RAIZ / 'data/cerros.json').stat().st_size // 1024, 'kB')
+import subprocess, pathlib  # rehace los .p que el juego lee
+subprocess.run(['node', str(pathlib.Path(__file__).resolve().parent / 'empaca.mjs')], check=True)

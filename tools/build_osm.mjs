@@ -215,3 +215,4 @@ const hj = Buffer.from(JSON.stringify(header)), len = Buffer.alloc(4); len.write
 const gz = zlib.gzipSync(Buffer.concat([len, hj, vw.bytes()]), { level: 9 });
 await fs.writeFile(path.join(DATA, 'lines.bin'), gz);
 console.log(`lines.bin: ${(gz.length / 1e6).toFixed(2)} MB`);
+await import('./empaca.mjs'); // rehace los .p que el juego lee
