@@ -27,6 +27,7 @@ import { Caida } from './caida.js';
 import { SpeedFX } from './speedfx.js';
 import { StreetIndex } from './streets.js';
 import { Infra } from './infra.js';
+import { Defensas } from './defensas.js';
 import { Rio } from './rio.js';
 import { Paisaje, sinCasas } from './paisaje.js';
 import { Carve, makeBase, CLASSES as CARVE_CLASSES } from './carve.js';
@@ -73,7 +74,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26gd';
+const VERSION = '2026-12-26ge';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -212,6 +213,9 @@ vec3 CustomToneMapping(vec3 color) {
   const sombras = (qs ? qs !== '0' : quality.tier === 'hi') && Sombras.puede(renderer) ? new Sombras({ env: env.uniforms, props, city, conjuntos, n: quality.tier === 'hi' ? 1024 : 512, lado: quality.tier === 'hi' ? 512 : 320 }) : null;
   if (conjuntos) { scene.add(conjuntos.group); signs.muro = (x, z) => conjuntos.muro(x, z); }
   if (infra) scene.add(infra.group);
+  // guardavías y barreras de hormigón de autopistas y enlaces; ?defensas=0 las apaga
+  const defensas = new URLSearchParams(location.search).get('defensas') !== '0' ? new Defensas({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, deck: infra && ((x, z) => infra.deckAt(x, z)), liviano: quality.tier !== 'hi' }) : null;
+  if (defensas) scene.add(defensas.group);
   const rio = infra && infra.cadenas.length ? new Rio({ hf, env: env.uniforms, infra, noise: tex.noise, shadowTex: shadows.tex, manifest }) : null; // agua del Mapocho y del canal
   if (rio) { scene.add(rio.group); infra.rio = rio; }
   if (paisaje) scene.add(paisaje.group);
@@ -372,6 +376,7 @@ vec3 CustomToneMapping(vec3 color) {
     player.collide = (x, z, y) => { const c = collide(x, z, y); return props.chocaCierro(c[0], c[1], y); };
     player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls && airWalls(x, z, y, nx, nz, r), h = props.barreCierro(x, z, y, c ? c.x : nx, c ? c.z : nz); return h || c; };
   }
+  if (defensas) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return defensas.choca(c[0], c[1], y); }; }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
   const npcs = new Npcs({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, urban, audio });
@@ -545,6 +550,7 @@ vec3 CustomToneMapping(vec3 color) {
     city.update(camera, env.elevation);
     if (conjuntos) conjuntos.update(camera, env.elevation);
     if (infra) infra.update(camera);
+    defensas?.update(camera);
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);

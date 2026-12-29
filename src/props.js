@@ -19,6 +19,7 @@ import { anotar, cuadra, frente, jardin, choque, barre } from './cierros.js';
 import { cierroVisto } from './cierros_vistos.js';
 import { portones, porton, FIJO } from './portones.js';
 import { entradas } from './entradas.js';
+import { cargaPaso, alLado } from './paso.js';
 import { zonaRural, cierreRural } from './zonas_rurales.js';
 import { hilera } from './hileras.js';
 import { zocalo } from './zocalos.js';
@@ -969,7 +970,7 @@ export class Props {
     }
   }
   // Una zona trae decenas de miles de árboles y edificios: se clasifican de a poco (≈3 ms por cuadro) para no dar tirones.
-  addZone(key, data) { this.jobs.push({ key, data, t: 0, b: 0, put: [], casas: [], centros: [] }); } // centros: el original de cada casa, para que su cierro no se sortee de nuevo
+  addZone(key, data) { this.paso ||= cargaPaso().then(() => { for (const t of this.types) { t.cache.clear(); t.cx = NaN; } }); this.jobs.push({ key, data, t: 0, b: 0, put: [], casas: [], centros: [] }); } // centros: el original de cada casa, para que su cierro no se sortee de nuevo
   _work(budget) {
     const t0 = performance.now();
     while (this.jobs.length && performance.now() - t0 < budget) {
@@ -1011,6 +1012,7 @@ export class Props {
       const ruAr = zonaRural(x, z);
       if (ruAr && ruAr.alamos && alt <= 2600 && h >= 8 && !(T[n + 3] < 0)) { ti = 6; kind = 4; } // álamos rurales: kind 4; no pisa especie OSM ni hitos
       const esp = T[n + 3] < 0 && this.especies[-T[n + 3] - 1]; // especie que dice OpenStreetMap (urban.js); manda sobre lo supuesto
+      if (T[n + 3] < 0) (this.fijos ||= new Set()).add(x + ',' + z); // visto en foto u OSM: paso.js no lo corre
       if (esp && this._cabe(esp, h)) [ti, kind] = esp;
       // Árbol de ciudad sin especie conocida (casi todos): una mezcla de las comunes de vereda. Supuesto, no dato: en cada
       // cuadra de unos 90 m predomina una.
@@ -1213,6 +1215,9 @@ export class Props {
       const m = ti !== 5 && !fijo && this.veredas ? this.veredas.mover(ti, x, z) : null;
       let px = m ? m[0] : x, pz = m ? m[1] : z;
       if (ti === 6 && Math.floor(l[k + 4]) === 4) { const q = this._apartaCalle(px, pz); px = q[0]; pz = q[1]; }
+      if ((ti === 3 || ti === 6 || ti === 9) && !this.fijos?.has(x + ',' + z) && !this.plantado?.(x, z)) { // en medio de una entrada: al costado (paso.js)
+        const q = alLado(px, pz, (X, Z) => this._cabeAlLado(X, Z)); if (q === false) continue; if (q) [px, pz] = q;
+      }
       if (px !== x || pz !== z) out.push(px, hf.height(px, pz, true) - 0.15, pz, l[k + 2], l[k + 3], l[k + 4]);
       else out.push(x, y, z, l[k + 2], l[k + 3], l[k + 4]);
     }
@@ -1232,12 +1237,17 @@ export class Props {
       else { if (!p || p.pav || p.franja < 0.9) continue; const d = p.franja * 0.5 - p.s; x += p.nx * d; z += p.nz * d; alto = Math.min(alto, 1.3 * p.franja); }
       const st = this.streets && this.streets.nearest(x, z, 12); if (st && st.d < st.hw + 0.35) continue;
       const w = this.veredas && this.veredas.en(x, z); if (w && (v < 5 || w.pav || w.s > w.franja)) continue;
+      const q = alLado(x, z, (X, Z) => this._cabeAlLado(X, Z)); if (q === false) continue; if (q) [x, z] = q; // ni las matas en medio de una entrada
       const y = hf.height(x, z, true); if (v < 5 && hf.lastW > 0.95) continue; // lastW: peso del aplanado de la calle, que en la franja siempre es 1
       const vk = u * 0.999 + ((u * 91.7) % 1 < 0.2 ? flor : verde)[1];
       out.push(x, y + (w ? 0.05 : -0.08), z, giroAncho((u * 33.1) % 1, v < 5 ? 0 : 2), alto / (2.65 * (0.9 + ((vk * 5.7) % 1) * 0.35)), vk);
     }
   }
 
+  _cabeAlLado(x, z) { // ¿se puede dejar ahí algo corrido del paso? ni sobre una casa ni en la calzada
+    if (this.buildingNear(x, z, 0.3, 24)) return false;
+    const st = this.streets && this.streets.nearest(x, z, 12); return !st || st.d > st.hw + 0.3;
+  }
   _apartaCalle(x, z) {
     if (!this.streets) return [x, z];
     const st = this.streets.nearest(x, z, 18);
@@ -1441,6 +1451,7 @@ export class Props {
       if (ti !== 5 && this.streets) { const st = this.streets.nearest(x, z, 12); if (st && st.d < st.hw + (ti === 0 ? 0.4 : ti >= 3 ? 1.6 : 0.9)) continue; }
       if (ti !== 5 && ti !== 1 && this.canal) { const cn = this.canal.near(x, z); if (cn && cn.d < cn.hw + (ti >= 3 ? 4 : 2.4)) continue; } // ni en los muros de un cauce
       if (ti !== 5 && this.pistaSki && this.pistaSki(x, z)) continue; // pista de esquí despejada
+      if (ti !== 5) { const q = alLado(x, z, (X, Z) => this._cabeAlLado(X, Z)); if (q === false || (q && ti === 0)) continue; if (q) [x, z] = q; } // vías interiores: el pasto se quita, lo demás se corre
       let y = hf.height(x, z, true);
       if (hf.lastW > 0.3 && ti !== 1 && ti !== 5) continue;        // taludes y cauces tallados: tierra desnuda (las piedras sí)
       if (ti === 1) y -= scale * 0.12; else if (ti === 5) y -= 0.5; else if (ti === 7) y -= 0.1; else if (ti >= 3) y -= 0.15;

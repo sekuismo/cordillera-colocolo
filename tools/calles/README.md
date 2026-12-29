@@ -31,6 +31,10 @@ python -B tools/calles/interiores.py osm/vias.parquet data/interiores.bin
 node tools/huella/dorada.mjs . h.json --procesos 2 --datos casas && python -B tools/calles/portones.py chile.osm.pbf data/portones.bin casas
 # entradas de calles interiores: el volcado de la huella se hace sin data/entradas.bin; barreras.parquet = nodos barrier=* de OSM (id, lat, lon, b)
 python -B tools/calles/entradas.py casas barreras.parquet data/entradas.bin
+# barreras de brazo, portones de calles interiores y pasos de senderos: con otro volcado de la huella, ya con el entradas.bin recién hecho
+python -B tools/calles/barreras.py chile.osm.pbf casas data/barreras.bin data/portones_int.bin tools/calles/barreras_vistas.json
+python -B tools/calles/pasos.py casas data/entradas.bin data/barreras.bin data/portones_int.bin entradas_nuevo.bin   # y copiarlo a data/entradas.bin
+# guardavías y barreras de hormigón de autopistas y enlaces: ver la cabecera de tools/calles/defensas.py
 # 3. veredas, por comunas
 MANZANAS=manzanas.parquet VIAS=osm/vias.parquet TESELAS=<repo>/data/teselas/indice.json \
   python -I generar_veredas.py <repo> veredas MAIPU "LA CISTERNA"

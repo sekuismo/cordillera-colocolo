@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { CELL } from './overlay.js';
 import { Postes } from './postes.js';
+import { barreras } from './barreras.js';
+import { cargaPaso, enPaso } from './paso.js';
 
 const BUILD = 1500, DROP = 3200, STEP = 4; // m: distancia para armar y para soltar; largo de una defensa
 
@@ -88,9 +90,11 @@ export class Roadside {
   }
   update(camera) {
     if (this.veredas) this.veredas.update(camera);
+    barreras(this, camera);
     const cx = camera.position.x, cz = camera.position.z;
     this.postes.mira(camera);
     if (!this.postes.listo) return; // primero hay que saber dónde van las autopistas
+    if (!this.conPaso) { this.pidePaso ||= cargaPaso().then(() => { this.conPaso = true; }); return; } // y las vías interiores
     // sigue con la celda que se está armando
     if (this.job) { if (this._work(this.job, 2.2)) { this._finish(this.job); this.job = null; } return; }
     for (const [key, c] of this.cells) {
@@ -176,6 +180,7 @@ export class Roadside {
   }
   _libre(x, z) {
     if (!this.idx) return true;
+    if (enPaso(x, z)) return false; // ni un poste en medio de una entrada (paso.js)
     if (this.idx.pisa(x, z, 0.25) || this.props.buildingNear(x, z, 0.35, 30)) return false;
     for (const mapa of [this.torres, this.galpones]) for (const [tx, tz, hl, hw, co, si] of mapa.get(Math.floor(x / 64) * 65536 + Math.floor(z / 64)) || []) {
       const ox = x - tx, oz = z - tz;

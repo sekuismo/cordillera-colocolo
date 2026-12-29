@@ -4,11 +4,16 @@
 export const FIJO = 32 * Math.PI; // sumado al giro: ese paño no lo mueve la vereda ni lo borra la calzada (props.js, _realCell)
 const REJA = 0, HOJA = 3;
 let pide = null;
-const lee = () => (pide ||= fetch(new URL('../data/portones.bin', import.meta.url)).then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)).then((b) => {
+// Dos archivos con el mismo formato: los de las calles (portones.bin) y los de vías interiores (portones_int.bin, tools/calles/barreras.py).
+const baja = (f) => fetch(new URL('../data/' + f, import.meta.url)).then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)).then((b) => {
   const m = new Map(); if (!b) return m; const v = new DataView(b), n = v.getUint32(4, true); let p = 8 + n * 6;
-  for (let k = 0; k < n; k++) { const q = 8 + k * 6, c = v.getUint16(q + 4, true); m.set(v.getUint16(q, true) + '_' + v.getUint16(q + 2, true), new DataView(b, p, c * 10)); p += c * 10; }
+  for (let k = 0; k < n; k++) { const q = 8 + k * 6, c = v.getUint16(q + 4, true); m.set(v.getUint16(q, true) + '_' + v.getUint16(q + 2, true), new Uint8Array(b, p, c * 10)); p += c * 10; }
   return m;
-}).catch((e) => { console.warn('[portones]', e); return new Map(); }));
+}).catch((e) => { console.warn('[portones]', e); return new Map(); });
+const lee = () => (pide ||= Promise.all([baja('portones.bin'), baja('portones_int.bin')]).then(([a, b]) => {
+  for (const [k, y] of b) { const x = a.get(k), t = new Uint8Array((x ? x.length : 0) + y.length); if (x) t.set(x); t.set(y, t.length - y.length); a.set(k, t); }
+  return new Map([...a].map(([k, t]) => [k, new DataView(t.slice().buffer)]));
+}));
 export const portones = async (zona) => (await lee()).get(zona) || null; // DataView con diez bytes por portón
 // Los paños del portón n: pon(x, z, giro, largo, semilla).
 export function porton(b, n, x0, z0, pon) {
