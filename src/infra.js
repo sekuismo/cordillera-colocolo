@@ -5,8 +5,10 @@
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { MURO_RIO, BANQUETA, ALTO_BANQUETA, RETIRO } from './carve.js';
+import { Elevados } from './puentes.js';
 
 const CHUNK = 4096, BUILD = 5500, DROP = 8000, HASH = 128, MURO = 256;
+const PUENTES = typeof location === 'undefined' || new URLSearchParams(location.search).get('puentes') !== '0'; // pasos sobre nivel (puentes.js)
 // Colores en espacio lineal (0–255): el asfalto es el mismo de los caminos pintados sobre el terreno.
 const CONCRETE = [74, 72, 67], ASPHALT = [17, 17, 19], STEEL = [52, 54, 56], WOOD = [46, 31, 18], RAIL = [26, 28, 29], PIPE = [40, 50, 43], MAST = [20, 28, 25];
 // Muros del Mapocho según fotos libres de 2016 y 2017 (Commons): mampostería parda, banqueta de hormigón con canto claro, coronación
@@ -59,6 +61,14 @@ void main() {
     float post = step(fract(vInfo.x / 2.0), 0.06), bar = step(abs(vInfo.y - 0.94), 0.05) + step(abs(vInfo.y - 0.62), 0.045) + step(abs(vInfo.y - 0.3), 0.045);
     if (post + bar < 0.5 && fwidth(vInfo.y) < 0.35) discard;
     col = post > 0.5 ? vec3(0.42, 0.10, 0.045) : vec3(0.60, 0.60, 0.58);
+  } else if (kind > 7.5 && kind < 8.5) {
+    // Baranda de pasarela: barrotes cada 14 cm, pasamanos y zócalo.
+    float bars = step(fract(vInfo.x / 0.14), 0.22) + step(0.9, vInfo.y) + step(vInfo.y, 0.08);
+    if (bars < 0.5 && fwidth(vInfo.x) < 0.07) discard;
+  } else if (kind > 8.5) {
+    // Escalera: huellas con el canto oscuro cada 17 cm de subida (y = cota).
+    float paso = fract(vInfo.y / 0.17), cerca = 1.0 - smoothstep(0.2, 0.6, fwidth(vInfo.y / 0.17));
+    col *= mix(0.85, paso < 0.3 ? 0.4 : 1.15, cerca);
   } else if (kind > 6.5) {
     // Hiedra que cuelga del muro (y = metros desde el borde, negativo hacia abajo): largo irregular y manchas de hoja.
     vec4 n = texture2D(uNoise, vInfo.xy / vec2(83.0, 29.0)), h = texture2D(uNoise, vInfo.xy / 3.1); // matas anchas y hojas de ~30 cm; de costado la hoja se funde, para que no quede en flecos
@@ -194,7 +204,7 @@ const unpack = (flat) => { const p = new Float64Array(flat.length); for (let i =
 const cellKey = (x, z, size) => Math.floor(x / size) * 8192 + Math.floor(z / size);
 
 export class Infra {
-  constructor({ hf, manifest, env, data, shadowTex, cauces, calles, noise }) {
+  constructor({ hf, manifest, env, data, shadowTex, cauces, calles, noise, agua }) {
     this.calles = calles; this.hf = hf; this.group = new THREE.Group(); this.chunks = new Map(); this.features = new Map(); this.stats = { tris: 0, chunks: 0 }; this._tick = 1;
     const uniforms = { ...env, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uShadow: { value: shadowTex }, uNoise: { value: noise } };
     this.mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }); this.matMuro = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, defines: { MURO: 1 } });
@@ -228,6 +238,8 @@ export class Infra {
         }
       }
     }
+    this.HASH = HASH;
+    this.elevados = PUENTES && calles && calles.tramos ? new Elevados(this, calles, agua || [], manifest) : null;
     // --- alta tensión: cada vértice de la línea es una torre; se orienta según la bisectriz del trazado
     for (const [kv, flat] of data.power) {
       const p = unpack(flat), H = kv >= 400 ? 46 : kv >= 200 ? 38 : kv > 0 && kv < 100 ? 24 : 30, line = [];
@@ -379,6 +391,11 @@ export class Infra {
   // el camino pintado) y entre medio el tablero va recto con una leve contraflecha; nunca queda bajo el suelo.
   _profile(b) {
     if (b.st) return b.st;
+    if (!this.elevados) return (b.st = this._perfilBase(b));
+    this.elevados.resolver(b, (o) => o.base || (o.base = this._perfilBase(o))); // los que cruzan calzadas suben (puentes.js)
+    return b.st;
+  }
+  _perfilBase(b) {
     const hf = this.hf, p = b.pts, n = p.length / 2, st = [];
     let s = 0;
     for (let i = 0; i < n - 1; i++) {
@@ -401,12 +418,14 @@ export class Infra {
       q.y = Math.max(h0 + (h1 - h0) * t + rise * Math.sin(Math.PI * t), gc + (Math.max(gc, ga, gb) - gc + 0.35) * inner) + 0.14;
       q.g = Math.min(gc, ga, gb);
     }
+    for (const q of st) q.s ??= 0;
     b.L = L;
-    return (b.st = st);
+    return st;
   }
 
   // Cota de la calzada del puente que pasa por (x, z), o -Infinity si no hay ninguno.
-  deckAt(x, z) {
+  // Con (dx, dz), los tableros elevados solo cuentan para quien va a lo largo: lo que pasa por debajo no se sube.
+  deckAt(x, z, dx, dz) {
     let best = -Infinity;
     const cx = Math.floor(x / HASH), cz = Math.floor(z / HASH);
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
@@ -417,7 +436,7 @@ export class Infra {
         for (let i = 0; i < st.length - 1; i++) {
           const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez || 1e-6)));
           const px = x - a.x - ex * t, pz = z - a.z - ez * t;
-          if (px * px + pz * pz <= lim) best = Math.max(best, a.y + (c.y - a.y) * t);
+          if (px * px + pz * pz <= lim && !(b.elev && dx !== undefined && Math.abs(ex * dx + ez * dz) < 0.8 * Math.sqrt((ex * ex + ez * ez) * (dx * dx + dz * dz)))) best = Math.max(best, a.y + (c.y - a.y) * t);
         }
       }
     }
@@ -425,8 +444,60 @@ export class Infra {
     return best;
   }
 
+  // ¿Queda (x, z) bajo un tablero elevado, o en él, a menos de `alto` m del suelo? Para no plantar ahí postes ni letreros.
+  tapa(x, z, alto = 12) {
+    if (!this.elevados) return false;
+    const cx = Math.floor(x / HASH), cz = Math.floor(z / HASH);
+    let g;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (const b of this.hash.get((cx + dx) * 8192 + cz + dz) || []) {
+      const st = this._profile(b); if (!b.elev) continue;
+      const lim = (b.hw + b.walk + 0.5) ** 2;
+      for (let i = 0; i < st.length - 1; i++) {
+        const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez || 1e-6)));
+        const px = x - a.x - ex * t, pz = z - a.z - ez * t;
+        if (px * px + pz * pz <= lim) { g ??= this.hf.height(x, z, true); if (a.y + (c.y - a.y) * t - b.elev.T < g + alto) return true; }
+      }
+    }
+    return false;
+  }
+
+  // Paso sobre nivel: tablero con vigas, barandas, muros en los rellenos bajos y pilares (todo en la misma malla).
+  _elevado(M, b) {
+    const st = b.st, hf = this.hf, { T, escalera, pilas } = b.elev, foot = b.foot, hw = b.hw, ow = hw + b.walk;
+    const pt = (q, side, dy = 0, off = hw) => [q.x - q.tz * side * off * q.m, q.y + dy, q.z + q.tx * side * off * q.m];
+    const suelo = (p) => hf.height(p[0], p[2], true);
+    for (let i = 0; i < st.length - 1; i++) {
+      const a = st[i], c = st[i + 1], gradas = foot && escalera && Math.abs(c.y - a.y) > 0.2 * (c.s - a.s);
+      if (gradas) M.quad(pt(a, 1), pt(a, -1), pt(c, -1), pt(c, 1), CONCRETE, 9, hw, -hw, a.y, c.y);
+      else M.quad(pt(a, 1), pt(a, -1), pt(c, -1), pt(c, 1), foot ? CONCRETE : ASPHALT, foot ? 0 : 1, hw, -hw, a.s, c.s, hw);
+      const losa = foot ? T : 0.45;
+      M.quad(pt(a, 1, -losa, ow), pt(c, 1, -losa, ow), pt(c, -1, -losa, ow), pt(a, -1, -losa, ow), CONCRETE);
+      for (const side of [1, -1]) {
+        M.quad(pt(a, side, -losa, ow), pt(c, side, -losa, ow), pt(c, side, 0, ow), pt(a, side, 0, ow), foot ? STEEL : CONCRETE);
+        if (foot) { M.quad(pt(a, side), pt(c, side), pt(c, side, 1.1), pt(a, side, 1.1), STEEL, 8, a.s, c.s, 0, 1); continue; }
+        // barrera de hormigón y, debajo, una viga por lado
+        M.quad(pt(a, side), pt(c, side), pt(c, side, 0.9, hw + 0.15), pt(a, side, 0.9, hw + 0.15), CONCRETE);
+        M.quad(pt(a, side, 0.9, hw + 0.15), pt(c, side, 0.9, hw + 0.15), pt(c, side, 0, ow), pt(a, side, 0, ow), CONCRETE);
+        M.quad(pt(a, side, -T, hw * 0.62), pt(c, side, -T, hw * 0.62), pt(c, side, -losa, hw * 0.62), pt(a, side, -losa, hw * 0.62), SIDEWALK);
+      }
+      if (!foot) { // donde el relleno es bajo, muros de contención hasta el suelo (no sobre una calzada que cruce)
+        const ha = a.y - T - a.g, hc = c.y - T - c.g;
+        if (Math.min(ha, hc) < 2.2 && Math.max(ha, hc) > -0.7) for (const side of [1, -1]) {
+          const A = pt(a, side, -0.45, ow - 0.05), C = pt(c, side, -0.45, ow - 0.05);
+          M.quad([A[0], suelo(A) - 0.5, A[2]], [C[0], suelo(C) - 0.5, C[2]], C, A, CONCRETE);
+        }
+      }
+    }
+    for (const q of [st[0], st[st.length - 1]]) M.quad(pt(q, 1, -T, ow), pt(q, -1, -T, ow), pt(q, -1, 0, ow), pt(q, 1, 0, ow), CONCRETE);
+    for (const k of pilas) {
+      M.box(k.x, k.y0, k.z, k.tx, k.tz, k.la, k.an, k.top - k.y0, CONCRETE);
+      if (k.viga) M.box(k.cx, k.top - 0.15, k.cz, k.tx, k.tz, 0.55, hw * 0.9, 0.7, CONCRETE); // cabezal sobre las columnas
+    }
+  }
+
   _bridge(M, b) {
-    const st = this._profile(b), hw = b.hw, foot = b.foot, T = foot ? 0.3 : Math.min(2.2, Math.max(0.9, b.L / 26)), S = b.style || {};
+    const st = this._profile(b); if (b.elev) return this._elevado(M, b);
+    const hw = b.hw, foot = b.foot, T = foot ? 0.3 : Math.min(2.2, Math.max(0.9, b.L / 26)), S = b.style || {};
     const ow = hw + b.walk; // borde exterior del tablero: la calzada más la vereda
     const pt = (q, side, dy = 0, off = hw) => [q.x - q.tz * side * off, q.y + dy, q.z + q.tx * side * off];
     const top = S.losa ? CONCRETE : foot ? WOOD : ASPHALT, body = S.losa ? CONCRETE : foot ? RAIL : S.truss || CONCRETE;
@@ -471,7 +542,8 @@ export class Infra {
   }
   // Cepas: una cada ~24 m, donde el tablero queda de verdad en el aire. También las usa rio.js para la espuma.
   _cepas(b) {
-    const st = this._profile(b), S = b.style || {}, T = b.foot ? 0.3 : Math.min(2.2, Math.max(0.9, b.L / 26)), out = []; if (b.foot && !S.losa) return out; // las pasarelas colgantes no llevan
+    const st = this._profile(b); if (b.elev) return [];
+    const S = b.style || {}, T = b.foot ? 0.3 : Math.min(2.2, Math.max(0.9, b.L / 26)), out = []; if (b.foot && !S.losa) return out; // las pasarelas colgantes no llevan
     // Junta de un viaducto en pleno cauce: también lleva cepa (la pone el primero de los puentes que se unen).
     for (const [q, k] of [[st[0], this._kj(b.pts[0], b.pts[1])], [st[st.length - 1], this._kj(b.pts[b.pts.length - 2], b.pts[b.pts.length - 1])]]) {
       const l = this.juntas.get(k), h = q.y - T - q.g; if (l.length > 1 && l[0] === b && h >= 0.8) out.push({ q, x: q.x, z: q.z, h, junta: true });
