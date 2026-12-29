@@ -3,7 +3,8 @@ import { cargarEspecies } from './arboles.js';
 import { Pantalla } from './pantalla.js';
 import { quietos } from './quietos.js';
 import { cargarMateriales } from './materiales.js';
-import { pickQuality, pickAntialias, loadAll, demTexture, normalTexture, albedoTexture, landTexture } from './data.js';
+import { pickQuality, pickAntialias, loadAll, demTexture, normalTexture, albedoTexture, landTexture, pedidosWorker } from './data.js';
+import { activaCache } from './cache.js';
 import { Heightfield, makeNoise, noiseTexture } from './heightfield.js';
 import { Environment, FAR } from './env.js';
 import { cargarCerros, Cerros } from './cerros.js';
@@ -76,7 +77,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26gl';
+const VERSION = '2026-12-26gm';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -668,6 +669,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.objetos = objetos;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
+  activaCache(pedidosWorker);
   $('#start').addEventListener('click', () => {
     started = true; $('#intro').classList.add('gone'); $('#hud').hidden = false; audio.start(); audio.play('discover', { gain: 0.6 });
     recorrido.comienza(); ui.intro(); recorrido.presenta(); canvas.focus();
