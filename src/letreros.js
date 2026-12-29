@@ -300,6 +300,7 @@ export class Letreros {
     const poste = (x, y, z, yaw, h, w, c) => { if (q >= MAXQ) return; qr.set([x - G.x, y, z - G.z, yaw], q * 4); qh.set([h, w], q * 2); qc.set(c, q++ * 3); };
     for (const [, o] of cerca) {
       if (n > MAXP - 10 || q > MAXQ - 3) break;
+      if (this.cede?.(o)) continue; // lo corrige carteles.js con lo que se ve en las fotos
       if (o.p === undefined) { o.p = o.k < 0 ? this._esquina(o) : this._senal(o); o.m = o.k < 0 ? this._muro(o) : []; }
       for (const m of o.m) plancha(m.x, m.y, m.z, m.yaw, 0.9, 0.32, 0, this._casilla('muro', o.est, m.p.t, m.p.i, m.p.j, Math.abs(m.p.f) === 1 ? (m.der ? m.p.f : -m.p.f) : m.p.f));
       const p = o.p; if (!p || puestos.some((r) => Math.hypot(r.x - p.x, r.z - p.z) < 1.3)) continue;

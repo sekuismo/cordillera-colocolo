@@ -9,6 +9,7 @@
 // cables ahí). Los hilos que van juntos son un solo haz: una cinta que dibuja cada hilo en el sombreador, sin triángulos de más.
 // Supuestos, sorteados con semilla fija por posición: cuántos hilos lleva cada manzana (en 18 fotos con tendido: 7 muy
 // cargado, 6 medio y 5 liviano; liviano donde hay 4 torres o más cerca), su flecha y sus acometidas.
+import { pideDespues } from './boton.js';
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { CELL } from './overlay.js';
@@ -170,7 +171,7 @@ export class Postes {
     this.sol = u.uSunDir;
     // autopistas de OSM, en una rejilla de 64 m; si el archivo no llega, se sigue sin ellas
     this.vias = new Map(); this.listo = false;
-    this.cargando = fetch(new URL('../data/tendido.json', import.meta.url)).then((r) => r.json()).then((d) => this.anotaVias(d.autopistas)).catch((e) => console.warn('tendido', e)).finally(() => { this.listo = true; });
+    this.cargando = pideDespues(new URL('../data/tendido.json', import.meta.url)).then((r) => r.json()).then((d) => this.anotaVias(d.autopistas)).catch((e) => console.warn('tendido', e)).finally(() => { this.listo = true; });
   }
   anotaVias(lineas) {
     for (const l of lineas) for (let i = 2, x = l[0], z = l[1]; i < l.length; i += 2) {
