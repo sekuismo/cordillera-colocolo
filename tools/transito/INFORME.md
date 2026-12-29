@@ -1,0 +1,72 @@
+# Tránsito (`?transito=0` lo apaga)
+
+## Qué se hizo
+`src/transito.js` usa la red, las pistas y los giros que ya había en `vida.js` y reemplaza cómo avanzan los vehículos y quién nace.
+
+- **Semáforo** con fase de 60 s por eje donde el mapa marca uno (paso con semáforo, poste de Mapillary o del centro). Las luces dibujadas estaban **fijas**: ahora se pintan encima con el color que toca, y los autos obedecen esa misma luz. Sin semáforo ya no hay reloj oculto.
+- **PARE y ceda**, distancia al de adelante, frenado con luces, prioridad en el cruce y sin bloquearlo.
+- **Micros** paran en los paraderos con las puertas abiertas.
+- **Mezcla** por hora y lugar: autos, camionetas, taxis, colectivos, motos de reparto, bicicletas en la ciclovía, camión del gas, camión de la basura de noche y furgón escolar. Taco a las 8 y 18:30.
+- **Animal:** frenan, se corren si cabe y tocan la bocina (sonido sintetizado nuevo en `audio.js`).
+- **Peatones:** quien anda cerca de un paso cruza; con semáforo, cuando los autos tienen roja.
+
+Fuera del módulo: 3 líneas en `main.js`, 1 en `overlay.js` (guarda el tipo de paso), la bocina en `audio.js` y la malla nueva en `src/transito_formas.js`.
+
+## Criterio
+Simulación en Node (`node tools/transito/simula.mjs`), 12 cruces × 10 min, 8:00.
+
+| # | Meta | Resultado | |
+|---|---|---|---|
+| 1 | 0 choques | 0 (el tránsito anterior: 5 solo en la Alameda) | cumple |
+| 2 | 0 cruces en rojo | 0 | cumple |
+| 3 | 0 fuera de calzada | 0 (centro del vehículo, 0,3 m de holgura) | cumple |
+| 4 | 0 trabados > 90 s | 0 (antes: 44 solo en la Alameda) | cumple |
+| 5 | Tránsito en 12 de 12 | 12 de 12 | cumple |
+| 6 | ≤ 1 ms por cuadro | Node 0,28–0,75 ms; Chromium 0,30 ms de media, 0,53 la peor vista | cumple en la media |
+| 7 | Memoria ≤ +2 MB | +0,2 a +0,6 MB | cumple |
+| 8 | ≤ 2 órdenes de dibujo nuevas | 0 a 2 (mismo cuadro con y sin las mallas nuevas) | cumple |
+| 9 | Nada aparece ni desaparece a < 80 m | 0 y 0 | cumple, con la salvedad de abajo |
+| 10 | Micros detenidas en paradero | en 11 de 12; en San José de Maipo casi no pasan micros (1) y no paró | cumple donde hay micro y paradero |
+| 11 | Con `?transito=0` igual que antes | huella: 950 zonas iguales; el módulo no se baja | cumple |
+| 12 | Nada antes de jugar; armado ≤ 2 ms | se pide al partir (16 + 4 KB comprimidos); juntar semáforos 0,25 ms cada 2 s; cruces en tandas | cumple (las tandas no se midieron en el navegador) |
+| 13 | Sin errores en consola | ninguno propio; solo la foto satelital bloqueada por la red de la prueba | cumple |
+
+## 12 vistas, antes → ahora
+| vista | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| órdenes | 69→75 | 68→71 | 67→69 | 59→61 | 53→56 | 145→144 | 153→150 | 46→55 | 91→97 | 118→118 | 47→53 | 42→43 |
+| miles de triángulos | 651→792 | 639→674 | 594→610 | 554→606 | 606→616 | 761→740 | 828→823 | 454→525 | 589→625 | 646→654 | 523→541 | 463→480 |
+| órdenes de las mallas nuevas | 2 | 2 | 0 | 1 | 2 | 2 | 1 | 1 | 2 | 1 | 2 | 1 |
+| triángulos de las mallas nuevas | 4792 | 3558 | 0 | 504 | 4410 | 1606 | 936 | 1162 | 2768 | 1162 | 3810 | 2324 |
+
+Antes y ahora son corridas distintas y el mapa no carga igual cada vez: lo atribuible al cambio son las dos últimas filas.
+
+**Salvedades**
+- "Aparecer" se mide contra la cámara quieta. Al llegar a un lugar (3 s, o hasta 15 s si el mapa aún baja) sí nacen cerca. A la espalda de la cámara también, así que al girar pueden estar ahí.
+- El resultado es sensible: con las 8:00 da todo cero, a las 13:00 y 3:00 también, pero a las **18:30 quedan 8 trabados**. Cambiar cuánto se repone cerca de la cámara (ajusté 0,22 del cupo mirando esta misma prueba) daba entre 0 y 6 salidas de calzada y entre 0 y 10 trabados.
+- Cuando dos se trancan, uno retrocede un poco, y si pasan 45 s se retira solo donde no se ve.
+- Con el animal parado delante 23–27 veces por cruce (`--animal`, dos cruces): 0 atropellos.
+
+## Supuestos
+Del mapa (OpenStreetMap, Mapillary): calles, sentido, pistas, paraderos, PARE, pasos y dónde hay semáforo. **Todo lo demás es supuesto:** fase y tiempos, eje de cada luz, cantidad por hora, proporción de cada vehículo, velocidades, qué peatón cruza, bicis por el lado contrario a la calle. El furgón escolar sale por hora, no por cercanía a un colegio.
+
+## Qué no se probó o falta
+- No se probó en un notebook Intel ni en teléfono; Chromium fue por software.
+- No se jugó en tiempo real: las capturas son cuadros sueltos tras simular. Fluidez de giros, puertas, corrimiento ante el animal y sonido de la bocina (solo que no da error) están sin ver ni oír.
+- Las micros articuladas ya no circulan (rígidas de 18 m, barrían la esquina).
+- Las lentes del centro miran solo al eje norte-sur (esos postes no tienen orientación).
+- La basura y el escolar se ven como una carga sobre modelos que ya existían; las láminas de cerca son en fila y a una hora.
+- Las láminas 8 (Maipú) y 9 (San Miguel) no sirven: la cámara quedó contra un galpón y en un sitio sin calle a la vista.
+
+## 16 puntos para comparar con fotos (x, z, rumbo)
+| | | |
+|---|---|---|
+| 14228, 43584, 75° | 13556, 43000, 263° | 17452, 41610, 161° |
+| 18054, 44828, 98° | 19062, 44944, 92° | 18506, 52070, 328° |
+| 20849, 62046, 349° | 41292, 65688, 186° | 3919, 51059, 90° |
+| 13762, 49662, 0° | 18518, 40794, 70° | 12559, 40497, 334° |
+| 14245, 43555, 165° | 18081, 44808, 188° | 19087, 44921, 182° |
+| 20821, 62027, 79° | | |
+
+## Láminas
+`tools/transito/laminas/`: `00`–`11` antes y ahora por cruce; `catalogo.jpg` (moto, bici, gas, basura, escolar) y `semaforo.jpg`.
