@@ -11,9 +11,9 @@ import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { FICHA, elige, eligeMicro, pinta } from './autos2.js';
 import { color } from './vida.js';
 
-const CELDA = 64, PLAZO = 2, BORDE = 40, LEJOS_ORIGEN = 1500, MAX_FILA = 16;
+const CELDA = 64, PLAZO = 1.7, BORDE = 40, LEJOS_ORIGEN = 1500, MAX_FILA = 16;
 // [alta, liviana]: radio de autos, de suelo, vehículos a la vez, de ellos con el modelo completo, y vértices del suelo
-const R_AUTOS = [250, 120], R_SUELO = [260, 140], MAX_AUTOS = [900, 320], MAX_CERCA = [250, 90], VERTICES = [240000, 100000];
+const R_AUTOS = [250, 120], R_SUELO = [260, 140], MAX_AUTOS = [900, 280], MAX_CERCA = [250, 36], VERTICES = [240000, 100000];
 
 const azar = (x, z, k = 0) => { let h = Math.imul(Math.round(x * 4), 374761393) ^ Math.imul(Math.round(z * 4), 668265263) ^ Math.imul(k + 1, 974634777); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 

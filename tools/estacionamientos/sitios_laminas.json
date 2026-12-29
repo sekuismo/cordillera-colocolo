@@ -1,0 +1,183 @@
+[
+ {
+  "nombre": "super_maipu",
+  "x": 4389.3,
+  "z": 47995.2,
+  "h": 224,
+  "hora": 13,
+  "fila": "0x14"
+ },
+ {
+  "nombre": "super_quilin",
+  "x": 20489.5,
+  "z": 48488.8,
+  "h": 249,
+  "hora": 17,
+  "fila": "0x7"
+ },
+ {
+  "nombre": "super_oeste",
+  "x": 7519.4,
+  "z": 51942.7,
+  "h": 50,
+  "hora": 12,
+  "fila": "0x14"
+ },
+ {
+  "nombre": "super_norte",
+  "x": 11424.9,
+  "z": 34940.4,
+  "h": 67,
+  "hora": 19,
+  "fila": "0x15"
+ },
+ {
+  "nombre": "super_penalolen",
+  "x": 22483.2,
+  "z": 48553,
+  "h": 256,
+  "hora": 15,
+  "fila": "0x8"
+ },
+ {
+  "nombre": "block_a",
+  "x": 17230.4,
+  "z": 46212.5,
+  "h": 319,
+  "hora": 21,
+  "fila": "1x15"
+ },
+ {
+  "nombre": "block_b",
+  "x": 9220.5,
+  "z": 49871.9,
+  "h": 285,
+  "hora": 11,
+  "fila": "1x15"
+ },
+ {
+  "nombre": "block_c",
+  "x": 9741.7,
+  "z": 48295.9,
+  "h": 200,
+  "hora": 23,
+  "fila": "1x7"
+ },
+ {
+  "nombre": "block_d",
+  "x": 14722.3,
+  "z": 45860.5,
+  "h": 154,
+  "hora": 8,
+  "fila": "1x11"
+ },
+ {
+  "nombre": "automotora_guillermo",
+  "x": 13175.2,
+  "z": 36067.3,
+  "h": 274,
+  "hora": 13,
+  "fila": "4x33"
+ },
+ {
+  "nombre": "automotora_toyota",
+  "x": 6720.1,
+  "z": 51365.1,
+  "h": 131,
+  "hora": 16,
+  "fila": "4x17"
+ },
+ {
+  "nombre": "automotora_ford",
+  "x": 6261.9,
+  "z": 35865.4,
+  "h": 290,
+  "hora": 11,
+  "fila": "4x13"
+ },
+ {
+  "nombre": "micros_custodia",
+  "x": 2516.4,
+  "z": 35233.4,
+  "h": 147,
+  "hora": 23,
+  "fila": "5x60"
+ },
+ {
+  "nombre": "micros_pidenes",
+  "x": -1352.4,
+  "z": 50963.3,
+  "h": 211,
+  "hora": 15,
+  "fila": "5x93"
+ },
+ {
+  "nombre": "micros_conquistador",
+  "x": -288.5,
+  "z": 52234.2,
+  "h": 225,
+  "hora": 8,
+  "fila": "5x40"
+ },
+ {
+  "nombre": "bodega_pesquero",
+  "x": 10430,
+  "z": 53719.4,
+  "h": 274,
+  "hora": 10,
+  "fila": "6x7"
+ },
+ {
+  "nombre": "bodega_anya",
+  "x": 3825.7,
+  "z": 35581.3,
+  "h": 194,
+  "hora": 14,
+  "fila": "6x7"
+ },
+ {
+  "nombre": "chatarra",
+  "x": 925.6,
+  "z": 49798.5,
+  "h": 54,
+  "hora": 15,
+  "fila": "8x21"
+ },
+ {
+  "nombre": "revision",
+  "x": 8259.9,
+  "z": 57611.9,
+  "h": 167,
+  "hora": 11,
+  "fila": "9x6"
+ },
+ {
+  "nombre": "oficina",
+  "x": 9807.9,
+  "z": 49449.5,
+  "h": 182,
+  "hora": 10,
+  "fila": "2x15"
+ },
+ {
+  "nombre": "automotora_punto",
+  "x": 15916.3,
+  "z": 44188.7,
+  "h": 78,
+  "hora": 12
+ },
+ {
+  "nombre": "letrero_e",
+  "x": 7036.02204099772,
+  "z": 43886.629485626036,
+  "h": 86,
+  "hora": 14
+ },
+ {
+  "nombre": "taxi",
+  "x": 7806.9,
+  "z": 45162.42,
+  "h": 103,
+  "hora": 12
+ }
+]

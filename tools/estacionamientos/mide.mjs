@@ -1,5 +1,6 @@
 // Órdenes de dibujo, triángulos y milisegundos en 12 vistas, en Chromium por software.
-//   node tools/estacionamientos/mide.mjs sitios.json salida.json [--q hi|lo] [--base carpeta de un checkout sin este cambio]
+//   node tools/estacionamientos/mide.mjs sitios.json salida.json [--q hi|lo] [--base carpeta de un checkout sin este cambio] [--solo-aporte 1]
+// El «aporte» es la misma escena ya armada dibujada con y sin la capa: no depende del tránsito ni del orden de carga.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -10,10 +11,11 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const [lista, salida, ...resto] = process.argv.slice(2), op = (n, d) => { const i = resto.indexOf('--' + n); return i < 0 ? d : resto[i + 1]; };
 const sitios = JSON.parse(fs.readFileSync(lista, 'utf8')).slice(0, 12), q = op('q', 'hi'), base = op('base');
 const puerto = 8100 + (process.pid % 500), servidor = await servir(puerto, 'HEAD');
+const solo = op('solo-aporte');
 const otro = base ? await (await import(pathToFileURL(path.resolve(base, 'tools/pruebas_gpu/servidor.mjs')).href)).servir(puerto + 600, 'HEAD') : null;
 const nav = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const res = { q, modos: {} };
-for (const modo of [...(base ? ['base'] : []), 'estac0', 'estac']) {
+for (const modo of solo ? ['estac'] : [...(base ? ['base'] : []), 'estac0', 'estac']) {
   const pag = await nav.newPage({ viewport: { width: 640, height: 360 }, serviceWorkers: 'block' });
   const pedidos = []; let pendientes = 0;
   pag.on('request', (r) => { pendientes++; if (r.url().includes('data/estacionamientos')) pedidos.push(r.url().split('/').pop()); }); pag.on('requestfinished', () => pendientes--); pag.on('requestfailed', () => pendientes--);
@@ -44,6 +46,9 @@ for (const modo of [...(base ? ['base'] : []), 'estac0', 'estac']) {
     const m = await pag.evaluate(() => {
       const J = window.__juego, I = J.renderer.info; J.frame(); I.autoReset = false; I.reset(); J.frame(); const out = { calls: I.render.calls, tris: I.render.triangles }; I.autoReset = true;
       if (J.estac) Object.assign(out, { autos: J.estac.stats.autos, cerca: J.estac.stats.cerca, suelo: Math.round(J.estac.stats.suelo) });
+      if (J.estac) { // la misma escena, sin la capa
+        J.estac.group.visible = false; J.vida.calle.estac = null; J.frame(); I.autoReset = false; I.reset(); J.frame(); out.aporte = { calls: out.calls - I.render.calls, tris: out.tris - I.render.triangles }; I.autoReset = true; J.estac.group.visible = true; J.vida.calle.estac = J.estac;
+      }
       return out;
     });
     vistas.push({ nombre: s.nombre, ...m }); console.log(modo, s.nombre, JSON.stringify(m));
