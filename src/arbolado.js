@@ -1,8 +1,10 @@
 // Árboles de calle como los de Santiago: formas que faltaban, qué especie va en cada calle, cuánto mide de ancho la copa,
 // y la taza, la cal y la poda de cada uno. No mueve ni agrega árboles ni cambia su alto. ?arbolado=0 lo apaga.
 import { BufferGeometry, Float32BufferAttribute } from 'three';
+import { azar as azarCalle } from './calle_viva_poner.js';
 
 export const ARBOLADO = !(typeof location !== 'undefined' && /[?&]arbolado=0/.test(location.search));
+const CALLE_VIVA = !(typeof location !== 'undefined' && /[?&]calle=0/.test(location.search));
 export const MAXC = ARBOLADO ? 28 : 16; // lugares en la tabla de copas del sombreador (las 5 primeras son las del paisaje)
 
 // Formas nuevas, con los campos de data/arboles_formas.json. pintas: parte de las matas que va del color `flor`.
@@ -21,7 +23,12 @@ const NUEVAS = [
   F('tuya', [2, 8.5], [0.5, 0.2], 1.68, false, [[0.024, 0.054, 0.022], [0.048, 0.09, 0.034]], { huecos: 0.05 }),
 ];
 const CUELGAN = new Set(['pimiento', 'sauce']); // ramas colgantes
-export const formasArbolado = (formas) => formas.map((f) => (CUELGAN.has(f.id) ? { ...f, cae: true } : f)).concat(NUEVAS);
+// Las nuevas van antes de los arbustos: props.js y calle_viva.js toman por mata toda variante desde el primer arbusto (mata0).
+export function formasArbolado(formas) {
+  const o = formas.map((f) => (CUELGAN.has(f.id) ? { ...f, cae: true } : f)), i = o.findIndex((f) => f.id.startsWith('arbusto'));
+  o.splice(i < 0 ? o.length : i, 0, ...NUEVAS);
+  return o;
+}
 
 // Peso de cada especie en la calle, por grupo de comunas (casas_vivas.js): [alto, medio, popular, pueblo]. Supuesto.
 const MEZCLA = [
@@ -65,7 +72,9 @@ export function viste(x, z, giro, h, st, grupo, forma, conCasa) {
   if (!st) return giro;
   const orilla = st.d - st.hw; if (orilla < 0.72 || orilla > 5.5) return giro;
   const bx = x / 90, bz = z / 90, cx = Math.floor(bx), cz = Math.floor(bz);
-  let m = azar(x * 4, z * 4, 71) < 0.85 && !conCasa() ? TAZA : 0;
+  // Donde calle_viva_poner.js (enArbol) dibuja la taza quebrada, no se pone otra encima: el mismo sorteo suyo.
+  const quebrada = CALLE_VIVA && azarCalle(x, z, 100) < (grupo !== 0 && Math.hypot(x - PLAZA_X, z - PLAZA_Z) < 9000 ? 0.55 : 0.22);
+  let m = !quebrada && azar(x * 4, z * 4, 71) < 0.85 && !conCasa() ? TAZA : 0;
   if (azar(cx, cz, 72) < [0.03, 0.1, 0.28, 0.35][grupo] && azar(x * 4, z * 4, 73) < 0.75) m |= CAL; // tronco encalado: por cuadra
   // Poda bajo los cables: el tendido va por un costado (el mismo en que parte postes.js) y no en el centro, que es soterrado.
   const lado = st.nx * -st.tz + st.nz * st.tx > 0;
