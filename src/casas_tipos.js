@@ -27,12 +27,19 @@ const PESOS = [
 export function pegadas(B) {
   const C = 40, g = new Map();
   for (let n = 0; n < B.length; n += 6) { const k = Math.floor(B[n] / C) * 65536 + Math.floor(B[n + 1] / C); let l = g.get(k); if (!l) g.set(k, (l = [])); l.push(n); }
+  // Por huella, una sola vez: seno y coseno del giro, medio largo y medio ancho (con 0,2 m) y el cuadrado del radio que los encierra.
+  const N = B.length / 6, F = new Float64Array(N * 5);
+  for (let n = 0, q = 0; n < B.length; n += 6, q += 5) { const hx = B[n + 2] / 2 + 0.2, hz = B[n + 3] / 2 + 0.2; F[q] = Math.cos(-B[n + 4]); F[q + 1] = Math.sin(-B[n + 4]); F[q + 2] = hx; F[q + 3] = hz; F[q + 4] = (hx * hx + hz * hz) * 1.000001; }
   const toca = (x, z, yo) => {
     const i = Math.floor(x / C), j = Math.floor(z / C);
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const n of g.get((i + a) * 65536 + j + b) || []) {
-      if (n === yo) continue;
-      const dx = x - B[n], dz = z - B[n + 1], co = Math.cos(-B[n + 4]), si = Math.sin(-B[n + 4]);
-      if (Math.abs(co * dx - si * dz) < B[n + 2] / 2 + 0.2 && Math.abs(si * dx + co * dz) < B[n + 3] / 2 + 0.2) return true;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+      const l = g.get((i + a) * 65536 + j + b); if (!l) continue;
+      for (let k = 0; k < l.length; k++) {
+        const n = l[k]; if (n === yo) continue;
+        const dx = x - B[n], dz = z - B[n + 1], q = (n / 6) * 5; if (dx * dx + dz * dz > F[q + 4]) continue; // más lejos que su diagonal: no puede tocar
+        const co = F[q], si = F[q + 1];
+        if (Math.abs(co * dx - si * dz) < F[q + 2] && Math.abs(si * dx + co * dz) < F[q + 3]) return true;
+      }
     }
     return false;
   };
