@@ -90,11 +90,11 @@ export class PlazaNunoa {
   // De la zona salen los árboles genéricos de la plaza y entran los de OSM. La plaza cae entre dos zonas (4_10 y 4_11): cada una recibe lo suyo.
   filtra(d, formas) {
     const en = (x, z) => x >= d.x0 && x < d.x0 + 4096 && z >= d.z0 && z < d.z0 + 4096; if (!en(OX, OZ - 30) && !en(OX, OZ + 110)) return d;
-    const id = (f) => formas.findIndex((q) => q.id === f) + 1, T = [];
-    for (let k = 0; k < d.trees.length; k += 4) if (!this.dentro(d.trees[k], d.trees[k + 1])) T.push(d.trees[k], d.trees[k + 1], d.trees[k + 2], d.trees[k + 3]);
-    for (const [x, z, h, f] of ARBOLES) if (f !== 'ciruelo' && en(OX + x, OZ + z)) T.push(OX + x, OZ + z, h, id(f) ? -id(f) : 2);
-    const B = []; for (let k = 0; k < d.bld.length; k += 6) if (!this.dentro(d.bld[k], d.bld[k + 1])) for (let i = 0; i < 6; i++) B.push(d.bld[k + i]); // una huella falsa caía sobre los juegos
-    return { ...d, bld: new Float32Array(B), trees: new Float32Array(T) };
+    const id = (f) => formas.findIndex((q) => q.id === f) + 1, A = d.trees, T = new Float32Array(A.length + ARBOLES.length * 4); let n = 0; // tipados de una vez: con listas, cientos de miles de números pasaban por el recolector
+    for (let k = 0; k < A.length; k += 4) if (!this.dentro(A[k], A[k + 1])) { T[n++] = A[k]; T[n++] = A[k + 1]; T[n++] = A[k + 2]; T[n++] = A[k + 3]; }
+    for (const [x, z, h, f] of ARBOLES) if (f !== 'ciruelo' && en(OX + x, OZ + z)) { T[n++] = OX + x; T[n++] = OZ + z; T[n++] = h; T[n++] = id(f) ? -id(f) : 2; }
+    const C = d.bld, B = new Float32Array(C.length); let m = 0; for (let k = 0; k < C.length; k += 6) if (!this.dentro(C[k], C[k + 1])) for (let i = 0; i < 6; i++) B[m++] = C[k + i]; // una huella falsa caía sobre los juegos
+    return { ...d, bld: B.slice(0, m), trees: T.slice(0, n) };
   }
   choca(x, z, y) {
     if (!this.cerca(x, z)) return [x, z];
