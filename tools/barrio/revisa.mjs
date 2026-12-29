@@ -28,17 +28,18 @@ if (op('parte')) {
   const comercios = new Comercios({ env: {}, hf, props, urban, manifest, skyline: J.data.skyline, signs });
   await new Promise((ok) => setTimeout(ok, 400));
   const barrio = new Barrio({ hf, env: { uniforms: {}, hour: 12 }, shadowTex: null, manifest, props, veredas: null, signs, comercios, letreros: null, objetos: null, roadside: null, liviano: false, dia: 2 });
-  barrio.guarda = true; barrio.radio = 1e5; barrio.postes = new Map();
+  barrio.guarda = true; barrio.radio = 1e5; barrio.postes = new Map(); barrio.propias = new Map();
   const indiceV = JSON.parse(fs.readFileSync(path.join(RAIZ, 'data/veredas/indice.json'), 'utf8'));
   const lee = (k, q) => { const f = path.join(datos, `${k}.${q}.f64`); if (!fs.existsSync(f)) return new Float64Array(0); const b = fs.readFileSync(f); return new Float64Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
   const T = [3, 5, 8], C = Object.fromEntries(T.map((t) => [t, props.types[t].cell]));
-  const R = { locales: 0, conLetrero: 0, conMuro: 0, conCosas: 0, conCosasDeConMuro: 0, puntos: 0, cosas: {}, fallas: {}, ejemplos: {}, tris: 0, maxTris: 0, ms: 0, piezas: 0 };
+  const R = { locales: 0, conLetrero: 0, conMuro: 0, conCosas: 0, conCosasDeConMuro: 0, puntos: 0, cosas: {}, donde: {}, fallas: {}, ejemplos: {}, tris: 0, maxTris: 0, ms: 0, piezas: 0 };
   const falla = (t, c, zona) => { R.fallas[t] = (R.fallas[t] || 0) + 1; const l = (R.ejemplos[t] ||= []); if (l.length < 5) l.push({ zona, t: c.t, x: +c.x.toFixed(2), z: +c.z.toFixed(2) }); };
 
   const revisa = (G, E, key) => {
     const M = G.M; R.piezas++; R.tris += G.v.length / B.PASO_V / 3; R.maxTris = Math.max(R.maxTris, G.v.length / B.PASO_V / 3);
     for (const c of M.cosas) {
       R.cosas[c.t] = (R.cosas[c.t] || 0) + 1;
+      if (R.cosas[c.t] % 37 === 1) { const l = (R.donde[c.t] ||= []); if (l.length < 40) l.push([+c.x.toFixed(1), +c.z.toFixed(1), +c.y.toFixed(1), +c.F.nx.toFixed(3), +c.F.nz.toFixed(3), c.a_]); }
       const F = c.F;
       if (c.a_ === 'muro') { if (![0.3, 0.55].some((d) => E.enCasa(...F.xz(c.a, c.o - d - 0.05), 0.08))) falla('sin_muro', c, key); continue; }
       // huella de lo parado: ni calzada ni casa, y 1,2 m libres por delante
@@ -100,7 +101,7 @@ if (op('parte')) {
     const E = barrio._entorno(), ya = [];
     for (const p of barrio._puntos((ix + 0.5) * ZONE, (iz + 0.5) * ZONE)) {
       if (Math.floor(p.x / ZONE) !== ix || Math.floor(p.z / ZONE) !== iz) continue;
-      const M = new B.Malla(p.x, p.z); barrio._puestos(M, E, p, ya); R.puntos++;
+      const M = new B.Malla(p.x, p.z); for (const _ of barrio._puestos(M, E, p, ya)); R.puntos++;
       if (M.cosas.length) revisa({ M, v: M.v }, E, key);
     }
   }
@@ -120,12 +121,13 @@ const partes = await Promise.all(lotes.map((l, i) => new Promise((ok) => {
   h.on('close', () => { let j = null; try { j = JSON.parse(fs.readFileSync(parte, 'utf8')); } catch { console.error(err.slice(-1500)); } fs.rmSync(parte, { force: true }); ok(j); });
 })));
 if (partes.some((p) => !p)) process.exit(1);
-const S = { zonas: todas.length, seg: (performance.now() - t0) / 1000, cosas: {}, fallas: {}, ejemplos: {}, maxTris: 0 };
+const S = { zonas: todas.length, seg: (performance.now() - t0) / 1000, cosas: {}, donde: {}, fallas: {}, ejemplos: {}, maxTris: 0 };
 for (const p of partes) {
   for (const [k, v] of Object.entries(p)) if (typeof v === 'number') S[k] = k === 'maxTris' ? Math.max(S[k], v) : (S[k] || 0) + v;
   for (const m of ['cosas', 'fallas']) for (const [k, n] of Object.entries(p[m])) S[m][k] = (S[m][k] || 0) + n;
   for (const [k, l] of Object.entries(p.ejemplos)) (S.ejemplos[k] ||= []).push(...l.slice(0, 3));
+  for (const [k, l] of Object.entries(p.donde)) (S.donde[k] ||= []).push(...l.slice(0, 6));
 }
 S.msPorPieza = +(S.ms / S.piezas).toFixed(3);
 fs.writeFileSync(salida, JSON.stringify(S, null, 1));
-console.log(JSON.stringify(S, null, 1));
+console.log(JSON.stringify({ ...S, donde: undefined }, null, 1));

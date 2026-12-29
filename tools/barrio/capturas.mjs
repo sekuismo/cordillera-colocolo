@@ -11,7 +11,7 @@ const args = process.argv.slice(2), op = (n, d = null) => { const i = args.index
 const salida = args[0], Q = op('q', 'hi'), PUERTO = +op('puerto', 8140), solo = op('sitios');
 export const SITIOS = [['Franklin', -33.4757, -70.6480, 1], ['San Diego', -33.4605, -70.6507], ['Diez de Julio', -33.4527, -70.6420], ['Bandera', -33.4368, -70.6524], ['Meiggs', -33.4548, -70.6748, 1],
   ['Patronato', -33.4305, -70.6428, 1], ['Irarrazaval', -33.4545, -70.6000, 1], ['Manuel Montt', -33.4385, -70.6200], ['Gran Avenida', -33.4985, -70.6565], ['Puente Alto', -33.6105, -70.5755, 1],
-  ['San Bernardo', -33.5930, -70.7045], ['Maipu', -33.5105, -70.7570, 1], ['La Cisterna', -33.5320, -70.6640], ['Recoleta', -33.4120, -70.6425], ['Independencia', -33.4155, -70.6655], ['San Pablo', -33.4380, -70.6890], ['Quilin', -33.4875, -70.5795], ['Apoquindo', -33.4150, -70.5840]];
+  ['San Bernardo', -33.5930, -70.7045], ['Maipu', -33.5105, -70.7570, 1], ['La Cisterna', -33.5320, -70.6640], ['Recoleta', -33.4120, -70.6425], ['Independencia', -33.4155, -70.6655], ['San Pablo', -33.4440, -70.7240], ['Quilin', -33.4885, -70.5920], ['Apoquindo', -33.4150, -70.5840]];
 
 const M = JSON.parse(fs.readFileSync(path.join(RAIZ, 'data/manifest.json'), 'utf8'));
 // el punto con más locales juntos a menos de 300 m del que se pide
@@ -82,6 +82,27 @@ const arma = () => pag.evaluate(() => {
 });
 
 const medidas = [];
+// --cerca rev.json: primeros planos de cada tipo de cosa, en un lugar que anotó revisa.mjs
+if (op('cerca')) {
+  const R = JSON.parse(fs.readFileSync(op('cerca'))), HORA = { completos: 21, sopaipillas: 17.5, giga: 15 };
+  for (const tipo of (op('tipos') || 'sopaipillas,mote,completos,kiosco,flores,lustrabotas,pano,totem,medianero,giga,reja,frutas').split(',')) {
+    const l = R.donde[tipo]; if (!l) continue;
+    const [x, z, y, nx, nz] = l[Math.floor(l.length / 2 + +op('i', 0)) % l.length], hora = HORA[tipo] || 15;
+    await pag.evaluate(({ x, z }) => { const J = window.__juego; J.player.teleport(x, z, 0); J.env.setHour(15); }, { x, z });
+    await espera();
+    const alto = tipo === 'medianero' || tipo === 'giga', D = alto ? 11 : tipo === 'totem' ? 7 : 3.8, lat = alto ? 3 : tipo === 'totem' ? 4 : 1.6;
+    let cam = { desde: [x + nx * D + nz * lat, (alto ? y - 2 : y + 1.65), z + nz * D - nx * lat], hacia: [x, alto ? y : y + (tipo === 'totem' ? 2.4 : 0.95), z] };
+    if (alto || tipo === 'totem') { // desde la calle, para no quedar dentro de la casa del lado
+      const p = await pag.evaluate(({ x, z, nx, nz, alto }) => { const J = window.__juego; J.barrio.propias ||= new Map(); const E = J.barrio._entorno();
+        for (const D of [6, 9, 4, 12]) for (const L of [9, -9, 6, -6, 13, -13]) { const a = x + nx * D + nz * L, b = z + nz * D - nx * L; if (J.props.streets.pisa(a, b) && [0.2, 0.4, 0.6, 0.8, 1].every((k) => !E.enCasa(x + nx * 0.3 + (a - x) * k, z + nz * 0.3 + (b - z) * k, 0.3))) return [a, E.suelo(a, b) + 1.65, b]; }
+        return null; }, { x, z, nx, nz, alto });
+      if (p) cam = { desde: p, hacia: cam.hacia };
+    }
+    const b = await dibuja(cam, hora, true); fs.writeFileSync(`${salida}/cerca_${tipo}.png`, Buffer.from(b.png.split(',')[1], 'base64'));
+    console.log('cerca', tipo, x, z);
+  }
+  console.log('avisos:', [...new Set(avisos)].slice(0, 15)); await nav.close(); servidor.close(); process.exit(0);
+}
 for (const [nombre, lat, lon, noche] of SITIOS) {
   if (solo && !solo.split(',').includes(nombre)) continue;
   const [x, z] = centro(lat, lon), t0 = Date.now();

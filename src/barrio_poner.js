@@ -405,11 +405,11 @@ export function totem(M, F, y, palabras, k) {
 
 // ---------- carros, kioscos y vendedores, donde hay mucha gente ----------
 function persona(M, F, a, y, o, k, sentado) {
-  const pol = [C.azul, C.rojo, C.verde, C.negro, C.gris, C.morado][Math.floor(k * 6)], alto = sentado ? 0.45 : 0.82;
-  for (const s of [-0.09, 0.09]) caja(M, F, a + s, y, o, 0.13, alto, 0.15, C.fierro);
-  caja(M, F, a, y + alto, o, 0.4, 0.56, 0.24, pol);
-  for (const s of [-0.25, 0.25]) caja(M, F, a + s, y + alto + 0.02, o, 0.09, 0.52, 0.12, pol);
-  cilindro(M, F, a, y + alto + 0.58, o, 0.105, 0.22, C.piel, 7, 0.095); cilindro(M, F, a, y + alto + 0.76, o, 0.12, 0.08, C.negro, 7, 0.06);
+  const pol = [C.azul, C.rojo, C.verde, C.gris, C.celeste, C.crema][Math.floor(k * 6)], manga = pol.map((c) => c * 0.7), alto = sentado ? 0.45 : 0.82;
+  for (const s of [-0.1, 0.1]) { caja(M, F, a + s, y, o, 0.11, alto, 0.14, C.fierro); caja(M, F, a + s, y, o + 0.05, 0.12, 0.07, 0.24, C.negro); if (sentado) caja(M, F, a + s, y + alto - 0.12, o + 0.18, 0.11, 0.12, 0.36, C.fierro); }
+  caja(M, F, a, y + alto, o, 0.34, 0.54, 0.2, pol);
+  for (const s of [-0.22, 0.22]) { caja(M, F, a + s, y + alto + 0.16, o, 0.075, 0.36, 0.1, manga); caja(M, F, a + s, y + alto - 0.06, o + 0.03, 0.06, 0.24, 0.07, C.piel); }
+  cilindro(M, F, a, y + alto + 0.54, o, 0.05, 0.07, C.piel, 5); cilindro(M, F, a, y + alto + 0.6, o, 0.1, 0.2, C.piel, 7, 0.095); cilindro(M, F, a, y + alto + 0.76, o, 0.11, 0.08, C.negro, 7, 0.06);
 }
 function quitasol(M, F, a, y, o, col) {
   barra(M, F, [a, y + 0.9, o], [a, y + 2.35, o], 0.05, C.galv);
@@ -459,7 +459,7 @@ export const PUESTOS = {
   }],
   pano: [1.7, 0.85, [[10, 19.5]], (M, F, y, k) => {
     M.quad([F.p(-0.55, y + 0.015, 0.36), F.p(0.75, y + 0.015, 0.36), F.p(0.75, y + 0.015, -0.3), F.p(-0.55, y + 0.015, -0.3)], 'pano', [C.blanco, C.celeste, C.crema][Math.floor(k * 3)]);
-    for (let i = 0; i < 12; i++) caja(M, F, -0.42 + (i % 4) * 0.33, y + 0.016, -0.18 + Math.floor(i / 4) * 0.22, 0.14, 0.05 + 0.08 * azar(i, k * 99, 3), 0.11, [C.rojo, C.azul, C.negro, C.amarillo, C.blanco, C.morado][(i * 5) % 6]);
+    for (let i = 0; i < 12; i++) caja(M, F, -0.42 + (i % 4) * 0.33, y + 0.016, -0.18 + Math.floor(i / 4) * 0.22, 0.11 + 0.06 * azar(i, k * 99, 5), 0.02 + 0.05 * azar(i, k * 99, 3), 0.09, [C.rojo, C.azul, C.negro, C.amarillo, C.blanco, C.morado][(i * 5) % 6]);
     persona(M, F, -0.72, y, -0.2, k);
   }],
 };

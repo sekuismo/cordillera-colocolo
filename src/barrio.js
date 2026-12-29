@@ -10,7 +10,7 @@ import { turno } from './turno.js';
 import { lienzo } from './barrio_atlas.js';
 import * as B from './barrio_poner.js';
 
-const RADIO = [90, 45], VERTICES = [120000, 45000], PLAZO = 1.4, PASO = 6; // m, tope de la malla (alta, liviana), ms por cuadro, m caminados
+const RADIO = [90, 45], VERTICES = [120000, 45000], PLAZO = 1, PASO = 6; // m, tope de la malla (alta, liviana), ms por cuadro, m caminados
 const F = B.PASO_V, ZONA = 4096;
 const DE_COMERCIOS = { farmacia: 4, cafe: 6, libreria: 17, restaurante: 5, bar: 8, comida: 7, panaderia: 3, almacen: 1, vestuario: 12, banco: 13, belleza: 11, ferreteria: 10 };
 
@@ -105,10 +105,10 @@ export class Barrio {
       },
     };
   }
-  _juntaPostes() {
-    this.postes = new Map();
+  *_juntaPostes() { // de a poco: en el centro son miles
+    this.postes = new Map(); let n = 0;
     const pon = (p) => { for (let i = Math.floor((p.x - 1.5) / 32); i <= Math.floor((p.x + 1.5) / 32); i++) for (let j = Math.floor((p.z - 1.5) / 32); j <= Math.floor((p.z + 1.5) / 32); j++) { const k = i * 65536 + j; let q = this.postes.get(k); if (!q) this.postes.set(k, (q = [])); q.push(p); } };
-    for (const c of this.roadside?.cells.values() || []) if (c.postes) for (const l of c.postes.values()) for (const p of l) pon(p);
+    for (const c of this.roadside?.cells.values() || []) if (c.postes) for (const l of c.postes.values()) { for (const p of l) pon(p); if (!(++n & 31)) yield; }
     for (const o of this.letreros?.lista || []) if (o.p) pon(o.p);
   }
 
@@ -232,7 +232,7 @@ export class Barrio {
     return o.sort((a, b) => a.x - b.x || a.z - b.z);
   }
   // Los puestos de un punto, buscados en la vereda de alrededor. ya: los de puntos vecinos, para no amontonar.
-  _puestos(M, E, p, ya) {
+  *_puestos(M, E, p, ya) {
     const k = (i) => B.azar(p.x, p.z, 90 + i), MENU = { metro: ['kiosco', 'sopaipillas', 'mote', 'pano', 'flores', 'lustrabotas'], paradero: ['sopaipillas', 'kiosco', 'pano', 'completos', 'mote'], hospital: ['flores', 'sopaipillas', 'mote', 'completos'] }[p.t];
     let cuantos = p.t === 'paradero' ? (k(0) < 0.5 ? 1 : 0) : 2;
     const ini = Math.floor(k(1) * MENU.length), W = this.veredas, U = this.props.urban;
@@ -241,6 +241,7 @@ export class Barrio {
       if (tipo === 'kiosco' && this._hayQuiosco(p.x, p.z)) continue;
       let hecho = false;
       for (let r = 3; r <= (p.t === 'hospital' ? 45 : 18) && !hecho; r += 1.5) for (let j = 0; j < 14 && !hecho; j++) {
+        if (j % 7 === 0) yield;
         const g = (j / 14 + k(2 + i)) * 6.2832, x = p.x + Math.cos(g) * r, z = p.z + Math.sin(g) * r;
         const st = E.calle(x, z); if (!st || st.d < st.hw) continue;
         if (!(U && U.dentro(x, z)) && !(W && W.en(x, z))) continue;
@@ -265,6 +266,7 @@ export class Barrio {
 
   // ---------- una pasada: arma lo que falta y lo junta en la malla ----------
   *_pasada(x, z) {
+    if (!this.postes || this.postesDe !== this.sello) { yield* this._juntaPostes(); this.postesDe = this.sello; yield; }
     const E = this._entorno(), todos = this._locales(x, z), domingo = this.dia === 0, sello = this.sello + (domingo ? 'd' : '');
     todos.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
     yield;
@@ -281,7 +283,7 @@ export class Barrio {
       const k = 'p' + p.x.toFixed(1) + ',' + p.z.toFixed(1);
       let G = this.cache.get(k);
       if (!G || G.sello !== sello || performance.now() > G.vence) {
-        const M = new B.Malla(p.x, p.z), antes = ya.length; this._puestos(M, E, p, ya);
+        const M = new B.Malla(p.x, p.z), antes = ya.length; yield* this._puestos(M, E, p, ya);
         G = { v: Float32Array.from(M.v), x0: M.x0, z0: M.z0, cosas: M.cosas.length, choques: M.choques, M: this.guarda ? M : null, sitios: ya.slice(antes), sello, vence: performance.now() + 30000, p };
         this.cache.set(k, G); yield;
       } else ya.push(...G.sitios);
@@ -318,7 +320,7 @@ export class Barrio {
       const juego = [sello, this.comercios?.nv, this.signs.mesh.position.x, this.signs.mesh.position.z, this.comercios?.sig, this.letreros?.zones.size, this.dia].join('/');
       if (lejos < PASO && juego === this.juego && t0 - this.cuando < 6000) return;
       this.juego = juego;
-      if (sello !== this.sello || !this.postes) { this.sello = sello; this.propias = new Map(); this._juntaPostes(); }
+      if (sello !== this.sello || !this.propias) { this.sello = sello; this.propias = new Map(); }
       if (this.propias.size > 3000) this.propias.clear();
       if (this.cache.size > 900) this.cache.clear();
       this.cx = x; this.cz = z;
