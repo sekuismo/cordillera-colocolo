@@ -30,7 +30,13 @@ for (const s of sitios) {
         salto = Math.max(salto, Math.abs(P.y - y0)); alto = Math.max(alto, P.y - J.hf.height(P.x, P.z));
       }
       const fin = st[st.length - 1];
-      return { llego: k >= st.length, parte_en_el_aire_m: +Math.max(0, aire).toFixed(1), avance: `${k}/${st.length}`, falta_m: +Math.hypot(fin.x - P.x, fin.z - P.z).toFixed(1), alto_max: +alto.toFixed(1), salto_max: +salto.toFixed(2) };
+      let traba;
+      if (k < st.length) { // quién no deja pasar: se pregunta a cada uno en el paso siguiente
+        const q = st[k], d = Math.hypot(q.x - P.x, q.z - P.z) || 1, x = P.x + ((q.x - P.x) / d) * 0.4, z = P.z + ((q.z - P.z) / d) * 0.4, mueve = (r) => r && Math.hypot(r[0] - x, r[1] - z) > 0.02;
+        const h = J.infra.choque(x, z, P.y, P.x, P.z), por = [h && 'puente', mueve(J.props.collide(x, z)) && 'casas o árboles', mueve(J.vida.choca(x, z, P.y, 0.2)) && 'gente o autos', mueve(J.hitos?.choca(x, z, P.y)) && 'hitos', J.paisaje?.choque(x, z, P.y) && 'metro', mueve(J.props.chocaCierro(x, z, P.y)) && 'cierro'].filter(Boolean);
+        traba = { x: +P.x.toFixed(1), z: +P.z.toFixed(1), y: +P.y.toFixed(1), eje: +q.y.toFixed(1), por };
+      }
+      return { traba, llego: k >= st.length, parte_en_el_aire_m: +Math.max(0, aire).toFixed(1), avance: `${k}/${st.length}`, falta_m: +Math.hypot(fin.x - P.x, fin.z - P.z).toFixed(1), alto_max: +alto.toFixed(1), salto_max: +salto.toFixed(2) };
     }, { s, vuelta });
     console.log(s.nombre, vuelta ? 'vuelta' : 'ida   ', JSON.stringify(r));
   }
