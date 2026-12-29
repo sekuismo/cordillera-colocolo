@@ -1,53 +1,57 @@
 # Avance de Santiago Salvaje
 
-Al 27 de diciembre de 2026, versión `2026-12-26ff`. [Abrir el juego](https://sekuismo.github.io/cordillera-colocolo/).
+Al 29 de diciembre de 2026, versión `2026-12-26hm`. [Abrir el juego](https://sekuismo.github.io/cordillera-colocolo/).
 
-El objetivo es una copia de Santiago y sus alrededores lo más parecida posible a la real, que se abra con un enlace y se reconozca a pie y desde los cerros.
+El objetivo es una copia de Santiago y sus alrededores lo más parecida posible a la real, que se abra con un enlace y se reconozca a pie y desde los cerros. El trabajo queda **en pausa** en este punto.
 
 ## Cuánto va
 
-El primer recorrido va de la Plaza de Armas a San José de Maipo. Está copiado en un **52,6 %**. La medida pesa cada construcción según cuánto se ve al caminar. Que algo cuente como copiado no significa que sea idéntico: puede tener partes simplificadas o caras estimadas.
+- Último conteo completo (29-12, versión 26hi): **1.604.211 edificios y casas** en la Región Metropolitana.
+- El **98,1 % tiene forma genérica**: está en su lugar, pero su fachada sale de una regla. Hay 19.897 hechos uno a uno o copiando el tipo de su villa, y 896 con algo comprobado contra una foto propia.
+- Se puede viajar a cualquier punto del mapa. El mundo no se amplía: se mejora lo que ya está.
+- Publicado el 29 de diciembre: viaje libre, mapa con buscador, números de casa reales donde hay dato, barandas y suelo de vereda, y movimientos nuevos de los animales.
 
-| Lugar | Copiado | Camino al siguiente | Copiado |
-|---|---|---|---|
-| Plaza de Armas | 96 % | a Paseo Ahumada | 73 % |
-| Paseo Ahumada | 96 % | a Bellavista | 60 % |
-| Bellavista | 86 % | al cerro San Cristóbal | 41 % |
-| Cerro San Cristóbal | 86 % | a Providencia | 73 % |
-| Providencia | 90 % | a Ñuñoa | 59 % |
-| Ñuñoa | 81 % | a La Florida | 50 % |
-| La Florida | 35 % | a Puente Alto | 35 % |
-| Puente Alto | 83 % | a San José de Maipo | 18 % |
-| San José de Maipo | 13 % | | |
+## Qué quedó fuera de esta versión
 
-En todo Santiago hay 20.410 construcciones copiadas de 1.676.520 (1,2 %). La mayoría son casas de villas, copiadas por tipo. El resto se dibuja con un modelo genérico.
+La entrega visual está completa pero **sin publicar**, en la rama `claude/pendiente-visual` (sobre la 26hm): árboles por especie, manojos de cables, casas según la comuna, vida en altura, comercio de barrio y 38 edificios emblemáticos. Frente a las fotos se ve mejor, pero en gráfica Intel el juego baja la nitidez para sostener los cuadros:
 
-## Qué falta
+| Ancho de imagen | Ñuñoa | Yungay |
+|---|---|---|
+| Publicada (26hm) | 1752 a 1765 px | 1658 a 1732 px |
+| Todo menos los árboles | 1342 a 1344 px | 1054 a 1150 px |
+| Solo emblemáticos y barrio | 1256 a 1429 px | 1132 a 1225 px |
 
-- Los caminos entre paradas. Los tres entre Providencia y Puente Alto suman cerca de la mitad de lo pendiente, y el de San José de Maipo, un 29 %.
-- Edificios sin una foto libre que muestre bien la fachada.
-- Corregir algunos edificios ya publicados que quedaron simplificados o tapados por una casa genérica.
+## Qué sigue, en orden
 
-## Cómo se copia un edificio
+1. **Encontrar qué pesa en `claude/pendiente-visual` y publicarla por partes.** Los árboles cuestan unos 2 ms por cuadro (`?arbolado=0` los apaga), pero no son los únicos: sin ellos sigue pesada. Primero, medir con todo apagado (`?arbolado=0&casas2=0&altura=0&tendido=0&barrio=0&hitos=0`): si sigue pesada, el costo está en el código común que cambió (sospecha sin comprobar: los sombreadores de `src/props.js`). Después, prender de a una. Para los árboles: menos matas superpuestas y no calcular hoja por hoja de lejos. Al publicar los emblemáticos hay que declarar `casa,alto` en la huella.
+2. **Señales de tránsito reales** (rama `claude/pendiente-senales`, hecha sobre la 26hm). 53.649 vistas en fotos y 29.093 PARE y ceda puestos por regla. Falta medir en Intel. Calzó con la foto en 10 de 16 lugares; en los otros 6 no se pudo juzgar.
+3. **Carga más rápida** (`claude/nube-arranque`). Baja 4,1 MB antes de jugar (20,4 a 16,3). Falta probarla en un computador real y publicarla; el empaquetado de módulos va después.
+4. **Pruebas automáticas** (`claude/nube-pruebas`). Antes de unirla, hay que dejarla solo en `main`, para que no mande un correo por cada falla, y rehacer `huella.json` con `npm run huella:guarda`.
+5. **Vista desde los cerros** (`claude/nube-cerros`). Mejora hasta unos 4 km. Falta verla con la foto aérea y medirla en Intel.
+6. **Sonido del lugar** (`claude/nube-sonido`). Nadie lo ha escuchado: hay que oírlo antes de prenderlo.
+7. **Tránsito y teléfono** (`claude/nube-transito`, `claude/nube-telefono`). Las sesiones seguían trabajando al cerrar. Están listas cuando aparezca su `INFORME.md` en `tools/transito` y `tools/telefono`.
+8. **Bajar el 98,1 % genérico.** Identificar los tipos de casa que se repiten en cada villa y aplicarlos al conjunto, partiendo por las villas más grandes. Es lo que más acerca el juego al Santiago real.
 
-1. Se elige por cuánto se ve desde el recorrido.
-2. Se buscan fotos con licencia abierta y se confirma que correspondan a ese edificio.
-3. Se contrastan pisos y altura con registros públicos y datos abiertos.
-4. Se llena una ficha y un programa común construye el edificio.
-5. Se prueba en el juego: carga, choques, caminata y letreros.
-6. Se compara la foto con el juego antes de publicar.
+Las ramas de la nube parten de la 26hl: hay que traerles `main` antes de unirlas. Conviene publicar de a una.
 
-## Qué hemos aprendido
+## Recomendaciones de proceso
 
-- Elegir por lo que más se ve rinde mucho más que elegir por las fotos disponibles.
-- Mapillary es la fuente de fotos más útil de las que medimos. KartaView, Panoramax y Wikimedia Commons ayudan solo en casos puntuales.
-- De 391 edificios importantes a los que no se les había buscado foto, 350 tienen dos o más posibles. Al mirar una muestra, se reconoce la fachada en cerca de la mitad.
-- Las pruebas automáticas no miden el parecido: hay que mirar cada resultado junto a la foto.
-- Dibujar fachadas solo por la época del edificio no funcionó: en una revisión de 21 casos mejoró 7 y empeoró 14.
-- Buena parte del tiempo se va en esperar turno para las pruebas, no en construir.
+- **Mirar la nitidez, no solo los cuadros.** El juego baja solo la resolución para sostener 60 cuadros: una versión pesada puede marcar 60 y verse borrosa. Meta usada: 90 % del ancho de imagen de la versión publicada, 59 cuadros y ningún tirón sobre 150 ms.
+- **Medir solo y alternado.** Con otras pruebas al lado, un mismo lugar dio entre 13 y 48 ms. Alternar versión actual y nueva, dos vueltas o más, y descartar las tomas sucias.
+- **Comparar foto y juego desde el mismo punto** antes de publicar. Las pruebas automáticas no ven el parecido.
+- **Es peor algo inventado que algo que falta.** Si va por regla, se dice.
+- **La memoria es el cuello de botella**: una o dos pruebas con navegador a la vez. Lo que no necesita gráfica real, a la nube.
 
-## Qué viene
+## Motor
 
-El trabajo está en pausa para revisar el proceso. Se está evaluando juntar las pruebas en una sola, llevar una lista única de edificios hechos y descartados, y definir qué hacer con los que no tienen foto.
+Se comparó una zona real de 4 km en three.js, PlayCanvas, Babylon.js y Godot. **Se sigue con three.js**: ninguno cumplió el criterio escrito antes de medir. Leaflet ya reemplazó al mapa propio. Quedan por sumar esbuild al publicar (código de 1.108 a 754 KB), probar three r188 en una rama, y un registro único de obstáculos en vez de encadenar choques en `main.js`. Se revisa la decisión si el juego no sostiene 60 cuadros en Intel, o 30 en un teléfono real, por culpa del motor.
+
+## Defectos conocidos
+
+- En carrera se nota el salto del cuerpo en las gradas, y en calles muy angostas la cámara puede dar tirones.
+- El cóndor puede posarse dentro de una casa, y un estero ancho puede tirar lejos al animal.
+- Otra torre tapa la Torre Santa María, y un bloque vecino, parte de la Biblioteca de Santiago.
+- El minimapa no tiene imagen en Peñaflor y Talagante.
+- **Nada de esto se ha probado en un teléfono real ni con mando.**
 
 Las fuentes, los autores y las licencias están en el [README](README.md).
