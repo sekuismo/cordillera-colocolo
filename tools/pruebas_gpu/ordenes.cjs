@@ -67,7 +67,7 @@ function enPagina() {
   };
   P.carga = async () => {
     P.mudo = true;
-    let ultima = '', quieto = performance.now(); const fin = performance.now() + 180000;
+    let ultima = '', quieto = performance.now(); const fin = performance.now() + 60000;
     while (performance.now() < fin) {
       for (let i = 0; i < 10; i++) { marco(); await new Promise((r) => setTimeout(r, 15)); }
       const f = P.firma();

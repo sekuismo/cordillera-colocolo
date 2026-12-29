@@ -350,9 +350,11 @@ float vnoise(vec3 p) {
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 ${TIPOS_GLSL}
 const vec3 PAL[${PAREDES.length}] = vec3[${PAREDES.length}](${PAREDES.map((p) => `vec3(${p.map((c) => c.toFixed(3)).join(', ')})`).join(', ')});
+#ifndef BOCETO
 ${CASAS_GLSL}
 ${LOCAL_GLSL}
 ${GALPON_GLSL}
+#endif
 #endif
 void main() {
   // La cámara en tercera persona se mete a cada rato dentro de un arbusto o una copa: lo que queda a menos de
@@ -491,6 +493,7 @@ void main() {
       float junta = 1.0 - smoothstep(0.012, 0.03 + aw, min(jx, jy)), cerca = 1.0 - smoothstep(0.03, 0.15, aw);
       wc = vec3(0.20, 0.185, 0.16) * (0.8 + 0.25 * speck + cerca * 0.35 * (hash(vec3(floor(pz), hil, v * 31.0)) - 0.5)) * (1.0 - 0.4 * junta * cerca);
     }
+    #ifndef BOCETO // sin las fachadas por tipo, que son lo que más demora en compilar (casaEntera)
     if (vCod > 0.5 && vUv.x < 0.5 && isWall > 0.5 && up >= 1.0) { // del segundo piso hacia arriba; el primero queda como estaba, con sus puertas y vitrinas
       float luces = 0.0; wc = wall * (0.94 + 0.12 * speck);
       fachadaTipo(vec2(vPano, up * 3.1 + 1.5), vCod, vRel / dcam, normalize(vN), wc, N, sol, luces);
@@ -505,9 +508,14 @@ void main() {
       if (mat < 0) roof = mix(roof, vRoof.rgb * 0.62, vRoof.a * 0.85);
     }
     if (vG > 0.1) { vec3 g = galpon(vAlong, vPie.x - 0.5, vG, v, vPano, aw, aPie, speck, roof, vRoof); if (!(vPie.y > 0.5 && vPie.x < 0.0)) wc = g; rib = 1.0; } // su propia fachada y su techo
+    #endif
     col = vUv.x > 0.5 ? roof * (0.85 + 0.3 * speck) * rib : wc;
     if (vUv.x > 1.5) { // hastial: del color del muro o de tablas (en 41 vistos en fotos, la mitad de los de un piso y 1 de 4 de dos)
+      #ifdef BOCETO
+      col = wall * (0.94 + 0.12 * speck);
+      #else
       col = (tipoC > 0 || vG > 0.1 ? gMuro : wall) * (0.94 + 0.12 * speck);
+      #endif
       if (vG < 0.1 && fract(v * 67.31) < (fl > 1.5 ? 0.25 : 0.5))
         col = (fract(v * 23.17) < 0.7 ? vec3(0.20, 0.11, 0.06) : vec3(0.30, 0.26, 0.20)) * (0.85 + 0.3 * speck) * (1.0 - 0.45 * (1.0 - smoothstep(0.02, 0.1, aw)) * step(fract(vAlong / 0.24), 0.12));
     }
@@ -921,7 +929,7 @@ export class Props {
       const range = t.range * (0.6 + 0.4 * amount), max = amount < 1 && t.liviano ? t.liviano : Math.ceil(t.max * amount);
       const uniforms = { ...env, ...this.satU, ...tabla.uniforms, uTecho: { value: Array.from({ length: 10 }, (_, k) => new THREE.Vector3(...((materiales && materiales.colores[k]) || [0.3, 0.31, 0.32]))) }, uNear: this.nearU, uCamRel: { value: new THREE.Vector3() }, uAnchor: { value: new THREE.Vector2() }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uRange: { value: range }, uCoreAlb: { value: coreAlb }, uShadow: { value: shadowTex }, uCamY: { value: 0 } };
       if (t.key === 'reja') uniforms.uRayas = rayas(); // muros_vivos.js
-      const material = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, defines: { TYPE: i, ...(i === 6 ? { ALAMO_CERCA: 0 } : {}) }, side: i === 0 || t.key === 'palma' ? THREE.DoubleSide : THREE.FrontSide });
+      const material = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, defines: { TYPE: i, ...(i === 6 ? { ALAMO_CERCA: 0 } : {}), ...(i === 5 ? { BOCETO: 1 } : {}) }, side: i === 0 || t.key === 'palma' ? THREE.DoubleSide : THREE.FrontSide });
       const level = (geo) => { // un nivel de detalle = una malla instanciada con sus propios búferes
         const g = new THREE.InstancedBufferGeometry();
         for (const k of ['position', 'normal', 'uv', 'aC']) if (geo.attributes[k]) g.setAttribute(k, geo.attributes[k]);
@@ -1324,6 +1332,10 @@ export class Props {
     if (st && st.d < st.hw + 3) { const k = st.hw + 3.05 - st.d; return [x + st.nx * k, z + st.nz * k]; }
     return [x, z];
   }
+  // Las casas parten con un sombreador corto (BOCETO: muro, ventanas, puerta y techo) y pasan al completo cuando la tarjeta
+  // termina de compilarlo: solo él tomaba más de la mitad de la primera apertura. main.js compila casaEntera() sin esperarlo.
+  casaEntera() { const b = this.types[5].mesh.material, { BOCETO, ...defines } = b.defines; return new THREE.ShaderMaterial({ uniforms: b.uniforms, vertexShader: b.vertexShader, fragmentShader: b.fragmentShader, defines, side: b.side }); }
+  ponCasaEntera() { const m = this.types[5].mesh.material; if (m.defines.BOCETO) { delete m.defines.BOCETO; m.needsUpdate = true; } } // el programa ya existe: el cambio es inmediato
   alamoCerca() { const b = this.types[6].mesh.material; return new THREE.ShaderMaterial({ uniforms: b.uniforms, vertexShader: b.vertexShader, fragmentShader: b.fragmentShader, defines: { ...b.defines, ALAMO_CERCA: 1 }, side: b.side }); } // para compilar esa variante antes del primer álamo
   _activaAlamoCerca() {
     if (this._alamoOn) return;

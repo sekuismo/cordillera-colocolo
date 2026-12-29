@@ -82,7 +82,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26gt';
+const VERSION = '2026-12-26gu';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -309,6 +309,7 @@ vec3 CustomToneMapping(vec3 color) {
   renderer.extensions.get('KHR_parallel_shader_compile');
   previos.add(new THREE.Mesh(vacia, props.alamoCerca()), ...(conjuntos ? conjuntos.muestras() : []));
   const prepara = (g) => renderer.compileAsync(g, camera, scene); if (cuadra) cuadra.prepara = prepara;
+  const entera = renderer.compileAsync(new THREE.Mesh(vacia, props.casaEntera()), camera, scene).catch((e) => console.warn('[sombreadores]', e)).then(() => props.ponCasaEntera());
   const antes = [renderer.compileAsync(scene, camera), ...(sombras ? [sombras.previa(renderer)] : []), renderer.compileAsync(previos, camera, scene), renderer.compileAsync(speedfx.quadScene, speedfx.quadCam)];
   // Antes de que corra el primer cuadro (la vegetación y los puentes ya se colocan sobre el relieve tallado).
   const ci = await carveReady;
@@ -697,7 +698,7 @@ vec3 CustomToneMapping(vec3 color) {
     }
   })();
   window.__juego = { plazaNunoa, armas, cuadra, vida, npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, comercios, roadside, hitos, refugios, speedfx, zones, carve, carveState, infra, paisaje, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
-  window.__juego.conjuntos = conjuntos; window.__juego.sombras = sombras;
+  window.__juego.entera = entera; window.__juego.conjuntos = conjuntos; window.__juego.sombras = sombras;
 
   $('#intro').classList.add('ready'); $('#bar').hidden = true; $('#status').textContent = '';
   window.__juego.letreros = letreros;

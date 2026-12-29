@@ -22,7 +22,9 @@ for (let i = 0; i < cola.length; i++) {
     if (!vistos.has(f)) { vistos.add(f); cola.push(f); }
   }
 }
-const lineas = [...vistos].map((f) => `<link rel="modulepreload" href="./${f}">`);
+// Datos chicos que main.js espera uno detrás de otro: pedidos desde el principio no suman una ida y vuelta cada uno.
+const DATOS = ['particiones.json', 'conjuntos/indice.json', 'corre/villas.json', 'correccion/altos.json', 'correccion/indice.json', 'veredas/indice.json'].filter((f) => fs.existsSync(path.join(raiz, 'data', f)));
+const lineas = [...[...vistos].map((f) => `<link rel="modulepreload" href="./${f}">`), ...DATOS.map((f) => `<link rel="preload" href="./data/${f}" as="fetch" crossorigin fetchpriority="low">`)];
 
 const ruta = path.join(raiz, 'index.html'), antes = fs.readFileSync(ruta, 'utf8');
 const a = antes.indexOf(INICIO), b = antes.indexOf(FIN);
@@ -33,5 +35,5 @@ if (process.argv.includes('--comprueba')) {
   process.exit(archivos({ comprueba: true }) && despues === antes ? 0 : 1);
 }
 fs.writeFileSync(ruta, despues);
-console.log(`${lineas.length} módulos en index.html`);
+console.log(`${lineas.length} precargas en index.html`);
 archivos(); // al final: index.html ya quedó como se va a publicar
