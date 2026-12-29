@@ -419,7 +419,6 @@ vec3 CustomToneMapping(vec3 color) {
   if (infra) { const tapa = (x, z, alto) => infra.tapa(x, z, alto); roadside.tapa = tapa; letreros.tapa = tapa; if (objetos) objetos.tapa = tapa; } // nada atraviesa los tableros de los pasos sobre nivel
   roadside.veredas = veredas;
   if (monumentos) { monumentos.veredas = veredas; monumentos.postes = () => roadside.cells; if (infra) monumentos.tapa = (x, z, alto) => infra.tapa(x, z, alto); }
-  if (calle) calle.veredas = veredas;
   if (objetos) objetos.vereda = veredas; // basureros, bancas, quioscos y animales van sobre ella
   if (infra) { labels.add(infra.labels); }
   player.deck = (x, z) => Math.max(infra ? infra.deckAt(x, z, undefined, undefined, player.y + 1.3) : -Infinity, urban ? urban.techo(x, z) : -Infinity);
@@ -530,7 +529,7 @@ vec3 CustomToneMapping(vec3 color) {
     ferias.listo.then(nombres); ferias.alCambiar = nombres;
   }
   // número de casa, medidores, carteles, tapas, bolsas, afiches y demás detalles chicos (src/calle_viva.js); ?calle=0 los apaga
-  const calle = new URLSearchParams(location.search).get('calle') !== '0' ? new CalleViva({ hf, manifest, env, shadowTex: shadows.tex, props, veredas: null, roadside, objetos, liviano: quality.tier !== 'hi',
+  const calle = new URLSearchParams(location.search).get('calle') !== '0' ? new CalleViva({ hf, manifest, env, shadowTex: shadows.tex, props, veredas, roadside, objetos, liviano: quality.tier !== 'hi',
     excluye: (x, z) => !!equip?.edificio(x, z, 0.3) || obras2.some((o) => o.arbol(x, z)) || !!ferias?.tapa(x, z) || armas.dentro(x, z) || plazaNunoa.dentro(x, z) || puentePiso.pisado(x, z) || (!!cuadra && cuadra.tapa(x, z, true)) }) : null;
   if (calle) { scene.add(calle.group); const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return calle.choca(c[0], c[1], y); }; }
   const streetNames = new StreetNames(labels, hf);
