@@ -1,6 +1,7 @@
 // Guardavías y barreras de hormigón de autopistas y enlaces (data/defensas.bin; tools/calles/defensas.py). Van sobre la
 // rasante de la calzada, con los cortes ya hechos en cruces, entradas y salidas. Dos mallas instanciadas (una por tipo): solo lo
 // que está cerca de la cámara, y las alturas se calculan de a poco, por cuadros de 128 m. A pie atajan; se pasan saltando.
+import { pideDespues } from './boton.js';
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
 import { turno } from './turno.js';
@@ -90,7 +91,7 @@ export class Defensas {
     this.group = new THREE.Group();
     this.mallas = [0, 1].map((t) => { const m = new THREE.InstancedMesh(pieza(t), mat, CUPO); m.count = 0; m.visible = false; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(m); return m; });
     this.cx = this.cz = 1e9; this.falta = false;
-    fetch(new URL('../data/defensas.bin', import.meta.url))
+    pideDespues(new URL('../data/defensas.bin', import.meta.url))
       .then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null))
       .then((b) => { this.celdas = b ? leer(b) : new Map(); this.cx = 1e9; })
       .catch((e) => { console.warn('[defensas]', e); this.celdas = new Map(); });

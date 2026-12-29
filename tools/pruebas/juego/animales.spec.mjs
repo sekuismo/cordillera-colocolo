@@ -5,8 +5,8 @@ for (const animal of ['colocolo', 'puma', 'condor']) {
   test(`${animal}: camina, salta y corre`, async ({ juego }) => {
     const { page } = juego;
     await juego.abre();
-    await page.locator(`#animals .animal[data-id="${animal}"]`).click();
-    await page.locator('#partida button[data-id="mahuida"]').click(); // campo abierto: correr no termina contra un muro
+    for (let i = 0; i < ['colocolo', 'puma', 'condor'].indexOf(animal); i++) await page.locator('#elige-animal button[data-d="1"]').click(); // el menú parte en el colocolo
+    await page.locator('#elige-lugar button[data-d="1"]').click(); await expect(page.locator('#elige-lugar b')).toHaveText('Parque Mahuida'); // campo abierto: correr no termina contra un muro
     await juego.parte();
     await juego.asentado();
     expect((await juego.estado()).animal).toBe(animal);

@@ -45,7 +45,7 @@ class Mapa {
     botones.addTo(map);
     // hasta dónde se juega: lo de afuera va oscurecido
     const E = 1700, P = (this.borde = ui.player.poniente), r = [[E, E], [C.sizeX - E, E], [C.sizeX - E, C.sizeZ - E], [E, C.sizeZ - E], ...(P ? [[E, P.z1], [P.x0, P.z1], [P.x0, P.z0], [E, P.z0]] : [])].map(([x, z]) => this.ll(x, z));
-    L.polygon([[[-60, -110], [-60, -30], [0, -30], [0, -110]], r], { color: '#e8b25c', weight: 2, fillColor: '#0d1216', fillOpacity: 0.55, interactive: false }).addTo(map);
+    L.polygon([[[-60, -110], [-60, -30], [0, -30], [0, -110]], r], { color: '#ffc83d', weight: 2, fillColor: '#0d1216', fillOpacity: 0.55, interactive: false }).addTo(map);
     const b = ui.border; // límite con Argentina
     if (b) for (let k = 0; k < b.types.length; k++) { const l = []; for (let i = b.offsets[k]; i < b.offsets[k + 1]; i++) l.push(this.ll(b.coords[i * 2], b.coords[i * 2 + 1])); L.polyline(l, { color: '#ff5a46', weight: 2, dashArray: '8 6', interactive: false }).addTo(map); }
     // nombres: sobre la foto hacen falta; el mapa de calles ya trae los suyos
@@ -55,10 +55,10 @@ class Mapa {
       this._punto(it.x, it.z, it.name, L.marker(this.ll(it.x, it.z), { icon: L.divIcon({ className: 'mapa-nombre g-' + it.group, html: `<span>${seguro(it.name)}</span>`, iconSize: [0, 0] }) })).addTo(this.nombres[it.group === 'cumbres' ? 2 : it.rank]);
     }
     this.lugares = ui.lugares.map((l) => this._punto(l.lx ?? l.x, l.lz ?? l.z, l.n, L.circleMarker(this.ll(l.x, l.z), { radius: 6, weight: 2, color: '#1c1407', fillOpacity: 1, bubblingMouseEvents: false }).bindTooltip(seguro(l.n))).addTo(map));
-    this.meta = L.circleMarker([0, 0], { radius: 11, weight: 3, color: '#e8b25c', fill: false, interactive: false }).addTo(map);
-    this.linea = L.polyline([], { color: '#e8b25c', weight: 2, dashArray: '6 6', interactive: false }).addTo(map);
-    this.alfiler = L.circleMarker([0, 0], { radius: 9, weight: 3, color: '#1c1407', fillColor: '#e8b25c', fillOpacity: 1, interactive: false });
-    this.yo = L.marker([0, 0], { interactive: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'mapa-yo', iconSize: [34, 34], html: '<svg viewBox="-20 -20 40 40"><path d="M0-15 11 12 0 6-11 12z" fill="#e8b25c" stroke="#1c1407" stroke-width="2.5" stroke-linejoin="round"/></svg>' }) }).addTo(map);
+    this.meta = L.circleMarker([0, 0], { radius: 11, weight: 3, color: '#ffc83d', fill: false, interactive: false }).addTo(map);
+    this.linea = L.polyline([], { color: '#ffc83d', weight: 2, dashArray: '6 6', interactive: false }).addTo(map);
+    this.alfiler = L.circleMarker([0, 0], { radius: 9, weight: 3, color: '#1c1407', fillColor: '#ffc83d', fillOpacity: 1, interactive: false });
+    this.yo = L.marker([0, 0], { interactive: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'mapa-yo', iconSize: [34, 34], html: '<svg viewBox="-20 -20 40 40"><path d="M0-15 11 12 0 6-11 12z" fill="#ffc83d" stroke="#1c1407" stroke-width="2.5" stroke-linejoin="round"/></svg>' }) }).addTo(map);
     this.flecha = null;
     map.on('click', (e) => { const [x, z] = this.xz(e.latlng); this.destino(x, z); });
     map.on('zoomend', () => this._nombres()); map.on('baselayerchange', (e) => { ui.saved.mapa = e.name; ui.save(); this._nombres(); });
@@ -71,7 +71,7 @@ class Mapa {
     this.nombres.forEach((g, i) => { const si = on && z >= [8, 10, 12][i]; if (si !== this.map.hasLayer(g)) si ? g.addTo(this.map) : g.remove(); });
   }
   abre() {
-    const u = this.ui; this.map.invalidateSize({ animate: false }); this.suelta(); u.lugares.forEach((l, i) => this.lugares[i].setStyle({ fillColor: u.seen.has(l.id) ? '#e8b25c' : '#fff' }));
+    const u = this.ui; this.map.invalidateSize({ animate: false }); this.suelta(); u.lugares.forEach((l, i) => this.lugares[i].setStyle({ fillColor: u.seen.has(l.id) ? '#ffc83d' : '#fff' }));
     this.cuadro(); if (!this.map.getBounds().contains(this.ll(u.player.x, u.player.z))) this.aqui();
     $('#mapa-buscar').value = ''; this._lista([]);
   }
