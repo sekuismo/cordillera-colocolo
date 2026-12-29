@@ -7,7 +7,7 @@ import {
 } from './hitos_formas.js';
 
 const TAU = Math.PI * 2;
-const planta = (d, s, tol = 2.5) => (s ? simplifica(d.o, tol) : d.o);
+const planta = (d, s, tol = 2.5) => (s ? simplifica(d.o, Math.max(3.5, tol)) : d.o);
 
 // ---------- estadios ----------
 function* estadio(O, d, s, { n = 64, alto, asiento, muro, estMuro = VENTANAS, Hm = 4, accesos = [20, 110, 200, 290], yIn = 1.3, encoge = 1, abre_ = 1 }) {
@@ -133,7 +133,7 @@ export const FICHAS = {
     n: 'Fantasilandia', nota: 'Parque O’Higgins',
     *forma(O, d, s) {
       // el suelo pavimentado del parque y el cierro, con la entrada al poniente
-      O.plano(simplifica(d.o, 4), 0.05, [0.17, 0.15, 0.125]);
+      O.plano(simplifica(d.o, s ? 15 : 4), 0.05, [0.17, 0.15, 0.125]);
       const borde = simplifica(d.o, 2), c0 = centroDe(d.o);
       const entrada = radial(d.o, c0, 360)[270];
       if (!s) {
@@ -155,10 +155,11 @@ export const FICHAS = {
       // Montañas rusas sobre su trazado de OSM; las alturas son supuestas (sin dato): suben y bajan a lo largo.
       const colores = [C.rojo, C.amarillo, C.celeste, C.naranja, C.verde, C.morado];
       let k = 0;
-      for (const j of d.j) {
+      for (let j of d.j) {
         if (j.k !== 'track') continue;
         const col = colores[k % colores.length], fase = k * 1.7; k++;
         const pts = []; let largo = 0;
+        if (s) j = { ...j, p: simplifica(j.p, 11) };
         for (let i = 1; i < j.p.length; i++) {
           const [ax, az] = j.p[i - 1], [bx, bz] = j.p[i], l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(l / (s ? 17 : 4.5)));
           for (let q = i === 1 ? 0 : 1; q <= n; q++) pts.push([ax + ((bx - ax) * q) / n, az + ((bz - az) * q) / n, largo + (l * q) / n]);
@@ -169,7 +170,7 @@ export const FICHAS = {
           const a = pts[i - 1], b = pts[i];
           O.vara([a[0], y(a[2]), a[1]], [b[0], y(b[2]), b[1]], s ? 0.9 : 0.5, col, 3);
           if (!s) { O.vara([a[0], y(a[2]) - 0.7, a[1]], [b[0], y(b[2]) - 0.7, b[1]], 0.18, C.blanco, 3); if (i % 2) { O.vara([a[0], -O.pie, a[1]], [a[0], y(a[2]) - 0.6, a[1]], 0.2, C.grisClaro, 3); O.solidos.push({ c: [a[0], a[1]], r: 0.25, y: y(a[2]) }); } }
-          else if (i % 4 === 1) O.vara([a[0], -O.pie, a[1]], [a[0], y(a[2]), a[1]], 0.45, C.grisClaro, 3);
+          else if (i % 8 === 1) O.vara([a[0], -O.pie, a[1]], [a[0], y(a[2]), a[1]], 0.45, C.grisClaro, 3);
         }
         yield;
       }
@@ -213,7 +214,7 @@ export const FICHAS = {
         O.vara([x, 13, z - 3.5], [x, 13, z + 3.5], 0.3, C.gris); for (const dz of [-1.8, 1.8]) O.vara([x, 13, z + dz], [x, 5, z + dz], 0.15, C.gris, 3);
       }
       const monga = juego('Monga');
-      if (monga) { O.prisma(monga.p, 0, 6, C.ladrilloOscuro, { techo: C.gris }); const F = marco(monga.p, 270); O.letrero(F, 'MONGA', 0, 4.3, F.D / 2 + 0.1, 1.2, C.negro, C.amarillo, 10); }
+      if (monga && !s) { O.prisma(monga.p, 0, 6, C.ladrilloOscuro, { techo: C.gris }); const F = marco(monga.p, 270); O.letrero(F, 'MONGA', 0, 4.3, F.D / 2 + 0.1, 1.2, C.negro, C.amarillo, 10); }
     },
   },
   planetario: {
@@ -502,8 +503,8 @@ Object.assign(FICHAS, {
     *forma(O, d, s) {
       const F = marco(d.o, 82), piedra = [0.68, 0.62, 0.47], domo = [0.50, 0.47, 0.40], v = F.D / 2, w = F.W / 2;
       // la cripta alta sobre la que se levanta, y la escalinata del frente
-      O.prisma(planta(d, s, 0.8), 0, 5, piedra, { est: ARCOS, H: 4.6, techo: C.hormigonClaro });
-      O.faja(planta(d, s, 2), 4.6, 5.4, 0.45, C.blanco);
+      O.prisma(planta(d, s, s ? 7 : 0.8), 0, 5, piedra, { est: ARCOS, H: 4.6, techo: C.hormigonClaro });
+      if (!s) O.faja(planta(d, s, 2), 4.6, 5.4, 0.45, C.blanco);
       O.escalinata(F, -7, 7, v - 5.5, 5, C.piedra, 0.25);
       yield;
       O.caja(F, -w * 0.5, w * 0.5, -v + 8, v - 7, 5, 21, piedra, { est: ARCOS, H: 16, techo: null, solido: false });
@@ -516,7 +517,7 @@ Object.assign(FICHAS, {
       O.torno(c[0], c[1], [[r, 25], [r, 32]], n, piedra, { est: ARCOS, H: 7 });
       O.torno(c[0], c[1], [[r + 0.6, 32], [r + 0.6, 33], [r, 33]], n, C.blanco);
       O.cupula(c[0], c[1], 33, r, 13, domo, { n, pasos: s ? 4 : 8, linterna: 1.7, colLinterna: piedra, cruz: 3.5 });
-      for (let i = 0; i < 4; i++) { const a = TAU / 8 + (i * TAU) / 4 + Math.atan2(F.nx, F.nz), x = c[0] + Math.sin(a) * (r + 2.6), z = c[1] + Math.cos(a) * (r + 2.6); O.torno(x, z, [[2, 17], [2, 26]], 8, piedra, { est: ALTAS, H: 9 }); O.cupula(x, z, 26, 2.2, 3.4, domo, { n: 8, pasos: 4, linterna: 0.35 }); }
+      for (let i = 0; i < (s ? 0 : 4); i++) { const a = TAU / 8 + (i * TAU) / 4 + Math.atan2(F.nx, F.nz), x = c[0] + Math.sin(a) * (r + 2.6), z = c[1] + Math.cos(a) * (r + 2.6); O.torno(x, z, [[2, 17], [2, 26]], 8, piedra, { est: ALTAS, H: 9 }); O.cupula(x, z, 26, 2.2, 3.4, domo, { n: 8, pasos: 4, linterna: 0.35 }); }
       yield;
       // las dos torres del frente, con sus cupulitas, y el pórtico de tres arcos
       for (const lado of [-1, 1]) {

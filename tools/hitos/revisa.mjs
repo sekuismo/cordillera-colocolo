@@ -25,6 +25,8 @@ const { Canchas } = await mod('canchas.js'), { Estacionamientos } = await mod('e
 const C = new Canchas(dummy), P = new Estacionamientos(dummy), M = new Monumentos(dummy), R = new Rieles(dummy), Q = new Equipamiento(dummy);
 Q.omite = (o) => E.pisaContorno(o.P);
 await C._lista; await P._lista; await R.indice; await Q.indice; while (!M.index) await new Promise((r) => setTimeout(r, 5));
+const { Campo } = await mod('campo.js'), K = new Campo(dummy);
+await (K.indice || K._lista || Promise.resolve());
 const zonas = new Set();
 for (const l of E.lugares) for (let i = Math.floor((l.x - l.r - 50) / 4096); i <= Math.floor((l.x + l.r + 50) / 4096); i++) for (let j = Math.floor((l.z - l.r - 50) / 4096); j <= Math.floor((l.z + l.r + 50) / 4096); j++) zonas.add(i + '_' + j);
 const pide = (m, k) => (m.index?.has(k) || m.hay?.has(k) ? true : false);
@@ -34,6 +36,7 @@ for (const k of zonas) {
   if (pide(P, k)) await (P._pide ? P._pide(k) : P.zona(k));
   if (pide(R, k)) await R.zona(k);
   if (pide(Q, k)) await Q.zona(k);
+  await K.zona(k);
   if (M.index.has(k)) { monumentosPendientes++; M.alLlegar = () => monumentosPendientes--; M._pide(k); }
 }
 for (let i = 0; monumentosPendientes > 0 && i < 2000; i++) await new Promise((r) => setTimeout(r, 5));
@@ -51,6 +54,7 @@ const PRUEBAS = {
   monumento: (x, z) => M.ocupado(x, z),
   casa: (x, z) => O.casa(x, z, -0.3),
   equipamiento: (x, z) => !!Q.edificio(x, z),
+  campo: (x, z) => K.ocupado(x, z),
 };
 
 const res = [];

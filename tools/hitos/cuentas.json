@@ -1,0 +1,247 @@
+{
+ "cuentas": {
+  "nacional": {
+   "ordenes": 64,
+   "triangulos": 276578,
+   "suma": [
+    2,
+    13087
+   ],
+   "hitos": {
+    "tris": 2323,
+    "trisLejos": 10764,
+    "peor": 2.6000000000931323,
+    "ms": 55.3000000002794,
+    "cuadros": 47
+   }
+  },
+  "monumental": {
+   "ordenes": 71,
+   "triangulos": 350675,
+   "suma": [
+    2,
+    12527
+   ],
+   "hitos": {
+    "tris": 1763,
+    "trisLejos": 10764,
+    "peor": 2.6000000000931323,
+    "ms": 61.40000000037253,
+    "cuadros": 52
+   }
+  },
+  "fantasilandia": {
+   "ordenes": 102,
+   "triangulos": 409741,
+   "suma": [
+    2,
+    18271
+   ],
+   "hitos": {
+    "tris": 7507,
+    "trisLejos": 10764,
+    "peor": 2.6000000000931323,
+    "ms": 75.80000000121072,
+    "cuadros": 65
+   }
+  },
+  "planetario": {
+   "ordenes": 83,
+   "triangulos": 320780,
+   "suma": [
+    2,
+    12546
+   ],
+   "hitos": {
+    "tris": 1782,
+    "trisLejos": 10764,
+    "peor": 2.6000000000931323,
+    "ms": 78.60000000149012,
+    "cuadros": 67
+   }
+  },
+  "historianatural": {
+   "ordenes": 78,
+   "triangulos": 442301,
+   "suma": [
+    2,
+    14602
+   ],
+   "hitos": {
+    "tris": 3838,
+    "trisLejos": 10764,
+    "peor": 2.6000000000931323,
+    "ms": 84.90000000130385,
+    "cuadros": 74
+   }
+  },
+  "artequin": {
+   "ordenes": 81,
+   "triangulos": 414759,
+   "suma": [
+    2,
+    13605
+   ],
+   "hitos": {
+    "tris": 2841,
+    "trisLejos": 10764,
+    "peor": 2.6000000000931323,
+    "ms": 87.50000000139698,
+    "cuadros": 76
+   }
+  },
+  "bellasartes": {
+   "ordenes": 193,
+   "triangulos": 1048235,
+   "suma": [
+    2,
+    14594
+   ],
+   "hitos": {
+    "tris": 3830,
+    "trisLejos": 10764,
+    "peor": 2.6000000000931323,
+    "ms": 94.20000000158325,
+    "cuadros": 80
+   }
+  },
+  "memoria": {
+   "ordenes": 86,
+   "triangulos": 553625,
+   "suma": [
+    2,
+    14252
+   ],
+   "hitos": {
+    "tris": 3488,
+    "trisLejos": 10764,
+    "peor": 2.6000000000931323,
+    "ms": 100.60000000102445,
+    "cuadros": 86
+   }
+  },
+  "vega": {
+   "ordenes": 134,
+   "triangulos": 886352,
+   "suma": [
+    2,
+    11435
+   ],
+   "hitos": {
+    "tris": 671,
+    "trisLejos": 10764,
+    "peor": 2.6000000000931323,
+    "ms": 102.30000000074506,
+    "cuadros": 89
+   }
+  },
+  "uc": {
+   "ordenes": 122,
+   "triangulos": 830529,
+   "suma": [
+    2,
+    12640
+   ],
+   "hitos": {
+    "tris": 1876,
+    "trisLejos": 10764,
+    "peor": 2.6000000000931323,
+    "ms": 107.00000000046566,
+    "cuadros": 92
+   }
+  },
+  "sacramentinos": {
+   "ordenes": 102,
+   "triangulos": 630353,
+   "suma": [
+    2,
+    14515
+   ],
+   "hitos": {
+    "tris": 3751,
+    "trisLejos": 10764,
+    "peor": 4,
+    "ms": 114.1000000005588,
+    "cuadros": 95
+   }
+  },
+  "dominicos": {
+   "ordenes": 66,
+   "triangulos": 451641,
+   "suma": [
+    2,
+    11720
+   ],
+   "hitos": {
+    "tris": 956,
+    "trisLejos": 10764,
+    "peor": 4,
+    "ms": 117,
+    "cuadros": 97
+   }
+  },
+  "movistar": {
+   "ordenes": 85,
+   "triangulos": 412736,
+   "suma": [
+    2,
+    18271
+   ],
+   "hitos": {
+    "tris": 7507,
+    "trisLejos": 10764,
+    "peor": 4,
+    "ms": 129.60000000009313,
+    "cuadros": 108
+   }
+  },
+  "filomena": {
+   "ordenes": 78,
+   "triangulos": 642173,
+   "suma": [
+    2,
+    11176
+   ],
+   "hitos": {
+    "tris": 412,
+    "trisLejos": 10764,
+    "peor": 4,
+    "ms": 130.60000000009313,
+    "cuadros": 110
+   }
+  },
+  "santalaura": {
+   "ordenes": 94,
+   "triangulos": 637359,
+   "suma": [
+    2,
+    11827
+   ],
+   "hitos": {
+    "tris": 1063,
+    "trisLejos": 10764,
+    "peor": 4,
+    "ms": 132.8000000002794,
+    "cuadros": 113
+   }
+  },
+  "cepal": {
+   "ordenes": 75,
+   "triangulos": 521928,
+   "suma": [
+    2,
+    12506
+   ],
+   "hitos": {
+    "tris": 1742,
+    "trisLejos": 10764,
+    "peor": 4,
+    "ms": 137.39999999990687,
+    "cuadros": 116
+   }
+  }
+ },
+ "avisos": [
+  "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+ ]
+}

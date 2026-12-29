@@ -53,6 +53,13 @@ for (const s of PUNTOS) {
   delete res.png; cuentas[s.id] = res;
   console.log(s.id, JSON.stringify(res));
 }
+if (!SIN) console.log('nombres y choques:', JSON.stringify(await pag.evaluate(() => {
+  const J = window.__juego, E = J.emblemas, nombres = J.labels.items.filter((i) => E.lugares.some((l) => l.ficha && l.ficha.n === i.name)).length;
+  // un punto dentro de un muro cercano tiene que salir empujado por la cadena de choques del jugador
+  const l = E.lugares.find((q) => q.obra && q.obra.solidos.some((s) => s.p)); if (!l) return { nombres };
+  const s = l.obra.solidos.find((q) => q.p), p = s.p, cx = p.reduce((a, q) => a + q[0], 0) / p.length, cz = p.reduce((a, q) => a + q[1], 0) / p.length, x = l.x0 + cx, z = l.z0 + cz, c = J.player.collide(x, z, l.obra.cota);
+  return { nombres, lugar: l.id, empujado: +Math.hypot(c[0] - x, c[1] - z).toFixed(2) };
+})));
 fs.writeFileSync(`${salida}/cuentas.json`, JSON.stringify({ cuentas, avisos: [...new Set(avisos)] }, null, 1));
 console.log('avisos:', [...new Set(avisos)].slice(0, 10));
 await nav.close();

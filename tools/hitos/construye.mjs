@@ -88,16 +88,19 @@ for (const [id, s] of Object.entries(SEL)) {
   if (falta.length) { console.log('SALTADO', id, 'falta en OSM:', falta.join(' ')); continue; }
   let o = mayor(anillos(porId.get(s.o), 'outer'));
   // donde el contorno se monta en la calzada, la vereda o un estacionamiento del juego (lo dice revisa.mjs), se mete unos metros
+  const cortes = [];
   for (const [az, m] of s.recorta || []) {
     const nx = Math.sin((az * Math.PI) / 180), nz = -Math.cos((az * Math.PI) / 180), tope = Math.max(...o.map(([x, z]) => x * nx + z * nz)) - m;
-    o = o.map(([x, z]) => { const d = x * nx + z * nz - tope; return d > 0 ? [x - nx * d, z - nz * d] : [x, z]; });
+    const corta = (p) => p.map(([x, z]) => { const d = x * nx + z * nz - tope; return d > 0 ? [x - nx * d, z - nz * d] : [x, z]; });
+    cortes.push(corta); o = corta(o);
   }
+  const recortado = (p) => cortes.reduce((q, f) => f(q), p);
   const xs = o.map((q) => q[0]), zs = o.map((q) => q[1]), x0 = Math.round((Math.min(...xs) + Math.max(...xs)) / 2), z0 = Math.round((Math.min(...zs) + Math.max(...zs)) / 2);
   const plano = (p) => p.flatMap(([x, z]) => [Math.round((x - x0) * 10), Math.round((z - z0) * 10)]);
   const hoyos = s.sinHoyos ? [] : (s.hoyos ? anillos(porId.get(s.hoyos), 'inner') : anillos(porId.get(s.o), 'inner')).map(abre).filter((p) => p.length > 2);
   const d = { x: x0, z: z0, o: plano(o) };
   if (hoyos.length) d.i = hoyos.map(plano);
-  if (s.p) d.p = Object.fromEntries(s.p.map((k) => [k, plano(mayor(anillos(porId.get(k), 'outer')))]));
+  if (s.p) d.p = Object.fromEntries(s.p.map((k) => [k, plano(recortado(mayor(anillos(porId.get(k), 'outer'))))]));
   if (s.juegos) {
     d.j = [];
     for (const j of H.juego) {

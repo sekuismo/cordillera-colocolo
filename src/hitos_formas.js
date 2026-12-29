@@ -134,6 +134,7 @@ export class Obra {
   cilindro(cx, cz, r, y0, y1, col, n = 8, o = {}) { this.torno(cx, cz, [[r, y0 <= 0 ? -this.pie : y0], [r, y1]], n, col, o); if (o.tapa !== false) this.torno(cx, cz, [[r, y1], [0.01, y1]], n, col); }
   // Cúpula sobre tambor: radio r desde y, con alto h. punta: > 0 la afina arriba.
   cupula(cx, cz, y, r, h, col, { n = 16, pasos = 5, punta = 0, est = LISO, linterna = 0, colLinterna = C.hueso, cruz = 0 } = {}) {
+    if (this.simple) { n = Math.min(n, 7); pasos = 3; linterna = 0; cruz = 0; }
     const p = [];
     for (let i = 0; i <= pasos; i++) { const t = (i / pasos) * (Math.PI / 2) * 0.97; p.push([r * Math.cos(t) ** (1 + punta * 0.6), y + h * Math.sin(t)]); }
     this.torno(cx, cz, p, n, col, { est });
@@ -147,6 +148,7 @@ export class Obra {
     this.torno(cx, cz, [[r * 0.85, y], [r * 1.12, y + r * 0.45], [r * 1.08, y + r * 0.9], [r * 0.78, y + r * 1.45], [r * 0.35, y + r * 1.9], [r * 0.12, y + r * 2.3], [0.04, y + r * 2.7]], n, col);
   }
   cruz(x, y, z, nx, nz, h, col = C.oscuro) {
+    if (this.simple) return;
     const tx = nz, tz = -nx, g = h * 0.05;
     this.vara([x, y, z], [x, y + h, z], g, col);
     this.vara([x - tx * h * 0.28, y + h * 0.68, z - tz * h * 0.28], [x + tx * h * 0.28, y + h * 0.68, z + tz * h * 0.28], g, col);
