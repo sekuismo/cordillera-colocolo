@@ -34,7 +34,10 @@ export const test = base.extend({
       page, problemas,
       async abre() {
         await page.goto('?q=lo');
-        await expect(page.locator('#start')).toBeVisible({ timeout: 180_000 });
+        // Si el juego no parte (una excepción al cargar), no tiene sentido esperar el botón tres minutos.
+        const roto = () => problemas.some((p) => p.startsWith('excepción'));
+        await expect.poll(async () => roto() || (await page.locator('#start').isVisible()), { timeout: 180_000, message: 'no apareció el botón Comenzar' }).toBe(true);
+        expect(roto(), problemas.filter((p) => p.startsWith('excepción')).join('\n')).toBe(false);
       },
       async parte() {
         await page.locator('#start').click();
