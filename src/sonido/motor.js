@@ -11,7 +11,7 @@ export class Motor {
     this.sorda = ctx.createBiquadFilter(); this.sorda.type = 'lowpass'; this.sorda.frequency.value = 18000; this.sorda.Q.value = 0.3; this.sorda.connect(destino);
     this.bus = ctx.createGain(); this.bus.connect(this.sorda);
     this.eco = ctx.createGain(); this.eco.gain.value = 0; this.conv = ctx.createConvolver(); this.conv.normalize = false;
-    this.vuelta = ctx.createGain(); this.vuelta.gain.value = 0.16; this.bus.connect(this.eco); this.eco.connect(this.conv); this.conv.connect(this.vuelta); this.vuelta.connect(this.sorda);
+    this.vuelta = ctx.createGain(); this.vuelta.gain.value = 0.55; this.bus.connect(this.eco); this.eco.connect(this.conv); this.conv.connect(this.vuelta); this.vuelta.connect(this.sorda);
     this.voces = Array.from({ length: VOCES }, () => {
       const g = ctx.createGain(), f = ctx.createBiquadFilter(), p = ctx.createPanner();
       g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 16000; f.Q.value = 0.3; p.panningModel = 'equalpower'; p.rolloffFactor = 0;
@@ -25,6 +25,9 @@ export class Motor {
       const n = Math.round((datos.length * this.ctx.sampleRate) / sr), d = new Float32Array(n);
       for (let i = 0; i < n; i++) { const u = (i * sr) / this.ctx.sampleRate, k = u | 0; d[i] = datos[k] + ((datos[k + 1] || 0) - datos[k]) * (u - k); }
       datos = d; sr = this.ctx.sampleRate;
+    }
+    if (nombre === '_impulso') { // energía 1: la cola no suma más que lo que entra
+      let e = 0; for (const v of datos) e += v * v; const k = 1 / Math.sqrt(e || 1); for (let i = 0; i < datos.length; i++) datos[i] *= k;
     }
     const b = this.ctx.createBuffer(1, datos.length, sr); b.copyToChannel(datos, 0);
     if (nombre === '_impulso') this.conv.buffer = b; else this.buffers.set(nombre, b);

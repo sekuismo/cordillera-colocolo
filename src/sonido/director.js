@@ -18,7 +18,7 @@ export function escenaVacia() {
 
 // Fondo en bucle de cada ambiente: [sonido, volumen, ¿tiene dirección?]
 const FONDOS = {
-  avenida: [['motores', 0.34, 1]], autopista: [['autopista', 0.3, 1]], feria: [['murmullo', 0.3, 1]], colegio: [['recreo', 0.3, 1]],
+  avenida: [['motores', 0.34, 1]], autopista: [['autopista', 0.3, 1]], feria: [['murmullo', 0.3, 1]], colegio: [['recreo', 0.3, 1]], obra: [['camion', 0.2, 1]],
   rio: [['rio', 0.34, 1]], parque: [['hojas', 0.12, 0]], cerro: [['ventolera', 0.17, 0]], cordillera: [['ventolera', 0.24, 0]], pasaje: [['ciudad', 0.1, 0]],
 };
 const dia = (h) => h >= 7 && h < 20.5;

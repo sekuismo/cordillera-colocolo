@@ -1,0 +1,93 @@
+{
+ "avenida": {
+  "rms_dBFS": -31.8,
+  "pico_dBFS": -17.3,
+  "saturadas": 0,
+  "voces": 5,
+  "KB": 109.5
+ },
+ "pasaje": {
+  "rms_dBFS": -32.4,
+  "pico_dBFS": -13.9,
+  "saturadas": 0,
+  "voces": 6,
+  "KB": 91.3
+ },
+ "feria": {
+  "rms_dBFS": -37.6,
+  "pico_dBFS": -19.7,
+  "saturadas": 0,
+  "voces": 2,
+  "KB": 96.3
+ },
+ "parque": {
+  "rms_dBFS": -41.1,
+  "pico_dBFS": -21.9,
+  "saturadas": 0,
+  "voces": 3,
+  "KB": 105.1
+ },
+ "rio": {
+  "rms_dBFS": -36.1,
+  "pico_dBFS": -18.9,
+  "saturadas": 0,
+  "voces": 1,
+  "KB": 107.3
+ },
+ "metro": {
+  "rms_dBFS": -40.8,
+  "pico_dBFS": -18.6,
+  "saturadas": 0,
+  "voces": 3,
+  "KB": 111.6
+ },
+ "autopista": {
+  "rms_dBFS": -37.6,
+  "pico_dBFS": -21.9,
+  "saturadas": 0,
+  "voces": 1,
+  "KB": 105.4
+ },
+ "obra": {
+  "rms_dBFS": -32.3,
+  "pico_dBFS": -18,
+  "saturadas": 0,
+  "voces": 3,
+  "KB": 81.1
+ },
+ "colegio": {
+  "rms_dBFS": -39.6,
+  "pico_dBFS": -20.9,
+  "saturadas": 0,
+  "voces": 2,
+  "KB": 83.4
+ },
+ "cerro": {
+  "rms_dBFS": -38.3,
+  "pico_dBFS": -23.1,
+  "saturadas": 0,
+  "voces": 3,
+  "KB": 104.4
+ },
+ "cordillera": {
+  "rms_dBFS": -35.3,
+  "pico_dBFS": -21.1,
+  "saturadas": 0,
+  "voces": 2,
+  "KB": 104.8
+ },
+ "fuentes": {
+  "rms_dBFS": -34,
+  "pico_dBFS": -15.7,
+  "saturadas": 0,
+  "voces": 3,
+  "KB": 60
+ },
+ "pasos": {
+  "rms_dBFS": -34.7,
+  "pico_dBFS": -13.7,
+  "saturadas": 0,
+  "voces": 2,
+  "KB": 49.8
+ }
+}
