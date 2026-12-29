@@ -90,7 +90,12 @@ for (const s of sitios) {
     J.renderer.info.reset();
     J.renderer.render(J.scene, c);
     const info = { ordenes: J.renderer.info.render.calls, tris: J.renderer.info.render.triangles, campo: J.campo ? { vertices: J.campo.cerca.tope, objetos: J.campo.hechos.size, peor: J.campo.stats.peor, sinLugar: J.campo.stats.sinLugar } : null };
-    return { info, png: J.renderer.domElement.toDataURL('image/png') };
+    const png = J.renderer.domElement.toDataURL('image/png');
+    if (J.campo) { // lo que cuesta solo lo nuevo: la misma imagen con su malla apagada
+      J.campo.group.visible = false; J.renderer.info.reset(); J.renderer.render(J.scene, c);
+      info.propias = { ordenes: info.ordenes - J.renderer.info.render.calls, tris: info.tris - J.renderer.info.render.triangles }; J.campo.group.visible = true;
+    }
+    return { info, png };
   }, s);
   fs.writeFileSync(`${salida}/${s.nombre}.png`, Buffer.from(r.png.split(',')[1], 'base64'));
   medidas.push({ nombre: s.nombre, ...r.info });

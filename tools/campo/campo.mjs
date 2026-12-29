@@ -439,7 +439,9 @@ function F_cerca(c, x, z, m) { const co = Math.cos(c.a), si = Math.sin(c.a), dx 
     // cierre y portada
     const { paños, fuera } = cierre(o.p, 4, { huecos: true, adentro: 0.15 });
     let portada = null;
-    const candidatas = fuera.filter((f) => f.via).map((f) => ({ ...f, d: calles.nearest(f.x, f.z, 64)?.d ?? 80 }));
+    // la entrada principal: un camino que cruza el muro, frente a la calle más ancha y sin casas tapándola
+    const tapada = (f) => { let n = 0; for (let e = 2; e <= 14; e += 2) for (const u of [-4, 0, 4]) if (casaEn(f.x - f.nx * e - f.nz * u, f.z - f.nz * e + f.nx * u, 0.3)) n++; return n; };
+    const candidatas = fuera.filter((f) => f.via).map((f) => { const s = calles.nearest(f.x, f.z, 64); return { ...f, d: s ? s.d - 5 * Math.min(8, s.hw) + 8 * tapada(f) : 100 + 8 * tapada(f) }; });
     candidatas.sort((a, b) => a.d - b.d);
     const sirvePortada = (x, z, nx, nz, W) => { // los dos pilares y las hojas de la reja, que abren hacia adentro
       const tx = -nz, tz = nx, P = (u, v) => [x + tx * u + nx * v, z + tz * u + nz * v];
