@@ -1512,6 +1512,7 @@ export class Props {
         x = (ix + (k + 0.5) / 3) * C; z = (iz + 0.5) * C; rot = 0; dens = 1.1 / Math.max(this.amount, 0.5);
       }
       if (r > dens * this.amount) continue;
+      if (ti !== 5 && this.sinMatas && this.sinMatas(x, z)) continue; // canchas, juegos y piscinas (canchas.js)
       // Nada crece en la calzada ni en las huellas de vehículos (las casas ya se retiran solas de su calle).
       if (ti !== 5 && this.streets) { const st = this.streets.nearest(x, z, 12); if (st && st.d < st.hw + (ti === 0 ? 0.4 : ti >= 3 ? 1.6 : 0.9)) continue; }
       if (ti !== 5 && ti !== 1 && this.canal) { const cn = this.canal.near(x, z); if (cn && cn.d < cn.hw + (ti >= 3 ? 4 : 2.4)) continue; } // ni en los muros de un cauce

@@ -32,6 +32,7 @@ import { StreetIndex } from './streets.js';
 import { Infra } from './infra.js';
 import { Defensas } from './defensas.js';
 import { ObjetosCalle } from './objetos_calle.js';
+import { Canchas } from './canchas.js';
 import { Rio } from './rio.js';
 import { Paisaje, sinCasas } from './paisaje.js';
 import { Carve, makeBase, CLASSES as CARVE_CLASSES } from './carve.js';
@@ -211,6 +212,11 @@ vec3 CustomToneMapping(vec3 color) {
   if (frentes) { const poner = zones.onBin; zones.onBin = (key, d) => { const viva = zones.bins.get(key); frentes.then((f) => { props.frentes = f; if (zones.bins.get(key) === viva) poner(key, d); }); }; }
   const epoca = zones && new URLSearchParams(location.search).get('epoca') !== '0' ? Epoca.carga(manifest) : null; // época y material de cada casa (SII, src/epoca.js); ?epoca=0 lo apaga
   if (epoca) { const poner = zones.onBin; zones.onBin = (key, d) => { const viva = zones.bins.get(key); epoca.then((e) => { props.epoca = e; return e && e.zona(key); }).then(() => { if (zones.bins.get(key) === viva) poner(key, d); }); }; } // se compara la zona que llegó, no d: un filtro anterior puede devolver un objeto nuevo
+  // canchas, juegos infantiles, máquinas de ejercicio y piscinas (data/canchas/); ?canchas=0 las apaga. Antes de sembrar una zona se
+  // espera su lista, para sacar los árboles que caen dentro de una cancha.
+  const canchas = zones && new URLSearchParams(location.search).get('canchas') !== '0' ? new Canchas({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
+  if (canchas) { const poner = zones.onBin; zones.onBin = (key, d) => { const viva = zones.bins.get(key); canchas.zona(key).then(() => { if (zones.bins.get(key) === viva) poner(key, canchas.filtra(d)); }); };
+    props.sinMatas = (x, z) => canchas.ocupado(x, z); canchas.alLlegar = (x0, z0, lado) => props.rehace(x0, z0, lado); }
   if (zones) { const poner = zones.onBin; zones.onBin = (key, d) => { const q = aplicarParticiones(key, aplicarRecortes(key, sinFalsas(d), recortes), particiones); zones.luego(key, () => poner(key, q)); }; } // antes de los demás filtros; preBin ya corrigió los pisos
   const scene = new THREE.Scene();
   const speedfx = new SpeedFX(env.uniforms, $('#rush'), quality.props, env.pu.uPx);
@@ -226,6 +232,7 @@ vec3 CustomToneMapping(vec3 color) {
   // semáforos, grifos y vallas publicitarias (data/objetos_calle/); ?objetos=0 los apaga
   const objetos = new URLSearchParams(location.search).get('objetos') !== '0' ? new ObjetosCalle({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
   if (objetos) scene.add(objetos.group);
+  if (canchas) scene.add(canchas.group);
   const rio = infra && infra.cadenas.length ? new Rio({ hf, env: env.uniforms, infra, noise: tex.noise, shadowTex: shadows.tex, manifest }) : null; // agua del Mapocho y del canal
   if (rio) { scene.add(rio.group); infra.rio = rio; }
   if (paisaje) scene.add(paisaje.group);
@@ -390,6 +397,12 @@ vec3 CustomToneMapping(vec3 color) {
   }
   if (defensas) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return defensas.choca(c[0], c[1], y); }; }
   if (objetos) { const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return objetos.choca(c[0], c[1], y); }; }
+  if (canchas) {
+    canchas.omite = (x, z) => armas.dentro(x, z) || plazaNunoa.dentro(x, z) || puentePiso.pisado(x, z) || (!!cuadra && cuadra.tapa(x, z, true)); // ahí manda lo hecho a mano
+    const { collide, airWalls } = player;
+    player.collide = (x, z, y) => { const c = collide(x, z, y); return canchas.choca(c[0], c[1], y); };
+    player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls && airWalls(x, z, y, nx, nz, r), h = canchas.barre(x, z, y, c ? c.x : nx, c ? c.z : nz); return h || c; };
+  }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
   const npcs = new Npcs({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, urban, audio });
@@ -565,6 +578,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (infra) infra.update(camera);
     defensas?.update(camera);
     objetos?.update(camera);
+    canchas?.update(camera);
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);
@@ -668,6 +682,7 @@ vec3 CustomToneMapping(vec3 color) {
   $('#intro').classList.add('ready'); $('#bar').hidden = true; $('#status').textContent = '';
   window.__juego.letreros = letreros;
   window.__juego.objetos = objetos;
+  window.__juego.canchas = canchas;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
   activaCache(pedidosWorker);
