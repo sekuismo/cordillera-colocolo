@@ -77,6 +77,7 @@ for (const clave of op('zonas').split(',')) {
       }
       if (C.rejas.cerca(x, z, 2)) falla('reja de OSM a menos de 2 m', x, z);
       if (!alto) continue;
+      if (C.defensas.cerca(x, z, 1)) falla('pegado a una guardavía', x, z);
       // no corta un paso: pasillos, senderos y cruces
       for (const q of C.pasos.en(x, z)) if (K.aTramo(x, z, q) < q.hw) { falla('corta un pasillo o sendero', x, z); break; }
       for (const p of C.puntos.en(x, z)) if (p[3] === 'cruce' && Math.hypot(x - p[0], z - p[1]) < 2.5) falla('corta un cruce', x, z);

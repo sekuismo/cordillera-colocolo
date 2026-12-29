@@ -46,7 +46,7 @@ for (const s of sitios) {
       for (let k = 0; k < 400 && J.bordes && (J.bordes.cambio || J.bordes.cola.length || J.bordes.obra || k < 2); k++) J.bordes.update(c);
       J.city.update(c, J.env.elevation); J.infra?.update(c); J.env.update(c, 10, 0);
       for (let k = 0; k < 3; k++) J.overlay.update(J.renderer, c.position);
-      J.terrain.update(c); J.roadside.update(c); J.props.update(c, 0);
+      J.terrain.update(c); J.roadside.update(c); for (let k = 0; k < (con ? 1 : 300); k++) J.props.update(c, 0); // las casas se arman de a poco: todas antes de la primera foto
       if (J.cat.group) J.cat.group.visible = false;
       if (J.vida) J.vida.group.visible = false; // el tráfico va relativo a la cámara del último cuadro
       const m = J.bordes?.malla?.trozos.malla; if (m) m.visible = con && J.bordes.malla.trozos.tope > 0;

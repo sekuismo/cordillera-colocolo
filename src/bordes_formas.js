@@ -53,9 +53,9 @@ void main() {
     a = une(a, barras(u, 3.0, 0.1, fu) * faja(v, -0.2, 2.12, fv));
     col *= 0.85 + 0.3 * ruido(vec2(u * 2.0, v * 3.0));
   } else if (m == ${MALLA} || m == ${PUENTE}) {
-    float base = m == ${PUENTE} ? 1.08 : 0.04, tope = m == ${PUENTE} ? 2.55 : 1.98, f = fu + fv;
+    float base = m == ${PUENTE} ? 0.3 : 0.04, tope = m == ${PUENTE} ? 2.55 : 1.98, f = fu + fv;
     a = une(barras(u + v, 0.11, 0.009, f), barras(u - v, 0.11, 0.009, f)) * faja(v, base, tope, fv);
-    a = une(a, barras(u, m == ${PUENTE} ? 2.0 : 3.0, 0.065, fu) * faja(v, m == ${PUENTE} ? 0.9 : -0.2, tope + 0.05, fv));
+    a = une(a, barras(u, m == ${PUENTE} ? 2.0 : 3.0, 0.065, fu) * faja(v, m == ${PUENTE} ? 0.0 : -0.2, tope + 0.05, fv));
     a = une(a, faja(v, tope - 0.02, tope + 0.035, fv));
   } else if (m == ${PANDERETA}) {
     float placa = azar(vec2(floor(u / 2.0 + s * 37.0), floor(v / 0.55)));
@@ -66,7 +66,7 @@ void main() {
   } else if (m == ${LATAS}) {
     float n = floor(u / 0.92 + s * 53.0), q = azar(vec2(n, 3.0));
     col = q < 0.4 ? vec3(0.25, 0.27, 0.28) : q < 0.55 ? vec3(0.16, 0.06, 0.025) : q < 0.66 ? vec3(0.04, 0.09, 0.17) : q < 0.74 ? vec3(0.05, 0.11, 0.07) : vec3(0.19, 0.19, 0.18);
-    col *= (0.8 + 0.4 * ruido(vec2(u * 4.0, v * 1.2) + n)) * (1.0 + 0.22 * sin(u * 62.8) * (1.0 - smoothstep(0.02, 0.05, fu))) * (1.0 - 0.35 * barras(u, 0.92, 0.03, fu));
+    col *= (0.8 + 0.4 * ruido(vec2(u * 4.0, v * 1.2) + n)) * (1.0 + 0.18 * sin(u * 41.9) * (1.0 - smoothstep(0.012, 0.035, fu))) * (1.0 - 0.35 * barras(u, 0.92, 0.03, fu));
     col = mix(col, vec3(0.13, 0.055, 0.02), smoothstep(0.6, 0.85, ruido(vec2(u * 2.5, v * 3.5) + n * 7.0)) * 0.7);
     a = faja(v, -1.0, 2.18 - 0.22 * azar(vec2(n, 8.0)), fv);
   } else if (m == ${MURO}) {
@@ -187,7 +187,7 @@ export function malla({ manifest, env, shadowTex, liviano, suave }) {
       const col = t === F.REJA ? [FIERRO, VERDE_R, OCRE][it.p % 3] : t === F.MALLA || t === F.MALLA_PUENTE ? GALV : t === F.PANDERETA ? [HORM, [0.42, 0.36, 0.26], [0.36, 0.17, 0.11]][it.p % 3] : t === F.MURO ? HORM : GALV;
       const v1 = t === F.MALLA_PUENTE ? 2.62 : t === F.MURO ? 2.6 : t === F.MALLA ? 2.05 : 2.22;
       return corre(cerca ? 3 : 9, (ax, az, ay, bx, bz, by, u0, u1, i, k) => {
-        pano(ax, az, ay, bx, bz, by, t === F.MALLA_PUENTE ? 0.9 : -0.12, v1, col, modo, u0, u1, largo, s);
+        pano(ax, az, ay, bx, bz, by, t === F.MALLA_PUENTE ? 0.0 : -0.12, v1, col, modo, u0, u1, largo, s);
         if (t === F.MURO) cinta(ax, az, ay + v1, bx, bz, by + v1, 0.14, HORM, LISO, 1, 0);
         if (!cerca) return;
         if (t === F.REJA || t === F.MALLA) { caja(ax, az, ay - 0.15, ay + v1 + 0.04, tx, tz, 0.045, 0.045, t === F.REJA ? col : GALV); if (i === k - 1) caja(bx, bz, by - 0.15, by + v1 + 0.04, tx, tz, 0.045, 0.045, t === F.REJA ? col : GALV); }

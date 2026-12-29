@@ -320,7 +320,7 @@ const mal = (t, p, x, z, tx, tz) => {
     for (const f of C.formas.en(X, Y)) { if (f.cancha) { if (C.M.canchas.dentro(f.cancha, X, Y, 0.1)) return true; } else if (f.que !== 'plaza' && K.enPoligono(f.P, X, Y)) return true; }
     if (C.rieles.cerca(X, Y, 2.2) || C.ferias.cerca(X, Y, 5.3)) return true;
   }
-  if (C.rejas.cerca(x, z, 2.1)) return true;
+  if (C.rejas.cerca(x, z, 2.1) || (F.ALTO[t] && C.defensas.cerca(x, z, 1.2))) return true;
   if (F.ALTO[t] <= 0.4) return false;
   return C.pasos.en(x, z).some((q) => K.aTramo(x, z, q) < q.hw + 0.1) || C.puntos.en(x, z).some((q) => q[3] === 'cruce' && Math.hypot(x - q[0], z - q[1]) < 2.7);
 };

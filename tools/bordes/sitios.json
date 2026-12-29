@@ -1,4 +1,4 @@
-[{"nombre":"vicuna_mackenna","x":17142.7,"z":50325.5,"rumbo":114,"busca":"baranda","hay":"baranda"},
+[{"nombre":"vicuna_mackenna","x":17918.4,"z":51341,"rumbo":251,"busca":"baranda","hay":"baranda"},
 {"nombre":"gran_avenida","x":12680.2,"z":53601.5,"rumbo":356,"busca":"baranda","hay":"baranda"},
 {"nombre":"pajaritos","x":3947.2,"z":50485.4,"rumbo":164,"busca":"seto","hay":"seto"},
 {"nombre":"irarrazaval","x":17842.6,"z":44802.2,"rumbo":82,"busca":"baranda","hay":"baranda"},
@@ -11,8 +11,8 @@
 {"nombre":"la_florida","x":19838.9,"z":51394.8,"rumbo":317,"busca":"pandereta","hay":"baranda"},
 {"nombre":"concha_y_toro","x":20257.6,"z":58985.1,"rumbo":154,"busca":"baranda","hay":"baranda"},
 {"nombre":"tobalaba","x":22487.7,"z":52113.8,"rumbo":318,"busca":"segregador","hay":"segregador"},
-{"nombre":"vespucio","x":2850.7,"z":44877,"rumbo":131,"busca":"malla sobre autopista","hay":"malla sobre autopista"},
-{"nombre":"santa_rosa","x":15792.3,"z":58441.9,"rumbo":235,"busca":"latas","hay":"latas"},
+{"nombre":"vespucio","x":13217,"z":36191.1,"rumbo":114,"busca":"malla sobre autopista","hay":"malla sobre autopista"},
+{"nombre":"santa_rosa","x":15402.2,"z":54912.2,"rumbo":159,"busca":"baranda","hay":"baranda"},
 {"nombre":"los_pajaritos","x":6170.4,"z":46536.8,"rumbo":45,"busca":"nariz de bandejón","hay":"baranda"},
-{"nombre":"providencia","x":16187.7,"z":42419.6,"rumbo":250,"busca":"baranda","hay":"baranda"},
+{"nombre":"providencia","x":16357.4,"z":42247.1,"rumbo":263,"busca":"baranda","hay":"baranda"},
 {"nombre":"alameda","x":12902.5,"z":43920.5,"rumbo":265,"busca":"baranda","hay":"baranda"}]

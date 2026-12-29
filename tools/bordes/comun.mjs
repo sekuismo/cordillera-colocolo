@@ -40,8 +40,8 @@ export async function carga(repo, huella) {
   const D = path.join(repo, 'data');
   registerHooks({ resolve: (s, c, n) => (s === 'three' ? { url: pathToFileURL(path.join(repo, 'vendor/three.module.min.js')).href, shortCircuit: true } : n(s, c)) });
   const imp = (f) => import(pathToFileURL(path.join(repo, 'src', f)).href);
-  const M = { equip: await imp('equipamiento.js'), canchas: await imp('canchas_datos.js'), monumentos: await imp('monumentos_datos.js'), plazas: await imp('plazas_datos.js'), estac: await imp('estacionamientos_datos.js'), ferias: await imp('ferias_datos.js'), cuadras: await imp('cuadras_datos.js'), metro: await imp('metro_estaciones.js') };
-  const C = { calles: new Segmentos(), pasos: new Segmentos(), rejas: new Segmentos(), ciclo: [], cicloR: new Segmentos(), rieles: new Segmentos(), puentes: new Segmentos(), ferias: new Segmentos(), pantallas: new Segmentos(), puntos: new Rejilla(), cajas: new Rejilla(), formas: new Rejilla(), semaforos: new Rejilla(), colegios: [], malls: [], publicos: [], recintos: [], estaciones: [], puentesL: [], vias: [] };
+  const M = { equip: await imp('equipamiento.js'), canchas: await imp('canchas_datos.js'), monumentos: await imp('monumentos_datos.js'), plazas: await imp('plazas_datos.js'), estac: await imp('estacionamientos_datos.js'), ferias: await imp('ferias_datos.js'), cuadras: await imp('cuadras_datos.js'), defensas: await imp('defensas.js'), metro: await imp('metro_estaciones.js') };
+  const C = { calles: new Segmentos(), pasos: new Segmentos(), rejas: new Segmentos(), ciclo: [], cicloR: new Segmentos(), rieles: new Segmentos(), puentes: new Segmentos(), ferias: new Segmentos(), pantallas: new Segmentos(), defensas: new Segmentos(), puntos: new Rejilla(), cajas: new Rejilla(), formas: new Rejilla(), semaforos: new Rejilla(), colegios: [], malls: [], publicos: [], recintos: [], estaciones: [], puentesL: [], vias: [] };
 
   // ---------- calles ----------
   const lineas = (archivo) => {
@@ -112,6 +112,7 @@ export async function carga(repo, huella) {
     const v = new DataView(ab(gz(f)));
     for (let o = 0; o + 10 <= v.byteLength; o += 10) { const P = (k) => v.getUint16(o + k, true) / 8 - 2048; C.rejas.seg(i * ZONA + P(0), j * ZONA + P(2), i * ZONA + P(4), j * ZONA + P(6)); }
   }
+  for (const l of M.defensas.leer(ab(gz(path.join(D, 'defensas.bin')))).values()) for (let k = 0; k < l.length; k += 5) C.defensas.seg(l[k], l[k + 1], l[k + 2], l[k + 3]);
   const auto = JSON.parse(gz(path.join(D, 'autopistas.bin')));
   for (const l of auto.p || []) for (let i = 0; i + 3 < l.p.length; i += 2) C.pantallas.seg(l.p[i], l.p[i + 1], l.p[i + 2], l.p[i + 3], {}, 10);
   for (const [f, i, j] of porZona(D, 'rieles')) {
@@ -294,6 +295,7 @@ export function estorba(C, Z, x, z, o = {}) {
     if (enPoligono(f.P, x, z)) { if (f.que !== 'plaza' || aBorde(f.P, x, z) > 0.6) return f.que; } else if (f.que !== 'plaza' && aBorde(f.P, x, z) < 0.3) return f.que;
   }
   if (C.rieles.cerca(x, z, 4)) return 'via';
+  if (C.defensas.cerca(x, z, 1.2)) return 'defensa'; // ya hay guardavía o barrera de hormigón
   if (C.puentes.cerca(x, z, 2)) return 'puente'; // el tablero y sus accesos ya traen baranda
   if (C.ferias.cerca(x, z, 7)) return 'feria';
   if (reja && C.rejas.cerca(x, z, reja)) return 'reja';
