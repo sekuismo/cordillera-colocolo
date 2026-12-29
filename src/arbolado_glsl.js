@@ -16,8 +16,8 @@ export const COPA_VERT = /* glsl */ `
       if (!columna && !mata && kind > 2.5) p.y = max(p.y - max(0.0, alto - p.y) * 0.34, min(p.y, 0.25 * alto)); // copa algo más honda, sin mover la punta
       if (mod(floor(marcas / 4.0), 2.0) > 0.5) { // poda en V: se abre por donde pasan los cables (eje x, a lo largo de la calle)
         float sube = smoothstep(0.3 * alto, 0.95 * alto, p.y), lado = p.z < 0.0 ? -1.0 : 1.0;
-        p.y = min(p.y, 0.5 * alto + abs(p.z) * 1.5 + 0.25 * fract(aC.w * 17.0));
-        p.z += lado * sube * 0.14 * alto;
+        p.y = min(p.y, 0.46 * alto + abs(p.z) * 1.1 + 0.25 * fract(aC.w * 17.0));
+        p.z += lado * sube * 0.22 * alto;
       } else if (marcas > 7.5) p.y = min(p.y, alto * (0.7 + 0.05 * fract(aC.w * 23.0))); // mocha
       if (deLaForma < -0.5) p.y -= min(length(p.xz) * 0.3, max(0.0, p.y - 1.6)) * (0.4 + fract(aC.w * 5.0)); // ramas colgantes
       if (!columna && !mata && (kind > 2.5 || marcas > 15.5) && alto > 3.9) { // por debajo pasa una persona
@@ -49,7 +49,7 @@ export const ALTO_VERT = /* glsl */ `
 export const HOJAS_FRAG = /* glsl */ `
   #ifdef ARBOLADO
         if (fino > 0.0 && dot(q, q) > 0.3) {
-          float g = vCard.w * 6.2831; vec2 r = mat2(cos(g), -sin(g), sin(g), cos(g)) * q * 4.6, c = floor(r), d = fract(r) - 0.5;
+          float g = vCard.w * 6.2831; vec2 r = mat2(cos(g), -sin(g), sin(g), cos(g)) * q * 6.5, c = floor(r), d = fract(r) - 0.5;
           float h = hash(vec3(c, vCard.w * 71.0)) * 6.2831; vec2 e = vec2(cos(h) * d.x + sin(h) * d.y, cos(h) * d.y - sin(h) * d.x);
           if (length(e * vec2(1.0, 1.9)) > 0.62 + 0.5 * (1.0 - fino)) discard;
         }
@@ -66,12 +66,12 @@ export const COLOR_FRAG = /* glsl */ `
         wrap = 0.0;
       } else {
         if (parches > 0.5) col = mix(vec3(0.3, 0.28, 0.19), vec3(0.47, 0.44, 0.32), smoothstep(0.46, 0.54, vnoise(wp * vec3(9.0, 4.5, 9.0))));
-        if (mod(floor(vCard.y / 2.0), 2.0) > 0.5 && vCard.x < 1.25 + 0.06 * speck) col = vec3(0.56, 0.55, 0.5) * (0.82 + 0.28 * speck);
+        if (mod(floor(floor(vCard.y + 0.5) / 2.0), 2.0) > 0.5 && vCard.x < 1.25 + 0.06 * speck) col = vec3(0.56, 0.55, 0.5) * (0.82 + 0.28 * speck);
       }
     } else {
       float pintas = kind > 4.5 ? uHoja[int(kind)].w : 0.0;
       if (pintas > 0.0 && vCard.z > 0.0 && fract(vCard.w * 11.7) < pintas) col = uOtono[int(kind)] * tonoHoja * (0.8 + 0.4 * speck) * uLeaf.x + col * (1.0 - uLeaf.x);
-      col = mix(col, vec3(dot(col, vec3(0.3, 0.6, 0.1))) * vec3(1.14, 1.04, 0.86), 0.26 * fract(vVar * 31.7) * uLeaf.x); // polvo del verano
+      col = mix(col, vec3(dot(col, vec3(0.3, 0.6, 0.1))) * vec3(1.12, 1.03, 0.86), 0.18 * fract(vVar * 31.7) * uLeaf.x); // polvo del verano
     }
   #endif`;
 

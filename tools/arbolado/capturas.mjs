@@ -29,10 +29,10 @@ for (const s of vistas) {
   const t0 = Date.now();
   await pag.evaluate((s) => { const J = window.__juego; J.player.teleport(s.x, s.z, Math.PI - (s.g * Math.PI) / 180); J.env.setHour(s.hora || 15.5); }, s);
   let antes = '', iguales = 0;
-  for (let i = 0; i < 200 && (iguales < 10 || i < 40); i++) {
+  for (let i = 0; i < 260 && (iguales < 16 || i < 60); i++) {
     const firma = await pag.evaluate(() => {
       const J = window.__juego; J.scene.visible = false; for (let k = 0; k < 6; k++) J.frame(); J.scene.visible = true;
-      let n = 0, v = 0; J.scene.traverse((o) => { if (o.isMesh && o.geometry.attributes.position) { n++; v += o.geometry.attributes.position.count + (o.geometry.instanceCount > 0 && o.geometry.instanceCount < 1e9 ? o.geometry.instanceCount : 0); } }); return n + '/' + v;
+      let n = 0, v = 0; J.scene.traverse((o) => { if (o.isMesh && o.geometry.attributes.position) { n++; v += o.geometry.attributes.position.count + (o.geometry.instanceCount > 0 && o.geometry.instanceCount < 1e9 ? o.geometry.instanceCount : 0); } }); return n + '/' + v + (J.zones.loading.size || J.zones.queue.length || J.props.jobs.length ? ' cargando' + Math.random() : '');
     });
     await pag.waitForTimeout(250);
     iguales = pendientes <= 0 && firma === antes ? iguales + 1 : 0; antes = firma;

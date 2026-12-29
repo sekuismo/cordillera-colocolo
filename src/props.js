@@ -435,7 +435,12 @@ void main() {
       float lejos = smoothstep(35.0, 115.0, dcam), tono = 1.0;
       if (vCard.z > 0.0) {
         vec2 q = vCard.xy;
-        float n = vnoise(vec3(q * 5.6, vCard.w * 37.0)), n2 = vnoise(vec3(q * 15.0, vCard.w * 91.0));
+        #ifdef ARBOLADO
+        const float finura = 1.4; // las matas son más grandes: las hojas, del mismo porte
+        #else
+        const float finura = 1.0;
+        #endif
+        float n = vnoise(vec3(q * 5.6 * finura, vCard.w * 37.0)), n2 = vnoise(vec3(q * 15.0 * finura, vCard.w * 91.0));
         float fino = 1.0 - smoothstep(14.0, 55.0, dcam), n3 = fino > 0.0 ? vnoise(vec3(q * 31.0, vCard.w * 53.0)) : 0.5; // de cerca, hojas sueltas y no manchones
         float borde = dot(q, q) + (n - 0.5) * 1.5 + (n2 - 0.5) * 0.7 * (1.0 - lejos) + (n3 - 0.5) * 1.1 * fino;
         if (borde > 0.82 + 0.08 * lejos) discard;
