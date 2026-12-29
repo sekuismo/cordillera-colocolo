@@ -14,7 +14,7 @@ function xz(lat, lon, o) { return [(lon - o.west) * o.mPerDegLon, (o.north - lat
 function enAnillo(an, x, z) {
   let c = false;
   for (let i = 0, j = an.length - 1; i < an.length; j = i++) {
-    const [ax, az] = an[i], [bx, bz] = an[j];
+    const p = an[i], q = an[j], ax = p[0], az = p[1], bx = q[0], bz = q[1];
     if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) c = !c;
   }
   return c;
@@ -36,12 +36,16 @@ export function setZonasRurales(j) {
     const c = z.contorno || {}, anillos = [], lineas = [];
     for (const an of c.anillos || []) anillos.push(an.map(([lat, lon]) => xz(lat, lon, o)));
     for (const ln of c.lineas || []) lineas.push({ ancho: ln.ancho_m, puntos: ln.puntos.map(([lat, lon]) => xz(lat, lon, o)) });
-    TAB.push({ ...z, C: { anillos, lineas } });
+    // Caja de todo el contorno (las líneas, ensanchadas), con 1 m de holgura: casi todos los puntos quedan fuera.
+    const caja = [Infinity, -Infinity, Infinity, -Infinity], suma = (p, a) => { caja[0] = Math.min(caja[0], p[0] - a - 1); caja[1] = Math.max(caja[1], p[0] + a + 1); caja[2] = Math.min(caja[2], p[1] - a - 1); caja[3] = Math.max(caja[3], p[1] + a + 1); };
+    for (const an of anillos) for (const p of an) suma(p, 0);
+    for (const l of lineas) for (const p of l.puntos) suma(p, l.ancho);
+    TAB.push({ ...z, C: { anillos, lineas, caja } });
   }
 }
 
 export function zonaRural(x, z) {
-  for (const zona of TAB) if (enContorno(zona.C, x, z)) return zona;
+  for (let i = 0; i < TAB.length; i++) { const C = TAB[i].C, c = C.caja; if (x >= c[0] && x <= c[1] && z >= c[2] && z <= c[3] && enContorno(C, x, z)) return TAB[i]; }
   return null;
 }
 

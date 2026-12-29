@@ -5,10 +5,14 @@
 // Fuera de las cuatro comunas (tipo 0) las casas se ven como antes.
 import { COMUNAS } from './fachadas_datos.js';
 
-const dentro = (x, z, o) => { let c = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const [ax, az] = o[i], [bx, bz] = o[j]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) c = !c; } return c; };
+const dentro = (x, z, o) => { let c = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const p = o[i], q = o[j], ax = p[0], az = p[1], bx = q[0], bz = q[1]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) c = !c; } return c; };
 // 0 Providencia · 1 Ñuñoa · 2 La Florida · 3 Puente Alto (límites de OSM) · -1 otra
+const DE_GRUPO = [0, 1, -1, -1, 2, 3]; // los grupos de fachadas_datos.js
+// Caja de cada polígono, con 1 m de holgura: fuera de ella no hace falta recorrer sus puntos.
+const CAJAS = COMUNAS.map(([, o]) => [Math.min(...o.map((p) => p[0])) - 1, Math.max(...o.map((p) => p[0])) + 1, Math.min(...o.map((p) => p[1])) - 1, Math.max(...o.map((p) => p[1])) + 1]);
 export function comunaDe(x, z) {
-  const c = COMUNAS.find(([, o]) => dentro(x, z, o)); return c ? [0, 1, -1, -1, 2, 3][c[0]] ?? -1 : -1; // los grupos de fachadas_datos.js
+  for (let i = 0; i < COMUNAS.length; i++) { const c = CAJAS[i]; if (x >= c[0] && x <= c[1] && z >= c[2] && z <= c[3] && dentro(x, z, COMUNAS[i][1])) return DE_GRUPO[COMUNAS[i][0]] ?? -1; }
+  return -1;
 }
 
 // Peso de cada tipo (1 a 6), por comuna: [pegada, suelta]
