@@ -61,8 +61,7 @@ Al arreglar el primero, quitar su excepción en `juego/comun.mjs` (`CONOCIDOS`).
 - `archivos.json` y las precargas atrasadas solo botan la corrida en `main` y en el computador; en una rama corrida a mano salen como omitidas.
 - `npm test` se detiene en el primer grupo que falla. Las pruebas de `sw.js` necesitan el commit `11556dd` (un clon sin historia no lo tiene).
 - En las pruebas la imagen de alta resolución va apagada. Mientras esperan una carga dejan de dibujar y apuran el armado con `props._work`: no miden fluidez.
-
-- Cada prueba del juego tiene 8 minutos de plazo. Con 4 no quedaba margen: en una máquina lenta de GitHub, memoria y viajes por la ciudad se pasaron, aunque el juego no estaba más lento (memoria tardó 2,0 min antes y después, medida en un mismo computador).
+- Cada prueba del juego tiene 8 minutos de plazo. Con 4 no quedaba margen: en una máquina lenta de GitHub, memoria y los dos viajes se pasaron, aunque el juego no estaba más lento (memoria tardó 2,0 min antes y después, medida en un mismo computador).
 
 ## Supuesto
 - Chromium por software y calidad liviana (`?q=lo`) representan lo que se rompe; no dicen nada de la gráfica Intel.
