@@ -473,9 +473,10 @@ class Rodado {
     }
     return (e.v_ = { carriles });
   }
-  // (dx, dz): hacia dónde va; lo que pasa bajo un paso sobre nivel no se sube a su tablero.
-  _y(x, z, dx, dz) { const y = this.hf.height(x, z, true); return this.infra ? Math.max(y, Math.min(y + (this.infra.elevados ? 14 : 9), this.infra.deckAt(x, z, dx, dz))) : y; }
-  _camino(P, e) { const s = [0]; for (let k = 1; k < P.length; k++) s.push(s[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); return { P, s, L: s[s.length - 1], y: P.map(([x, z], k) => { const a = P[Math.max(0, k - 1)], b = P[Math.min(P.length - 1, k + 1)]; return this._y(x, z, b[0] - a[0], b[1] - a[1]); }), e }; }
+  // (dx, dz): hacia dónde va; antes: a qué altura venía. Con las dos, lo que pasa bajo un paso sobre nivel no se sube a su
+  // tablero y lo que va por él sigue su pendiente sin saltar a otro.
+  _y(x, z, dx, dz, antes) { const y = this.hf.height(x, z, true), e = this.infra && this.infra.elevados; return this.infra ? Math.max(y, Math.min(y + (e ? 60 : 9), this.infra.deckAt(x, z, dx, dz, e && antes !== undefined ? antes + 1.3 : Infinity))) : y; }
+  _camino(P, e) { const s = [0]; for (let k = 1; k < P.length; k++) s.push(s[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); return { P, s, L: s[s.length - 1], y: P.reduce((l, [x, z], k) => { const a = P[Math.max(0, k - 1)], b = P[Math.min(P.length - 1, k + 1)]; l.push(this._y(x, z, b[0] - a[0], b[1] - a[1], l[k - 1])); return l; }, []), e }; }
   _pto(c, s, g) { let k = g.k || 1; if (k >= c.s.length) k = c.s.length - 1; while (k < c.s.length - 1 && s > c.s[k]) k++; while (k > 1 && s < c.s[k - 1]) k--; g.k = k; const l = c.s[k] - c.s[k - 1] || 1e-6, t = (s - c.s[k - 1]) / l, a = c.P[k - 1], b = c.P[k]; g.px = a[0] + (b[0] - a[0]) * t; g.pz = a[1] + (b[1] - a[1]) * t; g.py = c.y[k - 1] + (c.y[k] - c.y[k - 1]) * Math.min(1, Math.max(0, t)); }
   // Por dónde sigue: solo hacia adelante o doblando desde la pista que corresponde; nunca en U ni a la izquierda contra el tránsito.
   _sigue(e, c, m) {
@@ -575,7 +576,7 @@ class Rodado {
       }
       this._pto(g.via, g.s, g); let ux = g.px - g.rx, uz = g.pz - g.rz; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l; g.rx = g.px - ux * K.D; g.rz = g.pz - uz * K.D; // el eje trasero sigue al delantero
       const x = g.px - ux * K.eje, z = g.pz - uz * K.eje; g.wx = (x - g.x) / dt; g.wz = (z - g.z) / dt; g.x = x; g.z = z; g.fx = ux; g.fz = uz;
-      if ((g.mira -= dt) <= 0 && (g.v > 0.05 || g.mira < -1)) { g.mira = g.d < 80 ? 0.1 : 0.35; const a = this._y(g.px, g.pz, g.fx, g.fz), b = this._y(g.rx, g.rz, g.fx, g.fz); g.yq = b + ((a - b) * (K.D - K.eje)) / K.D; g.iq = Math.atan2(a - b, K.D); g.solq = this.sol(x, g.y + 1.2, z); }
+      if ((g.mira -= dt) <= 0 && (g.v > 0.05 || g.mira < -1)) { g.mira = g.d < 80 ? 0.1 : 0.35; const a = this._y(g.px, g.pz, g.fx, g.fz, g.py > g.yq + 1.3 ? g.py : g.yq), b = this._y(g.rx, g.rz, g.fx, g.fz, a); g.yq = b + ((a - b) * (K.D - K.eje)) / K.D; g.iq = Math.atan2(a - b, K.D); g.solq = this.sol(x, g.y + 1.2, z); }
       const q = 1 - Math.exp(-dt * 8); g.y += (g.yq - g.y) * q; g.inc += (g.iq - g.inc) * q; g.sol += (g.solq - g.sol) * q;
     }
   }

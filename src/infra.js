@@ -454,6 +454,7 @@ export class Infra {
       for (const b of list) {
         if (b._q === this._tick) continue; b._q = this._tick;
         const st = this._profile(b), lim = (b.hw + b.walk + 0.25) ** 2;
+        if (dx !== undefined && b.foot && b.elev) continue; // los vehículos no se suben a las pasarelas
         // Para quien pregunta desde una cota (tope), la nota de cada tramo: de los que quedan a un paso de ella manda el eje más
         // cercano (si no, el que venía subiendo se iba quedando en el plano); si ninguno, el más parecido. Vale entre tableros
         // (calzadas gemelas, rampas que se juntan) y dentro del mismo (escaleras dobladas). Sin tope, el más cercano.
