@@ -6,6 +6,7 @@
 //    aleja. Aquí los mismos árboles siguen hasta ~4,5 km como una sola tarjeta cada uno (2 triángulos), que crece justo
 //    donde la malla de cerca se achica. Se leen de props.real, ya con su especie y escala: cada tarjeta tiene en metros
 //    el ancho, el alto y el color de la malla que reemplaza. Más allá de 2 km se ralean, sin agrandarse.
+import { primeros } from './dist.js';
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 
@@ -27,9 +28,10 @@ export async function cargarVerde(liviano) {
       zonas.set(i + '_' + j, q); o += c * 5;
     }
     const quita = new Set((cab.quita || []).map((q) => q.join())); // árboles del dosel sobre el santuario del San Cristóbal
+    const xs = primeros(quita);
     return { sumar(key, d) {
-      const t = zonas.get(key), n = d.trees.length, a = new Float32Array(n + (t ? t.length : 0)); let k = 0;
-      for (let i = 0; i < n; i += 4) if (!quita.has(Math.round(d.trees[i] * 16) + ',' + Math.round(d.trees[i + 1] * 16))) { a.set(d.trees.subarray(i, i + 4), k); k += 4; }
+      const t = zonas.get(key), T = d.trees, n = T.length, a = new Float32Array(n + (t ? t.length : 0)); let k = 0;
+      for (let i = 0; i < n; i += 4) { const x = Math.round(T[i] * 16); if (xs.has(x) && quita.has(x + ',' + Math.round(T[i + 1] * 16))) continue; a[k++] = T[i]; a[k++] = T[i + 1]; a[k++] = T[i + 2]; a[k++] = T[i + 3]; }
       if (t) { a.set(t, k); k += t.length; }
       return { ...d, trees: a.subarray(0, k) };
     } };

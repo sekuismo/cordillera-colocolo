@@ -2,6 +2,7 @@
 // las líneas 4 y 5, las antenas del San Cristóbal y su teleférico. Del mapa salen los trazados, las torres del
 // teleférico y la altura de las antenas; las formas y colores se miraron en fotos libres. Todo lo demás es SUPUESTO y genérico (ver SUPUESTO): no presentarlo como medido. Las pilas tampoco
 // son las reales: tools/pilas_paisaje.mjs las pone donde no pisan calzadas, puentes ni edificios del juego.
+import { compacta } from './dist.js';
 import * as THREE from 'three';
 import { Mesher } from './infra.js';
 import { ATMOS_GLSL } from './shaders.js';
@@ -85,9 +86,11 @@ export function sinCasas(d, estaciones) {
     const co = Math.cos(giro), si = Math.sin(giro), ejes = [[s.tx, s.tz], [-s.tz, s.tx], [co, -si], [si, co]];
     return ejes.every(([ux, uz]) => Math.abs((x - s.x) * ux + (z - s.z) * uz) <= s.largo * Math.abs(s.tx * ux + s.tz * uz) + s.ancho * Math.abs(-s.tz * ux + s.tx * uz) + (L / 2) * Math.abs(co * ux - si * uz) + (W / 2) * Math.abs(si * ux + co * uz));
   };
-  const fuera = [];
-  for (let k = 0; k < d.bld.length; k += 6) if (estaciones.some((s) => Math.abs(d.bld[k] - s.x) < 80 && Math.abs(d.bld[k + 1] - s.z) < 80 && cruza(s, d.bld[k], d.bld[k + 1], d.bld[k + 2], d.bld[k + 3], -d.bld[k + 4]))) fuera.push(k);
-  return fuera.length ? { ...d, bld: d.bld.filter((_, i) => !fuera.includes(i - (i % 6))) } : d;
+  const celdas = new Map(), llave = (x, z) => Math.floor(x / 80) * 65536 + Math.floor(z / 80); // las estaciones, por cuadro de 80 m
+  for (const s of estaciones) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = llave(s.x + a * 80, s.z + b * 80); let l = celdas.get(k); if (!l) celdas.set(k, (l = [])); l.push(s); }
+  const B = d.bld, fuera = new Set();
+  for (let k = 0; k < B.length; k += 6) { const l = celdas.get(llave(B[k], B[k + 1])); if (l && l.some((s) => Math.abs(B[k] - s.x) < 80 && Math.abs(B[k + 1] - s.z) < 80 && cruza(s, B[k], B[k + 1], B[k + 2], B[k + 3], -B[k + 4]))) fuera.add(k); }
+  return fuera.size ? { ...d, bld: compacta(B, 6, (x, z, k) => !fuera.has(k)) } : d;
 }
 
 export class Paisaje {

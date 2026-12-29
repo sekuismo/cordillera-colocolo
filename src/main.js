@@ -178,7 +178,7 @@ vec3 CustomToneMapping(vec3 color) {
     // Los mismos árboles, de lejos: siguen donde props.js los apaga (cerros_verde.js).
     const lejos = (props.lejos = new ArbolesLejos({ hf, env: env.uniforms, manifest, shadowTex: shadows.tex, props }));
     props.group.add(lejos.group);
-    zones.onBin = (key, d) => { d = especies.marcar(urban ? urban.filtraZona(d) : d); if (verde) d = verde.sumar(key, d); if (obras) d = obras.filtraZona(d); if (cuadra) d = cuadra.filtra(d, especies.formas); d = plazaNunoa.filtra(armas.filtra(d, especies.formas), especies.formas); props.addZone(key, d); lejos.sumar(key, d); };
+    zones.onBin = (key, d) => { d = especies.marcar(urban ? urban.filtraZona(d) : d); if (verde) d = verde.sumar(key, d); zones.luego(key, () => { if (obras) d = obras.filtraZona(d); if (cuadra) d = cuadra.filtra(d, especies.formas); d = plazaNunoa.filtra(armas.filtra(d, especies.formas), especies.formas); props.addZone(key, d); lejos.sumar(key, d); }); };
     zones.onDrop = (key, d) => { props.dropZone(key, d); lejos.soltar(key); };
   }
   if (data.lines.river) props.river = new RiverIndex(data.lines.river);
@@ -203,13 +203,13 @@ vec3 CustomToneMapping(vec3 color) {
   const paisaje = infra && data.paisaje ? new Paisaje({ hf, data: data.paisaje, infra }) : null;
   const estaciones = [...((infra && infra.estaciones) || []), ...(paisaje ? paisaje.estaciones : [])];
   estaciones.push(...city.huellas); // los hitos de la ciudad tampoco comparten lugar con casas
-  if (zones && estaciones.length) { const poner = zones.onBin; zones.onBin = (key, d) => poner(key, sinCasas(d, estaciones)); }
-  if (zones && conjuntos) { const poner = zones.onBin; zones.onBin = (key, d) => poner(key, conjuntos.filtra(d)); } // sin casas genéricas en las huellas del conjunto
+  if (zones && estaciones.length) { const poner = zones.onBin; zones.onBin = (key, d) => { const q = sinCasas(d, estaciones); zones.luego(key, () => poner(key, q)); }; }
+  if (zones && conjuntos) { const poner = zones.onBin; zones.onBin = (key, d) => { const q = conjuntos.filtra(d); zones.luego(key, () => poner(key, q)); }; } // sin casas genéricas en las huellas del conjunto
   const frentes = zones && new URLSearchParams(location.search).get('locales') !== '0' ? FrentesLocal.carga(manifest.zones.size) : null; // casas con local a la calle (src/frentes_local.js); ?locales=0 las deja como casas
   if (frentes) { const poner = zones.onBin; zones.onBin = (key, d) => { const viva = zones.bins.get(key); frentes.then((f) => { props.frentes = f; if (zones.bins.get(key) === viva) poner(key, d); }); }; }
   const epoca = zones && new URLSearchParams(location.search).get('epoca') !== '0' ? Epoca.carga(manifest) : null; // época y material de cada casa (SII, src/epoca.js); ?epoca=0 lo apaga
   if (epoca) { const poner = zones.onBin; zones.onBin = (key, d) => { const viva = zones.bins.get(key); epoca.then((e) => { props.epoca = e; return e && e.zona(key); }).then(() => { if (zones.bins.get(key) === viva) poner(key, d); }); }; } // se compara la zona que llegó, no d: un filtro anterior puede devolver un objeto nuevo
-  if (zones) { const poner = zones.onBin; zones.onBin = (key, d) => poner(key, aplicarParticiones(key, aplicarRecortes(key, sinFalsas(d), recortes), particiones)); } // antes de los demás filtros; preBin ya corrigió los pisos
+  if (zones) { const poner = zones.onBin; zones.onBin = (key, d) => { const q = aplicarParticiones(key, aplicarRecortes(key, sinFalsas(d), recortes), particiones); zones.luego(key, () => poner(key, q)); }; } // antes de los demás filtros; preBin ya corrigió los pisos
   const scene = new THREE.Scene();
   const speedfx = new SpeedFX(env.uniforms, $('#rush'), quality.props, env.pu.uPx);
   for (const m of terrain.meshes) m.renderOrder = 60; // al final: es lo más caro por píxel y así no se calcula lo que tapan casas, muros y veredas

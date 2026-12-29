@@ -27,6 +27,9 @@ export class Zones {
     this._bitmapTex = new THREE.Texture(); this._bitmapTex.flipY = false;
   }
 
+  // Sigue en otra tarea, si la zona sigue siendo la misma: los filtros de main.js, seguidos, no caben en un cuadro.
+  luego(key, fn) { const viva = this.bins.get(key); setTimeout(() => { if (this.bins.get(key) === viva) fn(); }, 0); }
+
   // Pide lo que falta alrededor de (x, z): imagen en el bloque de 4×4 zonas centrado en el jugador, datos en 3×3.
   update(renderer, x, z) {
     this.renderer = renderer;
