@@ -12,6 +12,7 @@ import { dias, horas, norm, menciones, textos } from './texto.mjs';
 const aqui = path.join(repo, 'tools/ferias'), D = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(aqui, 'ferias.json.gz'))));
 const O = await suelo(process.argv[2]);
 const LARGO_MAX = 1300;
+const TODAS = Object.values(D.calles).filter((c) => c.n).map((c) => ({ ...c, k: norm(c.n).join(' ') })).filter((c) => c.k);
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 // punto de un tramo más cercano a p
@@ -90,18 +91,23 @@ const sinDobles = (P) => P.filter((p, i) => !i || dist(p, P[i - 1]) > 0.4);
 function eleccion(f) {
   const P0 = [f.x, f.z], porNombre = new Map();
   for (const id of f.calles) { const c = D.calles[id]; if (!c || !c.n) continue; const k = norm(c.n).join(' '); if (!k) continue; let l = porNombre.get(k); if (!l) porNombre.set(k, (l = [])); l.push(c); }
-  const T = textos(f), M = menciones(T, [...porNombre.keys()]);
+  const locales = new Set(porNombre.keys());
+  // Un límite que el texto nombra puede no venir en la lista de la feria: se busca entre las demás calles de los datos, a 1,2 km.
+  const T = textos(f), lejanas = new Map();
+  for (const c of TODAS) { if (locales.has(c.k) || !c.p.some((p) => Math.hypot(p[0] - f.x, p[1] - f.z) < 1200)) continue; let l = lejanas.get(c.k); if (!l) lejanas.set(c.k, (l = [])); l.push(c); }
+  const M = menciones(T, [...locales, ...lejanas.keys()]);
+  for (const [k, l] of lejanas) if (M.has(k)) porNombre.set(k, l);
   if (!porNombre.size) return null;
   const G = new Map(), grafoDe = (k) => G.get(k) || G.set(k, grafo(porNombre.get(k))).get(k);
   const nombradas = [...M.keys()];
   // La calle es una de las que se nombran. Con "entre A y B" no se dice: vale la del nombre o, si no, una que cruce a las dos.
   const esLimite = (k) => M.entre && !M.get(k).nombre;
-  const candidatas = M.entre ? [...porNombre.keys()].filter((k) => !M.has(k) || !esLimite(k)) : nombradas;
+  const candidatas = (M.entre ? [...porNombre.keys()].filter((k) => !M.has(k) || !esLimite(k)) : nombradas).filter((k) => locales.has(k)); // la calle de la feria sí es de las de al lado
   let mejor = null;
   for (const k of candidatas) {
     const g = grafoDe(k), cerca = enCalle(g, P0); if (!cerca) continue;
     const m = M.get(k), limites = nombradas.filter((q) => q !== k).map((q) => ({ q, c: cruces(g, porNombre.get(q)) })).filter((l) => l.c.length);
-    let puntaje = m ? 6 + (m.lugar ? 5 - 2 * m.lugarPos : 0) + (m.par ? 8 : 0) + (m.primera ? 4 : 0) + (m.nombre ? 3 : 0) : 0;
+    let puntaje = m ? 6 + (m.lugar ? 5 - 2 * m.lugarPos : 0) + (m.par ? 8 : 0) + (m.primera ? (m.desde ? 14 : 4) : 0) + (m.nombre ? 3 : 0) : 0;
     puntaje -= cerca.d / 60;
     // tramo entre dos límites
     let par = null;

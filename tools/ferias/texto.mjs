@@ -63,7 +63,7 @@ export function menciones(T, claves) {
   if (distintos.size === 1) { // un mismo texto en los cuatro: "X entre Y y Z"
     const t = T.campos.find((x) => x), c = C.find((x) => x.length);
     out.entre = /^\s*entre\b/i.test(t); // "entre A y B": la calle de la feria no es ni A ni B
-    if (c && !out.entre && c[0].en <= 1) de(c[0].k).primera = true;
+    if (c && !out.entre && c[0].en <= 1) { de(c[0].k).primera = true; de(c[0].k).desde = /\b(desde|entre)\b/i.test(t); } // "X entre Y y Z": es por X
     if (c && !out.entre) for (const h of c) { const p = h.k.split(' '), w = ' ' + norm(t).join(' ') + ' '; if (w.split(' ' + p.slice(-h.largo).join(' ') + ' ').length > 2) de(h.k).par = true; } // nombrada dos veces: "X con A hasta X con B"
   } else {
     for (const [k, m] of out) if ((m.veces.includes(0) && m.veces.includes(2)) || (m.veces.includes(1) && m.veces.includes(3))) m.par = true; // la misma por dos lados opuestos: por ahí va
