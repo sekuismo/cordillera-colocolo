@@ -207,8 +207,20 @@ export class City {
 
     this.uniforms = { ...env, uAnchorRel: { value: new THREE.Vector3() }, uCamY: { value: 0 }, uNight: { value: 0 } };
     this.mesh = new THREE.Mesh(B.geometry(), new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }));
-    this.mesh.position.set(ax, 0, az); this.mesh.updateMatrixWorld(); this.mesh.frustumCulled = false;
+    this.mesh.position.set(ax, 0, az); this.mesh.updateMatrixWorld(); this._trozos();
     this.tris = B.pos.length / 9;
+  }
+  // Los mismos triángulos repartidos en cuadros de 8 km. Comparten los búferes: cada cuadro es una malla con su lista de vértices, y se dibuja solo si se ve.
+  _trozos() {
+    const g = this.mesh.geometry, P = g.attributes.position, L = 8000, por = new Map(), v = new THREE.Vector3();
+    for (let i = 0; i < P.count; i += 3) { const k = Math.floor(P.getX(i) / L) * 4096 + Math.floor(P.getZ(i) / L), l = por.get(k); if (l) l.push(i, i + 1, i + 2); else por.set(k, [i, i + 1, i + 2]); }
+    for (const l of por.values()) {
+      const q = new THREE.BufferGeometry(), caja = new THREE.Box3(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]);
+      for (const i of l) caja.expandByPoint(v.fromBufferAttribute(P, i));
+      q.boundingSphere = caja.getBoundingSphere(new THREE.Sphere()); q.setIndex(new THREE.BufferAttribute(new Uint32Array(l), 1));
+      const m = new THREE.Mesh(q, this.mesh.material); this.mesh.add(m); m.updateMatrixWorld(); m.matrixAutoUpdate = false;
+    }
+    g.setDrawRange(0, 0); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -1e9, 0), 0); // la malla completa queda de dueña de los datos (sombras.js los lee) y no se dibuja
   }
   update(camera, sunElevation) {
     this.uniforms.uAnchorRel.value.set(this.ax - camera.position.x, -camera.position.y, this.az - camera.position.z);

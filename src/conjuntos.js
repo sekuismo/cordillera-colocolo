@@ -733,7 +733,7 @@ export class Conjuntos {
       caja.setAttribute('aPar', new THREE.InstancedBufferAttribute(new Float32Array(T.length * 4), 4));
       const col = (r, g, b) => ({ value: new THREE.Color(r, g, b) });
       const mat = new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, uAnchorRel: { value: new THREE.Vector3() }, cBlanco: col(0.55, 0.55, 0.52), cPiedra: col(0.42, 0.4, 0.36), cLadrillo: col(0.45, 0.38, 0.32), cVentana: col(0.22, 0.26, 0.3), cTecho: col(0.35, 0.35, 0.34) }, vertexShader: VERT_LEJOS, fragmentShader: FRAG_LEJOS });
-      const mesh = new THREE.InstancedMesh(caja, mat, T.length); mesh.frustumCulled = false; mesh.name = `${rec.meta.id}:indice`;
+      const mesh = new THREE.InstancedMesh(caja, mat, T.length); mesh.name = `${rec.meta.id}:indice`;
       mesh.position.set(rec.ox, 0, rec.oz);
       const par = caja.attributes.aPar;
       T.forEach((t, i) => {
@@ -982,7 +982,7 @@ export class Conjuntos {
       const g = g0.clone();
       const col = new THREE.InstancedBufferAttribute(new Float32Array(lista.length * 3), 3), tec = new THREE.InstancedBufferAttribute(new Float32Array(lista.length * 3), 3);
       g.setAttribute('iCol', col); g.setAttribute('iTec', tec);
-      const mesh = new THREE.InstancedMesh(g, mat, lista.length); mesh.frustumCulled = false; mesh.name = `${v.id}:${ch.id}:${k}`; mesh.count = 0;
+      const mesh = new THREE.InstancedMesh(g, mat, lista.length); mesh.name = `${v.id}:${ch.id}:${k}`; mesh.count = 0;
       mesh.position.set(rec.ox, 0, rec.oz);
       lista.forEach(([e, m, q, r], i) => { mesh.setMatrixAt(i, m); col.setXYZ(i, q[0], q[1], q[2]); tec.setXYZ(i, r[0], r[1], r[2]); });
       mesh.count = lista.length; mesh.visible = lejos ? d >= 420 || !ch.detalle : d < 420; mesh.instanceMatrix.needsUpdate = true; col.needsUpdate = true; tec.needsUpdate = true;
@@ -1034,7 +1034,7 @@ export class Conjuntos {
       }
       for (const [k, lista] of Object.entries(usos)) {
         if (!lista.length) continue;
-        const mesh = new THREE.InstancedMesh(piezas[k], mat, lista.length); mesh.frustumCulled = false; mesh.name = `${v.id}:${nombre}:${k}`;
+        const mesh = new THREE.InstancedMesh(piezas[k], mat, lista.length); mesh.name = `${v.id}:${nombre}:${k}`;
         mesh.position.set(ox, 0, oz);
         lista.forEach(([, m], i) => mesh.setMatrixAt(i, m)); mesh.count = lista.length;
         this.group.add(mesh);
@@ -1047,7 +1047,7 @@ export class Conjuntos {
     const col = (...k) => ({ value: new THREE.Color(...C[k.find((q) => C[q])]) });
     const matL = new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, uAnchorRel: { value: new THREE.Vector3() }, cBlanco: col('losa', 'blanco'), cPiedra: col('testero', 'piedra', 'muro'), cLadrillo: col('ladrillo', 'muro'), cVentana: col('ventana'), cTecho: col('techo') }, vertexShader: VERT_LEJOS, fragmentShader: FRAG_LEJOS });
     rec.matL = matL;
-    const mesh = new THREE.InstancedMesh(caja, matL, eds.length); mesh.frustumCulled = false; mesh.name = `${v.id}:lejos`; mesh.count = 0;
+    const mesh = new THREE.InstancedMesh(caja, matL, eds.length); mesh.name = `${v.id}:lejos`; mesh.count = 0;
     mesh.position.set(ox, 0, oz);
     this.group.add(mesh);
     const item = { mesh, eds, geoPropia: true, matPropia: false }; this.lejos.push(item); rec.lejos.push(item);
@@ -1065,7 +1065,7 @@ export class Conjuntos {
       this.ed.push(ed); rec.eds.push(ed); this.cerca.push(2); this._ponRejilla(ed);
       const g = ficha(F, v.colores, ox, oz, y0).geometria(), mesh = new THREE.InstancedMesh(g, mat, 1);
       mesh.position.set(ox, 0, oz);
-      mesh.setMatrixAt(0, new THREE.Matrix4()); mesh.frustumCulled = false; mesh.name = `${v.id}:${F.numero}`;
+      mesh.setMatrixAt(0, new THREE.Matrix4()); mesh.name = `${v.id}:${F.numero}`;
       this.group.add(mesh); this.trisFichas = (this.trisFichas || 0) + g.attributes.position.count / 3;
       rec.mallas.push({ mesh, lista: [[ed, new THREE.Matrix4()]], geoPropia: true });
       const k = Math.max(1, Math.round((t1 - t0) / 3)), w = (t1 - t0) / k;
@@ -1170,7 +1170,7 @@ export class Conjuntos {
     for (const { mesh, lista, ch } of this.mallas) {
       if (ch || !lista) continue;
       let n = 0; for (const [e, m] of lista) if (this.cerca[e.i]) { mesh.setMatrixAt(n, m); n++; }
-      mesh.count = n; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true;
+      mesh.count = n; mesh.boundingSphere = null; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true;
     }
     for (const { mesh, eds } of this.lejos) {
       let n = 0; const par = mesh.geometry.attributes.aPar;
@@ -1178,7 +1178,7 @@ export class Conjuntos {
         const ux = Math.cos(e.rumbo), uz = Math.sin(e.rumbo); const m = new THREE.Matrix4().makeRotationY(Math.atan2(-uz, ux)); m.setPosition(e.x - mesh.position.x, e.y0, e.z - mesh.position.z); m.multiply(new THREE.Matrix4().makeScale(e.largo, e.alto, e.ancho));
         mesh.setMatrixAt(n, m); par.setXYZW(n, e.hp, e.n, e.fam, 0); n++;
       }
-      mesh.count = n; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true; par.needsUpdate = true;
+      mesh.count = n; mesh.boundingSphere = null; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true; par.needsUpdate = true;
     }
   }
   _sueltaDetalle(rec, ch) {

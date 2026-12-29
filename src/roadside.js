@@ -207,7 +207,7 @@ export class Roadside {
     const viejo = this.cells.get(J.key); // una celda rehecha con las casas ya cargadas reemplaza a la anterior
     if (viejo) { for (const o of viejo.objects) { this.group.remove(o); o.geometry.dispose(); } this.stats.rails -= viejo.rails; this.stats.poles -= viejo.poles; }
     const c = { x0: J.x0, z0: J.z0, objects: [], rails: J.rails, poles: J.poles, casas: J.casas, sinVeredas: J.sinVeredas, espera: (!J.casas || J.sinVeredas > 0) && (J.poles > 0 || !!J.pendiente) };
-    const place = (o) => { o.position.set(J.x0, 0, J.z0); o.updateMatrixWorld(); o.matrixAutoUpdate = false; o.frustumCulled = false; this.group.add(o); c.objects.push(o); };
+    const place = (o) => { o.position.set(J.x0, 0, J.z0); o.updateMatrixWorld(); o.matrixAutoUpdate = false; this.group.add(o); c.objects.push(o); };
     if (J.pos.length) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(J.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(J.nrm, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(J.col, 3));

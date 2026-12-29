@@ -115,8 +115,8 @@ export class Sombras {
       for (const [m, o] of this.mallas) { m.geometry.instanceCount = o.instanceCount; m.visible = o.instanceCount > 0; }
       renderer.render(this.escena, this.cam); if (this.cerca && this.cerca.visible) renderer.render(this.cerca, this.cam);
       const g = this.conjuntos && this.conjuntos.group; if (!g) return;
-      const cambio = []; g.traverseVisible((m) => { if (m.isMesh) { cambio.push([m, m.material]); m.material = this.matMalla; } });
-      renderer.render(g, this.cam); for (const [m, mat] of cambio) m.material = mat;
+      const cambio = []; g.traverseVisible((m) => { if (m.isMesh) { cambio.push([m, m.material, m.frustumCulled]); m.material = this.matMalla; m.frustumCulled = false; } });
+      renderer.render(g, this.cam); for (const [m, mat, fc] of cambio) { m.material = mat; m.frustumCulled = fc; }
     });
     yield 1;
     const h = Math.hypot(s.x, s.z) || 1e-4, dx = s.x / h, dz = s.z / h, tan = s.y / h, q = this.corre.uniforms; let de = this.alto;

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { cargarEspecies } from './arboles.js';
 import { Pantalla } from './pantalla.js';
+import { quietos } from './quietos.js';
 import { cargarMateriales } from './materiales.js';
 import { pickQuality, pickAntialias, loadAll, demTexture, normalTexture, albedoTexture, landTexture } from './data.js';
 import { Heightfield, makeNoise, noiseTexture } from './heightfield.js';
@@ -74,7 +75,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26gg';
+const VERSION = '2026-12-26gh';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -88,7 +89,7 @@ function fail(e) {
 }
 
 async function boot() {
-  new Pantalla();
+  quietos(); new Pantalla();
   const canvas = $('#c');
   let renderer;
   const antialias = pickAntialias();
@@ -208,6 +209,7 @@ vec3 CustomToneMapping(vec3 color) {
   if (zones) { const poner = zones.onBin; zones.onBin = (key, d) => poner(key, aplicarParticiones(key, aplicarRecortes(key, sinFalsas(d), recortes), particiones)); } // antes de los demás filtros; preBin ya corrigió los pisos
   const scene = new THREE.Scene();
   const speedfx = new SpeedFX(env.uniforms, $('#rush'), quality.props, env.pu.uPx);
+  for (const m of terrain.meshes) m.renderOrder = 60; // al final: es lo más caro por píxel y así no se calcula lo que tapan casas, muros y veredas
   scene.add(terrain.group, props.group, city.mesh, env.sky, env.precip, speedfx.group);
   const qs = new URLSearchParams(location.search).get('sombras'); // sombras de casas, árboles y muros (sombras.js); ?sombras=0 las apaga y ?sombras=1 las prende en calidad liviana, donde falta medirlas en un teléfono de verdad
   const sombras = (qs ? qs !== '0' : quality.tier === 'hi') && Sombras.puede(renderer) ? new Sombras({ env: env.uniforms, props, city, conjuntos, n: quality.tier === 'hi' ? 1024 : 512, lado: quality.tier === 'hi' ? 512 : 320 }) : null;
