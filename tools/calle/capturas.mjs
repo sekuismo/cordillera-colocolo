@@ -15,6 +15,7 @@ const LUGARES = [
   ['yungay', -33.4400, -70.6725, 17], ['recoleta', -33.4060, -70.6420, 16], ['san_bernardo', -33.5950, -70.7020, 11], ['colina', -33.2030, -70.6750, 16],
   ['penalolen', -33.4850, -70.5450, 16], ['san_miguel', -33.4970, -70.6520, 20.3], ['cerro_navia', -33.4230, -70.7350, 16], ['vitacura', -33.3900, -70.5800, 11],
   ['independencia', -33.4150, -70.6620, 16], ['lo_espejo', -33.5230, -70.6900, 11],
+  ['caseta', -33.38967, -70.54692, 16], // una entrada con caseta, para sus primeros planos
 ].filter((l) => !solo || solo.includes(l[0]));
 fs.mkdirSync(salida, { recursive: true });
 const fijos = op('fijos') ? JSON.parse(fs.readFileSync(op('fijos'), 'utf8')) : {};

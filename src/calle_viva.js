@@ -207,7 +207,7 @@ export class CalleViva {
       // lo armado vale mientras no lleguen zonas, veredas, postes ni objetos nuevos
       const W = this.veredas; let listas = 0; if (W) for (const q of W.zonas.values()) if (q.lista) listas++;
       let postes = 0; for (const c of this.roadside.cells.values()) if (c.postes) postes += c.poles || 0;
-      const sello = [P.zoneVersion || 0, listas, postes, this.objetos?.zonas.size || 0, this.locales.size].join('/');
+      const sello = [P.zoneVersion || 0, listas, postes, this.objetos?.zonas.size || 0, this.locales.size, casetas() ? 1 : 0].join('/');
       if (sello !== this.sello) { this.sello = sello; this.propias.clear(); this._juntaPostes(); }
       else if (Math.hypot(x - this.cx, z - this.cz) < PASO && ahora - this.cuando < 4000) return;
       if (this.propias.size > 3000) this.propias.clear();
