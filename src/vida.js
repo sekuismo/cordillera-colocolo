@@ -12,6 +12,7 @@ import { Estacionados } from './estacionados.js';
 import { Region } from './vida_region.js';
 import { AUTOS2, Flota, FICHA, elige, eligeMicro, pinta } from './autos2.js';
 import { turno as reloj } from './turno.js';
+import { GENTE, Gente } from './gente.js';
 
 const LADO = 64, C = 0.5, N = LADO / C, B = 2, NB = N + 2 * B; // cuadro (m), celda (m), celdas por lado y margen para el retiro
 const RADIO = 125, MAXG = 180, CERCA = 32, LEJOS = 92;  // m a la redonda con gente; personas a la vez; m con el modelo detallado; desde dónde puede aparecer alguien a la vista
@@ -637,10 +638,12 @@ export class Vida {
     // Faroles y bancos de las zonas urbanas: no están en la rejilla de edificios, pero nadie los atraviesa.
     this.postes = []; for (const u of urbanData || []) for (const [k, r] of [['faroles', 0.12], ['bancos', 0.9]]) for (let i = 0; i + 1 < (u[k] || []).length; i += 2) this.postes.push([u[k][i] / u.u + u.rect[0], u[k][i + 1] / u.u + u.rect[1], r]);
     this.uNoche = { value: 0 }; const mat = new THREE.ShaderMaterial({ uniforms: { ...env, uNoche: this.uNoche }, vertexShader: G_VERT, fragmentShader: G_FRAG }), campos = [['iP', 4], ['iV', 4], ['iC', 4], ['iW', 3]];
-    this.finas = new Tanda(persona(true), mat, MAXG, campos); this.gruesas = new Tanda(persona(false), mat, MAXG, campos);
+    // La gente de hoy (gente.js) es una sola malla. ?gente=0 deja las dos de antes.
+    this.viva = GENTE ? new Gente({ vida: this, env, uNoche: this.uNoche, comun: VERT_COMUN, atmos: ATMOS_GLSL, luz: LUZ, trama: TRAMA, liviano }) : null;
+    this.finas = this.viva ? null : new Tanda(persona(true), mat, MAXG, campos); this.gruesas = this.viva ? null : new Tanda(persona(false), mat, MAXG, campos);
     const q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1], 3)); q.setIndex([0, 1, 2, 0, 2, 3]);
     this.sombras = new Tanda(q, new THREE.ShaderMaterial({ uniforms: env, vertexShader: S_VERT, fragmentShader: S_FRAG, transparent: true, depthWrite: false }), MAXG + MAXA + MAXM, [['iP', 4], ['iS', 4], ['iL', 2]]);
-    this.group.add(this.finas.mesh, this.gruesas.mesh, this.sombras.mesh); this.sombras.mesh.renderOrder = 2;
+    this.group.add(...(this.viva ? [this.viva.mesh] : [this.finas.mesh, this.gruesas.mesh]), this.sombras.mesh); this.sombras.mesh.renderOrder = 2;
     this.sombras.pon = function (x, y, z, giro, largo, ancho, alto, pres, sol, pend) { const a = this.a; let i = this.n++ * 10; a[i++] = x; a[i++] = y; a[i++] = z; a[i++] = giro; a[i++] = largo; a[i++] = ancho; a[i++] = alto; a[i++] = pres; a[i++] = sol; a[i] = pend; };
     // Vehículos de hoy (autos2.js): una sola flota para el tránsito y los estacionados. ?autos2=0 deja los de antes.
     this.flota = AUTOS2 ? new Flota({ env, uNoche: this.uNoche, Tanda, comun: VERT_COMUN, atmos: ATMOS_GLSL, luz: LUZ, trama: TRAMA }) : null; if (this.flota) this.group.add(...this.flota.meshes);
@@ -663,7 +666,7 @@ export class Vida {
     const c = l.querySelector('input'); c.checked = this.activa; c.addEventListener('change', () => { this.pon(c.checked); try { localStorage.setItem('cordillera:vida', c.checked ? '1' : '0'); } catch { /* sin almacenamiento */ } });
   }
   pon(on) { this.activa = on; this.group.visible = on; if (!on) this._vacia(); }
-  _vacia() { this.ax = this.az = NaN; this.cuadros.clear(); this.ult = null; this.quieto = ''; this.gente.length = 0; this.obra = null; this.autos.vacia(); this.calle.vacia(); }
+  _vacia() { this.ax = this.az = NaN; this.cuadros.clear(); this.ult = null; this.quieto = ''; this.gente.length = 0; this.obra = null; this.viva?.vacia(); this.autos.vacia(); this.calle.vacia(); }
 
   // Los datos de una comuna: se piden al acercarse; sin archivo, esa comuna queda como estaba.
   _pide(q) {
@@ -817,6 +820,7 @@ export class Vida {
     const g = { x, z, s, y: this._suelo(x, z), dir: r() * 6.28319, yaw: 0, v: 0, paso: (nino ? 1.0 : 1.12 + r() * 0.42) * (0.75 + 0.25 * alto), queda: 0, para: 0, fase: r() * 6.28, ciclo: 0, pres: 0, sol: 1, solq: 1, yq: 0, wx: 0, wz: 0, debe: 0.1 * r(), cada: 0, mira: 0.3 * r(), hx: 1e9, hz: 0, d: 0, freno: 1, lado: 0, r,
       alto, ancho: nino ? 0.92 : 0.92 + r() * r() * 0.34, c0: arriba, c1: vestido ? arriba : de(BAJO), c2: de(PELO), c3: de(PIEL), acc: (largo ? 1 : 0) + (falda ? 2 : 0) + (r() < 0.24 ? 4 : 0) + (mujer && r() < 0.35 ? 8 : 0) + (calor || falda ? 16 : 0) };
     g.yaw = g.dir; g.yq = g.y; this.gente.push(g); this._decide(g, true);
+    if (this.viva) { g.mujer = mujer; g.nino = nino; this.viva.viste(g); }
   }
   // Rumbo nuevo: se tantea en abanico y se prefiere seguir derecho y donde quede más trecho libre.
   _decide(g, inicio) {
@@ -842,7 +846,8 @@ export class Vida {
     if (cerca) { this._cuadros(cx, cz, dt); this._camina(dt, cx, cy, cz, jugador); } else if (this.cuadros.size) { this.ax = NaN; this.cuadros.clear(); this.ult = null; this.quieto = ''; this.obra = null; this.gente.length = 0; }
     if (pista) this.autos.update(dt, camera, jugador, this.uNoche.value); else if (this.autos.lista.length) this.autos.vacia();
     this.flota?.empieza(); this.autos.uNoche.value = this.uNoche.value; this.calle.update(dt, camera, jugador);
-    if (cerca || pista || this.sombras.n || this.gruesas.n || this.finas.n) this._dibuja(camera); // llena la flota con el tránsito
+    this.viva?.empieza(dt, cx, cz);
+    if (cerca || pista || this.sombras.n || this.viva?.mesh.visible || this.gruesas?.n || this.finas?.n) this._dibuja(camera); // llena la flota con el tránsito
     this.flota?.cierra();
   }
   _cuadros(cx, cz, dt) {
@@ -894,6 +899,7 @@ export class Vida {
           if (Math.cos(o.dir - g.dir) > 0.5 && o.v > 0.3) { if (a < 1.1) g.freno = Math.min(g.freno, o.v / g.paso * 0.95); } else g.lado = l > 0.12 ? 1 : -1; // de frente, o detenido: se abre
         }
       }
+      if (this.viva && this.viva.conduce(g, dt, J)) continue; // grupos, esperas, bancas y niños de la mano
       const k = 1 - Math.exp(-dt * 9); g.y += (g.yq - g.y) * k; g.sol += (g.solq - g.sol) * k;
       // El animal: si está en el camino se frena y se le abre; si se le viene encima, se aparta.
       let v = g.paso * g.freno, lx = 0, lz = 0; const fx = Math.sin(g.dir), fz = Math.cos(g.dir), jx = J.x - g.x, jz = J.z - g.z, jd = Math.sqrt(jx * jx + jz * jz); // Math.hypot deja basura en cada llamada
@@ -919,17 +925,21 @@ export class Vida {
     return u.tope[Math.min(u.sz - 1, Math.floor((z - u.z0) / 2)) * u.sx + Math.min(u.sx - 1, Math.floor((x - u.x0) / 2))] < y - u.y0 ? s : 0;
   }
   _dibuja(camera) {
-    const { x: cx, y: cy, z: cz } = camera.position, F = this.finas, L = this.gruesas, S = this.sombras, f = camera.getWorldDirection(this._ver), ancho = Math.cos(Math.min(1.5, Math.atan(Math.tan((camera.fov * Math.PI) / 360) * Math.hypot(1, camera.aspect)) + 0.06)); this._ancho = ancho; F.n = L.n = S.n = 0;
+    const { x: cx, y: cy, z: cz } = camera.position, F = this.finas, L = this.gruesas, S = this.sombras, f = camera.getWorldDirection(this._ver), ancho = Math.cos(Math.min(1.5, Math.atan(Math.tan((camera.fov * Math.PI) / 360) * Math.hypot(1, camera.aspect)) + 0.06)); this._ancho = ancho; S.n = 0; if (!this.viva) F.n = L.n = 0;
     for (const g of this.gente) {
       if (g.pres <= 0) continue; const x = g.x + g.wx * g.debe - cx, y = g.y - cy, z = g.z + g.wz * g.debe - cz, d = Math.sqrt(x * x + (y + 0.9) * (y + 0.9) + z * z);
       if (d > 7 && (x * f.x + (y + 0.9) * f.y + z * f.z) / d < ancho) continue; // detrás de la cámara
       const pres = Math.min(g.pres, Math.max(0, Math.min(1, (190 - d) / 40)), y < 0.4 && y > -2 ? Math.max(0, Math.min(1, (Math.sqrt(x * x + z * z) - 0.45) / 0.5)) : 1); if (pres <= 0) continue; // la cámara nunca queda dentro de alguien
-      const t = d < CERCA ? F : L, a = t.a; let i = t.n++ * 15;
-      a[i++] = x; a[i++] = y; a[i++] = z; a[i++] = g.yaw; a[i++] = (g.fase + (Math.sqrt(g.wx * g.wx + g.wz * g.wz) * g.debe * 6.28319) / Math.max(0.3, g.ciclo)) % 6.283185; a[i++] = g.ciclo; a[i++] = g.alto; a[i++] = pres;
-      a[i++] = g.c0; a[i++] = g.c1; a[i++] = g.c2; a[i++] = g.c3; a[i++] = g.ancho; a[i++] = g.acc; a[i] = g.sol;
+      const fase = (g.fase + (Math.sqrt(g.wx * g.wx + g.wz * g.wz) * g.debe * 6.28319) / Math.max(0.3, g.ciclo)) % 6.283185;
+      if (this.viva) this.viva.pon(g, x, y, z, d, pres, fase);
+      else {
+        const t = d < CERCA ? F : L, a = t.a; let i = t.n++ * 15;
+        a[i++] = x; a[i++] = y; a[i++] = z; a[i++] = g.yaw; a[i++] = fase; a[i++] = g.ciclo; a[i++] = g.alto; a[i++] = pres;
+        a[i++] = g.c0; a[i++] = g.c1; a[i++] = g.c2; a[i++] = g.c3; a[i++] = g.ancho; a[i++] = g.acc; a[i] = g.sol;
+      }
       if (d < 90) S.pon(x, y, z, g.yaw, 0.15, 0.21 * g.ancho, 1.65 * g.alto, pres * Math.min(1, (90 - d) / 25), g.sol, 0);
     }
-    this.autos.dibuja(camera, S, f, ancho); F.cierra(); L.cierra(); S.cierra();
+    this.autos.dibuja(camera, S, f, ancho); if (this.viva) this.viva.cierra(); else { F.cierra(); L.cierra(); } S.cierra();
   }
   // Para player.collide: nadie atraviesa a nadie. Devuelve la posición corregida.
   choca(x, z, y, r = 0.2) {

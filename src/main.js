@@ -293,6 +293,7 @@ vec3 CustomToneMapping(vec3 color) {
   if (infra) vida.extras.push((x, z) => infra.cauce(x, z), (x, z) => { const r = props.river?.near(x, z); return r && r.d < r.hw + 0.3 && !(infra.deckAt(x, z) > -Infinity) && !props.streets.nearest(x, z, 4) ? [x + r.hw * 2, z] : [x, z]; });
   if (cuadra) { vida.extras.push((x, z, y) => cuadra.choca(x, z, y)); vida.piso = (x, z) => cuadra.piso(x, z); }
   scene.add(vida.group);
+  if (vida.viva) vida.viva.objetos = objetos; // para que la gente se siente en las bancas
   const letreros = new Letreros({ env: env.uniforms, hf, props, renderer, liviano: quality.tier !== 'hi' }); // placas de calle y señales de tránsito
   scene.add(letreros.group);
   // el letrero chico de destino de letreros.js no se repite donde va el grande
