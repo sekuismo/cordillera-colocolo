@@ -6,6 +6,7 @@ import { rutaZona, sumaPoniente } from './poniente.js';
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
 import { DE_FICHA } from './casas_fichas.js';
+import { pendiente } from './casas_2.js';
 
 const PASO = 14, PLAZO = 1.2;              // m caminados para rehacer; ms por cuadro
 const CERCA = 120, LEJOS = 250;            // m: antenas, platos y chimeneas; cobertizos y planchas
@@ -53,7 +54,7 @@ export const azar = (x, z, s) => fr(Math.sin(Math.round(x * 4) * 12.9898 + Math.
 // c: celda de casas (x, y, z, giro, medidas, semilla). Devuelve null si no es una casa de uno o dos pisos corriente.
 export function casa(c, i) {
   const w = c[i + 3], sc = c[i + 4], v = c[i + 5];
-  if (sc >= 0 || v >= 3 || (c.tipo && c.tipo[i / 6] > 0.5)) return null; // sin huella, de 3 pisos o más, galpón
+  if (sc >= 0 || v >= 3 || (c.tipo && c.tipo[i / 6] === 1)) return null; // sin huella, de 3 pisos o más, galpón
   const T = Math.max(0, Math.floor(0.02 - w / 6.2831853)), giro = w + 6.2831853 * T, kc = Math.floor(Math.floor(T / 200) - 9.5);
   if (kc > 18.5) return null; // local a la calle
   const q = -sc, L = Math.floor(q / 1000) * 0.1, W = (q - Math.floor(q / 1000) * 1000) * 0.1;
@@ -63,6 +64,7 @@ export function casa(c, i) {
   let k = W < 13 ? Math.min(1.2, W / 5.4) * (0.7 + 0.55 * fr(v * 3.17)) : Math.min(2.2, W * 0.07);
   const t = kc < 0 ? 0 : kc > 14.5 ? (v >= 2 ? 3 : 5) : kc > 13.5 ? 5 : kc > 12.5 ? 1 : kc > 11.5 ? 2 : (kc % 6) + 1;
   if (t) k = Math.min(1.3, W / 5.4) * [0, 0.18, 0.42, 0.78, 1.35, 0.55, 0.28][t];
+  if (c.tipo && c.tipo[i / 6] > 1) k = pendiente(c.tipo[i / 6], W); // casas_2.js cambia la pendiente
   if (kc > 12.5 && kc < 13.5) H *= 1.3;
   return { x: c[i], y: c[i + 1], z: c[i + 2], co: Math.cos(giro), si: Math.sin(giro), giro, L, W, H, k, t, v,
     hx: 3.8 * L / 7, hz: 3 * W / 5.4, lx: L / 2, lz: W / 2 }; // hx, hz: medio techo (con alero); lx, lz: medio muro
