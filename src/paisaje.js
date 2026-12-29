@@ -81,6 +81,17 @@ function cerca(x, z, a, c) {
   return [Math.hypot(x - a.x - ex * t, z - a.z - ez * t), t];
 }
 
+// Caja [x0, z0, x1, z1] de cada grupo de 16 tramos.
+function cajas(st) {
+  const n = st.length - 1, C = new Float64Array(Math.ceil(n / 16) * 4);
+  for (let g = 0; g < C.length / 4; g++) {
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (let i = g * 16; i <= Math.min(n, g * 16 + 16); i++) { const q = st[i]; x0 = Math.min(x0, q.x); z0 = Math.min(z0, q.z); x1 = Math.max(x1, q.x); z1 = Math.max(z1, q.z); }
+    C.set([x0, z0, x1, z1], g * 4);
+  }
+  return C;
+}
+
 // Quita de una zona las casas-caja cuya planta se cruza con la de una estación (x, z, eje tx/tz, medio largo y medio ancho).
 export function sinCasas(d, estaciones) {
   const cruza = (s, x, z, L, W, giro) => {
@@ -152,6 +163,7 @@ export class Paisaje {
 
   // Rasante y pilas de un viaducto; se calculan una vez.
   _perfil(v) {
+    if (v.perfil) return v.perfil; // ya calculado: sin crear el generador (se pide en cada cuadro)
     const g = this._perfilPartes(v); let r; while (!(r = g.next()).done);
     return r.value;
   }
@@ -215,20 +227,44 @@ export class Paisaje {
   }
 
   // ---- choques: se camina sobre el tablero, y ni las pilas ni el canto del tablero se atraviesan ----
+  // deckAt se pregunta decenas de veces por cuadro (jugador y patas): recorría todos los tramos de cada viaducto y creaba un
+  // arreglo por tramo (hasta 30 MB de basura por segundo en Ñuñoa). Ahora los tramos van en grupos de 16 con su caja, y un grupo
+  // más lejos que el mejor tramo hallado se salta: sale el mismo tramo.
+  _mas(P, x, z) { // índice del tramo más cercano a (x, z)
+    const st = P.st, n = st.length - 1, C = P.cajas || (P.cajas = cajas(st));
+    let mejor = 0, d2 = Infinity;
+    for (let g = 0; g < C.length; g += 4) {
+      const dx = x < C[g] ? C[g] - x : x > C[g + 2] ? x - C[g + 2] : 0, dz = z < C[g + 1] ? C[g + 1] - z : z > C[g + 3] ? z - C[g + 3] : 0;
+      if (dx * dx + dz * dz > d2 * 1.000001) continue;
+      for (let i = g * 4, fin = Math.min(n, i + 16); i < fin; i++) {
+        const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z;
+        let t = ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez || 1e-6); t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const px = x - a.x - ex * t, pz = z - a.z - ez * t, q = px * px + pz * pz;
+        if (q < d2) { d2 = q; mejor = i; }
+      }
+    }
+    return mejor;
+  }
   _sobre(x, z) { // cota y distancia al eje de los tableros cuya caja cubre (x, z)
     const out = [];
     for (const v of this.viaductos) {
-      const [x0, z0, x1, z1] = v.caja; if (x < x0 || x > x1 || z < z0 || z > z1) continue;
-      const P = this._perfil(v); let best = null;
-      for (let i = 0; i < P.st.length - 1; i++) {
-        const a = P.st[i], c = P.st[i + 1], [d, t] = cerca(x, z, a, c);
-        if (!best || d < best.d) best = { d, s: a.s + (c.s - a.s) * t, hw: a.hw + (c.hw - a.hw) * t, y: a.y + (c.y - a.y) * t, px: a.x + (c.x - a.x) * t, pz: a.z + (c.z - a.z) * t, nx: -a.tz, nz: a.tx };
-      }
-      out.push({ v, P, ...best });
+      const caja = v.caja; if (x < caja[0] || x > caja[2] || z < caja[1] || z > caja[3]) continue;
+      const P = this._perfil(v), i = this._mas(P, x, z), a = P.st[i], c = P.st[i + 1], [d, t] = cerca(x, z, a, c);
+      out.push({ v, P, d, s: a.s + (c.s - a.s) * t, hw: a.hw + (c.hw - a.hw) * t, y: a.y + (c.y - a.y) * t, px: a.x + (c.x - a.x) * t, pz: a.z + (c.z - a.z) * t, nx: -a.tz, nz: a.tx });
     }
     return out;
   }
-  deckAt(x, z) { return this._sobre(x, z).reduce((m, t) => (t.d <= t.hw ? Math.max(m, t.y) : m), this.nivel.techoEn(x, z)); }
+  deckAt(x, z) { // la cota más alta de los tableros que cubren (x, z); sin crear nada
+    let m = this.nivel.techoEn(x, z);
+    for (const v of this.viaductos) {
+      const caja = v.caja; if (x < caja[0] || x > caja[2] || z < caja[1] || z > caja[3]) continue;
+      const P = this._perfil(v), i = this._mas(P, x, z), a = P.st[i], c = P.st[i + 1], ex = c.x - a.x, ez = c.z - a.z;
+      let t = ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez || 1e-6); t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const px = x - a.x - ex * t, pz = z - a.z - ez * t;
+      if (Math.sqrt(px * px + pz * pz) <= a.hw + (c.hw - a.hw) * t) m = Math.max(m, a.y + (c.y - a.y) * t);
+    }
+    return m;
+  }
   // Saca (x, z), a la altura y, de las pilas y del canto del tablero. null si no toca nada.
   choque(x, z, y, r = 0.38) {
     let hit = null;
