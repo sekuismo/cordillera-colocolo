@@ -44,31 +44,51 @@ esas casas.
 
 | meta | medido | resultado |
 |---|---|---|
-| 0 sobre calzada (`revisa.mjs`) | 0 en 13.800 piezas | cumple |
+| 0 sobre calzada (`revisa.mjs`) | 0 en todas las piezas | cumple |
 | 0 montadas en casas | 0 (sin contar las antenas puestas a propósito en azoteas) | cumple |
 | se entra por la portada | 41 de 41 | cumple |
-| datos ≤ 500 KB | 498 KB; índice 1,5 KB | cumple (justo) |
+| datos ≤ 500 KB | 480 KB; índice 1,5 KB | cumple (justo) |
 | antes de jugar | solo `index.json` en la partida por defecto | cumple |
-| huella | ver abajo | cumple con 2 árboles de más |
+| huella: solo sale lo que queda bajo algo nuevo | ver abajo | **no cumple del todo** (3 árboles) |
 | `?campo=0` | las 950 zonas idénticas | cumple |
-| @@ORDENES@@
-| armado ≤ 2 ms (percentil 99) | @@MS@@
+| órdenes nuevas ≤ 2 en 12 vistas | 2 en las 31 vistas (liviana: 2) | cumple |
+| triángulos ≤ +150 mil alta, +60 mil liviana | a lo más +59 mil y +52 mil | cumple |
+| armado ≤ 2 ms (percentil 99) | 1,7 a 2 ms en 6 recorridos de 600 m; peor cuadro 4,3 ms; al aparecer de golpe en un lugar, hasta 16 ms | cumple (justo) |
 | consola sin errores | sin errores del juego (solo la foto satelital externa, bloqueada en el equipo de prueba) | cumple |
-| 24 láminas miradas | 31 | cumple |
+| 24 láminas miradas | 31, en `tools/campo/laminas/` (antes y después) | cumple |
 
-**Huella (950 zonas):** cambian 127. Salen 2.447 casas (las declaradas en `data/campo/`, zona por zona) y 7.965 paños de cierro.
-Torres y sus choques iguales. Además 2 árboles en la zona 8_14: eran del antejardín de una casa que sale. Al dibujar se quitan
-6.448 árboles de 7,8 millones (162 zonas) por quedar bajo algo nuevo, como hacen `paso.js` y las canchas.
+**Huella (950 zonas):** cambian 127. Salen 3.235 casas (las declaradas en `data/campo/`, zona por zona) y 8.226 paños de cierro.
+Torres y sus choques iguales. Además cambian 3 árboles que no estaban declarados: en la zona 8_14 salen 2 del antejardín de una
+casa que sale, y en la 3_30 aparece 1. Al dibujar se quitan 6.487 árboles de 7,8 millones (162 zonas) por quedar bajo algo nuevo,
+como hacen `paso.js` y las canchas.
 
-@@VISTAS@@
+## Órdenes y triángulos en 12 vistas (calidad alta)
+
+«Propias» se mide apagando solo lo nuevo con la misma cámara. La resta antes/después trae además las casas y matas que salen y
+lo que se mueve en el juego, por eso a veces baja o sube más de 2.
+
+| vista | órdenes antes → después | propias | miles de triángulos antes → después | propios | propios en liviana |
+|---|---|---|---|---|---|
+| cem_antiguo_general | 53 → 49 | +2 | 600 → 577 | +35 | +19 |
+| cem_antiguo_general_dentro | 67 → 68 | +2 | 541 → 610 | +49 | +29 |
+| cem_antiguo_metropolitano | 119 → 112 | +2 | 573 → 561 | +34 | +21 |
+| cem_parque_recuerdo_dentro | 132 → 138 | +2 | 672 → 715 | +31 | +20 |
+| cem_parque_prado | 58 → 59 | +2 | 513 → 524 | +14 | +11 |
+| antena_celosia_2 | 103 → 92 | +2 | 913 → 815 | +11 | +7 |
+| antena_monoposte_1 | 78 → 71 | +2 | 931 → 887 | +17 | +9 |
+| subestacion_1 | 137 → 135 | +2 | 833 → 837 | +56 | +52 |
+| solar_2 | 18 → 23 | +2 | 284 → 296 | +23 | +17 |
+| silo | 53 → 57 | +2 | 498 → 504 | +6 | +6 |
+| obra_grua | 64 → 66 | +2 | 654 → 663 | +9 | +8 |
+| canal_2 | 34 → 37 | +2 | 547 → 586 | +34 | +18 |
 
 ## Qué es supuesto
 
 - Todo lo que no es posición, contorno o nombre: alturas (salvo cuando OSM trae `height`), colores, materiales y detalles.
 - Cementerios antiguos: los techos que la foto satelital mostraba como casas se usan como pabellones de nichos (los largos) y
   mausoleos (los chicos); lo libre se rellena en damero con patios de tumbas, mausoleos, nichos y cipreses. **Qué va en cada
-  cuartel es sorteo fijo.** 749 techos se quedan como estaban porque no cabía su reemplazo. La portada va donde un camino cruza el
-  muro frente a la calle más ancha; puede no ser la entrada principal real, y su forma es genérica.
+  cuartel es sorteo fijo.** 219 techos se quedan como estaban porque no cabía su reemplazo, y los edificios de 250 m² o más se respetan. La portada va donde un camino cruza el
+  muro cerca de una calle y con el frente despejado; puede no ser la entrada principal real, y su forma es genérica.
 - Parques: la disposición de las placas en filas y las flores. Los árboles son los que el juego ya tenía.
 - Antenas: celosía o monoposte según la etiqueta, o por la altura y sorteo; paneles, parábolas, caseta y reja.
 - Subestaciones y solares: el orden de los equipos y de las filas. Los paneles con seguimiento miran fijos al oriente.
@@ -84,12 +104,30 @@ Torres y sus choques iguales. Además 2 árboles en la zona 8_14: eran del antej
   de la tarjeta. No se comparó con fotos.
 - Los choques se revisaron por programa (la entrada a los cementerios), no jugando con teclado.
 - Las placas de los parques son chicas y a la altura de los ojos se notan poco.
+- En calidad liviana, en un recorrido de Maipú quedaron 2 piezas lejanas sin armar por el tope de vértices.
+- Frente al Parque del Recuerdo quedan rejas negras que ya estaban en el juego y tapan en parte la portada.
+- Las láminas se sacaron sin autos ni peatones, y sin la foto satelital externa (bloqueada en el equipo de prueba).
 
 ## 14 puntos para comparar con fotos
 
 `rumbo` en grados: 0 mira al norte y crece hacia el este.
 
-@@PUNTOS@@
+| n.º | lámina | x | z | rumbo |
+|---|---|---|---|---|
+| 1 | cem_antiguo_general | 14066 | 40823 | 313 |
+| 2 | cem_antiguo_general_dentro | 13654 | 39915 | 123 |
+| 3 | cem_antiguo_metropolitano | 10828 | 53356 | 17 |
+| 4 | cem_antiguo_catolico | 14648 | 40387 | 348 |
+| 5 | cem_parque_recuerdo | 15633 | 36818 | 161 |
+| 6 | cem_parque_sendero | 4021 | 123263 | 8 |
+| 7 | antena_celosia_2 | 15884 | 41047 | 270 |
+| 8 | antena_monoposte_1 | 15534 | 41610 | 270 |
+| 9 | torre_de_luz | 13217 | 45511 | 270 |
+| 10 | subestacion_1 | 16040 | 48269 | 349 |
+| 11 | solar_2 | 1139 | 34936 | 270 |
+| 12 | silo | 11572 | 41752 | 270 |
+| 13 | estanque | 15189 | 43610 | 34 |
+| 14 | obra_grua | 16144 | 46488 | 34 |
 
 ## Cómo rehacer
 
