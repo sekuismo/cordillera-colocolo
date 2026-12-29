@@ -202,9 +202,12 @@ export class Veredas {
 
   update(camera) {
     const cx = camera.position.x, cz = camera.position.z, t0 = performance.now();
+    // Sin baldosa a medias, sin soltar nada y sin moverse, no hay nada nuevo que hacer: se repasa cada diez cuadros.
+    if (!this.obra && !this.soltando && ++this._v < 10 && Math.abs(cx - this._x) + Math.abs(cz - this._z) < 1) return;
+    this._v = 0; this._x = cx; this._z = cz;
     this._pide(cx, cz);
     this._suelta(cx, cz);
-    for (const [k, m] of this.mallas) if (Math.hypot(m.x - cx, m.z - cz) > SOLTAR) { if (m.malla) { this.group.remove(m.malla); m.malla.geometry.dispose(); } this.mallas.delete(k); }
+    this.mallas.forEach((m, k) => { const dx = m.x - cx, dz = m.z - cz; if (dx * dx + dz * dz > SOLTAR * SOLTAR) { if (m.malla) { this.group.remove(m.malla); m.malla.geometry.dispose(); } this.mallas.delete(k); } });
     // sigue con la baldosa que se está armando
     if (this.obra) { if (this._armar(this.obra, performance.now() + turno.pide('veredas', 2))) this.obra = null; return; }
     const r = Math.ceil(ARMAR / T), i0 = Math.floor(cx / T), j0 = Math.floor(cz / T);
@@ -214,7 +217,7 @@ export class Veredas {
       if (this.mallas.has(k) || Math.hypot(x - cx, z - cz) > ARMAR || this.faltan((i0 + i) * T - 20, (j0 + j) * T - 20, T + 40)) continue;
       const m = { x, z, malla: null }; this.mallas.set(k, m);
       const l = this.baldosas.get(k); if (!l) continue;
-      this.obra = { m, l, n: 0, x0: (i0 + i) * T, z0: (j0 + j) * T, pos: new Lista(4096), nrm: new Lista(4096), tipo: new Lista(2048), eje: new Lista(2048) };
+      this._v = 10; this.obra = { m, l, n: 0, x0: (i0 + i) * T, z0: (j0 + j) * T, pos: new Lista(4096), nrm: new Lista(4096), tipo: new Lista(2048), eje: new Lista(2048) };
       return;
     }
   }

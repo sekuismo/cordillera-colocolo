@@ -83,7 +83,7 @@ export class Cuadras {
   punto(c, s, d) { const [a, b] = c.u; return [c.o[0] + a * s + b * d, c.o[1] + b * s - a * d]; }
   local(c, x, z) { const a = c.u[0], b = c.u[1], dx = x - c.o[0], dz = z - c.o[1]; return [dx * a + dz * b, dx * b - dz * a]; }
   explanada(x, z) { return this.explanadas.some((c) => { if (Math.abs(x - c.cx) > 160 || Math.abs(z - c.cz) > 160) return false; const [s, d] = this.local(c, x, z), [a, b, p, q] = c.explanada; return s > a - 1 && s < b + 1 && d > p - 1 && d < q + 1; }); }
-  hueco(c, s) { return (c.huecos || []).some(([a, b]) => s > a && s < b); } // tramo que la cuadra deja como estaba (una iglesia, un pasaje)
+  hueco(c, s) { const H = c.huecos; if (H) for (let i = 0; i < H.length; i++) if (s > H[i][0] && s < H[i][1]) return true; return false; } // tramo que la cuadra deja como estaba (una iglesia, un pasaje)
   // Saca de los datos de la zona las casas y los árboles que caen donde va la cuadra.
   *filtra(d, formas = []) { // generador (zones.porPartes): cede después de cada cuadra
     let bld = d.bld, trees = d.trees; const saca = (A, n, f, x0, x1, z0, z1) => {
@@ -194,10 +194,12 @@ export class Cuadras {
     const b = c.B[i], f = b[3] - b[2], m = Math.min(0.3, f / 2), S = Math.max(b[0] + m, Math.min(b[1] - m, s)), h = this._cota(c, S, Math.max(b[2] + m, Math.min(b[3] - m, d)));
     if (h > -1e8 && f > 2.1) return h; return Math.max(h, this._base(c, S) + b[4] - (c.libre ? 0 : f > 2.1 ? 1 : 0.3)); // sin techo encima, o en una reja de barrotes: el alto de la ficha, que trae ese margen
   }
-  // Las cuadras al alcance de un punto; la lista se rehace al moverse 20 m. Con cientos instaladas, choques y piso cuestan lo mismo que con dos.
+  // Las cuadras al alcance de un punto, guardadas por cuadrado de 32 m: la gente pregunta por puntos repartidos, y con una sola
+  // lista guardada se rehacía en cada paso. Con cientos instaladas, choques y piso cuestan lo mismo que con dos.
   cerca(x, z) {
-    const q = this._c; if (q && Math.abs(x - q.x) < 20 && Math.abs(z - q.z) < 20) return q.v;
-    return (this._c = { x, z, v: this.L.filter((c) => Math.hypot(x - c.cx, z - c.cz) < c.R + 60) }).v;
+    const i = Math.floor(x / 32), j = Math.floor(z / 32), k = i * 65536 + j, M = (this._c ||= new Map()); let v = M.get(k);
+    if (v === undefined) { const px = (i + 0.5) * 32, pz = (j + 0.5) * 32; if (M.size > 512) M.clear(); M.set(k, (v = this.L.filter((c) => Math.hypot(px - c.cx, pz - c.cz) < c.R + 60))); }
+    return v;
   }
   _toca(x, z, y, r) { // ¿hay muro a menos de r, a la altura y?
     const L = this.cerca(x, z); for (let n = 0; n < L.length; n++) {
@@ -281,11 +283,15 @@ export class Cuadras {
     return o;
   }
   // La vereda tiene piso: el animal camina sobre ella y no hundido en el relieve.
-  piso(x, z) { for (const c of this.cerca(x, z)) if (c.base) { const [s, d] = this.local(c, x, z); for (const [a, b, p, q, h] of c.pisos) if (s > a && s < b && d > c.fachada + p && d < c.fachada + q) return this._base(c, s) + h; if (!c.libre && s > -1.4 && s < c.largo + 1.4 && d > c.calzada && d < c.fachada + 0.4 && !this.hueco(c, s)) return this._base(c, s); } return -Infinity; }
+  piso(x, z) { // lo pregunta cada persona en cada paso: sin arreglos de paso (s, d como en local())
+    const L = this.cerca(x, z); for (let n = 0; n < L.length; n++) { const c = L[n]; if (!c.base) continue; const dx = x - c.o[0], dz = z - c.o[1], s = dx * c.u[0] + dz * c.u[1], d = dx * c.u[1] - dz * c.u[0]; for (let i = 0; i < c.pisos.length; i++) { const P = c.pisos[i]; if (s > P[0] && s < P[1] && d > c.fachada + P[2] && d < c.fachada + P[3]) return this._base(c, s) + P[4]; } if (!c.libre && s > -1.4 && s < c.largo + 1.4 && d > c.calzada && d < c.fachada + 0.4 && !this.hueco(c, s)) return this._base(c, s); } return -Infinity; }
   _base(c, s) { if (c.linea) return c.linea[0] + c.linea[1] * s; const k = Math.min(c.base.length - 1.001, Math.max(0, (s + 3) / 1.5)), i = Math.floor(k); return c.base[i] + (c.base[i + 1] - c.base[i]) * (k - i); }
   update(camera, elev) {
     this.noche.value = 1 - Math.min(1, Math.max(0, (elev + 5) / 7));
-    for (const c of this.L) { const r = Math.hypot(camera.position.x - c.cx, camera.position.z - c.cz); if (!c.estado && r < CERCA) { c.estado = 1; this.carga(c).catch((e) => { c.estado = 3; console.error('[cuadra]', e); }); } if (c.g && c.estado === 2 && r > SUELTA) this.suelta(c); if (c.g && (c.g.visible = r < CERCA) && c.formato === 'malla') lejosMalla(this, c, r); }
+    // Son cientos: se repasan al avanzar, y si no, cada ocho cuadros (una recién cargada entra visible, que es lo que le toca).
+    if (++this._v < 8 && Math.abs(camera.position.x - this._x) + Math.abs(camera.position.z - this._z) < 0.5) return;
+    this._v = 0; this._x = camera.position.x; this._z = camera.position.z;
+    for (const c of this.L) { const dx = camera.position.x - c.cx, dz = camera.position.z - c.cz, r = Math.sqrt(dx * dx + dz * dz); if (!c.estado && r < CERCA) { c.estado = 1; this.carga(c).catch((e) => { c.estado = 3; console.error('[cuadra]', e); }); } if (c.g && c.estado === 2 && r > SUELTA) this.suelta(c); if (c.g && (c.g.visible = r < CERCA) && c.formato === 'malla') lejosMalla(this, c, r); }
   }
   // Al alejarse se libera de la memoria; al volver se carga de nuevo.
   suelta(c) {

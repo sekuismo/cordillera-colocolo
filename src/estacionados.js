@@ -221,7 +221,7 @@ export class Estacionados {
     if (cy - J.y > 600) { for (const t of [...this.tandas, this.sombras]) t.mesh.visible = false; return; }
     // Al llegar casas, árboles o la red de tránsito se rehace cada cuadro, sin borrar lo que ya se ve.
     if (this.version !== this.props.zoneVersion || this.red !== this.autos.actual) { this.version = this.props.zoneVersion; this.red = this.autos.actual; for (const c of this.cuadros.values()) c.vieja = true; this.al_dia = ''; }
-    const R = this.radio + 20, n = Math.ceil(R / LADO), ci = Math.floor(cx / LADO), cj = Math.floor(cz / LADO), aqui = Math.floor(cx / 16) + ',' + Math.floor(cz / 16);
+    const R = this.radio + 20, n = Math.ceil(R / LADO), ci = Math.floor(cx / LADO), cj = Math.floor(cz / LADO), aqui = Math.floor(cx / 16) * 65536 + Math.floor(cz / 16);
     const t0 = performance.now(), tope = this.t < 2 ? 12 : this.al_dia !== aqui ? turno.pide('estacionados', ms) : 0; // al llegar de golpe se arma todo pronto
     if (this.t > this.otra) { this.al_dia = ''; this.otra = Infinity; } // volver a mirar lo que esperaba veredas o rejas
     let listos = null; const listo = (i, j) => { const k = i * 65536 + j; let v = (listos ||= new Map()).get(k); if (v === undefined) listos.set(k, (v = this._listo(i, j))); return v; };
@@ -258,7 +258,7 @@ export class Estacionados {
     for (const c of this.cuadros.values()) {
       if (!c.autos) continue; const nuevo = Math.min(1, (this.t - c.t0) / 0.8);
       for (const g of c.autos) {
-        const x = g.x - cx, y = g.y - cy, z = g.z - cz, d = Math.hypot(x, y + 1, z), pres = Math.min(nuevo, (this.radio - d) / BORDE, 1); if (pres <= 0) continue;
+        const x = g.x - cx, y = g.y - cy, z = g.z - cz, d = Math.sqrt(x * x + (y + 1) * (y + 1) + z * z), pres = Math.min(nuevo, (this.radio - d) / BORDE, 1); if (pres <= 0) continue;
         if (d > 6 && (x * f.x + (y + 1) * f.y + z * f.z) / d < ancho - 2.4 / d) continue; // detrás de la cámara
         const t = this.tandas[g.tipo]; if (t.n >= MAX) continue; const a = t.a; let i = t.n++ * 12;
         a[i++] = x; a[i++] = y; a[i++] = z; a[i++] = g.giro; a[i++] = g.inc; a[i++] = pres; a[i++] = g.sol; a[i++] = 0; a[i++] = g.c; a[i++] = g.c; a[i++] = g.largo; a[i] = g.alto;

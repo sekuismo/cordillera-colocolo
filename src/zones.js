@@ -61,6 +61,10 @@ export class Zones {
   // Pide lo que falta alrededor de (x, z): imagen en el bloque de 4×4 zonas centrado en el jugador, datos en 3×3.
   update(renderer, x, z) {
     this.renderer = renderer;
+    // Lo que se pide solo cambia al avanzar o al terminar una bajada: quieto, se repasa cada 30 cuadros.
+    const kx = Math.floor(x / 4), kz = Math.floor(z / 4);
+    if (kx === this._kx && kz === this._kz && this.loading.size === this._kl && this.bins.size === this._kb && ++this._v < 30) return;
+    this._v = 0; this._kx = kx; this._kz = kz; this._kl = this.loading.size; this._kb = this.bins.size;
     const S = this.size, fx = x / S, fz = z / S;
     const bx = Math.floor(fx - RING / 2 + 0.5), bz = Math.floor(fz - RING / 2 + 0.5), want = [];
     for (let j = bz; j < bz + RING; j++) for (let i = bx; i < bx + RING; i++) {

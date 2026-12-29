@@ -96,9 +96,10 @@ const aparece = await page.evaluate(async () => {
 const camina = (m) => page.evaluate(async (m) => { const C = window.__camino; C.meta += m; while (C.s < C.meta) await new Promise((ok) => setTimeout(ok, 100)); }, m);
 const espera = (ms) => page.waitForTimeout(ms);
 const tramos = { quieto: () => espera(12000), camina: () => camina(metros) };
+const solo = op('solo', ''); // con --perfil o --memoria: un solo tramo
 
 if (perfil || memoria) {
-  for (const [nombre, hacer] of Object.entries(tramos)) {
+  for (const [nombre, hacer] of Object.entries(tramos).filter(([k]) => !solo || k === solo)) {
     const c0 = await page.evaluate(() => window.__cuadros);
     if (memoria) await cdp.send('HeapProfiler.startSampling', { samplingInterval: 4096, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
     else { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await cdp.send('Profiler.start'); }

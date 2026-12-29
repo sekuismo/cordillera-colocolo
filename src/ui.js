@@ -17,7 +17,7 @@ export class UI {
     this.seen = new Set(this.saved.seen); this.pisos = new Set(this.saved.pisos);
     this.lugares = LUGARES.map((l) => ({ ...l, x: (l.lon - manifest.core.west) * manifest.mPerDegLon, z: (manifest.core.north - l.lat) * manifest.mPerDegLat, ...(l.llega && { lx: (l.llega[1] - manifest.core.west) * manifest.mPerDegLon, lz: (manifest.core.north - l.llega[0]) * manifest.mPerDegLat }) }));
     this.info = true; this.queue = []; this.cardTimer = 0; this.inside = new Set();
-    this.country = 'cl'; this.tick = 0; this.hudTick = 0; this.miniTick = 0; this.edgeToast = 0; this.target = null;
+    this.country = 'cl'; this.tick = 0; this.hudTick = 0; this.miniTick = 0; this._mv = 0; this.edgeToast = 0; this.target = null;
 
     // --- paneles
     document.querySelectorAll('#menu button').forEach((b) => b.addEventListener('click', () => this.toggle(b.dataset.panel)));
@@ -313,7 +313,10 @@ export class UI {
     const p = this.player, m = this.m;
     // brújula (cada frame)
     const bearing = ((Math.atan2(Math.sin(p.camYaw), -Math.cos(p.camYaw)) * 180) / Math.PI + 360) % 360;
-    this.tape.style.transform = `translateX(${(this.tape.parentElement.clientWidth / 2 - (bearing + 180) * 2).toFixed(1)}px)`;
+    // El ancho se lee poco (leerlo después de escribir obliga a recalcular la página) y la cinta se escribe solo si cambia.
+    if (this.hudTick - dt <= 0 || !this._ancho) this._ancho = this.tape.parentElement.clientWidth;
+    const cinta = Math.round((this._ancho / 2 - (bearing + 180) * 2) * 10);
+    if (cinta !== this._cinta) { this._cinta = cinta; this.tape.style.transform = `translateX(${(cinta / 10).toFixed(1)}px)`; }
 
     // En pantallas chicas el desafío del mirador esconde la ficha: mientras tanto no se le pasa el tiempo.
     const tapada = this.card && (document.body.classList.contains('quiz') || document.body.classList.contains('photo')) && !$('#card').clientHeight; // oculta: su reloj espera
@@ -387,7 +390,12 @@ export class UI {
       if (c !== this.country) { this.country = c; this.toast(c === 'ar' ? 'Cruzaste el límite: estás en Argentina' : 'De vuelta en Chile', 3600); }
       if (p.atEdge && (this.edgeToast -= 0.3) <= 0) { this.edgeToast = 4; this.toast('Fin del área explorable'); }
     }
-    if ((this.miniTick -= dt) <= 0) { this.miniTick = 0.12; this.drawMini(); if (!$('#panel-mapa').hidden) this.drawBig(); }
+    if ((this.miniTick -= dt) <= 0) {
+      this.miniTick = 0.12;
+      // El minimapa es el mismo mientras no se avance ni se gire: entonces se redibuja una vez por segundo.
+      const a = Math.round(p.x / 8), b = Math.round(p.z / 8), c = Math.round(p.heading * 30);
+      if (a !== this._ma || b !== this._mb || c !== this._mc || ++this._mv >= 8) { this._ma = a; this._mb = b; this._mc = c; this._mv = 0; this.drawMini(); }
+      if (!$('#panel-mapa').hidden) this.drawBig(); }
   }
 
   _arrow(g, x, y, heading, s) {

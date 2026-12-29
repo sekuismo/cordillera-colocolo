@@ -444,7 +444,7 @@ class Rodado {
       for (let n = this.lista.length - 1; n >= 0; n--) { const g = this.lista[n]; if (g.fijo) this._saca(n); else if (this.ralo && g.via.e && this._via(g.via.e).carriles[g.c]?.malo !== false) { this.lista[n] = this.lista[this.lista.length - 1]; this.lista.pop(); } }
       for (const q of this.fijos) q.puesto = null; this.quieto = ''; }
     this.cuenta = [0, 0]; for (const g of this.lista) if (!g.fijo) this.cuenta[g.m]++;
-    const aqui = Math.floor(cx / 20) + ',' + Math.floor(cz / 20);
+    const aqui = Math.floor(cx / 20) * 65536 + Math.floor(cz / 20);
     if (aqui !== this.quieto) { this.por = this.fijos.filter((q) => !q.g && Math.hypot(q.x - cx, q.z - cz) < 130).sort((a, b) => Math.hypot(b.x - cx, b.z - cz) - Math.hypot(a.x - cx, a.z - cz));
       this.reserva = Math.min(Math.round(this.maxa * 0.45), this.nfijos + this.por.length);
       this.quieto = aqui; this.obras.length = 0; this.orilla = []; let m = 0; for (const e of this.red) { const d = Math.hypot(e.mx - cx, e.mz - cz) - e.L / 2; if (d > ALCANCE + 160) { e.act = false; e.v_ = null; } else if (d < ALCANCE + 40) { if (!e.act) this.obras.push([d, e]); if (d < ALCANCE) m += e.L * e.n; if (d > ALCANCE - 90 && !this._quieta(e)) this.orilla.push(e); } } this.obras.sort((p, q) => q[0] - p[0]); this.meta = [Math.min(this.maxa, (m * this.parte) / 42), 0]; }
@@ -485,7 +485,7 @@ class Rodado {
         const cs = o.fx * g.fx + o.fz * g.fz; const Q = CLASE[o.m], cruza = cs < 0.6, dentro = !o.via.e || o.e.dentro; if (cs < -0.35 && !dentro) continue; // de frente, cada uno por su lado
         if (cruza && !(g.sig && o.via.e && o.e === g.sig.e && o.c === g.sig.c) && (!dentro || o.orden > g.orden || g.espera > 9)) continue; // en el cruce pasa primero el que entró primero; el que ya está en mi pista de destino, siempre
         if (!cruza && g.n < o.n && (g.x - o.x) * o.fx + (g.z - o.z) * o.fz > 0.3) continue; // dos que se juntan y cada uno ve al otro delante: cede el último en llegar
-        for (const h of LARGO[o.m]) { const qx = ox + o.fx * Q.l * h, qz = oz + o.fz * Q.l * h, a = qx * g.fx + qz * g.fz, l = Math.abs(qx * g.fz - qz * g.fx); if (a < 0.4 || a > (cruza ? 13 : 45) || l > K.a + (cruza ? Q.a + 0.5 : Q.a * 0.75)) continue; hueco = Math.min(hueco, a - nariz - (cruza ? Q.a : 0.25)); }
+        for (let i = 0, H = LARGO[o.m]; i < H.length; i++) { const h = H[i]; const qx = ox + o.fx * Q.l * h, qz = oz + o.fz * Q.l * h, a = qx * g.fx + qz * g.fz, l = Math.abs(qx * g.fz - qz * g.fx); if (a < 0.4 || a > (cruza ? 13 : 45) || l > K.a + (cruza ? Q.a + 0.5 : Q.a * 0.75)) continue; hueco = Math.min(hueco, a - nariz - (cruza ? Q.a : 0.25)); }
       }
       if (Math.abs(J.y - g.y) < 2.5) { const jx = J.x - g.px, jz = J.z - g.pz, a = jx * g.fx + jz * g.fz; if (a > 0 && a < 45 && Math.abs(jx * g.fz - jz * g.fx) < K.a + 0.7) hueco = Math.min(hueco, a - nariz - 0.8); }
       if (g.via.e) {
@@ -513,7 +513,7 @@ class Rodado {
     const { x: cx, y: cy, z: cz } = camera.position; for (const t of this.tandas) t.n = 0;
     for (const g of this.lista) {
       const pres0 = Math.min(g.pres, Math.max(0, Math.min(1, (340 - g.d) / 70))); if (pres0 <= 0) continue;
-      const x = g.x + g.wx * g.debe - cx, y = g.y - cy, z = g.z + g.wz * g.debe - cz, K = CLASE[g.m], d = Math.hypot(x, y + 1, z); if (d > K.l * 2.5 && (x * f.x + (y + 1) * f.y + z * f.z) / d < ancho - (K.l * 1.1) / d) continue;
+      const x = g.x + g.wx * g.debe - cx, y = g.y - cy, z = g.z + g.wz * g.debe - cz, K = CLASE[g.m], d = Math.sqrt(x * x + (y + 1) * (y + 1) + z * z); if (d > K.l * 2.5 && (x * f.x + (y + 1) * f.y + z * f.z) / d < ancho - (K.l * 1.1) / d) continue;
       const t = this.tandas[g.m], a = t.a, giro = Math.atan2(g.fx, g.fz); let i = t.n++ * 12;
       a[i++] = x; a[i++] = y; a[i++] = z; a[i++] = giro; a[i++] = g.inc; a[i++] = pres0; a[i++] = g.sol; a[i++] = g.freno; a[i++] = g.c0; a[i++] = g.c1; a[i++] = g.largo; a[i] = g.alto;
       if (d < 200) S.pon(x, y, z, giro, K.l * g.largo - 0.1, K.a - 0.06, K.h * g.alto, pres0 * Math.min(1, (200 - d) / 50), g.sol, Math.tan(g.inc));
@@ -750,7 +750,7 @@ export class Vida {
     const v = Math.hypot(this.vx, this.vz), ad = Math.min(1.8, 80 / (v + 0.1)), qx = cx + this.vx * ad, qz = cz + this.vz * ad;
     if (this.version !== this.props.zoneVersion) { this.version = this.props.zoneVersion; for (const c of this.cuadros.values()) c.vieja = true; this.quieto = ''; } // al llegar árboles y casas la rejilla se rehace; quien quedó en mal lugar se retira solo
     if (this.cuadro % 3 === 0 || this.estreno > 0) this._brota(cx, cz);
-    const aqui = Math.floor(qx / 16) + ',' + Math.floor(qz / 16); if (!this.obra && this.quieto === aqui) return;
+    const aqui = Math.floor(qx / 16) * 65536 + Math.floor(qz / 16); if (!this.obra && this.quieto === aqui) return;
     // En un cuadro lento eran hasta 12 pasos seguidos: pasado el primero, mandan los milisegundos (turno.js).
     const fin = this.estreno > 0 ? Infinity : performance.now() + reloj.pide('gente', 2);
     for (let pasos = this.estreno > 0 ? 12 : Math.ceil((1 + Math.min(5, v / 5)) * Math.min(4, dt * 60)), hechos = 0; pasos > 0; pasos--, hechos++) {
@@ -794,7 +794,7 @@ export class Vida {
       }
       const k = 1 - Math.exp(-dt * 9); g.y += (g.yq - g.y) * k; g.sol += (g.solq - g.sol) * k;
       // El animal: si está en el camino se frena y se le abre; si se le viene encima, se aparta.
-      let v = g.paso * g.freno, lx = 0, lz = 0; const fx = Math.sin(g.dir), fz = Math.cos(g.dir), jx = J.x - g.x, jz = J.z - g.z, jd = Math.hypot(jx, jz);
+      let v = g.paso * g.freno, lx = 0, lz = 0; const fx = Math.sin(g.dir), fz = Math.cos(g.dir), jx = J.x - g.x, jz = J.z - g.z, jd = Math.sqrt(jx * jx + jz * jz); // Math.hypot deja basura en cada llamada
       if (g.lado) { lx = -fz * g.lado * 0.55; lz = fx * g.lado * 0.55; }
       if (jd < 3.2 && Math.abs(J.y - g.y) < 1.6) {
         const a = jx * fx + jz * fz, l = jx * fz - jz * fx, s = l > 0 ? -1 : 1;
@@ -806,7 +806,7 @@ export class Vida {
       g.v += (v - g.v) * (1 - Math.exp(-dt * 5));
       const sx = (fx * g.v + lx) * dt, sz = (fz * g.v + lz) * dt; let x = g.x + sx, z = g.z + sz, bien = this._en(x, z);
       if (!bien && (lx || lz)) { x = g.x + fx * g.v * dt; z = g.z + fz * g.v * dt; bien = this._en(x, z); }
-      const m = bien ? Math.hypot(x - g.x, z - g.z) : 0; g.wx = g.wz = 0;
+      const m = bien ? Math.sqrt((x - g.x) * (x - g.x) + (z - g.z) * (z - g.z)) : 0; g.wx = g.wz = 0;
       if (bien) { g.wx = (x - g.x) / dt; g.wz = (z - g.z) / dt; g.x = x; g.z = z; }
       g.queda -= g.v * dt; if (g.para <= 0 && !g.fuera && (g.queda <= 0 || (!bien && g.v > 0.05))) { this._decide(g, false); if (!bien) g.v *= 0.3; }
       const w = m / dt; g.ciclo += (g.alto * (Math.min(1, w / 0.35) * 0.5 + 0.69 * w) - g.ciclo) * (1 - Math.exp(-dt * 7)); g.fase += (m * 6.28319) / Math.max(0.3, g.ciclo); // paso más largo mientras más rápido, y la fase avanza con lo caminado: el pie no patina
@@ -821,9 +821,9 @@ export class Vida {
     for (const g of this.gente) {
       if (g.pres <= 0) continue; const x = g.x + g.wx * g.debe - cx, y = g.y - cy, z = g.z + g.wz * g.debe - cz, d = Math.sqrt(x * x + (y + 0.9) * (y + 0.9) + z * z);
       if (d > 7 && (x * f.x + (y + 0.9) * f.y + z * f.z) / d < ancho) continue; // detrás de la cámara
-      const pres = Math.min(g.pres, Math.max(0, Math.min(1, (190 - d) / 40)), y < 0.4 && y > -2 ? Math.max(0, Math.min(1, (Math.hypot(x, z) - 0.45) / 0.5)) : 1); if (pres <= 0) continue; // la cámara nunca queda dentro de alguien
+      const pres = Math.min(g.pres, Math.max(0, Math.min(1, (190 - d) / 40)), y < 0.4 && y > -2 ? Math.max(0, Math.min(1, (Math.sqrt(x * x + z * z) - 0.45) / 0.5)) : 1); if (pres <= 0) continue; // la cámara nunca queda dentro de alguien
       const t = d < CERCA ? F : L, a = t.a; let i = t.n++ * 15;
-      a[i++] = x; a[i++] = y; a[i++] = z; a[i++] = g.yaw; a[i++] = (g.fase + (Math.hypot(g.wx, g.wz) * g.debe * 6.28319) / Math.max(0.3, g.ciclo)) % 6.283185; a[i++] = g.ciclo; a[i++] = g.alto; a[i++] = pres;
+      a[i++] = x; a[i++] = y; a[i++] = z; a[i++] = g.yaw; a[i++] = (g.fase + (Math.sqrt(g.wx * g.wx + g.wz * g.wz) * g.debe * 6.28319) / Math.max(0.3, g.ciclo)) % 6.283185; a[i++] = g.ciclo; a[i++] = g.alto; a[i++] = pres;
       a[i++] = g.c0; a[i++] = g.c1; a[i++] = g.c2; a[i++] = g.c3; a[i++] = g.ancho; a[i++] = g.acc; a[i] = g.sol;
       if (d < 90) S.pon(x, y, z, g.yaw, 0.15, 0.21 * g.ancho, 1.65 * g.alto, pres * Math.min(1, (90 - d) / 25), g.sol, 0);
     }

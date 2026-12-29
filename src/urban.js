@@ -891,7 +891,7 @@ export class Urban {
       this.sol.copy(s); this.tSol = now; this.barrido = this._sombras(this.sol.clone());
     }
     if (this.barrido) { const fin = performance.now() + turno.pide('sombraCentro', 2, 0.5); let r; do r = this.barrido.next(); while (!r.done && performance.now() < fin); if (r.done) this.barrido = null; }
-    for (const m of this.trozos) { const g = m.geometry.boundingSphere, d = Math.hypot(this.x0 + g.center.x - c.x, this.y0 + g.center.y - c.y, this.z0 + g.center.z - c.z) - g.radius; m.material = this.mats[d < CERCA ? 0 : 1]; }
+    for (const m of this.trozos) { const g = m.geometry.boundingSphere, dx = this.x0 + g.center.x - c.x, dy = this.y0 + g.center.y - c.y, dz = this.z0 + g.center.z - c.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) - g.radius; m.material = this.mats[d < CERCA ? 0 : 1]; }
   }
 }
 
