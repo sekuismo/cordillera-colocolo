@@ -45,6 +45,9 @@ for (const [n, [nombre, lat, lon]] of CRUCES.entries()) {
     J.vida.update(1 / 30, c, lejos, J.env.elevation);
     J.renderer.info.autoReset = false; J.renderer.info.reset(); J.renderer.render(J.scene, c);
     const png = J.renderer.domElement.toDataURL('image/jpeg', 0.82), info = { ordenes: J.renderer.info.render.calls, tri: J.renderer.info.render.triangles };
+    // lo nuevo, aislado: el mismo cuadro sin las mallas de transito.js
+    const mallas = J.vida.transito?.formas?.meshes || [], estaban = mallas.map((m) => m.visible); mallas.forEach((m) => (m.visible = false));
+    J.renderer.info.reset(); J.renderer.render(J.scene, c); info.nuevas = info.ordenes - J.renderer.info.render.calls; info.triNuevos = info.tri - J.renderer.info.render.triangles; mallas.forEach((m, i) => (m.visible = estaban[i]));
     J.renderer.info.autoReset = true;
     let cerca = null;
     const cabeza = J.vida.transito?.cabezas.filter((k) => !k.urbano && k.tipo === 0 && Math.hypot(k.x - q.x, k.z - q.z) < 40)[0];

@@ -35,7 +35,7 @@ export class Transito {
     this.hora = hora || (() => (env ? env.hour : 12));
     this.motor = []; this.flota = []; this.obstaculos = []; this.juntas = new Map(); this.vistos = null; this.senales = new Map(); this.pares = new Map();
     this.pasos = []; this.cabezas = []; this.lamparas = 0; this.cuando = -9; this.bocinazo = 0; this.peatones = []; this.usados = new Map(); this.bicis = [];
-    this.llegada = 3; this.salto = 0; this.ux = this.uz = NaN; this.stats = { detenciones: 0, bocinas: 0, cruzando: 0, sacados: 0, retenidos: 0 };
+    this.llegada = 3; this.salto = 0; this.ux = this.uz = NaN; this.stats = { cruzaron: 0, detenciones: 0, bocinas: 0, cruzando: 0, sacados: 0, retenidos: 0 };
     this.formas = uniforms ? new Extras(uniforms, R.uNoche) : null; if (this.formas) vida.group.add(...this.formas.meshes);
     R._rueda = (dt, cx, cy, cz, J) => this.rueda(dt, cx, cy, cz, J);
     R._nace = (e, c, s, m, r) => this.nace(e, c, s, m, r);
@@ -511,7 +511,7 @@ export class Transito {
     const tx = c.fase === 2 ? c.bx : c.ax, tz = c.fase === 2 ? c.bz : c.az, dx = tx - g.x, dz = tz - g.z, d = Math.sqrt(dx * dx + dz * dz);
     let v = g.paso * (c.fase === 2 ? 1.1 : 1);
     if (c.fase === 1) { v = 0; if (this.puedeCruzar(c)) c.fase = 2; else if ((c.espera = (c.espera || 0) + dt) > 90) { g.cruza = null; g.mira = 0; } }
-    else if (d < 0.3) { if (c.fase === 0) c.fase = 1; else { g.cruza = null; g.mira = 0; g.queda = 3; return true; } v = 0; }
+    else if (d < 0.3) { if (c.fase === 0) c.fase = 1; else { this.stats.cruzaron++; g.cruza = null; g.mira = 0; g.queda = 3; return true; } v = 0; }
     const giro = c.fase === 1 ? Math.atan2(c.bx - g.x, c.bz - g.z) : Math.atan2(dx, dz), a = Math.atan2(Math.sin(giro - g.yaw), Math.cos(giro - g.yaw));
     g.yaw += Math.max(-dt * 3.4, Math.min(dt * 3.4, a)); g.dir = giro;
     g.v += (v - g.v) * (1 - Math.exp(-dt * 5)); const m = d > 1e-3 ? Math.min(d, g.v * dt) : 0;
