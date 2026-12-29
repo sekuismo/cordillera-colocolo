@@ -14,9 +14,12 @@ export const test = base.extend({
     page.on('console', (m) => { const t = m.text(); if ((m.type() === 'error' || m.type() === 'warning') && !AJENOS.some((r) => r.test(t))) problemas.push(`consola (${m.type()}): ${t.slice(0, 400)} ${m.location().url || ''}`); });
     page.on('pageerror', (e) => problemas.push(`excepción: ${e.message}`));
     page.on('crash', () => problemas.push('la página se cayó'));
-    page.on('requestfailed', async (r) => { const s = await r.response().then((x) => x?.status()).catch(() => 'x'); console.log('DIAG', Math.round(performance.now()), r.resourceType(), s, JSON.stringify(r.timing()), r.url().slice(-30)); problemas.push(`pedido fallido: ${r.url().slice(0, 200)} (${r.failure()?.errorText})`); });
-    page.on('framenavigated', (f) => console.log('DIAG nav', Math.round(performance.now()), f.url()));
-    page.on('load', () => console.log('DIAG load', Math.round(performance.now())));
+    // Chromium a veces da por abortado un pedido que ya había llegado entero (200 y el cuerpo completo): ese no está perdido.
+    page.on('requestfailed', async (r) => {
+      const res = await r.response().catch(() => null);
+      if (r.failure()?.errorText === 'net::ERR_ABORTED' && res?.ok() && r.timing().responseEnd >= 0) return;
+      problemas.push(`pedido fallido: ${r.url().slice(0, 200)} (${r.failure()?.errorText})`);
+    });
     page.on('response', (r) => {
       if (r.status() < 400) return;
       if (CONOCIDOS.some((c) => c.test(r.url()))) info.annotations.push({ type: 'conocido', description: `HTTP ${r.status()} ${new URL(r.url()).pathname}` });
@@ -64,11 +67,20 @@ export const test = base.extend({
       },
       xz: (lat, lon) => page.evaluate(([lat, lon]) => { const m = window.__juego.ui.m; return [(lon - m.core.west) * m.mPerDegLon, (m.core.north - lat) * m.mPerDegLat]; }, [lat, lon]),
       estado: () => page.evaluate(() => { const j = window.__juego, p = j.player, suelo = Math.max(j.hf.height(p.x, p.z), p.deck ? p.deck(p.x, p.z) : -Infinity); return { x: p.x, y: p.y, z: p.z, suelo, enElSuelo: p.grounded, volando: p.flying, animal: p.animal.id }; }),
-      // Aprieta teclas durante n cuadros y dice cuánto avanzó y cuánto se elevó.
-      async con(teclas, n) {
-        const a = await J.estado(); let alto = 0;
+      // Aprieta teclas durante `seg` segundos de juego (cada cuadro vale a lo más 0,1 s, igual que en main.js) y dice
+      // cuánto avanzó y cuánto se elevó. Contar cuadros no sirve: en un computador rápido cada uno vale menos.
+      async con(teclas, seg) {
+        const a = await J.estado();
         for (const t of teclas) await page.keyboard.down(t);
-        for (let i = 0; i < n; i++) { await J.cuadros(1); const e = await J.estado(); alto = Math.max(alto, e.y - e.suelo); }
+        const alto = await page.evaluate((seg) => new Promise((ok) => {
+          const p = window.__juego.player; let t = 0, antes = performance.now(), alto = 0, n = 0;
+          const f = () => {
+            const ahora = performance.now(); if (n++) t += Math.min(0.1, (ahora - antes) / 1000); antes = ahora;
+            alto = Math.max(alto, p.y - Math.max(window.__juego.hf.height(p.x, p.z), p.deck(p.x, p.z)));
+            if (t >= seg) ok(alto); else requestAnimationFrame(f);
+          };
+          requestAnimationFrame(f);
+        }), seg);
         for (const t of teclas.slice().reverse()) await page.keyboard.up(t);
         const b = await J.estado();
         return { avanzo: Math.hypot(b.x - a.x, b.z - a.z), alto };

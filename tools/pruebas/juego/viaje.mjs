@@ -22,7 +22,7 @@ export async function viajaA(juego, info, nombre, x, z) {
   let avanzo = 0;
   for (let k = 0; k < 4 && avanzo < 0.5; k++) {
     await page.evaluate((k) => { const p = window.__juego.player; p.camYaw += k ? Math.PI / 2 : 0; }, k);
-    avanzo = Math.max(avanzo, (await juego.con(['KeyW'], 6)).avanzo);
+    avanzo = Math.max(avanzo, (await juego.con(['KeyW'], 0.7)).avanzo);
   }
   expect.soft(avanzo, `${donde}: se puede andar`).toBeGreaterThan(0.5);
 }

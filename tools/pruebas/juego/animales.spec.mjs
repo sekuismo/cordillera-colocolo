@@ -11,17 +11,17 @@ for (const animal of ['colocolo', 'puma', 'condor']) {
     await juego.asentado();
     expect((await juego.estado()).animal).toBe(animal);
     await page.keyboard.press('Digit1'); // paseo
-    const paso = await juego.con(['KeyW'], 12);
+    const paso = await juego.con(['KeyW'], 1.2);
     expect(paso.avanzo, 'al paso').toBeGreaterThan(0.5);
     await juego.cuadros(10);
-    const salto = await juego.con(['Space'], animal === 'condor' ? 25 : 8);
+    const salto = await juego.con(['Space'], animal === 'condor' ? 2.5 : 0.8);
     expect(salto.alto, 'al saltar').toBeGreaterThan(0.5);
     if (animal === 'condor') expect(salto.alto, 'aleteando sube').toBeGreaterThan(3);
     if (animal === 'condor') await page.keyboard.down('KeyC'); // el cóndor baja planeando muy lento: en picada
     await page.waitForFunction(() => window.__juego.player.grounded, null, { timeout: 90_000 });
     await page.keyboard.up('KeyC');
     await page.keyboard.press('Digit3'); // carrera
-    const carrera = await juego.con(['KeyW'], 14);
+    const carrera = await juego.con(['KeyW'], 1.4);
     expect(carrera.avanzo, 'corriendo').toBeGreaterThan(paso.avanzo * 2);
   });
 }
