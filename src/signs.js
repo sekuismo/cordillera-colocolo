@@ -132,7 +132,7 @@ export class Signs {
   constructor({ env, hf, props }) {
     this.hf = hf; this.props = props; this.index = null; this.zones = new Map(); this.extra = []; // extra: carteles puestos a mano (pueblos.js)
     this.cv = document.createElement('canvas'); this.cv.width = COLS * CW; this.cv.height = ROWS * CH;
-    this.g = this.cv.getContext('2d');
+    this.g = this.cv.getContext('2d', { willReadFrequently: true }); // lienzo del procesador: leído desde la gráfica, cada tanda de letreros la dejaba 50 a 100 ms ocupada
     this.tex = new THREE.CanvasTexture(this.cv); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.flipY = false; this.tex.anisotropy = 8;
     const geo = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1);
     geo.setAttribute('position', q.attributes.position); geo.setAttribute('uv', q.attributes.uv); geo.setIndex(q.index);
@@ -155,7 +155,7 @@ export class Signs {
     this.cache = new Map(); this.slots = []; this.vez = 0; this.pendientes = new Set(); this.ultima = 0;
     this.mesh.onBeforeRender = (renderer) => { if (this.obra) return; // lo pintado sube junto con los tableros nuevos
       // solo las casillas que cambiaron: subir el lienzo entero frena el juego (sube.js)
-      if (this.pendientes.size > 24) { sube(renderer, this.cv, this.tex, 0, 0, true); this.pendientes.clear(); } /* muchas a la vez: sale más barato el lienzo entero de una */ let i = this.pendientes.size; for (const c of this.pendientes) { const t = c.dos ? (this.t2 ||= document.createElement('canvas')) : (this.t1 ||= document.createElement('canvas')); t.width = CW * (c.dos ? 2 : 1); t.height = CH; t.getContext('2d').drawImage(this.cv, (c.q % COLS) * CW, Math.floor(c.q / COLS) * CH, t.width, CH, 0, 0, t.width, CH); sube(renderer, t, this.tex, (c.q % COLS) * CW, Math.floor(c.q / COLS) * CH, --i === 0); }
+      if (this.pendientes.size > 24) { sube(renderer, this.cv, this.tex, 0, 0, true); this.pendientes.clear(); } /* muchas a la vez: sale más barato el lienzo entero de una */ let i = this.pendientes.size; for (const c of this.pendientes) { const t = c.dos ? (this.t2 ||= document.createElement('canvas')) : (this.t1 ||= document.createElement('canvas')); t.width = CW * (c.dos ? 2 : 1); t.height = CH; t.getContext('2d', { willReadFrequently: true }).drawImage(this.cv, (c.q % COLS) * CW, Math.floor(c.q / COLS) * CH, t.width, CH, 0, 0, t.width, CH); sube(renderer, t, this.tex, (c.q % COLS) * CW, Math.floor(c.q / COLS) * CH, --i === 0); }
       this.pendientes.clear();
     };
     this.foto = fetch(new URL('../data/letreros_foto.bin', import.meta.url)).then((r) => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()).catch(() => ({})); // lo visto en la foto de cada local (tools/letreros/foto.py)

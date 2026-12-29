@@ -94,7 +94,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26hf';
+const VERSION = '2026-12-26hg';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -647,7 +647,7 @@ vec3 CustomToneMapping(vec3 color) {
   // Con el cronómetro de GPU (Chrome y Edge) se mide cuánto cuesta de verdad dibujar cada cuadro; sin él, se estima por fps.
   const MIN_SCALE = 0.5, gl = renderer.getContext(), tq = gl.getExtension('EXT_disjoint_timer_query_webgl2'), queries = [];
   let scale = 1, frames = 0, acc = 0, fps = 60, labelTick = 0, started = false, sink = 0, stalled = false, pendingResize = true, slow = 0, fast = 0, lastW = 0, lastH = 0;
-  let gpuMs = 0, gpuN = 0, gpuLast = 0, cap = 60, dropFps = 0, dropFrom = 1;
+  const gpuL = []; let gpuMs = 0, gpuN = 0, gpuLast = 0, cap = 60, dropFps = 0, dropFrom = 1;
   // Punto de partida prudente (~2 megapíxeles): medido en una gráfica integrada, el cuadro cuesta ~11 ms por megapíxel.
   // Si la GPU da para más, el cronómetro sube la resolución en un par de segundos; partir de arriba son segundos de tirones.
   if (!tq && !quality.antialias) terrain.setLodBias(0.86); // sin cronómetro y en gráfica integrada: malla algo más liviana de entrada
@@ -764,7 +764,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (q) { gl.endQuery(tq.TIME_ELAPSED_EXT); queries.push(q); }
     while (queries.length && gl.getQueryParameter(queries[0], gl.QUERY_RESULT_AVAILABLE)) { // el resultado llega uno o dos cuadros después
       const done = queries.shift();
-      if (!gl.getParameter(tq.GPU_DISJOINT_EXT)) { gpuMs += gl.getQueryParameter(done, gl.QUERY_RESULT) / 1e6; gpuN++; }
+      if (!gl.getParameter(tq.GPU_DISJOINT_EXT)) gpuL.push(gl.getQueryParameter(done, gl.QUERY_RESULT) / 1e6);
       gl.deleteQuery(done);
     }
 
@@ -785,6 +785,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (acc >= 1) {
       fps = frames / acc; frames = 0; acc = 0;
       let next = scale;
+      { const tope = 3 * [...gpuL].sort((a, b) => a - b)[gpuL.length >> 1]; for (const v of gpuL) if (v <= tope) { gpuMs += v; gpuN++; } gpuL.length = 0; } // un cuadro suelto larguísimo no dice cuánto cuesta la vista: bajaba la resolución sin motivo
       if (gpuN >= 8 && !stalled) {
         // Con cronómetro: el costo es casi proporcional a los píxeles, así que la resolución va directo a la que cabe en
         // el presupuesto (12,5 ms: 60 cuadros con holgura) en vez de tantear de a poco. Y un navegador que limita a 30
@@ -827,6 +828,9 @@ vec3 CustomToneMapping(vec3 color) {
   await Promise.race([listos, new Promise((r) => setTimeout(r, 60000))]).catch((e) => console.warn('[sombreadores]', e)); // si algo falla, compila al dibujar, como antes
   clearInterval(avance);
 
+  // Lo que aparece por primera vez con el juego andando se dibuja recién cuando su programa está compilado: compilarlo al dibujar
+  // detenía el juego 270 a 470 ms en una gráfica integrada. `espera` es un agregado nuestro a vendor/three (busca y.espera).
+  if (new URLSearchParams(location.search).get('espera') !== '0') renderer.espera = camera;
   renderer.setAnimationLoop(frame);
   // Calles interiores, estacionamientos, ciclovías y senderos: recién con el juego andando; opcional (?interiores=0 los apaga).
   if (new URLSearchParams(location.search).get('interiores') !== '0') fetch(new URL('../data/interiores.bin', import.meta.url)).then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null)).then((d) => d && overlay.setInteriores(d)).catch((e) => console.warn('[interiores]', e));

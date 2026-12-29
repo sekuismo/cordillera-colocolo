@@ -1,4 +1,4 @@
-{"formato":1,"version":"2026-12-26hf","archivos":{
+{"formato":1,"version":"2026-12-26hg","archivos":{
 "css/style.css":"561a8b0ab278",
 "data/aeropuerto/aero.bin":"2323a8fc341d",
 "data/aeropuerto/index.json":"bded22961356",
@@ -7610,7 +7610,7 @@
 "src/letreros_vista.js":"1884176c0373",
 "src/lista.js":"c01b10247164",
 "src/lugares.js":"26186eb3411e",
-"src/main.js":"238e933ad9a5",
+"src/main.js":"401a9afe47c2",
 "src/materiales.js":"59b229cf6e61",
 "src/metro.js":"eac87f520400",
 "src/metro_estaciones.js":"60ef4835ca6d",
@@ -7670,7 +7670,7 @@
 "src/shaders.js":"0b5f054e25e8",
 "src/shadow-worker.js":"9d93619ada59",
 "src/shadows.js":"50f656891c98",
-"src/signs.js":"56c8c5443002",
+"src/signs.js":"f19690db5d10",
 "src/sombras.js":"fa00bfb92bf3",
 "src/speedfx.js":"abc282fac0a9",
 "src/streetnames.js":"8f330da539d2",
@@ -7697,6 +7697,6 @@
 "src/zonas_rurales.js":"7a71bf8d4a15",
 "src/zones.js":"a23c914e5a2f",
 "vendor/loaders/GLTFLoader.js":"af826a55d33d",
-"vendor/three.module.min.js":"282d1087068f",
+"vendor/three.module.min.js":"9d027f5ae8f0",
 "vendor/utils/BufferGeometryUtils.js":"cc3e4ef8ea6f"
 }}
