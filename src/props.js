@@ -17,6 +17,7 @@ import { fichaDe } from './casas_fichas.js';
 import { MARCA, CARAS, antetecho, esLocal, LOCAL_VERT, LOCAL_GLSL } from './frentes_local.js';
 import { anotar, cuadra, frente, jardin, choque, barre } from './cierros.js';
 import { cierroVisto } from './cierros_vistos.js';
+import { marcaMuros, rayas, MUROS_VARY, MUROS_VERT, MUROS_FRAG } from './muros_vivos.js';
 import { portones, porton, FIJO } from './portones.js';
 import { entradas } from './entradas.js';
 import { cargaPaso, alLado } from './paso.js';
@@ -77,6 +78,7 @@ const URBAN = { ciudad: [4500, 1], pueblo: [950, 0.85], barrio: [1500, 0.8], vil
 
 const VERT = /* glsl */ `
 ${COMMON_VERT}
+${MUROS_VARY}
 attribute vec4 iPR;   // posición relativa al ancla (xyz) y rotación en Y
 attribute vec2 iSV;   // escala y semilla de variación
 uniform vec3 uCamRel; // cámara relativa al ancla
@@ -253,6 +255,7 @@ void main() {
   p = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
   vN = vec3(c * normal.x + s * normal.z, normal.y, -s * normal.x + c * normal.z);
   vec3 wp = p + iPR.xyz;
+${MUROS_VERT}
   #if TYPE == 3 || TYPE == 9 || (TYPE == 6 && ALAMO_CERCA)
     vCard = aC;
   #endif
@@ -305,6 +308,8 @@ const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
 uniform vec3 uCamRel;
 uniform float uCamY, uNear;
+${MUROS_VARY}
+${MUROS_FRAG}
 varying vec3 vRel, vN, vGround;
 varying vec2 vUv;
 flat varying float vVar; // semilla de la instancia: sin interpolar, o el hash de puertas y ventanas sale distinto en cada píxel (NVIDIA)
@@ -513,6 +518,7 @@ void main() {
     vec3 visto = nuevo < 0.5 ? vec3(0.145, 0.058, 0.046) : nuevo < 1.5 ? vec3(0.045, 0.062, 0.052) : nuevo < 2.5 ? vec3(0.036, 0.036, 0.039) : vec3(0.235, 0.095, 0.052); // ladrillo, verde oscuro, negro, café rojizo
     bool murete = kind > 5.5 && kind < 6.5 && nuevo > 0.5 && nuevo < 1.5; // verde en un muro bajo con reja: solo los barrotes
     if (murete) muro *= 0.78; else if (nuevo > -0.5) muro = visto * (0.84 + 0.2 * speck + 0.1 * vnoise(wp * 0.9));
+    if (nuevo < -0.5 && vClase < 1.5) muro = pintura(v, tono) * (0.84 + 0.2 * speck + 0.1 * vnoise(wp * 0.9));
     muro *= 0.72 + 0.28 * smoothstep(0.0, 0.35, hg); // el pie, sucio de tierra
     vec3 fierro = tono < 0.70 ? vec3(0.036, 0.036, 0.039) : tono < 0.84 ? vec3(0.045, 0.047, 0.05) : tono < 0.91 ? vec3(0.022, 0.052, 0.034) : tono < 0.95 ? vec3(0.42, 0.42, 0.40) : vec3(0.085, 0.03, 0.022);
     if (nuevo > 0.5 && nuevo < 1.5) fierro = visto;
@@ -543,9 +549,12 @@ void main() {
       if (nuevo < -0.5 && fract(v * 500.0) > 0.5 && tono > 0.84 && tono < 0.95) fierro = vec3(0.040, 0.036, 0.034); // tapada: sin barrotes verdes ni blancos
       calado = 1.0 - sol; col = sol > 0.5 && (hg < zocalo || fract(v * 5.3) > 0.65) ? muro : fierro; // dos de cada tres con pilares de fierro
     } else if (kind < 1.5) {
-      if (hg > alto + 0.05) discard;
+      float pua = 0.0;
+      if (hg > alto + 0.05) { if (!(nuevo < -0.5 && vClase < 1.5 && fract(v * 61.3) < (vClase > 0.5 ? 0.03 : 0.10) && puas(al, hg - alto - 0.03, v, px, py, dcam))) discard; pua = 1.0; }
       float hilada = tono < 0.55 ? 0.5 : 0.09; // placas de hormigón o ladrillo
       col = muro * (hg > alto - 0.04 ? 0.78 : 1.0) * (1.0 - 0.22 * fino * step(fract(hg / hilada), 0.05 / hilada * 0.35)) * (1.0 - 0.12 * pil);
+      if (pua > 0.5) col = vec3(0.17, 0.175, 0.18);
+      else if (nuevo < -0.5 && vClase < 1.5) col = rayado(col, muro, vCorre, hg, v, vClase, false, px, py);
     } else if (kind < 2.5) {
       if (hg > alto - 0.12 || (fino > 0.0 && fract(al * 7.0) < 0.06)) discard;
       col = madera;
@@ -566,6 +575,7 @@ void main() {
         else col = (q < 0.45 ? vec3(0.030, 0.046, 0.034) : q < 0.7 ? vec3(0.040, 0.041, 0.043) : vec3(0.185, 0.140, 0.082)) * (0.68 + 0.64 * mix(0.5, vnoise(wp * vec3(23.0, 3.0, 23.0)), fino));
       }
     }
+    if (nuevo < -0.5 && vClase < 1.5 && (kind > 3.5 && kind < 4.5 || kind > 5.5 && kind < 6.5 && calado < 0.5)) col = rayado(col, muro, vCorre, hg, v, vClase, true, px, py);
     if (mata > 0.5) col = mix(vec3(0.024, 0.037, 0.016), vec3(0.066, 0.084, 0.036), vnoise(wp * 19.0) * 0.6 + vnoise(wp * 43.0) * 0.4 * fino) * (0.75 + 0.5 * vnoise(wp * 3.0));
     wrap = 0.2;
   #elif TYPE == 6
@@ -899,6 +909,7 @@ export class Props {
     this.types = TYPES.map((t, i) => {
       const range = t.range * (0.6 + 0.4 * amount), max = amount < 1 && t.liviano ? t.liviano : Math.ceil(t.max * amount);
       const uniforms = { ...env, ...this.satU, ...tabla.uniforms, uTecho: { value: Array.from({ length: 10 }, (_, k) => new THREE.Vector3(...((materiales && materiales.colores[k]) || [0.3, 0.31, 0.32]))) }, uNear: this.nearU, uCamRel: { value: new THREE.Vector3() }, uAnchor: { value: new THREE.Vector2() }, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uRange: { value: range }, uCoreAlb: { value: coreAlb }, uShadow: { value: shadowTex }, uCamY: { value: 0 } };
+      if (t.key === 'reja') uniforms.uRayas = rayas(); // muros_vivos.js
       const material = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, defines: { TYPE: i, ...(i === 6 ? { ALAMO_CERCA: 0 } : {}) }, side: i === 0 || t.key === 'palma' ? THREE.DoubleSide : THREE.FrontSide });
       const level = (geo) => { // un nivel de detalle = una malla instanciada con sus propios búferes
         const g = new THREE.InstancedBufferGeometry();
@@ -1002,10 +1013,11 @@ export class Props {
     }
   }
   // Las listas por celda crecen de a saltos (parten con 17 lugares aunque guarden 5): con la zona lista, se copian al tamaño justo.
-  _ajusta(key) {
-    const put = this.zoneCells.get(key); if (!put) return;
-    for (let k = 0; k < put.length; k += 2) { const m = this.real[put[k]], l = m.get(put[k + 1]); if (l) m.set(put[k + 1], l.slice()); }
-    this.zoneCells.set(key, put.slice());
+  _ajusta(key, k = 0, put = this.zoneCells.get(key)) {
+    if (!put || this.zoneCells.get(key) !== put) return; // la zona se soltó
+    for (const fin = Math.min(put.length, k + 4000); k < fin; k += 2) { const m = this.real[put[k]], l = m.get(put[k + 1]); if (l) m.set(put[k + 1], l.slice()); }
+    if (k < put.length) setTimeout(() => this._ajusta(key, k, put), 0); // de a 2.000 celdas, para no dar un tirón
+    else this.zoneCells.set(key, put.slice());
   }
   _step(job, n) { // procesa hasta n elementos; true cuando terminó la zona
     const { data, put } = job, hf = this.hf, A = this.amount;
@@ -1127,7 +1139,7 @@ export class Props {
       job.cuadras = [...job.lotes.values()].map((g) => [d(g), g]).sort((a, b) => b[0] - a[0]); job.cerca = job.cuadras.some((q) => q[0] < 260);
       return false;
     }
-    const C = this.types[8].cell, m = this.real[8], pone = (x, z, giro, largo, v) => { const k = Math.floor(x / C) * 65536 + Math.floor(z / C); let l = m.get(k); if (!l) { m.set(k, (l = [])); job.put.push(8, k); } l.push(x, z, giro, largo, v); }, pon = (x, z, giro, largo, v, visto, osm) => { const rj = job.rj; if (rj && !osm) { if (visto) rj.visto(x, z, giro, largo); else if (rj.tapa(x, z, giro, largo)) return; } if (this.omiteCierro && [0, -0.45, 0.45].some((f) => this.omiteCierro(x + Math.cos(giro) * largo * f, z - Math.sin(giro) * largo * f, visto))) return; const t = job.entradas && job.entradas.corta(x, z, giro, largo, visto); if (!t) pone(x, z, giro, largo, v); else for (const [px, pz, l] of t) pone(px, pz, giro, l, v); }; // donde entra un auto no va cierro (entradas.js)
+    const C = this.types[8].cell, m = this.real[8], pone = (x, z, giro, largo, v) => { const k = Math.floor(x / C) * 65536 + Math.floor(z / C); let l = m.get(k); if (!l) { m.set(k, (l = [])); job.put.push(8, k); } l.push(x, z, giro, largo, v); }, pon = (x, z, giro, largo, v, visto, osm) => { const rj = job.rj; if (rj && !osm) { if (visto) rj.visto(x, z, giro, largo); else if (rj.tapa(x, z, giro, largo)) return; } if (this.omiteCierro && [0, -0.45, 0.45].some((f) => this.omiteCierro(x + Math.cos(giro) * largo * f, z - Math.sin(giro) * largo * f, visto))) return; if (visto) (this.vistos ||= new Set()).add(Math.fround(v)); const t = job.entradas && job.entradas.corta(x, z, giro, largo, visto); if (!t) pone(x, z, giro, largo, v); else for (const [px, pz, l] of t) pone(px, pz, giro, l, v); }; // donde entra un auto no va cierro (entradas.js)
     if (job.rejas && !job.rj) job.rj = reparte(job.rejas, job.data.x0, job.data.z0, job.casas, job.centros); // rejas y muros de OSM (rejas.js)
     const ciudad = (x, z) => { const q = this._cls(x, z); return q === 5 || q === 12 || this._urbanAt(x, z, false) > 0.4; };
     const hay = (x, z, radio) => [3, 6, 9].some((ti) => { // ¿hay un árbol medido a menos de radio metros?
@@ -1606,7 +1618,7 @@ export class Props {
       if (dx * dx + dz * dz > (R + 0.5) * (R + 0.5)) continue;
       const key = (cx + dx) * 65536 + (cz + dz);
       let c = cache.get(key); celdas++;
-      if (!c) { c = this._cell(t, ti, cx + dx, cz + dz); const m = this.matas && (ti === 3 || ti === 6 || ti === 8 || ti === 9) ? this.matas(ti, cx + dx, cz + dz, t.cell) : null; if (m && m.length) c = Float32Array.from([...c, ...m]); /* arbustos de la cumbre (cumbre.js) y borde del camino (borde.js) */ if (ti === 5 && c.length) { c.pie = this._pies(c); c.tipo = this._tipos(c); } cache.set(key, c); }
+      if (!c) { c = this._cell(t, ti, cx + dx, cz + dz); const m = this.matas && (ti === 3 || ti === 6 || ti === 8 || ti === 9) ? this.matas(ti, cx + dx, cz + dz, t.cell) : null; if (m && m.length) c = Float32Array.from([...c, ...m]); /* arbustos de la cumbre (cumbre.js) y borde del camino (borde.js) */ if (ti === 5 && c.length) { c.pie = this._pies(c); c.tipo = this._tipos(c); } if (ti === 8 && c.length) c.vivo = marcaMuros(c, this.real && this.real[5], cx + dx, cz + dz, this.types[5].cell, this.vistos); cache.set(key, c); }
       if (ti === 6 && !this._alamoOn) {
         for (let i = 5; i < c.length; i += 6) { const k = Math.floor(c[i]); if (k === 0 || k === 4) { this._activaAlamoCerca(); break; } }
       }
@@ -1614,7 +1626,7 @@ export class Props {
         const rx = c[i] - ax, rz = c[i + 2] - az, mata = ti === 3 && c[i + 5] >= this.mata0, l = rx * rx + rz * rz > (mata ? 2500 : far2) ? lods[1] : lods[0], n = l.n;
         if (n >= t.max || (mata && rx * rx + rz * rz > 22500)) continue; // de lejos una planta de antejardín no se ve: no gasta cupo de árboles
         const pr = l.iPR.array, sv = l.iSV.array;
-        pr[n * 4] = rx; pr[n * 4 + 1] = c[i + 1]; pr[n * 4 + 2] = rz; pr[n * 4 + 3] = c[i + 3];
+        pr[n * 4] = rx; pr[n * 4 + 1] = c[i + 1]; pr[n * 4 + 2] = rz; pr[n * 4 + 3] = c[i + 3] + (c.vivo ? c.vivo[i / 6] : 0);
         sv[n * 2] = c[i + 4]; sv[n * 2 + 1] = c[i + 5]; if (c.pie) l.iPie.array[n] = c.pie[i / 6]; if (l.iTipo) l.iTipo.array[n] = c.tipo ? c.tipo[i / 6] : 0; l.n++;
       }
     }
