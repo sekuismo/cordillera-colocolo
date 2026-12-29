@@ -8,10 +8,10 @@ import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { ACENTOS, moldePaso, lados } from './equipamiento_formas.js';
 
-const ZONA = 4096, CELDA = 64, RENUEVA = 30, PLAZO = 2; // m, m caminados para rehacer, ms por cuadro
+const ZONA = 4096, CELDA = 64, RENUEVA = 30, PLAZO = 1.6; // m, m caminados para rehacer, ms por cuadro
 // Hasta dónde se ve (m): completo, simple. Calidad alta y liviana.
 const ALCANCE = [[280, 1600], [150, 800]];
-const VERTICES = [270000, 120000];
+const VERTICES = [390000, 180000];
 const PASO = 14; // números por vértice en un molde
 
 const VERT = /* glsl */ `
