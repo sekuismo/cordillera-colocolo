@@ -20,7 +20,7 @@ await pag.waitForFunction(() => window.__juego && !document.querySelector('#star
 await pag.evaluate(() => { const J = window.__juego; J.renderer.setAnimationLoop(null); J.start(); J.ui.closeCard?.(); J.env.auto = false; J.env.forceStorm = false; });
 const medidas = [];
 for (const s of sitios) {
-  const nx = Math.sin(s.yaw), nz = Math.cos(s.yaw), d = s.t === 8 ? 22 : s.t === 6 || s.t === 5 ? Math.max(6, s.w * 2.4) : 7.5, lado = s.t <= 4 ? 1.6 : 0.8;
+  const nx = Math.sin(s.yaw), nz = Math.cos(s.yaw), d = s.d || (s.t === 8 ? 22 : s.t === 6 || s.t === 5 ? Math.max(6, s.w * 2.4) : 7.5), lado = s.t <= 4 ? 1.6 : 0.8;
   const v = { x: s.x + nx * d + nz * lado, z: s.z + nz * d - nx * lado };
   await pag.evaluate(({ s, v }) => { const J = window.__juego; J.player.teleport(v.x, v.z, Math.atan2(s.x - v.x, s.z - v.z)); J.env.setHour(14); }, { s, v });
   let antes = '', iguales = 0;

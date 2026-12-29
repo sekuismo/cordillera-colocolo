@@ -24,7 +24,7 @@ for (const [f, i, k] of zonasDe('data/carteles')) {
     } else {
       const q = M.estorba(o.x, o.z, 0.1); if (q) falla(q, o);
       if (o.t === CAMINERO && (await M.enVereda(o.x, o.z))) falla('caminero_en_vereda', o);
-      if (M.arbol(o.x, o.z, 0.95)) falla('arbol', o);
+      if (M.arbol(o.x, o.z, 1.0)) falla('arbol', o);
       if (M.cierro(o.x, o.z, 1.1) || M.casa(o.x, o.z, 1.1)) falla('sin_paso', o);
     }
   }
