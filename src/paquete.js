@@ -7,6 +7,9 @@ export const PAQUETES = {
   'ctx.dem': 847271,
   'lines.bin': 888526,
   'streets_res.bin': 1031999,
+  'cerros.bin': 122746,
+  'cerros_verde.bin': 502185,
+  'cruces.bin': 208071,
 };
 // PAQUETES:fin
 
