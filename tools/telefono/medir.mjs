@@ -8,7 +8,7 @@ const [salida, ...r] = process.argv.slice(2), op = (n, d) => { const i = r.index
 const raiz = op('raiz', REPO), SEG = +op('seg', 15), FRENO = +op('freno', 4), PERFIL = r.includes('--perfil'), BASURA = r.includes('--basura');
 const quiero = op('lugares')?.split(',');
 
-const J0 = await abrir(raiz, { busqueda: op('busqueda', '') }), { pag, red } = J0;
+const J0 = await abrir(raiz, { busqueda: op('busqueda', ''), dpr: +op('dpr', 1) }), { pag, red } = J0;
 const cdp = await pag.context().newCDPSession(pag);
 await pag.evaluate(() => {
   const J = window.__juego, gl = WebGL2RenderingContext.prototype;

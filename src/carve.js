@@ -462,11 +462,13 @@ export class Carve {
     for (let k = this.boff[blk]; k < this.boff[blk + 1]; k++) {
       const b = this.bids[k] * 6, ax = B6[b], az = B6[b + 1], ex = B6[b + 2] - ax, ez = B6[b + 3] - az, hw = B6[b + 4], fl = B6[b + 5];
       const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1e-9)));
-      mRoad = Math.max(mRoad, 1 - smooth(hw + 2, hw + 12, Math.hypot(x - ax - ex * t, z - az - ez * t)));
-      if ((fl & 5) === 1) mMuro = Math.max(mMuro, 1 - smooth(hw + 1, hw + 4, Math.hypot(x - ax, z - az)));
-      if ((fl & 10) === 2) mMuro = Math.max(mMuro, 1 - smooth(hw + 1, hw + 4, Math.hypot(x - ax - ex, z - az - ez)));
-      if (fl & 1) mEnd = Math.max(mEnd, 1 - smooth(hw + 3, hw + 12, Math.hypot(x - ax, z - az)));
-      if (fl & 2) mEnd = Math.max(mEnd, 1 - smooth(hw + 3, hw + 12, Math.hypot(x - ax - ex, z - az - ez)));
+      // Desde el borde exterior del suavizado la máscara vale 0: ahí no se llama a Math.hypot, que deja basura.
+      const px = x - ax - ex * t, pz = z - az - ez * t, ux = x - ax, uz = z - az, vx = ux - ex, vz = uz - ez, r12 = (hw + 12) * (hw + 12) * 1.000001, r4 = (hw + 4) * (hw + 4) * 1.000001;
+      if (px * px + pz * pz < r12) mRoad = Math.max(mRoad, 1 - smooth(hw + 2, hw + 12, Math.hypot(px, pz)));
+      if ((fl & 5) === 1 && ux * ux + uz * uz < r4) mMuro = Math.max(mMuro, 1 - smooth(hw + 1, hw + 4, Math.hypot(ux, uz)));
+      if ((fl & 10) === 2 && vx * vx + vz * vz < r4) mMuro = Math.max(mMuro, 1 - smooth(hw + 1, hw + 4, Math.hypot(x - ax - ex, z - az - ez)));
+      if (fl & 1 && ux * ux + uz * uz < r12) mEnd = Math.max(mEnd, 1 - smooth(hw + 3, hw + 12, Math.hypot(ux, uz)));
+      if (fl & 2 && vx * vx + vz * vz < r12) mEnd = Math.max(mEnd, 1 - smooth(hw + 3, hw + 12, Math.hypot(x - ax - ex, z - az - ez)));
     }
     const P = this.P, H = this.H, segV = this.segV, segK = this.segK, segPlat = this.segPlat;
     let b0 = NaN, S = 0, SD = 0, W = 0;
