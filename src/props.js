@@ -7,6 +7,7 @@
 //   plantada → álamos en hilera en los campos, eucaliptos y pinos en plantaciones, frutales y viñas en cuadrícula,
 //              árboles de calle y parque en la ciudad. Lo caduco amarillea en otoño y queda pelado en invierno;
 //              lo nativo es siempre verde: esa es la gracia del bosque esclerófilo.
+import { rutaZona, sumaPoniente } from './poniente.js';
 import * as THREE from 'three';
 import { tipoBajo, TIPOS_GLSL, MODULO } from './fachadas_tipos.js';
 import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
@@ -957,11 +958,13 @@ export class Props {
 
   // Clase de cobertura de suelo en un punto (ver CLASES en tools/build_landcover.mjs).
   _cls(x, z) {
+    if (x < 0 && this.poniente) return this.poniente.clase(x, z);
     const l = this.land, i = Math.floor((x / this.m.core.sizeX) * l.w), j = Math.floor((z / this.m.core.sizeZ) * l.h);
     return i < 0 || j < 0 || i >= l.w || j >= l.h ? 0 : l.data[j * l.w + i];
   }
 
   _patio(x, z) { // suelo de manzana (data.js, patioUrbano)
+    if (x < 0 && this.poniente) return this.poniente.patio(x, z) > 200;
     const l = this.land, i = Math.floor((x / this.m.core.sizeX) * l.w), j = Math.floor((z / this.m.core.sizeZ) * l.h);
     return !!l.patio && i >= 0 && j >= 0 && i < l.w && j < l.h && l.patio[j * l.w + i] > 200; // 128 es el pasto junto al camino (borde.js)
   }
@@ -981,7 +984,7 @@ export class Props {
       }
     }
   }
-  _urbanAt(x, z, big) { return ((big ? this.urbanBig : this.urbanSmall)[Math.floor(z / 100) * this.uw + Math.floor(x / 100)] || 0) / 255; }
+  _urbanAt(x, z, big) { return x < 0 ? 0 : ((big ? this.urbanBig : this.urbanSmall)[Math.floor(z / 100) * this.uw + Math.floor(x / 100)] || 0) / 255; }
 
   // ---------- Árboles y edificios reales (zones.js) ----------
   // Donde hay datos por zonas, los árboles (tipos 3 y 6) y las casas (5) dejan de inventarse: cada árbol detectado en
@@ -992,8 +995,8 @@ export class Props {
   _enVia(x, z) { const V = this.vias; if (V) for (let i = 0; i < V.length; i++) if (V[i].arbol(x, z)) return true; return false; }
   // Locales a la calle de una zona: comercios, comida y servicios con nombre de OpenStreetMap (los mismos de los letreros).
   async _locales(x0, z0) {
-    const P = 4096, S = this.zoneSize, ruta = (f) => new URL(`../data/zones/pois/${f}.json`, import.meta.url), lee = (f) => fetch(ruta(f)).then((r) => (r.ok ? r.json() : [])).catch(() => []);
-    const hay = new Set(await (this.indiceLocales ||= lee('index'))), o = [], pide = [];
+    const P = 4096, S = this.zoneSize, ruta = (f) => new URL(rutaZona('pois', `${f}.json`), import.meta.url), lee = (f) => fetch(ruta(f)).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+    const hay = sumaPoniente(new Set(await (this.indiceLocales ||= lee('index'))), 'pois'), o = [], pide = [];
     for (let ix = Math.floor((x0 - 9) / P); ix <= Math.floor((x0 + S + 9) / P); ix++) for (let iz = Math.floor((z0 - 9) / P); iz <= Math.floor((z0 + S + 9) / P); iz++) {
       if (hay.has(ix + '_' + iz)) pide.push(lee(ix + '_' + iz).then((l) => { for (const [, k, x, z] of l) if (k <= 2) o.push(x + ix * P, z + iz * P); }));
     }
@@ -1280,12 +1283,12 @@ export class Props {
     const S = this.zoneSize;
     for (const ti of tipos) {
       const t = this.types[ti], C = t.cell;
-      for (const k of [...t.cache.keys()]) { const cx = Math.floor(k / 65536) * C, cz = (k % 65536) * C; if (cx + C > x0 && cx < x0 + S && cz + C > z0 && cz < z0 + S) t.cache.delete(k); }
+      for (const k of [...t.cache.keys()]) { const cx = Math.floor(k / 65536) * C, cz = (k - Math.floor(k / 65536) * 65536) * C; if (cx + C > x0 && cx < x0 + S && cz + C > z0 && cz < z0 + S) t.cache.delete(k); }
       rehacer(t);
     }
   }
   rehace(x0, z0, S) { // las celdas ya armadas sobre ese cuadrado se rehacen (al montar o soltar una tesela de ciudad)
-    for (const t of this.types) { const C = t.cell; let n = 0; for (const k of [...t.cache.keys()]) { const cx = Math.floor(k / 65536) * C, cz = (k % 65536) * C; if (cx + C > x0 && cx < x0 + S && cz + C > z0 && cz < z0 + S) { t.cache.delete(k); n++; } } if (n) rehacer(t); }
+    for (const t of this.types) { const C = t.cell; let n = 0; for (const k of [...t.cache.keys()]) { const cx = Math.floor(k / 65536) * C, cz = (k - Math.floor(k / 65536) * 65536) * C; if (cx + C > x0 && cx < x0 + S && cz + C > z0 && cz < z0 + S) { t.cache.delete(k); n++; } } if (n) rehacer(t); }
   }
   _realCell(ti, ix, iz) {
     const l = this.real[ti].get(ix * 65536 + iz);
@@ -1442,7 +1445,7 @@ export class Props {
       const h0 = hash2(ix, iz, k * 5 + ti * 101), h1 = hash2(ix, iz, k * 5 + 1 + ti * 101);
       const jit = ti === 5 ? 0.3 : 1; // las casas van una por celda, casi centradas: así no se enciman
       let x = (ix + 0.5 + (h0 - 0.5) * jit) * C, z = (iz + 0.5 + (h1 - 0.5) * jit) * C;
-      if (x < 0 || z < 0 || x > this.m.core.sizeX || z > this.m.core.sizeZ) continue;
+      if (x < (this.poniente ? this.poniente.ix.x0 : 0) || z < 0 || x > this.m.core.sizeX || z > this.m.core.sizeZ) continue;
       if (this.urban && this.urban.dentro(x, z)) continue;      // la ciudad a nivel de calle trae lo suyo
       if ((ti <= 2 || ti === 3 || ti === 6) && this.piso && this.piso.pisado(x, z)) continue; // sobre un piso construido no hay matas, piedras ni álamos
       const c = this._cls(x, z);
@@ -1587,7 +1590,7 @@ export class Props {
   rehaceZona(x0, z0, S) {
     for (const ti of [3, 6, 8, 9]) {
       const t = this.types[ti], C = t.cell;
-      for (const k of [...t.cache.keys()]) { const cx = Math.floor(k / 65536) * C, cz = (k % 65536) * C; if (cx + C > x0 && cx < x0 + S && cz + C > z0 && cz < z0 + S) t.cache.delete(k); }
+      for (const k of [...t.cache.keys()]) { const cx = Math.floor(k / 65536) * C, cz = (k - Math.floor(k / 65536) * 65536) * C; if (cx + C > x0 && cx < x0 + S && cz + C > z0 && cz < z0 + S) t.cache.delete(k); }
       rehacer(t);
     }
   }

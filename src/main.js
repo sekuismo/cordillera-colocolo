@@ -6,7 +6,8 @@ import { cargarMateriales } from './materiales.js';
 import { pickQuality, pickAntialias, loadAll, demTexture, normalTexture, albedoTexture, landTexture, pastoVillas, pedidosWorker } from './data.js';
 import { activaCache } from './cache.js';
 import { detalleLejano } from './detalle.js';
-import { Heightfield, makeNoise, noiseTexture } from './heightfield.js';
+import { Heightfield, makeNoise, noiseTexture, Layer } from './heightfield.js';
+import { cargaPoniente } from './poniente.js';
 import { Environment, FAR } from './env.js';
 import { cargarCerros, Cerros } from './cerros.js';
 import { cargarVerde, ArbolesLejos } from './cerros_verde.js';
@@ -43,6 +44,7 @@ import { casasFuera } from './casas_fuera.js';
 import { Rieles } from './rieles.js';
 import { Aeropuerto } from './aeropuerto.js';
 import { Equipamiento } from './equipamiento.js';
+import { Campo } from './campo.js';
 import { Rio } from './rio.js';
 import { Paisaje, sinCasas } from './paisaje.js';
 import { Carve, makeBase, CLASSES as CARVE_CLASSES } from './carve.js';
@@ -92,7 +94,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-26hc';
+const VERSION = '2026-12-26he';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -174,7 +176,8 @@ vec3 CustomToneMapping(vec3 color) {
   fetch(new URL('../data/cruces.bin', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).then((d) => d && overlay.setPasos(d)).catch((e) => console.warn('[cruces]', e)); // pasos de cebra y cruces con semáforo; opcional
   const zones = manifest.zones ? new Zones(manifest, quality) : null;
   if (zones) renderer.initTexture(zones.tex);
-  const terrain = new Terrain({ manifest, hf, tex, env: env.uniforms, quality, overlay, zones });
+  const poniente = zones && await cargaPoniente(); // lo que queda al oeste de x = 0: antes de jugar, solo su índice
+  const terrain = new Terrain({ manifest, hf, tex, env: env.uniforms, quality, overlay, zones, poniente });
   // Los tres animales comparten jugador y cámara. El modelo de cada uno se arma recién cuando se elige.
   const models = {};
   const makeModel = (id) => (id === 'condor' ? new Condor(env.uniforms, { scale: ANIMALS.condor.scale }) : new Cat(env.uniforms, { puma: id === 'puma', scale: ANIMALS[id].scale }));
@@ -217,6 +220,9 @@ vec3 CustomToneMapping(vec3 color) {
   const aeropuerto = new URLSearchParams(location.search).get('aeropuerto') !== '0' ? new Aeropuerto({ hf, manifest, env, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
   if (aeropuerto && zones) aeropuerto.engancha(zones, props);
   const obras2 = [rieles, aeropuerto].filter(Boolean);
+  // cementerios, antenas, subestaciones, plantas solares, invernaderos, silos, estanques, chimeneas, obras y canales (data/campo/); ?campo=0 los apaga
+  const campo = new URLSearchParams(location.search).get('campo') !== '0' ? new Campo({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, calles: props.streets, liviano: quality.tier !== 'hi' }) : null;
+  if (campo && zones) campo.engancha(zones, props);
   props.relevados = new Relevados(manifest, [...EDIFICIOS, ...REFUGIOS.filter((r) => r.hito)]);
   // Carteles: los de OpenStreetMap más los de los edificios relevados a mano.
   const signs = new Signs({ env: env.uniforms, hf, props });
@@ -253,6 +259,7 @@ vec3 CustomToneMapping(vec3 color) {
   const epoca = zones && new URLSearchParams(location.search).get('epoca') !== '0' ? Epoca.carga(manifest) : null; // época y material de cada casa (SII, src/epoca.js); ?epoca=0 lo apaga
   if (epoca) { const poner = zones.onBin; zones.onBin = (key, d) => { const viva = zones.bins.get(key); epoca.then((e) => { props.epoca = e; return e && e.zona(key); }).then(() => { if (zones.bins.get(key) === viva) poner(key, d); }); }; } // se compara la zona que llegó, no d: un filtro anterior puede devolver un objeto nuevo
   if (zones) { const poner = zones.onBin; zones.onBin = (key, d) => { const q = aplicarParticiones(key, aplicarRecortes(key, sinFalsas(d), recortes), particiones); zones.luego(key, () => poner(key, q)); }; } // antes de los demás filtros; preBin ya corrigió los pisos
+  if (poniente) poniente.engancha({ hf, Layer, overlay, props, zones, terrain, manifest }); // después de los demás preBin
   const scene = new THREE.Scene();
   const speedfx = new SpeedFX(env.uniforms, $('#rush'), quality.props, env.pu.uPx);
   for (const m of terrain.meshes) m.renderOrder = 60; // al final: es lo más caro por píxel y así no se calcula lo que tapan casas, muros y veredas
@@ -297,6 +304,12 @@ vec3 CustomToneMapping(vec3 color) {
   const qf = new URLSearchParams(location.search);
   const ferias = qf.get('ferias') !== '0' ? new Ferias({ hf, manifest, env, shadowTex: shadows.tex, infra, dia: qf.get('dia'), liviano: quality.tier !== 'hi' }) : null;
   if (ferias) scene.add(ferias.group);
+  if (campo) { // como las canchas: ahí no se dibujan los árboles ni las matas que caen encima
+    scene.add(campo.group);
+    const arbol = props.sinArbol, matas = props.sinMatas;
+    props.sinArbol = (x, z) => (!!arbol && arbol(x, z)) || campo.tapaArbol(x, z); props.sinMatas = (x, z) => (!!matas && matas(x, z)) || campo.ocupado(x, z);
+    campo.alLlegar = (x0, z0) => { if (props.zoneCells) props._invalidate(x0, z0, [0, 1, 2, 3, 4, 6, 7, 9]); };
+  }
   const rio = infra && infra.cadenas.length ? new Rio({ hf, env: env.uniforms, infra, noise: tex.noise, shadowTex: shadows.tex, manifest }) : null; // agua del Mapocho y del canal
   if (rio) { scene.add(rio.group); infra.rio = rio; }
   if (paisaje) scene.add(paisaje.group);
@@ -394,6 +407,7 @@ vec3 CustomToneMapping(vec3 color) {
 
   const input = new Input(canvas, $('#stick'));
   const player = new Player(hf, manifest);
+  if (poniente) player.poniente = { x0: poniente.ix.x0 + 1800, z0: poniente.ix.z0 + 2500, z1: poniente.ix.z1 - 2500 };
   player.teleport((START.lon - manifest.core.west) * manifest.mPerDegLon, (manifest.core.north - START.lat) * manifest.mPerDegLat, START.yaw);
   // Santiago por teselas (?teselas=1): agrega a `urban` lo que rodea al jugador. Apagado por defecto; si falla, el juego sigue como hoy.
   let teselas = null; const planos = []; // cambios de suelo que el worker de tallado todavía no refleja
@@ -532,6 +546,11 @@ vec3 CustomToneMapping(vec3 color) {
   const calle = new URLSearchParams(location.search).get('calle') !== '0' ? new CalleViva({ hf, manifest, env, shadowTex: shadows.tex, props, veredas, roadside, objetos, liviano: quality.tier !== 'hi',
     excluye: (x, z) => !!equip?.edificio(x, z, 0.3) || obras2.some((o) => o.arbol(x, z)) || !!ferias?.tapa(x, z) || armas.dentro(x, z) || plazaNunoa.dentro(x, z) || puentePiso.pisado(x, z) || (!!cuadra && cuadra.tapa(x, z, true)) }) : null;
   if (calle) { scene.add(calle.group); const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return calle.choca(c[0], c[1], y); }; }
+  if (campo) {
+    const { collide, airWalls } = player;
+    player.collide = (x, z, y) => { const c = collide(x, z, y); return campo.choca(c[0], c[1], y); };
+    player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls && airWalls(x, z, y, nx, nz, r), h = campo.barre(x, z, y, c ? c.x : nx, c ? c.z : nz); return h || c; };
+  }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
   const npcs = new Npcs({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, urban, audio });
@@ -720,6 +739,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (started) equip?.update(camera);
     if (started) estac?.update(camera);
     if (started) ferias?.update(camera);
+    if (started) campo?.update(camera);
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);
@@ -729,6 +749,7 @@ vec3 CustomToneMapping(vec3 color) {
     speedfx.update(camera, player.vx, player.vy, player.vz, started && !fp ? player.rush : player.rush * 0.6, dt, player.kick);
     requestCarve(player);
     if (sat) sat.update(dt, camera.position.x, camera.position.z, player.speed);
+    poniente?.acerca(player.x);
     if (zones) zones.update(renderer, player.x, player.z);
     overlay.update(renderer, camera.position);
     terrain.update(camera);
@@ -835,6 +856,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.estac = estac;
   window.__juego.ferias = ferias;
   window.__juego.calle = calle;
+  window.__juego.campo = campo;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
   activaCache(pedidosWorker);

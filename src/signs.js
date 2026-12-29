@@ -3,6 +3,7 @@
 // hay edificio cargado, va en un poste al borde de la vereda (nunca en la calzada ni en el agua) y se lee por los dos lados.
 // Todos los carteles cercanos se pintan en un solo lienzo (una casilla por cartel) y se dibujan con una sola malla
 // instanciada: cuesta una textura y una llamada de dibujo.
+import { rutaZona, sumaPoniente } from './poniente.js';
 import * as THREE from 'three';
 import { cartelRefugio } from './refugios.js';
 import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
@@ -160,11 +161,11 @@ export class Signs {
     this.foto = fetch(new URL('../data/letreros_foto.bin', import.meta.url)).then((r) => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()).catch(() => ({})); // lo visto en la foto de cada local (tools/letreros/foto.py)
     this.tick = 0; this.sig = ''; this.zv = -1; this.labels = []; // labels: los mismos nombres, para quien quiera listarlos
     this.rubros = fetch(new URL('../data/letreros_rubro.bin', import.meta.url)).then((r) => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()).catch(() => ({})); // rubro de cada local, en el orden de pois/
-    fetch(new URL('../data/zones/pois/index.json', import.meta.url)).then((r) => (r.ok ? r.json() : [])).then((l) => { this.index = new Set(l); }).catch(() => { this.index = new Set(); });
+    fetch(new URL('../data/zones/pois/index.json', import.meta.url)).then((r) => (r.ok ? r.json() : [])).then((l) => { this.index = sumaPoniente(new Set(l), 'pois'); }).catch(() => { this.index = new Set(); });
   }
   _load(key, ix, iz) {
     this.zones.set(key, null);
-    Promise.all([fetch(new URL(`../data/zones/pois/${key}.json`, import.meta.url)).then((r) => r.json()), this.rubros, this.foto]).then(([list, R, F]) => {
+    Promise.all([fetch(new URL(rutaZona('pois', `${key}.json`), import.meta.url)).then((r) => r.json()), this.rubros, this.foto]).then(([list, R, F]) => {
       const vistos = new Map((F[key] || []).map(([x, z, bg, fg, tipo, toldo, rayas, bandera, w, h, muro, cx, cz]) => [x + '_' + z, { bg, fg, tipo, toldo, rayas, bandera, w: w / 10, h: h / 10, muro, cx: cx / 10, cz: cz / 10 }]));
       const t = R[key] && R[key].length === list.length ? R[key] : ''; // si pois/ cambió sin rehacer el archivo, se decide por el nombre
       if (this.zones.has(key)) this.zones.set(key, list.map(([n, k, x, z], i) => ({ n, k, x: x + ix * ZONE, z: z + iz * ZONE, r: t ? t.charCodeAt(i) - 48 : 0, f: vistos.get(x + '_' + z) })));

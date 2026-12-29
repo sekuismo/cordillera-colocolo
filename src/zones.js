@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { sube } from './sube.js';
 import { decodeZone } from './zona-formato.js';
 import { pedidosWorker } from './data.js';
+import { rutaZona } from './poniente.js';
 export { decodeZone };
 
 // Un hilo para bajar y decodificar (zona-worker.js). Devuelve undefined si no lo hay: entonces se hace aquí mismo.
@@ -90,7 +91,7 @@ export class Zones {
   }
 
   async _loadImg({ i, j, k, key }) {
-    const res = await fetch(new URL(`../data/zones/img/${key}.webp`, import.meta.url));
+    const res = await fetch(new URL(rutaZona('img', `${key}.webp`), import.meta.url));
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const blob = await res.blob(); this.stats.bytes += blob.size;
     const bmp = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', resizeWidth: this.px, resizeHeight: this.px, resizeQuality: 'high' });
@@ -102,7 +103,7 @@ export class Zones {
   }
 
   async _loadBin({ key }) {
-    const url = new URL(`../data/zones/bin/${key}.bin`, import.meta.url), h = await enHilo(url, { tipo: 'zona', key, size: this.size });
+    const url = new URL(rutaZona('bin', `${key}.bin`), import.meta.url), h = await enHilo(url, { tipo: 'zona', key, size: this.size });
     let data, bytes;
     if (h) {
       if (!h.r) throw new Error(`HTTP ${h.estado}`);

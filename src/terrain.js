@@ -31,7 +31,7 @@ function gridGeometry(cells) {
 }
 
 export class Terrain {
-  constructor({ manifest, hf, tex, env, quality, overlay, zones }) {
+  constructor({ manifest, hf, tex, env, quality, overlay, zones, poniente }) {
     this.hf = hf; this.quality = quality;
     const m = manifest, tier = m.tiers[quality.tier];
     this.ctxRect = [m.ctx.originX, m.ctx.originZ, m.ctx.originX + m.ctx.sizeX, m.ctx.originZ + m.ctx.sizeZ];
@@ -74,9 +74,10 @@ export class Terrain {
       const c = cajas[i];
       this.uniforms.uRuralBox.value[i].set(c.x0, c.z0, c.x1, c.z1);
     }
+    if (poniente) Object.assign(this.uniforms, poniente.uniforms);
     const mk = (cells) => new THREE.ShaderMaterial({
       uniforms: { ...this.uniforms, uCells: { value: cells } }, vertexShader: TERRAIN_VERT, fragmentShader: TERRAIN_FRAG,
-      defines: { MORPH_START: '0.8' },
+      defines: { MORPH_START: '0.8', ...(poniente ? { PONIENTE: 1 } : {}) },
     });
     this.group = new THREE.Group();
     this.meshes = [quality.cells, quality.cells / 2].map((cells) => {
@@ -90,6 +91,8 @@ export class Terrain {
     this._cotas = Array.from({ length: ROOT_LEVEL + 1 }, () => new Map()); this._box = new THREE.Box3(); this._frustum = new THREE.Frustum(); this._mat = new THREE.Matrix4();
     this.stats = { nodes: 0, tris: 0 };
   }
+
+  olvidaCotas() { for (const M of this._cotas) M.clear(); }
 
   // Detalle geométrico (1 = completo). Bajo 0,75 el alcance del nivel 0 quedaría en menos de 2,25 × NODE0 y el morph no cerraría.
   setLodBias(b) { this.lodBias = Math.min(1, Math.max(0.78, b)); this.uniforms.uRange0.value = RANGE0 * this.lodBias; }
