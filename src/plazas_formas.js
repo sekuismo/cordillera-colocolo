@@ -131,7 +131,7 @@ export function cosa(M, c, ctx) {
         const palabras = ctx.nombre.toUpperCase().split(' '), lineas = [''];
         for (const p of palabras) { const l = lineas[lineas.length - 1]; if (l && (l + ' ' + p).length > 16 && lineas.length < 3) lineas.push(p); else lineas[lineas.length - 1] = l ? l + ' ' + p : p; }
         const h = lineas.length > 2 ? 0.13 : 0.16;
-        for (const cara of [1, -1]) lineas.forEach((t, i) => ctx.escribe(M, t, h, (u, v) => P(-u * cara, 1.41 + ((lineas.length - 1) / 2 - i) * h * 1.3 - h / 2 + v, 0.056 * cara), BLANCO, 1.52));
+        for (const cara of [1, -1]) lineas.forEach((t, i) => ctx.escribe(M, t, h, (u, v) => P(u * cara, 1.41 + ((lineas.length - 1) / 2 - i) * h * 1.3 - h / 2 + v, 0.056 * cara), BLANCO, 1.52));
       }
       return;
     }
