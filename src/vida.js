@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { ATMOS_GLSL } from './shaders.js';
 import { Estacionados } from './estacionados.js';
+import { turno as reloj } from './turno.js';
 
 const LADO = 64, C = 0.5, N = LADO / C, B = 2, NB = N + 2 * B; // cuadro (m), celda (m), celdas por lado y margen para el retiro
 const RADIO = 125, MAXG = 180, CERCA = 32, LEJOS = 92;  // m a la redonda con gente; personas a la vez; m con el modelo detallado; desde dónde puede aparecer alguien a la vista
@@ -750,7 +751,10 @@ export class Vida {
     if (this.version !== this.props.zoneVersion) { this.version = this.props.zoneVersion; for (const c of this.cuadros.values()) c.vieja = true; this.quieto = ''; } // al llegar árboles y casas la rejilla se rehace; quien quedó en mal lugar se retira solo
     if (this.cuadro % 3 === 0 || this.estreno > 0) this._brota(cx, cz);
     const aqui = Math.floor(qx / 16) + ',' + Math.floor(qz / 16); if (!this.obra && this.quieto === aqui) return;
-    for (let pasos = this.estreno > 0 ? 12 : Math.ceil((1 + Math.min(5, v / 5)) * Math.min(4, dt * 60)); pasos > 0; pasos--) {
+    // En un cuadro lento eran hasta 12 pasos seguidos: pasado el primero, mandan los milisegundos (turno.js).
+    const fin = this.estreno > 0 ? Infinity : performance.now() + reloj.pide('gente', 2);
+    for (let pasos = this.estreno > 0 ? 12 : Math.ceil((1 + Math.min(5, v / 5)) * Math.min(4, dt * 60)), hechos = 0; pasos > 0; pasos--, hechos++) {
+      if (hechos && performance.now() > fin) break;
       if (!this.obra) {
         let mejor = null, bd = Infinity; const n = Math.ceil(RADIO / LADO), ci = Math.floor(qx / LADO), cj = Math.floor(qz / LADO);
         for (const [k, c] of this.cuadros) if (Math.max(Math.abs(c.i - ci), Math.abs(c.j - cj)) > n + 2) { this.cuadros.delete(k); this.ult = null; }
