@@ -53,12 +53,12 @@ for (const k of cuales) {
     R.setPixelRatio(1); R.setSize(960, 540, false); c.aspect = 16 / 9; c.updateProjectionMatrix();
     const foto = () => { R.info.reset(); R.render(J.scene, c); lienzo.width = R.domElement.width; lienzo.height = R.domElement.height; g.drawImage(R.domElement, 0, 0); return g.getImageData(0, 0, lienzo.width, lienzo.height).data; };
     const A = foto(), ordenes = R.info.render.calls, png = R.domElement.toDataURL('image/jpeg', 0.82);
-    const mallas = []; let tris = 0;
-    J.roadside.group.traverse((o) => { if (!o.userData.clase || !o.visible) return; const gm = o.geometry; tris += (gm.instanceCount * gm.attributes.position.count) / 3; if (o.userData.clase === 'cable') mallas.push(o); });
+    const mallas = []; let tris = 0, mias = 0;
+    J.roadside.group.traverse((o) => { if (!o.userData.clase || !o.visible) return; const gm = o.geometry; mias++; tris += (gm.instanceCount * gm.attributes.position.count) / 3; if (o.userData.clase === 'cable') mallas.push(o); });
     for (const o of mallas) o.visible = false;
     const B = foto(); for (const o of mallas) o.visible = true;
     let n = 0; for (let q = 0; q < A.length; q += 4) if (Math.abs(A[q] - B[q]) + Math.abs(A[q + 1] - B[q + 1]) + Math.abs(A[q + 2] - B[q + 2]) > 18) n++;
-    return { png, px: n, total: A.length / 4, ordenes, tris };
+    return { png, px: n, total: A.length / 4, ordenes, mias, tris };
   }, s);
   fs.writeFileSync(`${salida}/${s.nombre}.jpg`, Buffer.from(r.png.split(',')[1], 'base64'));
   delete r.png; res[s.nombre] = r;

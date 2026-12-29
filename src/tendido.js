@@ -222,10 +222,15 @@ void main() {
       float g = fract(vR.y * 71.3 + float(k) * 0.618);
       c = max(c, raya(abs(vY - grueso * 0.75 * sin(m * (0.55 + 0.9 * g) + g * 6.3 + float(k) * 2.1)), max(grueso * 0.36, 0.7 * vPx)));
     }
+    // de cerca se ven los huecos entre cable y cable (sin esto, mirado a lo largo, parecía una bandera negra)
+    for (int k = 0; k < 2; k++) {
+      float g = fract(vR.y * 37.7 + float(k) * 0.618), y = grueso * ((float(k) - 0.5) * 0.7 + 0.45 * sin(m * (1.1 + 1.3 * g) + g * 6.3));
+      c *= 1.0 - 0.9 * raya(abs(vY - y), grueso * 0.11) * smoothstep(2.0, 4.0, grueso / vPx);
+    }
     for (int k = 0; k < 6; k++) {
       float h = fract(vR.y * 29.1 + float(k) * 0.618), g = fract(vR.y * 53.9 + float(k) * 0.381);
       float y = (h - 0.5) * 2.4 * vR.x + panza * (h - 0.68) * vR.w * 0.68 + 0.04 * sin(m * (0.7 + g) + g * 6.3);
-      c = max(c, raya(abs(vY - y), max(0.016 + 0.014 * g, 0.9 * vPx)));
+      c = max(c, raya(abs(vY - y), max(0.019 + 0.016 * g, 0.9 * vPx)));
     }
   } else if (n > -2.5) { // mufa: cápsula de puntas redondas, con dos zunchos
     float u = min(vT, 1.0 - vT) * vL, r = vR.x * sqrt(clamp(u / vR.x, 0.0, 1.0));
