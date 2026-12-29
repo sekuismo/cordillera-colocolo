@@ -3,6 +3,7 @@
 // hay edificio cargado, va en un poste al borde de la vereda (nunca en la calzada ni en el agua) y se lee por los dos lados.
 // Todos los carteles cercanos se pintan en un solo lienzo (una casilla por cartel) y se dibujan con una sola malla
 // instanciada: cuesta una textura y una llamada de dibujo.
+import { pideDespues } from './boton.js';
 import { rutaZona, sumaPoniente } from './poniente.js';
 import * as THREE from 'three';
 import { cartelRefugio } from './refugios.js';
@@ -158,9 +159,9 @@ export class Signs {
       if (this.pendientes.size > 24) { sube(renderer, this.cv, this.tex, 0, 0, true); this.pendientes.clear(); } /* muchas a la vez: sale más barato el lienzo entero de una */ let i = this.pendientes.size; for (const c of this.pendientes) { const t = c.dos ? (this.t2 ||= document.createElement('canvas')) : (this.t1 ||= document.createElement('canvas')); t.width = CW * (c.dos ? 2 : 1); t.height = CH; t.getContext('2d', { willReadFrequently: true }).drawImage(this.cv, (c.q % COLS) * CW, Math.floor(c.q / COLS) * CH, t.width, CH, 0, 0, t.width, CH); sube(renderer, t, this.tex, (c.q % COLS) * CW, Math.floor(c.q / COLS) * CH, --i === 0); }
       this.pendientes.clear();
     };
-    this.foto = fetch(new URL('../data/letreros_foto.bin', import.meta.url)).then((r) => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()).catch(() => ({})); // lo visto en la foto de cada local (tools/letreros/foto.py)
+    this.foto = pideDespues(new URL('../data/letreros_foto.bin', import.meta.url)).then((r) => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()).catch(() => ({})); // lo visto en la foto de cada local (tools/letreros/foto.py)
     this.tick = 0; this.sig = ''; this.zv = -1; this.labels = []; // labels: los mismos nombres, para quien quiera listarlos
-    this.rubros = fetch(new URL('../data/letreros_rubro.bin', import.meta.url)).then((r) => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()).catch(() => ({})); // rubro de cada local, en el orden de pois/
+    this.rubros = pideDespues(new URL('../data/letreros_rubro.bin', import.meta.url)).then((r) => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()).catch(() => ({})); // rubro de cada local, en el orden de pois/
     fetch(new URL('../data/zones/pois/index.json', import.meta.url)).then((r) => (r.ok ? r.json() : [])).then((l) => { this.index = sumaPoniente(new Set(l), 'pois'); }).catch(() => { this.index = new Set(); });
   }
   _load(key, ix, iz) {

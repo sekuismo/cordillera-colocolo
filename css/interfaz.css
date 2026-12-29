@@ -1,0 +1,74 @@
+/* Menú de inicio e interfaz compacta. Va después de los estilos de index.html y manda sobre ellos. */
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url(../vendor/barlow/600.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; font-display: swap; src: url(../vendor/barlow/800.woff2) format("woff2"); }
+
+/* ---------- menú de inicio ---------- */
+#intro { position: fixed; inset: 0; z-index: 10; overflow: hidden auto; display: flex; flex-direction: column; text-align: left; transition: opacity .5s, visibility .5s;
+  padding: calc(clamp(20px, 6vh, 64px) + var(--sat)) calc(clamp(20px, 6vw, 96px) + var(--sar)) calc(20px + var(--sab)) calc(clamp(20px, 6vw, 96px) + var(--sal)); }
+#intro.gone { opacity: 0; visibility: hidden; }
+#portada, #sombra { position: fixed; inset: 0; z-index: -1; }
+#portada { background: #453a52 url(../data/portada.webp) 60% 50% / cover; transition: opacity 1.2s, visibility 1.2s; }
+#intro.ready #portada { opacity: 0; visibility: hidden; } /* detrás ya se ve el juego */
+#sombra { background: linear-gradient(90deg, rgba(13, 18, 22, .9), rgba(13, 18, 22, .74) 32%, transparent 68%); }
+#intro h1 { margin: 0 0 clamp(16px, 4vh, 40px); font: 800 clamp(60px, 15vh, 136px)/.84 var(--titulo); text-transform: uppercase; }
+#opciones { display: flex; flex-direction: column; align-items: stretch; width: min(360px, 100%); gap: 2px; }
+#opciones > button, .elige { min-height: 46px; border-radius: 6px; font: 600 25px/1.1 var(--titulo); text-align: left; }
+#opciones > button { padding: 8px 14px; }
+#opciones > button:hover, #opciones > .elige:hover { background: rgba(255, 255, 255, .1); }
+#opciones > button:disabled { color: var(--dim); cursor: default; background: none; }
+#opciones > #start, #opciones > #antes { margin-bottom: 10px; padding: 11px 14px; background: var(--ochre); color: #1c1407; font: 800 32px/1.1 var(--titulo); text-transform: uppercase; }
+#opciones > #start:hover, #opciones > #antes:hover { background: #ffd970; }
+#opciones > #antes:disabled { background: rgba(255, 255, 255, .16); color: var(--dim); }
+#opciones > :focus-visible, #espera-vuelve:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.elige { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; cursor: pointer; text-align: center; padding: 5px 0; }
+.elige button { align-self: stretch; min-height: 44px; font-size: 26px; color: var(--ochre); }
+.elige b { display: block; font-weight: 600; } .elige small { display: block; min-height: 1.35em; font: 13px/1.35 var(--sans); color: #ddd8cc; }
+#pie { margin-top: auto; padding-top: 18px; font-size: 12.5px; color: #ddd8cc; }
+#pie p { margin: 0; } #carga { width: min(360px, 100%); margin-bottom: 6px; }
+#status { min-height: 1.5em; color: inherit; font-variant-numeric: tabular-nums; } #bar { max-width: none; margin: 0 0 5px; }
+#carga.falla #status { color: #ffb199; font-size: 15px; } #carga.falla #bar { display: none; }
+#ver { opacity: 1; margin: 0; } #by { opacity: 1; letter-spacing: 0; }
+#espera { display: none; } #espera p { margin: 0 0 14px; font-size: 17px; line-height: 1.5; max-width: 26em; }
+#espera button { min-height: 44px; padding: 8px 16px; border: 1px solid rgba(255, 255, 255, .4); border-radius: 6px; font: 600 20px/1.1 var(--titulo); }
+#intro.espera #opciones { display: none; } #intro.espera #espera { display: block; } #intro.espera #bar { height: 8px; } #intro.espera #carga { font-size: 15px; }
+body.en-menu #labels { display: none; } body.en-menu .panel { z-index: 41; top: calc(20px + var(--sat)); max-height: calc(100dvh - 40px - var(--sat) - var(--sab)); }
+/* Vertical: el animal queda arriba y las opciones abajo. */
+@media (orientation: portrait) {
+  #sombra { background: linear-gradient(rgba(13, 18, 22, .55), rgba(13, 18, 22, .1) 24%, rgba(13, 18, 22, .1) 40%, rgba(13, 18, 22, .9) 66%); }
+  #intro h1 { font-size: clamp(56px, 19vw, 120px); margin-bottom: 0; }
+  #opciones, #espera { margin-top: auto; } #opciones { width: 100%; max-width: 520px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  #opciones > #start, #opciones > #antes, .elige { grid-column: 1 / 4; } #opciones > button { text-align: center; } #pie { margin-top: 0; padding-top: 12px; }
+}
+@media (orientation: portrait) and (max-height: 640px) { #intro h1 { font-size: 14vw; } }
+/* Horizontal y bajo: título a la izquierda, opciones en dos columnas. */
+@media (max-height: 500px) and (orientation: landscape) {
+  #intro { padding-top: calc(12px + var(--sat)); padding-bottom: calc(8px + var(--sab)); }
+  #intro h1 { font-size: min(17vh, 60px); margin-bottom: 8px; } #intro h1 br { display: none; }
+  #opciones { width: min(400px, 56vw); display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  #opciones > #start, #opciones > #antes { grid-column: 1 / 4; margin-bottom: 0; font-size: 26px; padding: 8px 14px; } #elige-animal { grid-column: 1 / 4; } #elige-lugar { grid-column: 1 / 4; }
+  .elige { padding: 0; font-size: 21px; } #opciones > button { font-size: 21px; min-height: 44px; } #pie { padding-top: 6px; }
+}
+
+/* ---------- interfaz durante el juego ---------- */
+#place { padding: 6px 10px; border-radius: 8px; max-width: min(40vw, 300px); }
+#place b { font-size: 19px; line-height: 1.1; } #place #place-next { font-size: 12.5px; }
+#compass { width: 180px; margin-left: -90px; }
+#mini { width: 116px; height: 116px; border-radius: 10px; }
+#menu button { min-width: 44px; min-height: 40px; }
+/* Marchas: una sola fila; se ve la que va puesta y las demás aparecen al pasar el mouse o al tocarla. */
+#speed { flex-direction: row; align-items: center; padding: 3px; border-radius: 10px; gap: 2px; } #speed-levels { background: none; padding: 0; } #kmh { padding: 0 8px; }
+#speed-levels button { padding: 6px 10px; border-radius: 7px; } #stam { position: absolute; left: 8px; right: 8px; top: -7px; margin: 0; height: 4px; background: rgba(13, 18, 22, .7); }
+@media (pointer: coarse) { #speed:not(.abierto) #speed-levels button:not(.on) { display: none; } #speed.abierto #kmh { display: none; } }
+#ability { bottom: calc(60px + var(--sab)); padding: 5px 10px; border-radius: 10px; border-color: var(--line); }
+/* Fichas: dos líneas y «Leer más». */
+#card { left: calc(140px + var(--sal)); width: min(360px, calc(100vw - 480px)); padding: 10px 14px; border-radius: 10px; }
+#card h2 { margin: 0 0 3px; } #card footer { margin-top: 5px; } #card footer:empty { display: none; }
+#card:not(.abierta) #card-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#card-mas { margin: 4px 0 0; padding: 4px 0; font-size: 13px; font-weight: 600; color: var(--ochre); } #card-mas:hover { text-decoration: underline; }
+@media (max-height: 500px) and (orientation: landscape) { #pausa [data-menu] { grid-column: 1 / 3; } }
+#pausa em { font-style: normal; font-weight: 500; color: var(--dim); margin-left: 4px; }
+@media (pointer: coarse) { #card-mas { min-height: 44px; margin-bottom: -8px; } }
+@media (max-width: 820px) { #mini { width: 72px; height: 72px; } #card { left: calc(10px + var(--sal)); right: calc(10px + var(--sar)); width: auto; } #place { max-width: calc(100vw - 90px); } }
+@media (pointer: coarse) and (max-width: 820px) and (orientation: portrait) { #place { max-width: calc(100vw - 226px); } #ability { bottom: calc(121px + var(--sab)); border-radius: 999px; padding: 14px; } }
+@media (max-height: 500px) and (orientation: landscape) { #mini { width: 64px; height: 64px; } #card { left: 24%; right: 24%; width: auto; } }
+@media (pointer: coarse) and (max-height: 500px) and (orientation: landscape) { #ability { bottom: calc(104px + var(--sab)); border-radius: 999px; padding: 12px 14px; } }
