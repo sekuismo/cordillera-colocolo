@@ -34,7 +34,7 @@ await pag.evaluate(() => {
 
 for (const [nombre, lat, lon, hora] of LUGARES) {
   const x = (lon - M.core.west) * M.mPerDegLon, z = (M.core.north - lat) * M.mPerDegLat, t0 = Date.now();
-  await pag.evaluate(({ x, z, hora }) => { const J = window.__juego; J.env.setHour(hora); J.player.teleport(x, z, 0); }, { x, z, hora: deNoche ? 20.3 : hora });
+  await pag.evaluate(({ x, z, hora }) => { const J = window.__juego; J.env.setHour(hora); J.player.teleport(x, z, 0); }, { x, z, hora: deNoche ? 19.6 : hora });
   let antes = '', iguales = 0;
   for (let k = 0; k < 150 && iguales < 4; k++) {
     const firma = await pag.evaluate(() => {

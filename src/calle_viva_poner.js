@@ -246,7 +246,7 @@ function dibuja(M, cosa, p, c, tx, tz, s) {
     for (let i = 0; i < 3; i++) { const u = (i - 1) * 0.28, r = 0.13 + 0.05 * s(51 + i), k = s(54) < 0.4 ? BLANCO : PIEDRA; M.bulto(x + tx * u, y - 0.03, z + tz * u, r, r * 1.5, k, LEJOS, s(55 + i)); }
   } else if (cosa === 'bolsas') {
     const k = -LEJOS; // solo de tarde y noche
-    for (let i = 0, n = 2 + Math.floor(s(56) * 2.4); i < n; i++) { const u = (i % 2 ? 1 : -1) * 0.13 * Math.ceil(i / 2), col = de([NEGRO, NEGRO, [0.02, 0.05, 0.12], [0.05, 0.11, 0.05], [0.5, 0.5, 0.52]], s(57 + i)); M.bulto(x + tx * u + nx * (i === 3 ? 0.1 : 0), y - 0.02 + (i === 3 ? 0.2 : 0), z + tz * u + nz * (i === 3 ? 0.1 : 0), 0.19, 0.34 + 0.1 * s(61 + i), col, k, s(65 + i)); }
+    for (let i = 0, n = 2 + Math.floor(s(56) * 2.4); i < n; i++) { const u = (i % 2 ? 1 : -1) * 0.13 * Math.ceil(i / 2), col = de([NEGRO, NEGRO, [0.02, 0.05, 0.12], [0.05, 0.11, 0.05], [0.5, 0.5, 0.52]], s(57 + i)); M.bulto(x + tx * u + nx * (i === 3 ? 0.1 : 0), y - 0.02 + (i === 3 ? 0.2 : 0), z + tz * u + nz * (i === 3 ? 0.1 : 0), 0.19, 0.34 + 0.1 * s(61 + i), col, k, s(65 + i), 'liso', 0.32); }
   } else if (cosa === 'contenedor') {
     const col = de([[0.022, 0.024, 0.027], [0.016, 0.085, 0.035], [0.02, 0.07, 0.25]], s(58));
     M.caja([x, y + 0.08, z], -nx, -nz, 0.55, 0.85, 0.6, col, -LEJOS); M.caja([x, y + 0.93, z], -nx, -nz, 0.62, 0.09, 0.68, [col[0] * 1.3, col[1] * 1.3, col[2] * 1.3], -LEJOS);
