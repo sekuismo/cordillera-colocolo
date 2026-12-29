@@ -40,6 +40,7 @@ await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await b.newPage({ viewport: { width: 800, height: 450 } });
 const errores = []; page.on('pageerror', (e) => errores.push(e.message));
+page.on('console', (m) => { if (/^(warning|error)$/.test(m.type()) && /zonas|corre|conjuntos|zona /.test(m.text())) errores.push(m.text().slice(0, 200)); });
 await page.goto(`http://127.0.0.1:${srv.address().port}/index.html?sw=0&q=hi`);
 await page.waitForFunction(() => window.__juego && !document.querySelector('#start').hidden, null, { timeout: 300000 });
 await page.evaluate(() => { const J = window.__juego; J.renderer.render = () => {}; J.speedfx.post = () => {}; J.start(); });
