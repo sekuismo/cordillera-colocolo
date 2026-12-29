@@ -81,12 +81,12 @@ export class Cuadras {
   }
   // s: metros por la calle, de izquierda a derecha para quien mira la cuadra; d: metros del eje de la calle hacia las casas.
   punto(c, s, d) { const [a, b] = c.u; return [c.o[0] + a * s + b * d, c.o[1] + b * s - a * d]; }
-  local(c, x, z) { const [a, b] = c.u, dx = x - c.o[0], dz = z - c.o[1]; return [dx * a + dz * b, dx * b - dz * a]; }
+  local(c, x, z) { const a = c.u[0], b = c.u[1], dx = x - c.o[0], dz = z - c.o[1]; return [dx * a + dz * b, dx * b - dz * a]; }
   explanada(x, z) { return this.explanadas.some((c) => { if (Math.abs(x - c.cx) > 160 || Math.abs(z - c.cz) > 160) return false; const [s, d] = this.local(c, x, z), [a, b, p, q] = c.explanada; return s > a - 1 && s < b + 1 && d > p - 1 && d < q + 1; }); }
   hueco(c, s) { return (c.huecos || []).some(([a, b]) => s > a && s < b); } // tramo que la cuadra deja como estaba (una iglesia, un pasaje)
   // Saca de los datos de la zona las casas y los árboles que caen donde va la cuadra.
   filtra(d, formas = []) {
-    let bld = d.bld, trees = d.trees; const saca = (A, n, f) => { const o = []; for (let k = 0; k < A.length; k += n) if (!f(A[k], A[k + 1])) for (let i = 0; i < n; i++) o.push(A[k + i]); return o.length === A.length ? A : new Float32Array(o); };
+    let bld = d.bld, trees = d.trees; const saca = (A, n, f) => { let q = 0; while (q < A.length && !f(A[q], A[q + 1])) q += n; if (q >= A.length) return A; const o = []; for (let k = 0; k < A.length; k += n) if (!f(A[k], A[k + 1])) for (let i = 0; i < n; i++) o.push(A[k + i]); return o.length === A.length ? A : new Float32Array(o); };
     for (const c of this.L) {
       if (c.cx < d.x0 - 200 || c.cx > d.x0 + 4296 || c.cz < d.z0 - 200 || c.cz > d.z0 + 4296) continue;
       if (c.libre) { // edificios exentos: solo sale lo que cae dentro de cada uno, y quedan los árboles del jardín salvo los marcados en `quita`
@@ -104,9 +104,40 @@ export class Cuadras {
   }
   // El skyline (city.js) dibuja aparte los edificios altos: salen solo los que la cuadra declara en `torres`.
   sinTorres(skyline) { const T = this.L.flatMap((c) => c.torres || []); return (skyline || []).filter(([x, z]) => !T.some(([a, b]) => Math.hypot(x - a, z - b) < 3)); }
-  plantado(x, z) { return this.L.some((c) => (c.arboles || []).some(([s, e]) => { const [a, b] = this.punto(c, s, c.fachada + e); return Math.abs(a - x) + Math.abs(b - z) < 0.3; })); } // árbol puesto por la ficha
-  deFoto(x, z) { return this.L.some((c) => { if (!c.foto && !c.sin_hileras) return false; const [s, d] = this.local(c, x, z); return s > -2 && s < c.largo + 2 && d > c.calzada - 0.5 && d < c.hasta; }); } // ahí no van hileras genéricas: la cuadra trae los suyos
-  tapa(x, z, continuas = false) { return this.L.some((c) => { if (continuas && c.libre) return false; const [s, d] = this.local(c, x, z); if (c.libre) return c.cuerpos.some((q) => s > q[0] - 2 && s < q[1] + 2 && d > q[2] - 5 && d < q[3] + 2); return s > -2 && s < c.largo + 2 && d > 1 && d < 40 && !this.hueco(c, s); }); } // carteles genéricos que sobran
+  // tapa, deFoto y plantado se preguntan millones de veces al armar una zona: en vez de recorrer todas las cuadras, cada una se
+  // anota una vez en las celdas de 128 m que puede alcanzar (con 1 m de holgura). `caja`: [x0, x1, z0, z1] del mundo, con su dato.
+  _rejilla(cajas) {
+    const g = new Map();
+    for (const [x0, x1, z0, z1, q] of cajas) for (let i = Math.floor((x0 - 1) / 128); i <= Math.floor((x1 + 1) / 128); i++) for (let j = Math.floor((z0 - 1) / 128); j <= Math.floor((z1 + 1) / 128); j++) { const k = i * 65536 + j, l = g.get(k); if (l) l.push(q); else g.set(k, [q]); }
+    return g;
+  }
+  _mundo(c, s0, s1, d0, d1) { // caja del mundo que envuelve el rectángulo [s0, s1] × [d0, d1] de la cuadra (inversa de local)
+    const [a, b] = c.u, n = a * a + b * b, xs = [], zs = [];
+    for (const s of [s0, s1]) for (const d of [d0, d1]) { xs.push(c.o[0] + (a * s + b * d) / n); zs.push(c.o[1] + (b * s - a * d) / n); }
+    return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs), c];
+  }
+  plantado(x, z) { // árbol puesto por la ficha
+    const g = (this._gArbol ||= this._rejilla(this.L.flatMap((c) => (c.arboles || []).map(([s, e]) => { const [a, b] = this.punto(c, s, c.fachada + e); return [a - 0.3, a + 0.3, b - 0.3, b + 0.3, [a, b]]; }))));
+    const l = g.get(Math.floor(x / 128) * 65536 + Math.floor(z / 128)); if (!l) return false;
+    for (let i = 0; i < l.length; i++) if (Math.abs(l[i][0] - x) + Math.abs(l[i][1] - z) < 0.3) return true;
+    return false;
+  }
+  deFoto(x, z) { // ahí no van hileras genéricas: la cuadra trae los suyos
+    const g = (this._gFoto ||= this._rejilla(this.L.filter((c) => c.foto || c.sin_hileras).map((c) => this._mundo(c, -2, c.largo + 2, c.calzada - 0.5, c.hasta))));
+    const l = g.get(Math.floor(x / 128) * 65536 + Math.floor(z / 128)); if (!l) return false;
+    for (let i = 0; i < l.length; i++) { const c = l[i], a = c.u[0], b = c.u[1], dx = x - c.o[0], dz = z - c.o[1], s = dx * a + dz * b, d = dx * b - dz * a; if (s > -2 && s < c.largo + 2 && d > c.calzada - 0.5 && d < c.hasta) return true; }
+    return false;
+  }
+  tapa(x, z, continuas = false) { // carteles genéricos que sobran
+    const g = (this._gTapa ||= this._rejilla(this.L.flatMap((c) => (c.libre ? c.cuerpos.map((q) => this._mundo(c, q[0] - 2, q[1] + 2, q[2] - 5, q[3] + 2)) : [this._mundo(c, -2, c.largo + 2, 1, 40)]))));
+    const l = g.get(Math.floor(x / 128) * 65536 + Math.floor(z / 128)); if (!l) return false;
+    for (let i = 0; i < l.length; i++) {
+      const c = l[i]; if (continuas && c.libre) continue;
+      const a = c.u[0], b = c.u[1], dx = x - c.o[0], dz = z - c.o[1], s = dx * a + dz * b, d = dx * b - dz * a;
+      if (c.libre) { for (let k = 0; k < c.cuerpos.length; k++) { const q = c.cuerpos[k]; if (s > q[0] - 2 && s < q[1] + 2 && d > q[2] - 5 && d < q[3] + 2) return true; } } else if (s > -2 && s < c.largo + 2 && d > 1 && d < 40 && !this.hueco(c, s)) return true;
+    }
+    return false;
+  }
   // --- Muros y techos. La cota de los techos sale de la malla ya cargada (aguas, parapetos, distintos altos), en una grilla de 25 cm por cuadra;
   // los muros son los cuerpos de la ficha y llegan hasta esa cota. Nada de esto crea objetos por cuadro.
   // _planta deja los cuerpos en una sola forma, [s0, s1, d0, d1, alto]: así vienen en las cuadras `libre` (edificios exentos); en las demás, [s0, s1, fondo, alto, retiro].
