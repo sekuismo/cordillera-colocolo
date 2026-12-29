@@ -1,6 +1,6 @@
 # Avance de Santiago Salvaje
 
-Al 29 de diciembre de 2026, versión `2026-12-26hm`. [Abrir el juego](https://sekuismo.github.io/cordillera-colocolo/).
+Al 29 de diciembre de 2026, versión `2026-12-29e`. [Abrir el juego](https://sekuismo.github.io/cordillera-colocolo/).
 
 El objetivo es una copia de Santiago y sus alrededores lo más parecida posible a la real, que se abra con un enlace y se reconozca a pie y desde los cerros. El trabajo queda **en pausa** en este punto.
 
@@ -9,11 +9,11 @@ El objetivo es una copia de Santiago y sus alrededores lo más parecida posible 
 - Último conteo completo (29-12, versión 26hi): **1.604.211 edificios y casas** en la Región Metropolitana.
 - El **98,1 % tiene forma genérica**: está en su lugar, pero su fachada sale de una regla. Hay 19.897 hechos uno a uno o copiando el tipo de su villa, y 896 con algo comprobado contra una foto propia.
 - Se puede viajar a cualquier punto del mapa. El mundo no se amplía: se mejora lo que ya está.
-- Publicado el 29 de diciembre: viaje libre, mapa con buscador, números de casa reales donde hay dato, barandas y suelo de vereda, y movimientos nuevos de los animales.
+- Publicado el 29 de diciembre: viaje libre, mapa con buscador, números de casa reales donde hay dato, barandas y suelo de vereda, movimientos nuevos de los animales, menú nuevo, carga más rápida, señales de tránsito, vista desde los cerros y la entrega visual.
 
-## Qué quedó fuera de esta versión
+## La entrega visual
 
-La entrega visual está completa pero **sin publicar**: árboles por especie, manojos de cables, casas según la comuna, vida en altura, comercio de barrio y 38 edificios emblemáticos. Frente a las fotos se ve mejor, pero en gráfica Intel el juego bajaba la nitidez para sostener los cuadros. Medido en Intel con la rama `claude/pendiente-visual`, **antes** del arreglo de abajo:
+Publicada en la `2026-12-29e`: árboles por especie, manojos de cables, casas según la comuna, vida en altura, comercio de barrio y 38 edificios emblemáticos. Frente a las fotos se ve mejor, pero en gráfica Intel el juego bajaba la nitidez para sostener los cuadros. Medido en Intel con la rama `claude/pendiente-visual`, **antes** del arreglo de abajo:
 
 | Ancho de imagen | Ñuñoa | Yungay |
 |---|---|---|
@@ -27,15 +27,15 @@ La entrega visual está completa pero **sin publicar**: árboles por especie, ma
 - **Árboles.** Se calculaban luz y color de hojas que después se botaban. Ahora se botan primero, y se dibuja de cerca a lejos. En una calle de Providencia, dibujar los árboles cuesta 7 % menos que en la publicada; antes del arreglo costaba 66 % más.
 - La imagen es la misma que la de `claude/pendiente-visual`.
 
-Esto sale del compilador de Intel para Linux (`tools/pruebas_gpu/intel`) y de dibujar por software en la nube. **No se ha medido en la gráfica Intel real**, así que no se sabe si recupera toda la nitidez.
+Esto sale del compilador de Intel para Linux (`tools/pruebas_gpu/intel`) y de dibujar por software en la nube. **Se publicó sin medirla en un computador real**: Esteban decidió no esperar su Intel; lo que importa es que se vea nítida en un computador normal. No se sabe si recupera toda la nitidez.
 
 ## Qué sigue, en orden
 
-1. **Medir y publicar la entrega visual por partes** (rama `claude/project-thread-45j9mm`). Son seis commits en este orden, cada uno sobre el anterior: casas, árboles, cables, emblemáticos, barrio y vida en altura. Falta medir en Intel, en Ñuñoa y Yungay, alternando con la publicada: primero la parte 1 sola y luego sumar de a una. Se publica hasta la última que cumpla la meta (90 % del ancho). Las capas se apagan con `?casas2=0&arbolado=0&tendido=0&hitos=0&barrio=0&altura=0`. Al publicar los emblemáticos hay que declarar `casa,alto` en la huella. En cada publicación, cambiar la versión y correr `precarga.mjs`.
+1. **Medir la nitidez de la entrega visual en un computador normal** (notebook corriente, sin tarjeta gráfica aparte), en Ñuñoa y Yungay, prendiendo y apagando las capas: `?casas2=0&arbolado=0&tendido=0&hitos=0&barrio=0&altura=0`. Si alguna baja la imagen a menos del 90 % del ancho que da sin ella, aligerarla o dejarla apagada en calidad alta.
 2. **Señales de tránsito reales** (publicadas, `2026-12-29c`; `?carteles=0` las apaga). 53.649 vistas en fotos y 29.093 PARE y ceda puestos por regla. Calzó con la foto en 10 de 16 lugares; los otros 6 quedan por juzgar.
 3. **Carga más rápida** (publicada, `2026-12-29b`). Baja 4,1 MB menos antes de jugar (20,4 a 16,3 en alta; 13,7 a 10,1 en liviana). Queda el empaquetado de módulos (`tools/publica/paquete.mjs`), que es opcional.
 4. **Pruebas automáticas** (listas, en `tools/pruebas`). Corren solas en cada empuje a `main`, y a mano en cualquier rama. Si un cambio querido mueve casas, cierros o árboles, se guarda de nuevo la huella con `npm run huella:guarda` en el mismo cambio.
-5. **Vista desde los cerros** (`claude/nube-cerros`). Mejora hasta unos 4 km. Falta verla con la foto aérea y medirla en Intel.
+5. **Vista desde los cerros** (publicada, `2026-12-29d`; `?miradores=0` la apaga). Donde hay foto aérea (unos 4 km) manda la foto; más allá, los llanos color arena se leen como ciudad. La bruma quita entre 4 y 7 % de detalle desde el San Cristóbal y Renca: afinarla es lo que queda.
 6. **Sonido del lugar** (`claude/nube-sonido`). Nadie lo ha escuchado: hay que oírlo antes de prenderlo.
 7. **Tránsito y teléfono** (`claude/nube-transito`, `claude/nube-telefono`). Las sesiones seguían trabajando al cerrar. Están listas cuando aparezca su `INFORME.md` en `tools/transito` y `tools/telefono`.
 8. **Bajar el 98,1 % genérico.** Identificar los tipos de casa que se repiten en cada villa y aplicarlos al conjunto, partiendo por las villas más grandes. Es lo que más acerca el juego al Santiago real.
