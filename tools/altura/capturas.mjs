@@ -38,7 +38,7 @@ for (const s of L) {
           for (const giro of [0.35, -0.35]) {
             const nx = c.nx * Math.cos(giro) - c.nz * Math.sin(giro), nz = c.nx * Math.sin(giro) + c.nz * Math.cos(giro), px = mx + nx * d, pz = mz + nz * d;
             let tapa = 0;
-            for (let k = 2; k <= d + 4; k += 2) { const qx = mx + nx * k, qz = mz + nz * k; if (solidos.techo(qx, qz, 1e5) > r.base + 2 || J.props.buildingNear(qx, qz, 0.5) || J.conjuntos?.en(qx, qz, 0)) tapa++; }
+            for (let k = 2; k <= d + 4; k += 2) { const qx = mx + nx * k, qz = mz + nz * k; if (solidos.techo(qx, qz, 1e5) > r.base + 2 || J.props.buildingNear(qx, qz, 0.5) || J.conjuntos?.en(qx, qz, 0) || A.equip?.edificio(qx, qz, 1)) tapa++; }
             const calle = A.calle(px, pz);
             const n = -tapa * 40 - Math.hypot(r.x - x, r.z - z) / 12 + Math.min(c.vanos.length, 60) / 3 - Math.min(Math.abs(calle - 3), 25);
             if (n > nota) { nota = n; const g = Math.max(J.hf.height(px, pz, true), r.base - 1); mejor = { desde: [px, g + 1.7, pz], hacia: [mx, g + Math.min(r.y - g, 30) * 0.4, mz], fov: 62, x: px, z: pz, pisos: r.pisos, t: r.t, tapa }; }

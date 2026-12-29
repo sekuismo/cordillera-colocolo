@@ -15,11 +15,11 @@ attribute vec4 aN, aCol;
 attribute vec2 aUv;
 uniform vec3 uAnchorRel;
 varying vec3 vRel, vN, vCol; varying vec2 vUv;
-flat varying float vBrillo;
+flat varying float vBrillo, vLim;
 void main() {
   vRel = position + uAnchorRel; vN = aN.xyz; vCol = aCol.rgb; vUv = aUv; vBrillo = floor(aN.w * 127.0 + 0.5);
   float pegado = step(7.5, vBrillo); vBrillo -= 8.0 * pegado;
-  if (dot(vRel, vRel) > aCol.a * aCol.a * 4161600.0) { gl_Position = vec4(0.0); return; } // (255 · 8)²: cada pieza tiene su distancia
+  vLim = aCol.a * aCol.a * 4161600.0; // (255 · 8)²: cada pieza tiene su distancia
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   // La profundidad va un poco adelantada: el muro de atrás la interpola por vértice y sin esto se come lo que está pegado.
   float w = max(0.05, gl_Position.w * (0.999 - 0.004 * pegado) - 0.03);
@@ -35,8 +35,9 @@ ${PROFUNDO_FRAG}
 uniform float uCamY, uNight;
 uniform sampler2D uAtlas;
 varying vec3 vRel, vN, vCol; varying vec2 vUv;
-flat varying float vBrillo;
+flat varying float vBrillo, vLim;
 void main() {
+  if (dot(vRel, vRel) > vLim) discard; // en el píxel: colapsar vértices sueltos estiraba las piezas a caballo del límite
   HONDURA
   vec4 t = texture2D(uAtlas, vUv);
   if (t.a < 0.45) discard;
