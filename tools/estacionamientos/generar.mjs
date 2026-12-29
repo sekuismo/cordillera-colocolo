@@ -127,17 +127,21 @@ const bajoPuente = (x, z) => !!J.infra && J.infra.deckAt(x, z) > -Infinity;
 let motivos = {};
 const choca = (r, ignora) => { const q = hay.choca(r, ignora); if (q) motivos[q.que] = (motivos[q.que] || 0) + 1; return q; };
 // ¿La caja cabe entera en el contorno (se perdona `m`)?
-const cabe = (P, x, z, ax, az, hl, hw, m = 0.25) => dentroPol(P, x, z) && !poligono(P).cruza(caja(x, z, ax, az, Math.max(0.1, hl - m), Math.max(0.1, hw - m)));
+const cabe = (P, x, z, ax, az, hl, hw, m = 0.08) => dentroPol(P, x, z) && !poligono(P).cruza(caja(x, z, ax, az, Math.max(0.1, hl - m), Math.max(0.1, hw - m)));
 
 const filas = []; // {x, z, a (rumbo del eje del auto, hacia adentro del puesto), n, k, banderas}
 const extras = { letreros: [], rejas: [], casetas: [], banderas: [], pes: [] };
 const puestos = []; // todos, para el informe y la revisión
 // Un puesto: se anota como obstáculo para que nada más caiga encima.
 function toma(x, z, ax, az, k) { hay.pon(caja(x, z, ax, az, LARGO[k] / 2 - 0.02, ANCHO[k] / 2 - 0.02, 'puesto')); }
-function libre(P, x, z, ax, az, k, ignora, m) {
+function libre(P, x, z, ax, az, k, ignora, m = 0.08) {
   const hl = LARGO[k] / 2 - 0.05, hw = ANCHO[k] / 2 - 0.05;
   if (P && !cabe(P, x, z, ax, az, hl, hw, m)) { motivos.borde = (motivos.borde || 0) + 1; return false; }
   if (bajoPuente(x, z)) return false;
+  if (k === AUTOMOTORA) { // van en ángulo: se prueba además la planta del auto girado, como lo pone el juego
+    const co = Math.cos(0.42), si = Math.sin(0.42), c = caja(x, z, ax * co - az * si, ax * si + az * co, 2.34, 0.99);
+    if ((P && !cabe(P, x, z, c.ax, c.az, c.hl, c.hw, m)) || choca(c, (q) => q.que === 'puesto' || (!!ignora && ignora(q)))) return false;
+  }
   return !choca(caja(x, z, ax, az, hl, hw), ignora);
 }
 // Filas de una lista de puestos {x, z, ax, az, fila, i}: los seguidos de una misma fila van juntos.
@@ -174,7 +178,7 @@ function junto(P, l, k) {
 }
 
 // Rejilla de filas dobles con su pasillo, alineada con `ang` (rumbo del eje del pasillo).
-function rejilla(P, l, k, ang, { pasillo = 6, max = Infinity, doble = true, m = 0.25 } = {}) {
+function rejilla(P, l, k, ang, { pasillo = 6, max = Infinity, doble = true, m = 0.08 } = {}) {
   const ux = Math.cos(ang), uz = Math.sin(ang), vx = -uz, vz = ux, L = LARGO[k], W = ANCHO[k];
   let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
   for (const [x, z] of P) { const u = x * ux + z * uz, v = x * vx + z * vz; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
@@ -271,7 +275,9 @@ for (const l of lotes) {
     if (P.length >= 4 && a > 8 && a < 32) {
       const [x, z] = l.c, ax = Math.cos(i), az = Math.sin(i), d = [x + ax * 4, z + az * 4], frente = calleCerca(d[0], d[1], 40), s = frente && Math.hypot(frente.x - d[0], frente.z - d[1]) < Math.hypot(frente.x - x, frente.z - z) ? -1 : 1;
       // el puesto ya está dibujado en OSM: vale aunque toque su pasillo
-      if (libre(null, x, z, ax * s, az * s, OTRO, (q) => q.que === 'pasillo' || q.que === 'arbol' && false)) { toma(x, z, ax * s, az * s, OTRO); l.kind = tipo(l); anota([{ x, z, ax: ax * s, az: az * s, fila: ++nFila, lote: l }], OTRO, 0); filas[filas.length - 1].k = l.kind; puestos[puestos.length - 1][3] = l.kind; }
+      // (el pasillo se perdona en la orilla, no en medio)
+      const enMedio = [...pasillos.cerca(x - 5, z - 5, x + 5, z + 5)].some((q) => capsula(q.ax, q.az, q.bx, q.bz, q.hw * 0.65).choca(caja(x, z, ax, az, 2.45, 1.08)));
+      if (!enMedio && libre(null, x, z, ax * s, az * s, OTRO, (q) => q.que === 'pasillo')) { toma(x, z, ax * s, az * s, OTRO); l.kind = tipo(l); anota([{ x, z, ax: ax * s, az: az * s, fila: ++nFila, lote: l }], OTRO, 0); filas[filas.length - 1].k = l.kind; puestos[puestos.length - 1][3] = l.kind; }
     }
   } else if (l.clase === 'parking') {
     const k = tipo(l); l.kind = k;
@@ -303,7 +309,8 @@ for (const l of lotes) {
       const [x, z] = P[i], [r, s] = P[(i + 1) % P.length], L = Math.hypot(r - x, s - z), n = Math.ceil(L / 3);
       for (let j = 0; j < n; j++) {
         const a = [x + ((r - x) * j) / n, z + ((s - z) * j) / n], b = [x + ((r - x) * (j + 1)) / n, z + ((s - z) * (j + 1)) / n], c = caja((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (r - x) / L, (s - z) / L, L / n / 2, 0.15);
-        const q = hay.choca(c, (o) => !['calle', 'pasillo', 'porton', 'cierro', 'casa'].includes(o.que));
+        const q = hay.choca(c, (o) => !['calle', 'pasillo', 'porton', 'cierro', 'casa', 'puesto'].includes(o.que));
+        if (!q) hay.pon(capsula(...a, ...b, 0.15, 'reja'));
         if (!q) { const u = extras.rejas[extras.rejas.length - 1]; if (u && u[2] === a[0] && u[3] === a[1] && u[4] === i) { u[2] = b[0]; u[3] = b[1]; } else extras.rejas.push([...a, ...b, i]); } else if (q.que === 'calle' || q.que === 'pasillo') abiertos.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (r - x) / L, (s - z) / L]);
       }
     }
