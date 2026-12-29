@@ -129,6 +129,11 @@ function descarta(p) {
   if (parte((x, z) => [...cerca(otros, x, z)].some((o) => dentro(o.p, x, z))) > 0.2) return 'bencinera o techo abierto (servicentros.js)';
   if (parte((x, z) => [...cerca(pistas, x, z)].some((o) => dentro(o.p, x, z))) > 0.15) return 'encima de una cancha o piscina';
   if (muestras(p, 0.5).filter(([x, z]) => !!nuestroEn(x, z)).length * 0.25 > 1.5) return 'contorno ya ocupado';
+  { // y al revés: lo ya puesto metido dentro de este
+    const [x0, z0, x1, z1] = caja4(p), vecinos = new Set();
+    for (let x = x0; x < x1 + REJ; x += REJ) for (let z = z0; z < z1 + REJ; z += REJ) for (const b of cerca(puestos, x, z)) vecinos.add(b);
+    for (const b of vecinos) { const q = caja4(b.p); if (q[0] < x1 && q[2] > x0 && q[1] < z1 && q[3] > z0 && (b.m ||= muestras(b.p, 0.5)).filter(([x, z]) => dentro(p, x, z)).length * 0.25 > 1.5) return 'contorno ya ocupado'; }
+  }
   if (sobreElBorde(p, 0.5, (x, z) => calzada(x, z, 0.05))) return 'sobre la calzada';
   if (parte(calzada) > 0.02) return 'sobre la calzada';
   if (parte(vereda) > 0.12) return 'sobre la vereda';
