@@ -12,7 +12,7 @@ export const GENTE = typeof location === 'undefined' || new URLSearchParams(loca
 const MAXP = 256, TX = 7, MAXI = 24000, ANCHO = NVP * 3 * 8; // personas, texeles por persona, parches a la vez, ancho de la textura de mallas
 // Triángulos de la figura de antes (cerca y lejos de 32 m): la gente nueva no pasa de `tope` veces eso.
 const VIEJA = [700, 124];
-const NIVEL = { hi: { cerca: 14, medio: 40, tope: 1.55, piso: 30000 }, lo: { cerca: 10, medio: 28, tope: 0.98, piso: 0 } };
+const NIVEL = { hi: { cerca: 14, medio: 40, tope: 1.48, piso: 12000 }, lo: { cerca: 10, medio: 28, tope: 0.98, piso: 0 } };
 // Poses (las mismas cifras en el sombreador).
 export const P = { anda: 0, fono: 1, charla: 2, espera: 3, sentado: 4, brazos: 5, barre: 6, empuja: 7, baston: 8, perro: 9, manoD: 10, manoI: 11, bici: 12 };
 
@@ -348,9 +348,9 @@ export class Gente {
         if (L.cartera) l.push(de('cartera')); if (L.bolsa) l.push(de('bolsa')); if (L.telefono && !nivel) l.push(de('telefono'));
         if (L.rol === 'baston') l.push(de('baston')); if (L.rol === 'barrendero') l.push(de('escoba'));
       }
-      if (L.mochila) l.push(de('mochila'));
-      if (L.rol === 'reparto') { l.push(de('cajon')); if (L.bici && nivel < 2) l.push(de('bici')); }
-      if (L.rol === 'coche') l.push(de('coche'));
+      if (L.mochila && nivel < 2) l.push(de('mochila'));
+      if (L.rol === 'reparto') { l.push(de(nivel < 2 ? 'cajon' : 'cajonLejos')); if (L.bici && nivel < 2) l.push(de('bici')); }
+      if (L.rol === 'coche') l.push(de(nivel < 2 ? 'coche' : 'cocheLejos'));
       if (L.rol === 'vendedor' && nivel < 2) l.push(de(L.carro ? 'carrito' : 'pano'));
       if (L.rol === 'perro' && nivel < 2) l.push(de(nivel ? 'perroLejos' : 'perro'));
       let n = 0; for (const [, k] of l) n += k; const a = new Float32Array(n); let i = 0; for (const [o, k] of l) for (let j = 0; j < k; j++) a[i++] = o + j; return a;
@@ -379,6 +379,7 @@ export class Gente {
   conduce(g, dt, J) {
     const L = g.q; if (!L) return false;
     g.latido = this.t; const V = this.vida;
+    if (g.est !== 'banca' && g.est !== 'puesto') this._separa(g, dt);
     if (g.guia) return this._deLaMano(g);
     if (g.hijo && (g.hijo.guia !== g || this.t - g.hijo.latido > 2)) g.hijo = null;
     if (L.rol === 'coche' || L.rol === 'perro' || L.rol === 'vendedor' || L.bici) { // lo que llevan no se mete en los muros
@@ -432,6 +433,14 @@ export class Gente {
     const w = m / dt; g.ciclo += (g.alto * (Math.min(1, w / 0.35) * 0.5 + 0.69 * w) - g.ciclo) * (1 - Math.exp(-dt * 7)); g.fase += (m * 6.28319) / Math.max(0.3, g.ciclo); g.v = w; g.wx = g.wz = 0;
     return true;
   }
+  // Nadie queda encima de otro: el que está muy cerca se corre de a poco, solo si por ahí se puede caminar.
+  _separa(g, dt) {
+    const G = this.vida.gente; let px = 0, pz = 0;
+    for (let k = 0; k < G.length; k++) { const o = G[k], dx = g.x - o.x, dz = g.z - o.z; if (o === g || dx > 0.44 || dx < -0.44 || dz > 0.44 || dz < -0.44) continue; const d = Math.sqrt(dx * dx + dz * dz); if (d >= 0.44) continue; const f = (0.44 - d) / Math.max(d, 0.01); px += d > 0.005 ? dx * f : 0.05; pz += dz * f; }
+    if (!px && !pz) return;
+    const l = Math.sqrt(px * px + pz * pz), m = Math.min(l, 0.7 * dt) / l, x = g.x + px * m, z = g.z + pz * m;
+    if (this.vida._en(x, z)) { g.x = x; g.z = z; }
+  }
   // El niño va al lado de quien lo lleva, un pasito atrás.
   _deLaMano(g) {
     const a = g.guia, V = this.vida;
@@ -461,8 +470,8 @@ export class Gente {
     const N = this.nivel, D = this.datos, A = this.aI.array; let n = this.n, k = 0;
     // Con mucha gente a la vista, los niveles finos se achican para no pasar del presupuesto.
     let vieja = 0; for (let i = 0; i < n; i++) vieja += VIEJA[this.d[i] < 32 ? 0 : 1];
-    const tope = Math.max(N.piso, vieja * N.tope); let c = N.cerca, m = N.medio;
-    while (this._cuesta(c, m) > tope && (c > 0 || m > 8)) { if (c > 6 || (m <= 20 && c > 0)) c -= 1; else if (m > 8) m -= 2; else c -= 1; }
+    this.vieja = vieja; const tope = Math.max(N.piso, vieja * N.tope); let c = N.cerca, m = N.medio;
+    while ((c > 0 || m > 0) && this._cuesta(c, m) > tope) { if (c > 6 || (m <= 20 && c > 0)) c -= 1; else m = Math.max(0, m - 2); }
     this.radios[0] = c; this.radios[1] = m;
     for (let i = 0; i < n; i++) {
       const g = this.q[i], L = g.q, a = this.x, d = this.d[i], o = i * TX * 4, l = L.p[d < c ? 0 : d < m ? 1 : 2];
