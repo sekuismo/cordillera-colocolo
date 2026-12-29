@@ -2,6 +2,7 @@
 // Compara lo que hay en el árbol de trabajo con otro commit, en la misma página y con la cámara quieta.
 //   node tools/pruebas_gpu/medir.mjs [--ref origin/main] [--solo terreno,centro,ciudad] [--lugares centro,maipu]
 //        [--horas 15,19.5,22] [--alturas 2,120] [--rondas 5] [--sin-tiempo] [--salida archivo.json]
+//        [--calidad lo|hi] [--foto-falsa] (textura de ruido en lugar de la foto satelital) [--capturas carpeta]
 // SwiftShader corre los sombreadores en el procesador: los tiempos solo sirven para comparar entre sí.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -28,7 +29,7 @@ pag.on('console', (m) => { if (['warning', 'error'].includes(m.type())) avisos.p
 pag.on('pageerror', (e) => avisos.push('PAGEERROR ' + e.message));
 let pendientes = 0;
 pag.on('request', () => pendientes++); pag.on('requestfinished', () => pendientes--); pag.on('requestfailed', () => pendientes--);
-await pag.goto(`http://localhost:${PUERTO}/?q=lo&sw=0`);
+await pag.goto(`http://localhost:${PUERTO}/?q=${arg('calidad', 'lo')}&sw=0`);
 await pag.waitForFunction(() => window.__juego && !document.querySelector('#start').hidden, null, { timeout: 900000, polling: 1000 });
 await pag.addScriptTag({ path: new URL('./en_pagina.js', import.meta.url).pathname });
 await pag.evaluate(({ W, H, SAT }) => window.__medir.prepara(W, H, SAT), { W, H, SAT });
