@@ -179,7 +179,10 @@ vec3 CustomToneMapping(vec3 color) {
     // Los mismos árboles, de lejos: siguen donde props.js los apaga (cerros_verde.js).
     const lejos = (props.lejos = new ArbolesLejos({ hf, env: env.uniforms, manifest, shadowTex: shadows.tex, props }));
     props.group.add(lejos.group);
-    zones.onBin = (key, d) => { d = especies.marcar(urban ? urban.filtraZona(d) : d); if (verde) d = verde.sumar(key, d); zones.luego(key, () => { if (obras) d = obras.filtraZona(d); if (cuadra) d = cuadra.filtra(d, especies.formas); d = plazaNunoa.filtra(armas.filtra(d, especies.formas), especies.formas); props.addZone(key, d); lejos.sumar(key, d); }); };
+    // Un filtro por tarea: todos seguidos pasaban de un cuadro.
+    const pasos = [(key, d) => especies.marcar(urban ? urban.filtraZona(d) : d), (key, d) => (verde ? verde.sumar(key, d) : d), (key, d) => (obras ? obras.filtraZona(d) : d), (key, d) => (cuadra ? cuadra.filtra(d, especies.formas) : d), (key, d) => armas.filtra(d, especies.formas), (key, d) => plazaNunoa.filtra(d, especies.formas), (key, d) => { props.addZone(key, d); lejos.sumar(key, d); }];
+    const sigue = (key, d, i) => { const q = pasos[i](key, d); if (i + 1 < pasos.length) { if (q === d) sigue(key, q, i + 1); else zones.luego(key, () => sigue(key, q, i + 1)); } };
+    zones.onBin = (key, d) => sigue(key, d, 0);
     zones.onDrop = (key, d) => { props.dropZone(key, d); lejos.soltar(key); };
   }
   if (data.lines.river) props.river = new RiverIndex(data.lines.river);
