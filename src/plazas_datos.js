@@ -51,3 +51,6 @@ export const azar = (x, z, k = 0) => {
   h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
+
+// materiales del sombreador (plazas.js los pinta, plazas_formas.js los pone)
+export const MAT = { LISO: 0, PASTO: 1, MAICILLO: 2, PASTELON: 3, ADOCRETO: 4, ASFALTO: 5, PARQUE: 6, AGUA: 7, REJA: 8, MURO: 9, VIDRIO: 10, FLORES: 11, HOJAS: 12, CIRCULO: 13, MADERA: 14 };

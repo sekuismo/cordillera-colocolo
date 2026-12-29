@@ -7,8 +7,8 @@ const { azar } = F;
 
 export const PASO_V = 12; // x, y, z, nx, ny, nz, material, r, g, b, luz o brillo, u, v → ver `_v`
 export const ANCHO_V = 13;
-// materiales del sombreador
-export const LISO = 0, PASTO = 1, MAICILLO = 2, PASTELON = 3, ADOCRETO = 4, ASFALTO = 5, PARQUE = 6, AGUA = 7, REJA = 8, MURO = 9, VIDRIO = 10, FLORES = 11, HOJAS = 12, CIRCULO = 13, MADERA = 14;
+const { LISO, PASTO, MAICILLO, PASTELON, ADOCRETO, ASFALTO, PARQUE, AGUA, REJA, MURO, VIDRIO, FLORES, HOJAS, CIRCULO, MADERA } = F.MAT;
+export { LISO };
 const SUELO_DE = [MAICILLO, PASTELON, ADOCRETO, ASFALTO];
 
 const HORMIGON = [0.33, 0.31, 0.27], SOLERILLA = [0.36, 0.34, 0.30], FIERRO = [0.035, 0.048, 0.042], VERDE_F = [0.028, 0.085, 0.055], NEGRO = [0.018, 0.018, 0.02];

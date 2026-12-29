@@ -9,8 +9,11 @@ import { Trozos } from './canchas.js';
 import { turno } from './turno.js';
 import { escribe } from './servicentros.js';
 import * as F from './plazas_datos.js';
-import { amuebla, enPoli, distLinea } from './plazas_armado.js';
-import * as G from './plazas_formas.js';
+
+// el armado y las formas se piden recién al jugar
+let amuebla, enPoli, G;
+export const carga = () => Promise.all([import('./plazas_armado.js'), import('./plazas_formas.js')]).then(([a, f]) => { ({ amuebla, enPoli } = a); G = f; });
+const MAT = F.MAT;
 
 const TEJA = 32, CUADRO = 128, BUSCA = 16, PLAZO = 2, MOVER = 6, LEJOS_ORIGEN = 1500; // m, ms por cuadro, m
 // [completo, simple, solo muros y rejas] en m; [calidad alta, liviana]
@@ -36,65 +39,65 @@ float ruido(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * 
 float junta(float x, float paso, float g) { float d = abs(fract(x / paso + 0.5) - 0.5) * paso, w = fwidth(x) + 1e-4; return clamp((g - d) / w + 0.5, 0.0, 1.0) * (1.0 - smoothstep(paso * 0.15, paso * 0.5, w)); }
 void main() {
   int k = vMat; float dist = length(vRel);
-  bool suelo = k >= ${G.PASTO} && k <= ${G.PARQUE} || k == ${G.CIRCULO};
+  bool suelo = k >= ${MAT.PASTO} && k <= ${MAT.PARQUE} || k == ${MAT.CIRCULO};
   // lo pegado al terreno gana la profundidad por unos centímetros (más de lejos); lo demás va un pelo más adelante que el suelo
-  float sesgo = k == ${G.PASTO} || k == ${G.PARQUE} ? 0.06 + 0.006 * vW : suelo ? 0.08 + 0.007 * vW : 0.09 + 0.0075 * vW;
-  if (k == ${G.MAICILLO} && vCol.r > 0.5) sesgo = 0.06 + 0.006 * vW; // explanada (suelo entero de maicillo)
+  float sesgo = k == ${MAT.PASTO} || k == ${MAT.PARQUE} ? 0.06 + 0.006 * vW : suelo ? 0.08 + 0.007 * vW : 0.09 + 0.0075 * vW;
+  if (k == ${MAT.MAICILLO} && vCol.r > 0.5) sesgo = 0.06 + 0.006 * vW; // explanada (suelo entero de maicillo)
   gl_FragDepth = log2(max(1e-6, 1.0 + max(vW - sesgo, 0.05))) * uLogF * 0.5;
   float px = max(fwidth(vXZ.x), fwidth(vXZ.y)), fino = 1.0 - smoothstep(0.015, 0.05, px), medio = 1.0 - smoothstep(0.1, 0.4, px);
   vec3 col = vCol;
   float grano = (ruido(vXZ * 34.0) - 0.5) * fino + (ruido(vXZ * 7.0) - 0.5) * medio * 0.7;
-  if (k == ${G.PASTO} || k == ${G.PARQUE}) { // pasto a medio secar con peladeros de tierra; en los parques, más parejo
-    float parejo = k == ${G.PARQUE} ? 1.0 : 0.0, mata = ruido(vXZ * 1.9);
+  if (k == ${MAT.PASTO} || k == ${MAT.PARQUE}) { // pasto a medio secar con peladeros de tierra; en los parques, más parejo
+    float parejo = k == ${MAT.PARQUE} ? 1.0 : 0.0, mata = ruido(vXZ * 1.9);
     float seco = smoothstep(0.3, 0.75, ruido(vXZ * 0.23) * 0.75 + ruido(vXZ * 0.9) * 0.35);
     col = mix(mix(vec3(0.046, 0.066, 0.022), vec3(0.090, 0.106, 0.038), mata), vec3(0.178, 0.148, 0.070), seco * (0.88 - 0.45 * parejo));
     col *= 1.0 + 1.3 * grano + 0.55 * (ruido(vXZ * vec2(61.0, 57.0)) - 0.5) * fino;
     float pelado = smoothstep(0.62, 0.74, ruido(vXZ * 0.31 + 17.0) * 0.72 + ruido(vXZ * 1.4) * 0.28 + 0.04 * seco - 0.09 * parejo);
     col = mix(col, vec3(0.215, 0.150, 0.095) * (1.0 + 0.6 * grano), pelado);
-  } else if (k == ${G.MAICILLO}) { // arena gruesa rojiza
+  } else if (k == ${MAT.MAICILLO}) { // arena gruesa rojiza
     col = vec3(0.315, 0.170, 0.100) * (1.0 + 0.75 * grano + 0.3 * (ruido(vXZ * 0.4) - 0.5));
     col = mix(col, vec3(0.42, 0.30, 0.21), step(0.82, ruido(vXZ * 23.0)) * fino * 0.7);
     col = mix(col, vec3(0.19, 0.11, 0.07), step(0.84, ruido(vXZ * 29.0 + 5.0)) * fino * 0.7);
-  } else if (k == ${G.PASTELON}) { // pastelones de 50 cm
+  } else if (k == ${MAT.PASTELON}) { // pastelones de 50 cm
     col = vec3(0.245, 0.232, 0.205) * (1.0 + 0.16 * (azar(floor(vUv / 0.5)) - 0.5) + 0.3 * grano + 0.2 * (ruido(vXZ * 0.3) - 0.5));
     col *= 1.0 - 0.42 * max(junta(vUv.x, 0.5, 0.008), junta(vUv.y, 0.5, 0.008));
-  } else if (k == ${G.ADOCRETO}) { // adoquines de cemento trabados, gris y colorado
+  } else if (k == ${MAT.ADOCRETO}) { // adoquines de cemento trabados, gris y colorado
     vec2 q = vec2(vUv.x + step(0.5, fract(vUv.y / 0.2)) * 0.1, vUv.y);
     float h = azar(floor(q / vec2(0.2, 0.1))), rojo = step(0.5, azar(floor(vXZ / 40.0)));
     col = mix(vec3(0.215, 0.20, 0.18), vec3(0.245, 0.115, 0.075), rojo) * (1.0 + 0.32 * (h - 0.5) * (1.0 - smoothstep(0.05, 0.12, px)) + 0.35 * grano);
     col *= 1.0 - 0.38 * max(junta(q.x, 0.2, 0.006), junta(q.y, 0.1, 0.006));
-  } else if (k == ${G.ASFALTO}) col = vec3(0.07, 0.069, 0.067) * (1.0 + 0.8 * grano + 0.2 * (ruido(vXZ * 0.2) - 0.5));
-  else if (k == ${G.CIRCULO}) { // anillos de baldosa: claro, con una franja colorada al borde y en el medio
+  } else if (k == ${MAT.ASFALTO}) col = vec3(0.07, 0.069, 0.067) * (1.0 + 0.8 * grano + 0.2 * (ruido(vXZ * 0.2) - 0.5));
+  else if (k == ${MAT.CIRCULO}) { // anillos de baldosa: claro, con una franja colorada al borde y en el medio
     float r = length(vUv), a = atan(vUv.y, vUv.x), anillo = floor(r / 0.55);
     float rojo = step(0.5, mod(anillo + 1.0, 4.0) / 3.0) * step(2.5, mod(anillo, 4.0));
     col = mix(vec3(0.255, 0.24, 0.21), vec3(0.26, 0.115, 0.07), rojo) * (1.0 + 0.3 * grano + 0.14 * (azar(vec2(anillo, floor(a * max(anillo, 1.0) * 1.6))) - 0.5));
     col *= 1.0 - 0.35 * max(junta(r, 0.55, 0.01), junta(a * (anillo + 0.5) * 0.55, 0.45, 0.008) * step(0.55, r));
-  } else if (k == ${G.REJA}) { // barrotes y dos largueros; u: metros a lo largo, v: alto
+  } else if (k == ${MAT.REJA}) { // barrotes y dos largueros; u: metros a lo largo, v: alto
     float alto = vLuz * 4.0, fw = fwidth(vUv.x), travesano = step(abs(vUv.y - alto + 0.08), 0.035) + step(abs(vUv.y - 0.14), 0.035);
     if (travesano < 0.5) {
       if (fw < 0.07) { if (fract(vUv.x / 0.14) > 0.16) discard; }
       else if (mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 0.5 || mod(floor(gl_FragCoord.y), 2.0) < 0.5) discard;
     }
-  } else if (k == ${G.MURO}) {
+  } else if (k == ${MAT.MURO}) {
     col *= 0.9 + 0.2 * ruido(vec2(vUv.x * 0.7, vUv.y * 1.3) + vXZ * 0.3);
     col *= 1.0 - 0.3 * (1.0 - smoothstep(0.1, 0.45, vUv.y + 0.2 * ruido(vUv * 3.0))) * step(0.001, abs(vUv.x) + abs(vUv.y)); // salpicado al pie
-  } else if (k == ${G.HOJAS}) col *= 0.55 + 0.9 * mix(0.5, ruido(vXZ * 13.0 + vRel.y * 17.0), 1.0 - smoothstep(0.03, 0.1, px)) + 0.3 * (ruido(vXZ * 3.0 + vRel.y * 4.0) - 0.5);
-  else if (k == ${G.FLORES}) {
+  } else if (k == ${MAT.HOJAS}) col *= 0.55 + 0.9 * mix(0.5, ruido(vXZ * 13.0 + vRel.y * 17.0), 1.0 - smoothstep(0.03, 0.1, px)) + 0.3 * (ruido(vXZ * 3.0 + vRel.y * 4.0) - 0.5);
+  else if (k == ${MAT.FLORES}) {
     vec2 c = floor(vUv / 0.16); float h = azar(c);
     vec3 flor = h < 0.25 ? vec3(0.55, 0.03, 0.03) : h < 0.4 ? vec3(0.65, 0.45, 0.02) : h < 0.5 ? vec3(0.6, 0.58, 0.55) : vec3(0.04, 0.10, 0.025) * (0.6 + h);
     col = mix(mix(vec3(0.075, 0.075, 0.03), flor, step(length(fract(vUv / 0.16) - 0.5), 0.42)), vec3(0.11, 0.09, 0.045), smoothstep(0.03, 0.09, px));
-  } else if (k == ${G.MADERA}) col *= 0.82 + 0.36 * ruido(vec2(vXZ.x + vXZ.y, vRel.y * 9.0) * 6.0);
+  } else if (k == ${MAT.MADERA}) col *= 0.82 + 0.36 * ruido(vec2(vXZ.x + vXZ.y, vRel.y * 9.0) * 6.0);
   else if (!suelo) col *= 1.0 + 0.14 * grano;
   vec3 N = normalize(vN); if (dot(N, vRel) > 0.0) N = -N;
   if (suelo) N = vec3(0.0, 1.0, 0.0);
   float shade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * (suelo ? sombraSuelo(vRel) : sombraDe(vRel));
   vec3 amb = suelo ? uAmbient * cieloDe(vRel) : mix(uAmbient, vec3(dot(uAmbient, vec3(0.333))), 0.6) * (0.95 + 0.25 * N.y);
-  float dif = max(dot(N, uSunDir), 0.0); if (k == ${G.HOJAS}) dif = 0.6 * dif + 0.25;
+  float dif = max(dot(N, uSunDir), 0.0); if (k == ${MAT.HOJAS}) dif = 0.6 * dif + 0.25;
   vec3 c = col * (uSunColor * dif * shade + amb);
-  if (k == ${G.AGUA}) { vec3 V = vRel / dist, r = reflect(V, vec3(0.0, 1.0, 0.0)); c = mix(vec3(0.02, 0.05, 0.05), skyColor(vec3(r.x, abs(r.y), r.z)), 0.25); }
+  if (k == ${MAT.AGUA}) { vec3 V = vRel / dist, r = reflect(V, vec3(0.0, 1.0, 0.0)); c = mix(vec3(0.02, 0.05, 0.05), skyColor(vec3(r.x, abs(r.y), r.z)), 0.25); }
   float noche = clamp((0.156 - uSunDir.y) / 0.19, 0.0, 1.0);
-  if (k == ${G.VIDRIO}) c = mix(c, vec3(2.3, 1.95, 1.45), noche);
-  else if (k != ${G.REJA}) c += col * vec3(1.0, 0.82, 0.55) * vLuz * noche * 1.5; // la luz de los faroles en el suelo
+  if (k == ${MAT.VIDRIO}) c = mix(c, vec3(2.3, 1.95, 1.45), noche);
+  else if (k != ${MAT.REJA}) c += col * vec3(1.0, 0.82, 0.55) * vLuz * noche * 1.5; // la luz de los faroles en el suelo
   c = applyFog(c, cameraPosition.y, vRel, dist);
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
@@ -151,7 +154,7 @@ export class Plazas {
     this.halos.frustumCulled = false; this.halos.visible = false; this.halos.matrixAutoUpdate = false;
     this.sol = env.uSunDir;
     this.group = new THREE.Group(); this.group.name = 'plazas'; this.group.add(this.trozos.malla, this.halos);
-    this.M = new G.Molde();
+    this.M = null; this.pidiendo = null;
     this.zonas = new Map(); this.cuadros = new Map(); this.tejas = new Map(); this.hechas = new Set(); this.solidos = new Map(); this.faroles = new Map(); this.suelos = new Map();
     this.cola = []; this.porPreparar = []; this.obra = null; this.cx = this.cz = this.ox = this.oz = 1e9; this.cambio = false; this.halosViejos = false; this.cuando = 0;
     this.omite = null; this.veredas = null; this.calles = null; this.canchas = null; this.estac = null; this.rieles = null; this.alLlegar = null;
@@ -267,7 +270,7 @@ export class Plazas {
   // parten en cuatro y lo que queda encima de calzada, vereda o piscina no se pone.
   *_suelo(M, t, e, nivel) {
     const o = e.o, lado = nivel === 0 ? 2 : 8, minimo = nivel === 0 ? 1 : 2, x0 = t.i * TEJA, z0 = t.j * TEJA, hf = this.hf;
-    const mat = o.explanada ? G.MAICILLO : o.clase === F.PARQUE ? G.PARQUE : G.PASTO, col = o.explanada ? LUZ : [0, 0, 0], alza = o.marcas & F.ADENTRO ? 0.028 : 0.018;
+    const mat = o.explanada ? MAT.MAICILLO : o.clase === F.PARQUE ? MAT.PARQUE : MAT.PASTO, col = o.explanada ? LUZ : [0, 0, 0], alza = o.marcas & F.ADENTRO ? 0.028 : 0.018;
     const alturas = new Map(), luces = new Map(), huecos = new Map();
     const llave = (x, z) => Math.round((x - x0) * 64) * 4096 + Math.round((z - z0) * 64);
     const alto = (x, z) => { const k = llave(x, z); let v = alturas.get(k); if (v === undefined) alturas.set(k, (v = hf.height(x, z, true) + alza)); return v; };
@@ -306,7 +309,7 @@ export class Plazas {
     const sobre = (x, z) => { const q = this.calles && this.calles.nearest(x, z, 14); return (!!q && q.d < q.hw + 0.1) || !!(this.veredas && this.veredas.en(x, z)); };
     const ctxDe = (o) => ({ y, luz, sobre, nivel, lugar: o.lugar, otros: o.senderos, circulo: o.circulo, nombre: o.nombre, escribe: (mm, texto, h, punto, col, l) => {
       const tmp = []; escribe(tmp, texto, h, punto, col, 0, 1.45);
-      for (let i = 0; i < tmp.length; i += 10) mm._v(tmp[i], tmp[i + 1], tmp[i + 2], tmp[i + 3], tmp[i + 4], tmp[i + 5], G.LISO, col, 0.25, 0, 0);
+      for (let i = 0; i < tmp.length; i += 10) mm._v(tmp[i], tmp[i + 1], tmp[i + 2], tmp[i + 3], tmp[i + 4], tmp[i + 5], MAT.LISO, col, 0.25, 0, 0);
     } });
     let n = 0, ctx = null, de = null;
     for (const q of t.tramos) {
@@ -342,7 +345,7 @@ export class Plazas {
       const v = k + i;
       P[v * 3] = a[j]; P[v * 3 + 1] = a[j + 1]; P[v * 3 + 2] = a[j + 2];
       N[v * 4] = a[j + 3] * 127; N[v * 4 + 1] = a[j + 4] * 127; N[v * 4 + 2] = a[j + 5] * 127; N[v * 4 + 3] = a[j + 6];
-      C[v * 4] = Math.sqrt(a[j + 7]) * 255; C[v * 4 + 1] = Math.sqrt(a[j + 8]) * 255; C[v * 4 + 2] = Math.sqrt(a[j + 9]) * 255; C[v * 4 + 3] = a[j + 6] === G.REJA ? (a[j + 10] / 4) * 255 : Math.min(1, a[j + 10]) * 255;
+      C[v * 4] = Math.sqrt(a[j + 7]) * 255; C[v * 4 + 1] = Math.sqrt(a[j + 8]) * 255; C[v * 4 + 2] = Math.sqrt(a[j + 9]) * 255; C[v * 4 + 3] = a[j + 6] === MAT.REJA ? (a[j + 10] / 4) * 255 : Math.min(1, a[j + 10]) * 255;
       U[v * 2] = a[j + 11]; U[v * 2 + 1] = a[j + 12];
     }
     T.sube(k, n);
@@ -351,6 +354,7 @@ export class Plazas {
   // ---------- cada cuadro ----------
   update(camera) {
     if (!this.index) return;
+    if (!this.M) { this.pidiendo ||= carga().then(() => { this.M = new G.Molde(); this.cambio = true; }).catch((e) => { console.warn('[plazas]', e); this.pidiendo = null; }); return; }
     const x = camera.position.x, z = camera.position.z, t0 = performance.now();
     this.alto.value = window.innerHeight;
     this.halos.visible = this.sol.value.y < 0.156 && this.halos.geometry.instanceCount > 0;

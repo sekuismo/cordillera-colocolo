@@ -44,6 +44,7 @@ for (const s of sitios) {
     J.terrain.update(c); J.roadside.update(c); J.objetos?.update(c); J.props.update(c, 0); J.sombras?.update(J.renderer, c);
     if (J.cat.root) J.cat.root.visible = false;
     if (J.vida) J.vida.group.visible = false;
+    J.renderer.setPixelRatio(1); J.renderer.setSize(innerWidth, innerHeight, false); // el juego baja la resolución si va lento
     J.renderer.render(J.scene, c);
     return J.renderer.domElement.toDataURL('image/png');
   }, s);

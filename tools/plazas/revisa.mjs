@@ -30,10 +30,25 @@ if (parte === null) {
   for (const o of lugares) for (let i = Math.floor((o.x0 - 8) / G); i <= Math.floor((o.x1 + 8) / G); i++) for (let j = Math.floor((o.z0 - 8) / G); j <= Math.floor((o.z1 + 8) / G); j++) grilla.add(i + ',' + j);
   const W = await mundo(repo, huella, (x, z) => grilla.has(Math.floor(x / G) + ',' + Math.floor(z / G))), { O, toca } = W;
   const THREE = await import('three');
-  const { Plazas } = await import(pathToFileURL(path.join(repo, 'src/plazas.js')).href);
+  const { Plazas, carga } = await import(pathToFileURL(path.join(repo, 'src/plazas.js')).href); await carga();
   // las calles de verdad y las veredas, como las pregunta el juego
   const calles = { nearest(x, z) { let m = null; for (const s of O.calles.en(x, z)) { if (!s.calle) continue; const d = W.aTramo(x, z, s.ax, s.az, s.bx, s.bz); if (!m || d - s.hw < m.d - m.hw) m = { d, hw: s.hw }; } return m; } };
   const juego = { calles, veredas: { en: (x, z) => O.vereda(x, z) }, canchas: { ocupado: (x, z) => W.enCancha(x, z, 0) }, estac: { ocupado: (x, z) => W.enEstac(x, z, 0) }, rieles: { arbol: (x, z) => W.enVia(x, z) }, omite: null };
+
+  function entra(o, paredes) {
+    const P = 0.3, x0 = o.x0 - 3, z0 = o.z0 - 3, n = Math.ceil((o.x1 - o.x0 + 6) / P), m = Math.ceil((o.z1 - o.z0 + 6) / P), G2 = new Uint8Array(n * m);
+    for (const l of paredes) for (let k = 2; k < l.p.length; k += 2) {
+      const ax = l.p[k - 2], az = l.p[k - 1], bx = l.p[k], bz = l.p[k + 1], R = 0.33 + (l.tipo === F.MURO ? 0.15 : 0.05);
+      for (let i = Math.max(0, Math.floor((Math.min(ax, bx) - R - x0) / P)); i <= Math.min(n - 1, Math.ceil((Math.max(ax, bx) + R - x0) / P)); i++) for (let j = Math.max(0, Math.floor((Math.min(az, bz) - R - z0) / P)); j <= Math.min(m - 1, Math.ceil((Math.max(az, bz) + R - z0) / P)); j++) if (W.aTramo(x0 + i * P, z0 + j * P, ax, az, bx, bz) < R) G2[i * m + j] = 1;
+    }
+    const pila = [], pon = (i, j) => { if (i >= 0 && j >= 0 && i < n && j < m && !G2[i * m + j]) { G2[i * m + j] = 2; pila.push(i * m + j); } };
+    for (let i = 0; i < n; i++) { pon(i, 0); pon(i, m - 1); } for (let j = 0; j < m; j++) { pon(0, j); pon(n - 1, j); }
+    while (pila.length) { const k = pila.pop(), i = (k / m) | 0, j = k % m; pon(i + 1, j); pon(i - 1, j); pon(i, j + 1); pon(i, j - 1); }
+    // adentro: a más de 2 m del contorno, o el medio si es muy angosto
+    let adentro = 0, llega = 0;
+    for (let i = 0; i < n; i += 3) for (let j = 0; j < m; j += 3) if (enPoli(o.p, x0 + i * P, z0 + j * P) && G2[i * m + j] !== 1) { adentro++; if (G2[i * m + j] === 2) llega++; }
+    return !adentro || llega / adentro > 0.5;
+  }
 
   const suma = {}, choques = {}, ejemplos = [], mas = (k, n = 1) => (suma[k] = (suma[k] || 0) + n);
   const choca = (que, con, x, z) => { if (!con) return false; const k = que + ' en ' + con; choques[k] = (choques[k] || 0) + 1; if (ejemplos.length < 4) ejemplos.push(`${k}: ${x.toFixed(1)}, ${z.toFixed(1)}`); return true; };
@@ -77,6 +92,9 @@ if (parte === null) {
         }
       }
     }
+    // nadie queda afuera: con reja o muro, desde fuera tiene que poder llegarse adentro (cuerpo de 33 cm de radio)
+    const paredes = lineas.filter((l) => l.tipo === F.MURO || l.tipo === F.REJA);
+    if (paredes.length) { mas('lugares con reja o muro'); if (entra(o, paredes)) mas('… a los que se puede entrar'); else choca('encierro', 'sin entrada', o.x0, o.z0); }
     if (o.marcas & F.SIN_SUELO) continue;
     // el suelo: se arma como en el juego (cerca) y ningún triángulo puede caer en la calzada ni en un cementerio
     const yo = Object.assign(Object.create(Plazas.prototype), juego, { hf: { height: () => 0 }, faroles: new Map(), tejas: new Map(), stats: {}, solidos: new Map() });
