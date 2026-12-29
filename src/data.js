@@ -58,7 +58,9 @@ export async function loadAll(manifest, quality, onProgress) {
 
   const worker = new Worker(new URL('./worker.js', import.meta.url));
   const pending = new Map(); let seq = 0;
-  worker.onmessage = ({ data }) => {
+  // La cobertura de suelo se decodifica en un worker aparte, a la vez que el relieve.
+  const workerSuelo = new Worker(new URL('./worker.js', import.meta.url));
+  worker.onmessage = workerSuelo.onmessage = ({ data }) => {
     const p = pending.get(data.id); if (!p) return;
     if (data.progress !== undefined) return report(p.file, data.progress);
     pending.delete(data.id);
@@ -67,7 +69,7 @@ export async function loadAll(manifest, quality, onProgress) {
   const pide = (type, file, nombre, extra) => new Promise((resolve, reject) => {
     const id = ++seq; pending.set(id, { resolve, reject, file });
     const url = new URL(nombre, base).href; pedidosWorker.push(url);
-    worker.postMessage({ id, type, url, ...extra });
+    (type === 'suelo' ? workerSuelo : worker).postMessage({ id, type, url, ...extra });
   });
   // Primero el archivo empaquetado (src/paquete.js), si lo hay; si falta o el worker es anterior, el original.
   const viaWorker = async (type, file, extra = {}) => {
@@ -88,7 +90,7 @@ export async function loadAll(manifest, quality, onProgress) {
   const extras = Promise.all([optional('pistas.json'), optional('pistas_ski.json'), optional('superficie.json'),
     fetch(new URL(`rasante_${quality.tier}.bin`, base)).then(async (r) => r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null),
     fetch(new URL('hormigon.bin', base)).then(async (r) => r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : null).catch(() => null),
-    fetch(new URL(tier.land, base)).then(async (r) => { if (!r.ok) throw new Error(`${tier.land}: HTTP ${r.status}`); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }),
+    viaWorker('suelo', tier.land),
     optional('aguas.json'), manifest.infra ? optional(manifest.infra) : null, manifest.skyline ? optional(manifest.skyline) : null, manifest.paisaje ? optional(manifest.paisaje) : null]);
   // Zonas urbanas a nivel de calle (opcionales; manifest.urban es un archivo o una lista). Traen el suelo corregido, que
   // tiene que entrar al decodificar el DEM. La que no carga se omite.
@@ -104,8 +106,8 @@ export async function loadAll(manifest, quality, onProgress) {
     fetch(new URL(manifest.labels, base)).then((r) => r.json()),
   ]);
   for (const s of await streetsP) Object.assign(lines, s); // calles menores: mismas estructuras, otras clases
-  worker.terminate();
   const [pistas, ski, superficie, terr, horm, landBuffer, aguas, infra, skyline, paisaje] = await extras;
+  worker.terminate(); workerSuelo.terminate();
   // Pistas declaradas en OSM de las vías de más de 10 m (opcional). Va por índice de polilínea: si los binarios cambian, se ignora.
   for (const [n, p] of Object.entries(pistas || {})) if (lines[n] && lines[n].types.length === p.n) lines[n].pistas = p.v;
   // Pistas de esquí pisadas (opcional; tools/pistas_ski.py): [ancho m, x0, z0, dx, dz…] en decímetros. Entran como una clase más de líneas.

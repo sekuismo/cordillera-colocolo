@@ -3,6 +3,7 @@
 // los nombres de OpenStreetMap ya los pone signs.js, y donde hay uno aquí no se repite el letrero ni se tapa. El muro no se
 // guarda: se calcula cada vez sobre lo que esté dibujado (urban.js, casas de props.js, torres de city.js o teselas), y el frente
 // se encaja en sus vanos para no cortar ventanas. Todo sale de un atlas fijo y una sola malla instanciada.
+import { pideDespues } from './boton.js';
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { HITOS } from './city.js';
@@ -183,7 +184,7 @@ export class Comercios {
     }
     // Se anota qué letreros con nombre puso signs.js, para no repetirlos ni taparlos.
     signs.alArmar = () => { this.nombres = signs.quien; this.nv++; };
-    fetch(new URL('../data/comercios.json', import.meta.url)).then((r) => r.json()).then(({ tipos, p }) => {
+    pideDespues(new URL('../data/comercios.json', import.meta.url)).then((r) => r.json()).then(({ tipos, p }) => {
       let n = 0; const pinta = (k, color, toldo) => { tex.image.color(n, k, color, toldo); return n++; };
       this.locales = p.map(([x, z, t, color, toldo]) => ({ x, z, k: t < 0 ? 'neutro' : tipos[t], foto: color ? pinta(tipos[t], color) : -1, tela: toldo ? pinta(tipos[t], toldo, true) : -1 }));
       tex.needsUpdate = true; this.sig = '';
