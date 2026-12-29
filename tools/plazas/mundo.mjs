@@ -80,6 +80,39 @@ export async function mundo(repo, huella, cerca) { // cerca(x, z): ¿importa lo 
   globalThis.fetch = real;
   const enVia = (x, z) => rieles.arbol(x, z) || aero.arbol(x, z, 2);
 
+  // edificios de uso público (equipamiento.js): planta, reja, frente de la entrada y palos
+  const { leerZona } = await imp('equipamiento.js'), equipos = new Rejilla();
+  for (const [[i, j], f] of zonas('equip')) for (const o of leerZona(JSON.parse(zlib.gunzipSync(fs.readFileSync(f))), i, j).obj) {
+    const xs = o.P.map((q) => q[0]), zs = o.P.map((q) => q[1]);
+    equipos.pon({ p: o.P.flat() }, Math.min(...xs) - 3, Math.min(...zs) - 3, Math.max(...xs) + 3, Math.max(...zs) + 3);
+    const rayas = [...(o.reja || []).map((s) => [...s, 0.4])];
+    if (o.main) { const d = o.puerta; rayas.push([d.x, d.z, d.x + d.nx * 12, d.z + d.nz * 12, d.w / 2]); }
+    for (const q of [...o.mastiles, o.spire, o.antena, o.totem && [o.totem.x, o.totem.z]]) if (q) rayas.push([q[0], q[1], q[0], q[1], 1]);
+    for (const [ax, az, bx, bz, r] of rayas) equipos.pon({ s: [ax, az, bx, bz], r }, Math.min(ax, bx) - 4, Math.min(az, bz) - 4, Math.max(ax, bx) + 4, Math.max(az, bz) + 4);
+  }
+  const enEquipo = (x, z, m = 0) => equipos.en(x, z).some((q) => {
+    if (q.s) return aTramo(x, z, ...q.s) < q.r + m;
+    if (enPoli(q.p, x, z)) return true;
+    for (let i = 0, j = q.p.length - 2; m && i < q.p.length; j = i, i += 2) if (aTramo(x, z, q.p[j], q.p[j + 1], q.p[i], q.p[i + 1]) < m) return true;
+    return false;
+  });
+  // estacionamientos (estacionamientos.js): puestos, rejas, casetas y letreros
+  const E = await imp('estacionamientos_datos.js'), estac = new Rejilla();
+  for (const [[i, j], f] of zonas('estacionamientos')) {
+    const { filas, cosas } = E.leer(gz(f), i, j);
+    for (const q of filas) { const r = E.ANCHO[q.k] * q.n + E.LARGO[q.k] + 4; estac.pon(q, q.x - r, q.z - r, q.x + r, q.z + r); }
+    const rayas = [...(cosas.rejas || []), ...(cosas.banderas || []), ...[...(cosas.casetas || []), ...(cosas.letreros || []), ...(cosas.pes || [])].map((q) => [q[0], q[1], q[0], q[1]])];
+    for (const s of rayas) estac.pon({ s }, Math.min(s[0], s[2]) - 3, Math.min(s[1], s[3]) - 3, Math.max(s[0], s[2]) + 3, Math.max(s[1], s[3]) + 3);
+  }
+  const enEstac = (x, z, m = 0) => estac.en(x, z).some((f) => {
+    if (f.s) return aTramo(x, z, ...f.s) < 0.6 + m;
+    const dx = x - f.x, dz = z - f.z, v = dx * f.ax + dz * f.az, u = dz * f.ax - dx * f.az, W = E.ANCHO[f.k], L = E.LARGO[f.k];
+    return u > -W / 2 - 0.3 - m && u < W * (f.n - 0.5) + 0.3 + m && v > -L / 2 - (f.b & E.PASILLO ? 3 : 0) - m && v < L / 2 + 0.3 + m;
+  });
+  // los cementerios los hace otro módulo: dentro de su contorno no va nada de las plazas
+  const cementerios = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(repo, 'tools/plazas/plazas.json.gz')))).cementerio.map((c) => c.p.flat());
+  const enCementerio = (x, z) => cementerios.some((p) => enPoli(p, x, z));
+
   const enTronco = (x, z, m = 0) => troncos.en(x, z).some((q) => Math.hypot(x - q[0], z - q[1]) < RADIO_TRONCO + m);
   // ¿El disco de radio m en (x, z) toca algo? Devuelve el nombre de lo que toca (para la revisión) o ''.
   const toca = (x, z, m = 0) => {
@@ -93,7 +126,10 @@ export async function mundo(repo, huella, cerca) { // cerca(x, z): ¿importa lo 
     if (enVia(x, z)) return 'vía o andén';
     if (O.cierro(x, z, m)) return 'cierro';
     if (O.urbano(x, z)) return 'centro (urban.js)';
+    if (enEquipo(x, z, m)) return 'edificio de uso público';
+    if (enEstac(x, z, m)) return 'estacionamiento';
+    if (enCementerio(x, z)) return 'cementerio';
     return '';
   };
-  return { O, toca, enCancha, enMonumento, enMueble, enTronco, enVia, canchas, piscinas, monumentos, C, aTramo, Rejilla };
+  return { O, toca, enEquipo, enEstac, enCementerio, enCancha, enMonumento, enMueble, enTronco, enVia, canchas, piscinas, monumentos, C, aTramo, Rejilla };
 }

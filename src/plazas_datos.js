@@ -5,19 +5,19 @@
 //   z x, z z del origen (cuartos de metro desde la esquina de la zona)
 //   contorno: varint n, n × (z dx, z dz), cada uno desde el anterior
 //   líneas (senderos, calles, agua, setos del mapa): varint n, n × (u8 tipo, u8 ancho dm, contorno)
-//   cosas que vienen del mapa (portada, letrero, techos, baños…): varint n, n × (u8 tipo, z dx, z dz, u8 rumbo, u8 variante, [varint largo dm, varint ancho dm])
+//   cosas que vienen del mapa (letrero, techos, baños…): varint n, n × (u8 tipo, z dx, z dz, u8 rumbo, u8 variante, [varint largo dm, varint ancho dm])
 //   respuestas: varint n, ceil(n / 8) bytes. Un bit por cada «¿cabe aquí?» de plazas_armado.js, en su orden.
 export const ZONA = 4096, Q = 4; // m, unidades por metro
 // clase de lugar
-export const PLAZA = 0, PARQUE = 1, CEMENTERIO = 2, CAMPOSANTO = 3; // CAMPOSANTO: cementerio parque
+export const PLAZA = 0, PARQUE = 1;
 // marcas
 export const NOMBRE = 1, SUPUESTO = 2, SIN_SUELO = 4, CON_MURO = 8, CON_REJA = 16, ADENTRO = 32; // ADENTRO: está dentro de otro lugar
 // líneas
-export const MAICILLO = 0, PASTELON = 1, ADOCRETO = 2, ASFALTO = 3, MURO = 4, REJA = 5, SETO = 6, BOLARDOS = 7, AGUA = 8, CALLE = 9; // CALLE: no se dibuja
+export const MAICILLO = 0, PASTELON = 1, ADOCRETO = 2, ASFALTO = 3, MURO = 4, REJA = 5, SETO = 6, BOLARDOS = 7, AGUA = 8, HOYO = 9; // HOYO: ahí este lugar no pinta suelo (cementerio u otro lugar adentro)
 // cosas
-export const FAROL = 0, BANCA = 1, BASURERO = 2, ARBUSTO = 3, MACETERO = 4, MEDIDOR = 5, LETRERO = 6, CIPRES = 7, BEBEDERO = 8, MESA = 9, CIRCULO = 10, PORTADA = 11;
+export const FAROL = 0, BANCA = 1, BASURERO = 2, ARBUSTO = 3, MACETERO = 4, MEDIDOR = 5, LETRERO = 6, BEBEDERO = 8, MESA = 9, CIRCULO = 10;
 // desde aquí llevan largo y ancho (rectángulo centrado, con el largo en la dirección del rumbo)
-export const ESCANO = 20, TECHO = 21, BANO = 22, CANTERO = 23, PABELLON = 24, MAUSOLEOS = 25, TUMBAS = 26, LAPIDAS = 27;
+export const ESCANO = 20, TECHO = 21, BANO = 22, CANTERO = 23;
 export const conMedidas = (t) => t >= ESCANO;
 
 export function leer(buf, ix, iz) {

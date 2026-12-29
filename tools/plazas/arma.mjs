@@ -1,4 +1,4 @@
-// data/plazas/<zona>.bin: lo que va dentro de cada plaza, parque y cementerio. Desde la raíz:
+// data/plazas/<zona>.bin: lo que va dentro de cada plaza y parque (los cementerios no: los hace otro módulo). Desde la raíz:
 //   node tools/huella/dorada.mjs . antes.json --datos <carpeta>      (casas, cierros y árboles finales del juego)
 //   node tools/plazas/arma.mjs . <carpeta> [--sin-supuestos]
 // --sin-supuestos: a las plazas sin ningún sendero en el mapa NO se les inventa uno.
@@ -50,17 +50,15 @@ const mira = (dx, dz) => Math.atan2(-dx, dz);
 // ---------- lugares ----------
 const sinRepetir = (p) => (p.length > 1 && p[0][0] === p[p.length - 1][0] && p[0][1] === p[p.length - 1][1] ? p.slice(0, -1) : p);
 const L = [];
-for (const [clave, lista] of [['parque', datos.parque], ['cementerio', datos.cementerio]]) for (const c of lista) {
+for (const [clave, lista] of [['parque', datos.parque]]) for (const c of lista) {
   const p = sinRepetir(c.p); if (p.length < 3) { suma(clave + ': sin contorno'); continue; }
   const A = Math.abs(area(p)); if (A < 30) { suma(clave + ': menos de 30 m²'); continue; }
   const t = c.t, n = t.name || '';
   if (t.building && t.building !== 'no') { suma(clave + ': es un edificio'); continue; }
-  if (clave === 'cementerio' && /crematorio|cinerario/i.test(n)) { suma('cementerio: horno o cinerario'); continue; }
   const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]);
   const o = { id: c.id, t, p: p.map((q) => [q[0], q[1]]), A, nombre: n, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
   o.cx = xs.reduce((s, v) => s + v, 0) / xs.length; o.cz = zs.reduce((s, v) => s + v, 0) / zs.length;
-  o.clase = clave === 'cementerio' ? (/parque|jard[ií]n|recuerdo|cana[aá]n|prado|manantial|sendero/i.test(n) ? F.CAMPOSANTO : F.CEMENTERIO) : A > 12000 ? F.PARQUE : F.PLAZA;
-  if (/mascota/i.test(n)) o.clase = F.PLAZA;
+  o.clase = A > 12000 ? F.PARQUE : F.PLAZA;
   L.push(o);
 }
 // quién está dentro de quién: lo de adentro se arma primero y lo de afuera lo respeta
@@ -125,10 +123,10 @@ const leido = (s, ix, iz) => { const { b } = codifica(s, ix, iz), t = Buffer.con
 
 // ---------- un lugar ----------
 function arma(o) {
-  const cem = o.clase === F.CEMENTERIO, camposanto = o.clase === F.CAMPOSANTO, parque = o.clase === F.PARQUE;
+  const parque = o.clase === F.PARQUE;
   if (O.urbano(o.cx, o.cz)) { suma('en el centro (urban.js)'); return null; }
   const giro = Math.sign(area(o.p)) || 1; // para que la normal mire adentro
-  // ¿ya armado aquí adentro? (patios del General, jardines dentro de un parque)
+  // ¿ya armado aquí adentro? (jardines dentro de un parque)
   const ajeno = (x, z) => dentroDeOtro.en(x, z).some((q) => q !== o && enPoli(q.pl, x, z));
 
   // 1. contorno: el del mapa, corrido hacia adentro donde pisa la calzada o la vereda
@@ -154,7 +152,7 @@ function arma(o) {
   // 2. senderos: los que ya se ven, cortados donde hay algo
   const vistos = new Set(), tramos = [];
   for (let x = o.x0; x < o.x1 + 32; x += 32) for (let z = o.z0; z < o.z1 + 32; z += 32) for (const c of caminos.en(Math.min(x, o.x1), Math.min(z, o.z1))) vistos.add(c);
-  const materialLugar = cem ? (azar(o.cx, o.cz, 1) < 0.7 ? F.ADOCRETO : F.ASFALTO) : (([r]) => (r < 0.55 ? F.MAICILLO : r < 0.8 ? F.PASTELON : F.ADOCRETO))([azar(o.cx, o.cz, 1)]);
+  const materialLugar = (([r]) => (r < 0.55 ? F.MAICILLO : r < 0.8 ? F.PASTELON : F.ADOCRETO))([azar(o.cx, o.cz, 1)]);
   const corta = (p, libre, paso = 0.5) => { // los trozos de la línea donde libre(x, z) es cierto
     const out = []; let t = [];
     for (let i = 1; i < p.length; i++) {
@@ -164,10 +162,12 @@ function arma(o) {
     if (t.length > 1) out.push(t);
     return out.map((q) => simplifica(q, 0.4));
   };
-  const libreSendero = (hw) => (x, z) => (dentro(x, z) || distBorde(x, z) < 0.6) && !O.casa(x, z, hw * 0.8) && !O.calzada(x, z, 0.1) && !O.vereda(x, z) && !W.enCancha(x, z, hw * 0.6) && !W.enMonumento(x, z, 0) && !W.enVia(x, z) && !O.urbano(x, z) && !ajeno(x, z);
+  // una vía de servicio de adentro es calzada para las cosas, pero se dibuja como sendero: ahí solo cuentan las calles
+  const enCalleReal = (x, z) => O.calles.en(x, z).some((c) => c.calle && aTramo(x, z, c.ax, c.az, c.bx, c.bz) < c.hw + 0.1);
+  const libreSendero = (hw, via) => (x, z) => (dentro(x, z) || distBorde(x, z) < 0.6) && !O.casa(x, z, hw * 0.8) && !(via ? enCalleReal(x, z) : O.calzada(x, z, 0.1)) && !O.vereda(x, z) && !W.enCancha(x, z, hw * 0.6) && !W.enMonumento(x, z, 0) && !W.enVia(x, z) && !O.urbano(x, z) && !W.enEquipo(x, z, hw * 0.6) && !W.enEstac(x, z, hw * 0.6) && !W.enCementerio(x, z) && !ajeno(x, z);
   for (const c of vistos) {
-    const ancho = Math.min(c.ancho, c.clase === 4 || c.clase === 2 ? 4 : 3.5), mat = c.clase === 3 || c.clase === 0 ? F.ASFALTO : materialOSM(c.p) ?? (c.clase === 2 ? F.MAICILLO : c.clase === 1 && !cem ? F.PASTELON : materialLugar);
-    for (const q of corta(c.p, libreSendero(ancho / 2))) if (largoDe(q) >= 3) tramos.push({ tipo: mat, ancho, p: q });
+    const ancho = Math.min(c.ancho, c.clase === 4 || c.clase === 2 ? 4 : 3.5), mat = c.clase === 3 || c.clase === 0 ? F.ASFALTO : materialOSM(c.p) ?? (c.clase === 2 ? F.MAICILLO : c.clase === 1 ? F.PASTELON : materialLugar);
+    for (const q of corta(c.p, libreSendero(ancho / 2, c.clase <= 2 && c.ancho >= 3))) if (largoDe(q) >= 3) tramos.push({ tipo: mat, ancho, p: q });
   }
   const libre = (x, z, m) => (dentro(x, z) || distBorde(x, z) < 0.05) && !toca(x, z, m) && !ajeno(x, z);
   const hayCancha = (() => { for (let x = o.x0; x < o.x1; x += 4) for (let z = o.z0; z < o.z1; z += 4) if (dentro(x, z) && W.enCancha(x, z, 0, false)) return true; return false; })();
@@ -185,12 +185,9 @@ function arma(o) {
   }
   s.lineas.push(...tramos);
   const enSendero = (x, z, m = 0) => tramos.some((t) => distLinea(t.p, x, z) < t.ancho / 2 + m);
-  // las calles del juego que pasan por dentro de un cementerio: no se dibujan, orientan las corridas y llevan cipreses
-  const calles = new Set();
-  if (cem || camposanto) {
-    for (let x = o.x0; x < o.x1 + 32; x += 32) for (let z = o.z0; z < o.z1 + 32; z += 32) for (const c of O.calles.en(Math.min(x, o.x1), Math.min(z, o.z1))) if (dentro((c.ax + c.bx) / 2, (c.az + c.bz) / 2)) calles.add(c);
-    for (const c of calles) if (Math.hypot(c.bx - c.ax, c.bz - c.az) > 3) s.lineas.push({ tipo: F.CALLE, ancho: c.hw * 2, p: [[c.ax, c.az], [c.bx, c.bz]] });
-  }
+  // donde este lugar no pinta suelo: cementerios y otros lugares ya armados adentro
+  for (const c of datos.cementerio) { const q = sinRepetir(c.p); if (q.some(([x, z]) => x > o.x0 - 30 && x < o.x1 + 30 && z > o.z0 - 30 && z < o.z1 + 30) && q.some(([x, z]) => dentro(x, z) || distBorde(x, z) < 3)) s.lineas.push({ tipo: F.HOYO, ancho: 0, p: [...q, q[0]] }); }
+  for (const q of PUESTOS) if (q.x0 < o.x1 && q.x1 > o.x0 && q.z0 < o.z1 && q.z1 > o.z0 && enPoli(o.pl, q.cx, q.cz)) s.lineas.push({ tipo: F.HOYO, ancho: 0, p: [...q.borde, q.borde[0]] });
 
   // lo puesto, para no encimarlo
   const puestos = new W.Rejilla();
@@ -231,8 +228,7 @@ function arma(o) {
 
   // 4. portones, portada, letrero; muro o reja
   const rejaOSM = o.t.barrier === 'fence' || o.t.barrier === 'wall' || (!!o.nombre && (o.t.fence_type || /private|permit|^no$/.test(o.t.access || '')));
-  if (cem || (rejaOSM && o.t.barrier === 'wall')) s.marcas |= F.CON_MURO; else if (rejaOSM && !camposanto) s.marcas |= F.CON_REJA;
-  const conPortada = cem || camposanto;
+  if (rejaOSM && o.t.barrier === 'wall') s.marcas |= F.CON_MURO; else if (rejaOSM) s.marcas |= F.CON_REJA;
   const llegadas = []; // dónde llega un sendero o una calle al contorno: ahí hay portón
   for (let i = 0; i < borde.length; i++) {
     const a = borde[i], b = borde[(i + 1) % borde.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(l));
@@ -244,15 +240,14 @@ function arma(o) {
   }
   const orden = llegadas.filter((q) => q.calle < 40).sort((a, b) => a.calle - (a.via ? 6 : 0) - (b.calle - (b.via ? 6 : 0)));
   let puerta = null;
-  if (conPortada || s.marcas & (F.CON_MURO | F.CON_REJA)) {
+  if (s.marcas & (F.CON_MURO | F.CON_REJA)) {
     for (const q of orden) {
-      const x = q.x + q.dentro[0] * 0.3, z = q.z + q.dentro[1] * 0.3, ancho = conPortada ? 7 : 3.5;
+      const x = q.x + q.dentro[0] * 0.3, z = q.z + q.dentro[1] * 0.3, ancho = 3.5;
       if ([-1, -0.5, 0, 0.5, 1].every((k) => libre(x + q.t[0] * k * (ancho / 2 + 0.9), z + q.t[1] * k * (ancho / 2 + 0.9), 0.25))) { puerta = { ...q, x, z, ancho }; break; }
     }
-    if (puerta) { toma(puerta.x, puerta.z, puerta.ancho / 2 + 1.2); if (conPortada) pon(F.PORTADA, puerta.x, puerta.z, mira(-puerta.dentro[0], -puerta.dentro[1]), cem ? 0 : 1); for (let d = 2; d < 14; d += 2) if (cem) toma(puerta.x + puerta.dentro[0] * d, puerta.z + puerta.dentro[1] * d, 2); }
-    else if (conPortada) suma('cementerio sin lugar para la portada');
+    if (puerta) toma(puerta.x, puerta.z, puerta.ancho / 2 + 1.2);
   }
-  if (o.nombre && o.A > 600 && !conPortada) { // letrero con el nombre del mapa, mirando a la calle
+  if (o.nombre && o.A > 600) { // letrero con el nombre del mapa, mirando a la calle
     let puesto = false;
     for (const l of orden) { for (const d of [2.5, -2.5, 4, -4]) if (pieza(F.LETRERO, l.x + l.t[0] * d + l.dentro[0] * 1.2, l.z + l.t[1] * d + l.dentro[1] * 1.2, 0.8, mira(-l.dentro[0], -l.dentro[1]))) { puesto = true; break; } if (puesto) break; }
     if (!puesto) suma('letrero sin lugar');
@@ -264,7 +259,7 @@ function arma(o) {
 
   // 5. suelo: no va en cerros ni en los parques enormes
   const pend = pendiente(o);
-  if (pend > 0.09 || (o.A > 400000 && !cem && !camposanto)) { s.marcas |= F.SIN_SUELO; suma(pend > 0.09 ? 'sin suelo: en cerro' : 'sin suelo: más de 40 ha'); }
+  if (pend > 0.09 || o.A > 400000) { s.marcas |= F.SIN_SUELO; suma(pend > 0.09 ? 'sin suelo: en cerro' : 'sin suelo: más de 40 ha'); }
 
   // 6. lo demás lo propone plazas_armado.js a partir de lo ya redondeado; aquí se contesta si cabe
   const [ix, iz] = [Math.floor(o.cx / F.ZONA), Math.floor(o.cz / F.ZONA)];
@@ -280,26 +275,24 @@ function arma(o) {
       if (!libre(x, z, r) || ocupa(x, z, r) || enS(x, z, 0.7) || (tipo === F.BOLARDOS && calleCerca(x, z) >= 6)) return false;
       toma(x, z, r); return true;
     },
-    columna(x, z, vx, vz, w, orillaM, enS) { for (let r = -w / 2; r <= w / 2 + 0.01; r += Math.min(0.55, w)) { const X = x + vx * r, Z = z + vz * r; if (!libre(X, Z, 0.2) || ocupa(X, Z, 0.25) || enS(X, Z, 0.6) || distBorde(X, Z) < orillaM) return false; } return true; },
-    tomaRect,
   };
   const bits = [];
   const sale = amuebla(d, (f) => { const v = f() ? 1 : 0; bits.push(v); return v === 1; }, env);
   s.bits = bits; s.ix = ix; s.iz = iz; s.id = o.id; s.A = o.A;
-  dentroDeOtro.pon(o, o.x0, o.z0, o.x1, o.z1);
+  dentroDeOtro.pon(o, o.x0, o.z0, o.x1, o.z1); o.borde = borde; PUESTOS.push(o);
   return { s, sale };
 }
 
 const SALE = [];
-const NOMBRE_COSA = ['farol', 'banca', 'basurero', 'arbusto', 'macetero', 'medidor', 'letrero', 'ciprés', 'bebedero', 'mesa', 'círculo', 'portada'];
-const NOMBRE_RECT = ['escaño', 'techo', 'baño', 'cantero', 'pabellón', 'corrida de mausoleos', 'bloque de tumbas', 'bloque de lápidas'];
+const NOMBRE_COSA = ['farol', 'banca', 'basurero', 'arbusto', 'macetero', 'medidor', 'letrero', '', 'bebedero', 'mesa', 'círculo'];
+const NOMBRE_RECT = ['escaño', 'techo', 'baño', 'cantero'];
 for (const o of L) {
   const r = arma(o);
   if (!r) continue;
   const { s, sale } = r; SALE.push(s);
-  suma(['plazas', 'parques', 'cementerios', 'cementerios parque'][s.clase] + ' armados');
+  suma(['plazas', 'parques'][s.clase] + ' armados');
   for (const c of sale.cosas) suma('cosa ' + (c.t >= F.ESCANO ? NOMBRE_RECT[c.t - F.ESCANO] : NOMBRE_COSA[c.t]));
-  if (sale.cosas.length || sale.lineas.length || s.lineas.length) suma('con algo ' + (s.clase >= F.CEMENTERIO ? 'cementerio' : 'plaza'));
+  if (sale.cosas.length || sale.lineas.length || s.lineas.length) suma('con algo');
   if (s.clase === F.PLAZA && s.A >= 500 && s.A <= 3000) { suma('plazas de 500 a 3000'); if (sale.cosas.some((c) => c.t === F.FAROL || c.t === F.BANCA)) suma('plazas de 500 a 3000 con farol o banca'); }
   if (s.marcas & F.SUPUESTO) suma('plazas con sendero supuesto');
 }

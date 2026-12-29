@@ -1,4 +1,4 @@
-// Qué va en cada plaza, parque y cementerio. Este mismo código corre en el generador (tools/plazas/arma.mjs) y en el juego:
+// Qué va en cada plaza y parque. Este mismo código corre en el generador (tools/plazas/arma.mjs) y en el juego:
 // parte del contorno y los senderos ya redondeados como quedan en el archivo y propone lugares, siempre en el mismo orden.
 // Cada propuesta pasa por si(prueba): el generador ejecuta la prueba (¿cabe sin pisar nada?) y anota un bit; el juego no
 // la ejecuta, lee el bit. Así lo que se dibuja es exactamente lo revisado, sin guardar posiciones.
@@ -42,7 +42,7 @@ export function amuebla(o, si, env = null) {
   let cx = 0, cz = 0; for (let i = 0; i < P.length; i += 2) { cx += P[i]; cz += P[i + 1]; } cx /= n; cz /= n;
   const dentro = (x, z) => enPoli(P, x, z);
   const distBorde = (x, z) => { let m = 1e9; for (let i = 0, j = P.length - 2; i < P.length; j = i, i += 2) m = Math.min(m, aTramo(x, z, P[j], P[j + 1], P[i], P[i + 1])); return m; };
-  const tramos = o.lineas.filter((l) => l.tipo <= F.ASFALTO), calles = o.lineas.filter((l) => l.tipo === F.CALLE);
+  const tramos = o.lineas.filter((l) => l.tipo <= F.ASFALTO);
   const lagunas = o.lineas.filter((l) => l.tipo === F.AGUA);
   const enSendero = (x, z, m = 0) => tramos.some((t) => distLinea(t.p, x, z) < t.ancho / 2 + m) || lagunas.some((t) => enPoli(t.p, x, z));
   const pon = (t, x, z, a = 0, v = Math.floor(azar(x, z, 3) * 256), L = 0, W = 0) => cosas.push({ t, x, z, a, v, L, W });
@@ -73,15 +73,15 @@ export function amuebla(o, si, env = null) {
     return out;
   };
 
-  const cem = o.clase === F.CEMENTERIO, camposanto = o.clase === F.CAMPOSANTO, parque = o.clase === F.PARQUE;
+  const parque = o.clase === F.PARQUE;
   // muros y rejas, metidos un poco hacia adentro, con los portones que la prueba deja libres
   if (o.marcas & (F.CON_MURO | F.CON_REJA)) {
     const muro = !!(o.marcas & F.CON_MURO), tipo = muro ? F.MURO : F.REJA;
-    for (const q of corta(hacia(P, muro ? 0.35 : 0.2), 0.5, muro ? 0.22 : 0.08, tipo)) lineas.push({ tipo, ancho: muro ? 0.3 : cem || parque ? 0.2 : 0.1, p: q });
+    for (const q of corta(hacia(P, muro ? 0.35 : 0.2), 0.5, muro ? 0.22 : 0.08, tipo)) lineas.push({ tipo, ancho: muro ? 0.3 : parque ? 0.2 : 0.1, p: q });
   }
   for (const l of o.lineas) if (l.tipo === F.SETO) lineas.push(l);
 
-  if (cem) cementerio(); else if (camposanto) camposantos(); else plaza();
+  plaza();
 
   // ---------- plazas y parques ----------
   function plaza() {
@@ -164,77 +164,5 @@ export function amuebla(o, si, env = null) {
     }
   }
 
-  // ---------- cementerios ----------
-  // dirección dominante de las calles de adentro (módulo 90°)
-  function rumboDominante() {
-    let c = 0, s = 0;
-    const suma = (p) => { for (let i = 2; i < p.length; i += 2) { const l = Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]), g = Math.atan2(p[i + 1] - p[i - 1], p[i] - p[i - 2]) * 4; c += l * Math.cos(g); s += l * Math.sin(g); } };
-    for (const t of tramos) suma(t.p);
-    for (const t of calles) suma(t.p);
-    if (Math.hypot(c, s) < 30) { c = s = 0; suma(hacia(P, 0.001)); }
-    return Math.atan2(s, c) / 4;
-  }
-  // Un bloque de corridas: se deja solo lo que está libre, a lo largo (tramos continuos de al menos `minimo` m).
-  function bloque(t, x, z, a, l, w, minimo, orillaM = 1.2) {
-    const ux = Math.cos(a), uz = Math.sin(a), m = Math.max(1, Math.round(l / 0.9)), d = l / m;
-    let ini = null;
-    for (let i = 0; i <= m + 1; i++) {
-      const s = -l / 2 + i * d, ok = i <= m && si(() => env.columna(x + s * ux, z + s * uz, -uz, ux, w, orillaM, enSendero));
-      if (ok && ini === null) ini = s;
-      else if (!ok && ini !== null) {
-        const fin = s - d, largo = fin - ini;
-        if (largo >= minimo) { const q = (ini + fin) / 2, X = x + q * ux, Z = z + q * uz; pon(t, X, Z, a, Math.floor(azar(X, Z, 3) * 256), largo, w); if (env) env.tomaRect(X, Z, a, largo, w); }
-        ini = null;
-      }
-    }
-  }
-  function cipreses(cada) {
-    const planta = (x, z, ux, uz, hw) => { for (const s of [1, -1]) { const X = x - uz * s * (hw + 0.8), Z = z + ux * s * (hw + 0.8); if (dentro(X, Z) && distBorde(X, Z) > 1) pieza(F.CIPRES, X, Z, 0.45, 0); } };
-    for (const t of tramos) if (t.ancho >= 1.8) camina(t.p, cada, 4, (x, z, ux, uz) => planta(x, z, ux, uz, t.ancho / 2));
-    for (const t of calles) camina(t.p, cada, cada / 2, (x, z, ux, uz) => planta(x, z, ux, uz, t.ancho / 2 + 0.3));
-  }
-  function mobiliario(SF, SB) {
-    for (const t of tramos) {
-      camina(t.p, SF, 6, (x, z, ux, uz) => { const k = t.ancho / 2 + 0.4; pieza(F.FAROL, x - uz * k, z + ux * k, 0.22, mira(uz, -ux), 0) || pieza(F.FAROL, x + uz * k, z - ux * k, 0.22, mira(-uz, ux), 0); });
-      camina(t.p, SB, 14, (x, z, ux, uz) => { const k = t.ancho / 2 + 0.6; banca(x + uz * k, z - ux * k, -uz, ux) || banca(x - uz * k, z + ux * k, uz, -ux); });
-    }
-  }
-  // recorre una retícula girada que cubre el lugar
-  function reticula(a, l, w, f) {
-    const c = Math.cos(a), s = Math.sin(a); let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
-    for (let i = 0; i < P.length; i += 2) { const u = P[i] * c + P[i + 1] * s, v = P[i + 1] * c - P[i] * s; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
-    for (let i = Math.floor(u0 / l); i <= Math.floor(u1 / l); i++) for (let j = Math.floor(v0 / w); j <= Math.floor(v1 / w); j++) { const u = (i + 0.5) * l, v = (j + 0.5) * w; f(u * c - v * s, u * s + v * c, c, s); }
-  }
-  function cementerio() {
-    const a = rumboDominante(), puerta = cosas.find((c) => c.t === F.PORTADA);
-    if (puerta) { const dx = Math.sin(puerta.a), dz = -Math.cos(puerta.a), tx = Math.cos(puerta.a), tz = Math.sin(puerta.a); for (const s of [-1, 1]) pieza(F.FAROL, puerta.x + dx * 3 + tx * s * 4.5, puerta.z + dz * 3 + tz * s * 4.5, 0.22, 0, 0); }
-    mobiliario(34, 45);
-    cipreses(6.5);
-    const chico = A < 30000;
-    // nichos contra el muro
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n, ax = P[i * 2], az = P[i * 2 + 1], l = Math.hypot(P[j * 2] - ax, P[j * 2 + 1] - az); if (l < 8) continue;
-      const ux = (P[j * 2] - ax) / l, uz = (P[j * 2 + 1] - az) / l, nx = -uz * giro, nz = ux * giro, g = Math.atan2(uz, ux);
-      for (let k = 0, m = Math.ceil(l / 22); k < m; k++) { const s = ((k + 0.5) * l) / m, x = ax + ux * s + nx * 1.9, z = az + uz * s + nz * 1.9; if (azar(x, z, 40) < (chico ? 0.7 : 0.4)) bloque(F.PABELLON, x, z, g, l / m - 1.5, 1.5, 4, 0.8); }
-    }
-    reticula(a, 24, 17, (x, z, c, s) => {
-      if (!dentro(x, z) && distBorde(x, z) > 14) return;
-      const d = puerta ? Math.hypot(x - puerta.x, z - puerta.z) : 100, r = azar(x, z, 41), r2 = azar(x, z, 42);
-      const [maus, pab] = d < (chico ? 45 : 110) ? [0.6, 0.9] : chico ? [0.15, 0.3] : d < 320 ? [0.27, 0.68] : [0.1, 0.4];
-      const en = (v) => [x - s * v, z + c * v];
-      if (r < maus) for (const v of [-5.6, 0, 5.6]) bloque(F.MAUSOLEOS, ...en(v), a, 22, 2.5, 2.4);
-      else if (r < pab) for (const v of r2 < 0.5 ? [-4.5, 3.5] : [-5.5, 0, 5.5]) bloque(F.PABELLON, ...en(v), a, 21.5, 1.9, 4);
-      else for (const v of [-5.9, -2, 1.9, 5.8]) bloque(F.TUMBAS, ...en(v), a, 22.5, 3, 2.4);
-    });
-  }
-  function camposantos() {
-    const a = rumboDominante();
-    mobiliario(36, 34);
-    reticula(a, 22, 13, (x, z, c, s) => {
-      if (azar(x, z, 43) < 0.1) return;
-      for (const v of [-3.2, 3.2]) bloque(F.LAPIDAS, x - s * v, z + c * v, a, 19.5, 4.4, 3, 2);
-    });
-    for (let k = 0; k < Math.min(120, A / 900); k++) { const x = o.x0 + azar(cx, cz, 200 + k * 2) * (o.x1 - o.x0), z = o.z0 + azar(cx, cz, 201 + k * 2) * (o.z1 - o.z0); if (dentro(x, z) && distBorde(x, z) > 2) pieza(F.ARBUSTO, x, z, 0.6); }
-  }
   return { cosas, lineas };
 }
