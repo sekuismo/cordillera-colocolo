@@ -27,7 +27,7 @@ La entrega visual está completa pero **sin publicar**, en la rama `claude/pendi
 2. **Señales de tránsito reales** (publicadas, `2026-12-29c`; `?carteles=0` las apaga). 53.649 vistas en fotos y 29.093 PARE y ceda puestos por regla. Calzó con la foto en 10 de 16 lugares; los otros 6 quedan por juzgar.
 3. **Carga más rápida** (publicada, `2026-12-29b`). Baja 4,1 MB menos antes de jugar (20,4 a 16,3 en alta; 13,7 a 10,1 en liviana). Queda el empaquetado de módulos (`tools/publica/paquete.mjs`), que es opcional.
 4. **Pruebas automáticas** (listas, en `tools/pruebas`). Corren solas en cada empuje a `main`, y a mano en cualquier rama. Si un cambio querido mueve casas, cierros o árboles, se guarda de nuevo la huella con `npm run huella:guarda` en el mismo cambio.
-5. **Vista desde los cerros** (`claude/nube-cerros`). Mejora hasta unos 4 km. Falta verla con la foto aérea y medirla en Intel.
+5. **Vista desde los cerros** (publicada, `2026-12-29d`; `?miradores=0` la apaga). Donde hay foto aérea (unos 4 km) manda la foto; más allá, los llanos color arena se leen como ciudad. La bruma quita entre 4 y 7 % de detalle desde el San Cristóbal y Renca: afinarla es lo que queda.
 6. **Sonido del lugar** (`claude/nube-sonido`). Nadie lo ha escuchado: hay que oírlo antes de prenderlo.
 7. **Tránsito y teléfono** (`claude/nube-transito`, `claude/nube-telefono`). Las sesiones seguían trabajando al cerrar. Están listas cuando aparezca su `INFORME.md` en `tools/transito` y `tools/telefono`.
 8. **Bajar el 98,1 % genérico.** Identificar los tipos de casa que se repiten en cada villa y aplicarlos al conjunto, partiendo por las villas más grandes. Es lo que más acerca el juego al Santiago real.

@@ -100,7 +100,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-29c';
+const VERSION = '2026-12-29d';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -575,6 +575,10 @@ vec3 CustomToneMapping(vec3 color) {
     bordes = new Bordes({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi', suave: quality.antialias }); bordes.scene = scene; bordes.veredas = veredas; if (infra) bordes.deck = (x, z) => infra.deckAt(x, z);
     const c0 = player.collide; player.collide = (x, z, y) => { const c = c0(x, z, y); return bordes.choca(c[0], c[1], y); }; if (window.__juego) window.__juego.bordes = bordes;
   }).catch((e) => console.warn('[bordes]', e)); });
+  // ciudad de lejos, esmog, sombras de torres y miradores del mapa (src/miradores.js); ?miradores=0 los apaga. Se pide al partir.
+  let miradores = null, pideMiradores = new URLSearchParams(location.search).get('miradores') !== '0' && (() => { pideMiradores = null; import('./miradores.js').then(({ Miradores }) => {
+    miradores = new Miradores({ hf, env, shadowTex: shadows.tex, manifest, skyline: data.skyline }); scene.add(miradores.group); if (window.__juego) window.__juego.miradores = miradores;
+  }).catch((e) => console.warn('[miradores]', e)); });
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
   const npcs = new Npcs({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, urban, audio });
@@ -768,6 +772,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (started) campo?.update(camera);
     if (started) plazas?.update(camera);
     if (started) { if (bordes) bordes.update(camera); else if (pideBordes) pideBordes(); }
+    if (started) { if (miradores) miradores.update(camera, dt); else if (pideMiradores) pideMiradores(); }
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);
