@@ -8,7 +8,7 @@ export default defineConfig({
   fullyParallel: true,
   workers: process.env.CI ? 1 : 2, // cada juego por software ocupa varios núcleos; en GitHub se reparte en trabajos (--shard)
   retries: 0, // una prueba que falla a veces es un problema que hay que ver
-  timeout: 240_000,
+  timeout: 480_000, // solo ataja una prueba colgada: en las máquinas de GitHub la misma prueba tarda entre 180 y más de 240 s
   expect: { timeout: 60_000 },
   reporter: process.env.CI ? [['list'], ['github']] : [['list']],
   use: {
