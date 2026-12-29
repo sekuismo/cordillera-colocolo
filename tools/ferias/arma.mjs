@@ -232,11 +232,22 @@ for (const f of F) {
   let r = puestos(f, e.eje, d);
   if (r) r = puestos({ ...f }, cuant(r.eje), d);
   if (!r) { fila.por = 'no cabe en la calle'; fila.calle = e.calle; continue; }
-  const eje = cuant(r.eje);
-  for (const s of r.R) for (const q of s.r) ocupa(q);
+  // Se revisa de nuevo con las posiciones exactas que usará el juego (el eje ya recortado y cuantizado): lo que no quepa, sale.
+  const eje = cuant(r.eje), G = recorrido(f.id, eje.flat(), Math.round(r.off * 10) / 10, null), bits = new Uint8Array(Math.min(r.R.length, Math.floor(G.largo / PASO + 0.01)));
+  let tot = 0;
+  for (let k = 0; k < bits.length; k++) {
+    bits[k] = r.R[k].bits;
+    for (const lado of [IZQ, DER]) for (const [bit, mas, a, b] of [[P_IZQ, 0, FRENTE / 2, FONDO / 2], [C_IZQ, ATRAS, 2.35, 0.95]]) {
+      if (!(bits[k] & (bit << lado))) continue;
+      const p = ranura(G, k, lado, mas), q = { x: p.x, z: p.z, ux: p.ux, uz: p.uz, a, b, dias: d };
+      if (O.estorba(q.x, q.z, q.ux, q.uz, a, b) || vecinos(q).some((o) => o.dias & d && chocan(q, o))) { bits[k] &= ~((mas ? C_IZQ : P_IZQ | C_IZQ) << lado); continue; }
+      ocupa(q); if (!mas) tot++;
+    }
+  }
+  r.tot = tot;
   const L = largoDe(eje);
   Object.assign(fila, { puestos: r.tot, confianza: e.como, calle: e.calle, largo: Math.round(L) });
-  lista.push({ f, d, h, eje, off: r.off, bits: Uint8Array.from(r.R, (s) => s.bits), fila });
+  lista.push({ f, d, h, eje, off: r.off, bits, fila });
 }
 
 // ---------- archivos ----------
