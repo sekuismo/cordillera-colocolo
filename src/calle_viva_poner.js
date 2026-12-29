@@ -77,12 +77,14 @@ export class Malla {
     }
   }
   // Bulto irregular (bolsa, piedra, saco, nido): dos conos de cinco lados con la punta corrida.
-  bulto(x, y, z, r, h, col, l, s, slot = 'liso') {
+  bulto(x, y, z, r, h, col, l, s, slot = 'liso', cima = 0) { // cima: ancho de la boca, para los sacos
     const n = 5, mx = x + (s - 0.5) * r * 0.5, mz = z + (((s * 7.3) % 1) - 0.5) * r * 0.5, E = [];
     for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + s * 6, k = r * (0.8 + 0.35 * (((s * 13 + i * 0.37) % 1))); E.push([x + Math.cos(a) * k, y + h * 0.4, z + Math.sin(a) * k]); }
     for (let i = 0; i < n; i++) {
       const a = E[i], b = E[(i + 1) % n], mx0 = (a[0] + b[0]) / 2 - x, mz0 = (a[2] + b[2]) / 2 - z, q = Math.hypot(mx0, mz0) || 1, N = [mx0 / q * 0.8, 0.6, mz0 / q * 0.8], B = [mx0 / q * 0.9, -0.4, mz0 / q * 0.9];
-      this.quad(b, a, [mx, y + h, mz], [mx, y + h, mz], N, slot, col, l);
+      const c = [mx + (a[0] - x) * cima, y + h, mz + (a[2] - z) * cima], d = [mx + (b[0] - x) * cima, y + h, mz + (b[2] - z) * cima];
+      this.quad(b, a, c, d, N, slot, col, l);
+      if (cima) this.quad(d, c, [mx, y + h + 0.04, mz], [mx, y + h + 0.04, mz], [0, 1, 0], slot, col, l);
       this.quad([x + (b[0] - x) * 0.6, y, z + (b[2] - z) * 0.6], [x + (a[0] - x) * 0.6, y, z + (a[2] - z) * 0.6], a, b, B, slot, col, l);
     }
   }
@@ -253,7 +255,7 @@ function dibuja(M, cosa, p, c, tx, tz, s) {
     for (let i = 0; i < 4; i++) { const g = (s(70 + i) - 0.5) * 0.5, co = Math.cos(g), si = Math.sin(g); M.piso([x + (s(74 + i) - 0.5) * 0.14, y + 0.02 + i * 0.035, z], tx * co - tz * si, tz * co + tx * si, 0.6 - i * 0.04, 0.42, 'carton', [CARTON[0] * (1 - 0.1 * (i % 2)), CARTON[1], CARTON[2]], LEJOS); }
     M.plano([x + nx * 0.18, y + 0.25, z + nz * 0.18], -nx, -nz, 0.55, 0.44, 'carton', CARTON, LEJOS, 0.12);
   } else if (cosa === 'sacos') {
-    for (let i = 0; i < 3; i++) { const u = (i - 1) * 0.24, col = de([[0.52, 0.52, 0.5], [0.45, 0.4, 0.28], [0.08, 0.2, 0.34]], s(80)); M.bulto(x + tx * u + nx * (i === 1 ? 0.07 : 0), y - 0.02, z + tz * u + nz * (i === 1 ? 0.07 : 0), 0.19, 0.42 + 0.12 * s(81 + i), col, LEJOS, s(84 + i)); }
+    for (let i = 0; i < 3; i++) { const u = (i - 1) * 0.24, col = de([[0.52, 0.52, 0.5], [0.45, 0.4, 0.28], [0.22, 0.3, 0.36]], s(80)); M.bulto(x + tx * u + nx * (i === 1 ? 0.07 : 0), y - 0.02, z + tz * u + nz * (i === 1 ? 0.07 : 0), 0.19, 0.36 + 0.1 * s(81 + i), col, LEJOS, s(84 + i), 'liso', 0.7); }
     for (let i = 0; i < 4; i++) M.bulto(x + tx * (s(90 + i) - 0.5) * 0.6 - nx * 0.12, y - 0.02, z + tz * (s(90 + i) - 0.5) * 0.6 - nz * 0.12, 0.07, 0.08, de([PIEDRA, GREDA], s(94 + i)), MEDIO, s(98 + i));
   } else if (cosa === 'cono') {
     M.caja([x, y, z], nx, nz, 0.34, 0.04, 0.34, NEGRO, LEJOS); M.cono(x, y + 0.04, z, 0.13, 0.08, 0.24, NARANJA, LEJOS, 6, false); M.cono(x, y + 0.28, z, 0.08, 0.06, 0.11, BLANCO, LEJOS, 6, false); M.cono(x, y + 0.39, z, 0.06, 0.03, 0.16, NARANJA, LEJOS, 6, true);

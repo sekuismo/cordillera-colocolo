@@ -7,7 +7,7 @@ import { servir } from '../pruebas_gpu/servidor.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const [salida, ...r] = process.argv.slice(2), op = (n, d = null) => { const i = r.indexOf('--' + n); return i < 0 ? d : r[i + 1]; };
-const solo = op('solo')?.split(','), LIV = r.includes('--liviana'), PUERTO = +op('puerto', 8140);
+const solo = op('solo')?.split(','), detalle = op('detalle')?.split(','), deNoche = r.includes('--noche'), LIV = r.includes('--liviana'), PUERTO = +op('puerto', 8140);
 // nombre, latitud, longitud, hora
 const LUGARES = [
   ['puente_alto', -33.6005, -70.5785, 16], ['la_pintana', -33.5835, -70.6320, 20.3], ['maipu', -33.5105, -70.7560, 11], ['quinta_normal', -33.4330, -70.6950, 16],
@@ -34,7 +34,7 @@ await pag.evaluate(() => {
 
 for (const [nombre, lat, lon, hora] of LUGARES) {
   const x = (lon - M.core.west) * M.mPerDegLon, z = (M.core.north - lat) * M.mPerDegLat, t0 = Date.now();
-  await pag.evaluate(({ x, z, hora }) => { const J = window.__juego; J.env.setHour(hora); J.player.teleport(x, z, 0); }, { x, z, hora });
+  await pag.evaluate(({ x, z, hora }) => { const J = window.__juego; J.env.setHour(hora); J.player.teleport(x, z, 0); }, { x, z, hora: deNoche ? 20.3 : hora });
   let antes = '', iguales = 0;
   for (let k = 0; k < 150 && iguales < 4; k++) {
     const firma = await pag.evaluate(() => {
@@ -66,6 +66,29 @@ for (const [nombre, lat, lon, hora] of LUGARES) {
     }
     return { desde, hacia };
   }, { x, z, fijo: fijos[nombre] || null });
+  if (detalle) { // primeros planos: la cosa más cercana de cada tipo, mirada desde la calle
+    const vistas = await pag.evaluate(({ tipos, d }) => {
+      const J = window.__juego, c = J.camera; c.position.set(...d.desde); c.updateMatrixWorld(); J.calle.cuando = -1e9; J.calle.cx = 1e9; do J.calle.update(c); while (J.calle.obra);
+      const todo = J.calle.puestas.flatMap((G) => G.M?.cosas || []);
+      return tipos.map((t) => {
+        const l = todo.filter((q) => q.t === t); if (!l.length) return null;
+        const q = l[0], s = J.props.streets.nearest(q.x, q.z, 40); if (!s) return null;
+        let nx = -s.nx, nz = -s.nz; const D = q.a === 'casa' ? 4.5 : 2.4;
+        if (q.a === 'poste') { nx = q.x - q.p.x; nz = q.z - q.p.z; const l2 = Math.hypot(nx, nz) || 1; nx /= l2; nz /= l2; }
+        return { t, desde: [q.x + nx * D + nz * D * 0.3, q.y + (q.a === 'vereda' ? 1.4 : 0.5), q.z + nz * D - nx * D * 0.3], hacia: [q.x, q.y + 0.1, q.z] };
+      }).filter(Boolean);
+    }, { tipos: detalle, d });
+    for (const v of vistas) {
+      const png = await pag.evaluate(({ desde, hacia }) => {
+        const J = window.__juego, c = J.camera; c.position.set(...desde); c.lookAt(...hacia); c.updateMatrixWorld(); J.cat.root.visible = false; if (J.vida) J.vida.group.visible = false;
+        J.terrain.update(c); for (let k = 0; k < 80; k++) { J.props.update(c, 0); J.roadside.update(c); }
+        J.calle.cuando = -1e9; J.calle.cx = 1e9; do J.calle.update(c); while (J.calle.obra); J.env.update(c, 10, 0); J.renderer.render(J.scene, c);
+        return J.renderer.domElement.toDataURL('image/jpeg', 0.82);
+      }, v);
+      fs.writeFileSync(`${salida}/${nombre}_${v.t}.jpg`, Buffer.from(png.split(',')[1], 'base64'));
+    }
+    console.log(nombre, vistas.map((v) => v.t).join(' ')); continue;
+  }
   if (!d) { console.log(nombre, 'sin portón cerca'); res.push({ nombre, sin: true }); continue; }
   const o = await pag.evaluate(({ desde, hacia }) => {
     const J = window.__juego, c = J.camera;
