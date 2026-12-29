@@ -47,6 +47,8 @@ async function senas(J) {
 }
 
 async function uno(n) {
+  // vida.js arma y puebla contra el reloj: aquí el reloj es de mentira para que la corrida se repita igual. Los tiempos se miden con el de verdad.
+  const real = performance.now.bind(performance); let falso = 0; performance.now = () => (falso += 0.01);
   const J = await monta(), { THREE, manifest, hf, props, urban, infra, paisaje, data } = J;
   const [nombre, lat, lon] = CRUCES[n]; let cx = (lon - manifest.core.west) * manifest.mPerDegLon, cz = (manifest.core.north - lat) * manifest.mPerDegLat;
   const { Vida } = await J.imp('vida.js'); FICHA_ = (await J.imp('autos2.js')).FICHA;
@@ -67,6 +69,7 @@ async function uno(n) {
   const lejos = { x: cx + 5000, y: 0, z: cz + 5000, size: 0.5 };
 
   const { luz } = await J.imp('transito.js');
+  if (VER && T) { const ya = new Set(); T.alColarse = (g) => { if (ya.has(g.n) || ya.size > 5) return; ya.add(g.n); console.log('COLADO', g.n, g.m, 's', g.s.toFixed(1), g.a.L.toFixed(1), 'v', g.v.toFixed(1), 'mot', g.motivo, 'alto', g.a.alto, 'x', g.x_.L.toFixed(1), 'margen', g.margen, g.h_); }; }
   if (VER) console.log('red', R.red?.length, 'zonas', [...vida.region.zonas.keys()], 'redes', R.redes.map((q) => [!!q.puesta, q.rect]), 'cam', cx | 0, cz | 0, 'cuenta', R.lista.length, R.meta, R.maxa);
   const dt = 1 / 30, pasos = Math.round(MIN * 60 / dt), S_ = props.streets;
   const calzada = (x, z) => (urban && urban.dentro(x, z) && urban.via(x, z)) || S_.pisa(x, z, 0.3);
@@ -78,7 +81,7 @@ async function uno(n) {
     if (i === 900 && global.gc) { global.gc(); mem0 = process.memoryUsage().heapUsed; }
     const frente = new Map();
     if (T) for (const g of R.lista) if (!g.fijo) frente.set(g, [g.a, g.s + g.l - (g.moto ? 0.66 : g.m ? 3.35 : 1.3), g.e]);
-    const t0 = performance.now(); R.update(dt, camera, lejos, 0); const ms = performance.now() - t0;
+    const t0 = real(); R.update(dt, camera, lejos, 0); const ms = real() - t0;
     if (i > 90) { total += ms; if (ms > r.msmax) r.msmax = ms; }
     const G = R.lista.filter((g) => !g.fijo); suma += G.length; if (G.length > r.max) r.max = G.length;
     if (i === 0) for (const g of G) est.set(g, { x: g.x, z: g.z, t: R.t, malo: false });
@@ -86,7 +89,7 @@ async function uno(n) {
     for (const [g] of est) if (!vivos.has(g)) { if (i > 60 && g.pres > 0.05 && aLaVista(g)) r.desaparece++; est.delete(g); }
     for (const g of G) {
       let e = est.get(g); if (!e) { e = { x: g.x, z: g.z, t: R.t, malo: false }; est.set(g, e); if (i > 60 && aLaVista(g)) r.aparece++; }
-      if (Math.hypot(g.x - e.x, g.z - e.z) > 1) { e.x = g.x; e.z = g.z; e.t = R.t; e.trab = false; } else if (R.t - e.t > 90 && !e.trab) { e.trab = true; r.trabados++; if (VER) { let o = g, v = [], k = 0; while (o && k++ < 8) { v.push([o.n, o.motivo, o.paso ? 'P' : '-', o.s.toFixed(0) + '/' + o.a.L.toFixed(0), o.b ? 'b' : 'nob', o.v.toFixed(1), o.x.toFixed(0), o.z.toFixed(0), o.fx.toFixed(1), o.fz.toFixed(1)].join(' ')); o = o.ojos; if (v.length > 1 && o && o.n === g.n) break; } console.log('CADENA', v.join(' > ')); }
+      if (Math.hypot(g.x - e.x, g.z - e.z) > 1) { e.x = g.x; e.z = g.z; e.t = R.t; e.trab = false; } else if (R.t - e.t > 90 && !e.trab) { e.trab = true; r.trabados++; if (VER) { let o = g, v = [], k = 0; while (o && k++ < 8) { v.push([o.n, o.motivo, o.paso ? 'P' : '-', o.s.toFixed(0) + '/' + o.a.L.toFixed(0), o.b ? 'b' : 'nob', o.v.toFixed(1), o.x.toFixed(0), o.z.toFixed(0), o.fx.toFixed(1), o.fz.toFixed(1), 'topo', o.topo?.n, 'retro', o.retro.toFixed(1), o.n, 'e', o.esp, o.espera.toFixed(0), o.m, o.lat.toFixed(1)].join(' ')); o = o.topo || o.ojos; if (v.length > 1 && o && o.n === g.n) break; } console.log('CADENA', v.join(' > ')); }
       if (VER) console.log('trabado', g.n, g.motivo, g.x.toFixed(1), g.z.toFixed(1), g.s?.toFixed(1), g.a?.L.toFixed(1), !!g.b, g.paso); if (T && g.b && !g.paso) { const j = T.junta(g.e); const q = T.motor.find((o) => o !== g && o.paso && o.a !== g.a && T.cruzan(g, o)); console.log('  junta', j?.sem, j?.n, j?.pare, 'linea', T.linea(g.e, g.a).toFixed(1), 'libre', T.libre(g, true), T.libre(g, false), 'choca con', q && [q.n, q.v.toFixed(1), q.motivo, q.x.toFixed(0), q.z.toFixed(0), q.ojos?.n, q.quieto.toFixed(0)], 'b.L', g.b.L.toFixed(1), 'en salida', T.motor.filter((o) => o.e === g.be && o.c === g.bc).map((o) => [o.n, o.s.toFixed(1), o.v.toFixed(1), o.motivo])); } }
       if (Math.hypot(g.x - cx, g.z - cz) < 30) pasaron.add(g.n);
       if (g.m) mic.add(g.n);

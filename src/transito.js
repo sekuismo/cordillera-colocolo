@@ -177,7 +177,7 @@ export class Transito {
   nace(e, c, s, m, r) {
     const R = this.R; if (R.cuenta[m] >= this.cupo(m)) return false;
     const via = this.pista(e, c); if (!via || via.L < 6 || via.malo || s > via.L - 1) return false;
-    const h = this.hora(), g = { m, moto: false, e, c, a: via, via: NADA, s, x_: null, b: null, be: null, bc: 0, sig: null, giro: 0, v: e.v * 0.5, k: 1, pres: 0, sol: 1, solq: 1, debe: 0, cada: 0, mira: 0, wx: 0, wz: 0, freno: 0, espera: 0, parado: 0, retro: 0, d: 0, n: R.nace_++, largo: 1, alto: 1, prisa: 0.82 + r() * 0.3, c0: 0, c1: 0, parada: -1, para: 0, orden: 0, lat: 0, latq: 0, defrente: 0, paso: false, paro: false, fin: false, mod: undefined, fl: 1, andado: 0, extra: -1, ojos: 0, motivo: 0, mem: new Float32Array(MUESTRAS * 2), np: 0, x0: 0, z0: 0, px: 0, pz: 0, py: 0, rx: 0, rz: 0, x: 0, z: 0, y: 0, yq: 0, iq: 0, inc: 0, fx: 0, fz: 0, l: 0, a_: 0, quieto: 0, qx: 0, qz: 0, pito: 0 };
+    const h = this.hora(), g = { m, moto: false, e, c, a: via, via: NADA, s, x_: null, b: null, be: null, bc: 0, sig: null, giro: 0, v: e.v * 0.5, k: 1, pres: 0, sol: 1, solq: 1, debe: 0, cada: 0, mira: 0, wx: 0, wz: 0, freno: 0, espera: 0, parado: 0, retro: 0, retroT: 0, margen: 0, d: 0, n: R.nace_++, largo: 1, alto: 1, prisa: 0.82 + r() * 0.3, c0: 0, c1: 0, parada: -1, para: 0, orden: 0, lat: 0, latq: 0, defrente: 0, paso: false, paro: false, fin: false, mod: undefined, fl: 1, andado: 0, extra: -1, ojos: 0, motivo: 0, mem: new Float32Array(MUESTRAS * 2), np: 0, x0: 0, z0: 0, px: 0, pz: 0, py: 0, rx: 0, rz: 0, x: 0, z: 0, y: 0, yq: 0, iq: 0, inc: 0, fx: 0, fz: 0, l: 0, a_: 0, quieto: 0, qx: 0, qz: 0, pito: 0 };
     R._pto(via, s, g); const x = g.px, z = g.pz, y = g.py;
     const cx = this.cx, cz = this.cz; if (R.t > 1.5 && Math.hypot(x - cx, z - cz) < CERCA + 8) return false; // de golpe solo al llegar a un lugar
     if (Math.hypot(x - R.jx, z - R.jz) < 12) return false;
@@ -283,7 +283,7 @@ export class Transito {
     else if (g.giro && resta < 20) vmax = Math.min(vmax, 5.2 + resta * 0.35);
     // 1. El cruce: semáforo, PARE y prioridad. La línea frena hasta que se tiene el paso.
     if (resta >= 0) {
-      const j = this.junta(g.e), alto = j && j.n > 1 ? this.linea(g.e, g.a) : g.a.L, falta = alto - g.s - nariz;
+      const j = this.junta(g.e), alto = (j && j.n > 1 ? this.linea(g.e, g.a) : g.a.L) - g.margen, falta = alto - g.s - nariz;
       if (!g.b) hueco = Math.min(hueco, (j && j.sem && j.n > 1 ? falta + 1.4 : g.a.L - g.s - nariz + 2));
       else if (g.paso) {
         // alcanza a parar y la luz cambió: devuelve el paso
@@ -296,7 +296,7 @@ export class Transito {
         else if (cerca && j && j.pare) { if (g.v < 0.15 && falta < 1.5) g.paro = true; puede = g.paro && !this.viene(g, j); }
         if (falta <= -0.8 && (!j || !j.sem || luz(j.desfase, this.grupo(j, g.e.fin[0], g.e.fin[1]), t) === 0)) puede = true; // ya pasó la línea (cambió la línea o devolvió el paso)
         if (puede) {
-          if (this.libre(g, g.espera < 25)) { g.paso = true; g.orden = t + g.n * 1e-6; }
+          if (this.libre(g, g.espera < 25)) { g.paso = true; g.margen = 0; g.orden = t + g.n * 1e-6; }
         }
         if (!g.paso) { const h = falta + 1.4; if (h < hueco) { hueco = h; motivo = j && j.sem ? 1 : 2; } if (falta < 1.5) g.espera += dt; }
       }
@@ -309,8 +309,8 @@ export class Transito {
       if (g.b && g.paso && g.b.L < 45) { const j2 = this.junta(g.be); if (j2 && j2.sem && j2.n > 1 && luz(j2.desfase, this.grupo(j2, g.be.fin[0], g.be.fin[1]), t) !== 0) { const h = resta + g.x_.L + this.linea(g.be, g.b) - nariz + 1.4; if (h < hueco) { hueco = Math.max(0, h); motivo = 1; } } }
       // 2. Paradero: la micro para, abre un momento y sigue.
       if (g.parada >= 0) {
-        const a = g.parada - g.s; if (a + 2 < hueco) { hueco = Math.max(0, a) + 2; motivo = 3; }
-        if (a < 1.6 && g.v < 0.3) { g.para -= dt; if (g.para <= 0) { g.parada = -1; this.stats.detenciones++; } }
+        const a = g.parada - g.s, h = Math.max(0, a) + 1.5; if (h < hueco) { hueco = h; motivo = 3; }
+        if (a < 1.8 && g.v < 0.3) { g.para -= dt; if (g.para <= 0) { g.parada = -1; this.stats.detenciones++; } }
       }
     }
     // 3. Lo que hay en el camino: otros vehículos, gente en el paso y el animal.
@@ -348,7 +348,8 @@ export class Transito {
     if (g.v > 0.3) g.espera = 0; else if (motivo !== 1 && motivo !== 3) g.espera += dt;
     if (g.paso && g.v < 0.1 && resta - nariz > 1 && g.espera > 4) g.paso = false; // tiene el paso y no avanza: lo suelta
     // 5. Mueve. Si la nueva postura se mete en otro, no se mueve.
-    if (g.retro > 0) g.v = 0;
+    if (g.retro > 0) { if (g.s > 2 && (g.retroT = (g.retroT || 0) + dt) < 4) g.v = 0; else { g.retro = 0; g.retroT = 0; } }
+    g.topo = null;
     const s0 = g.s, px = g.px, pz = g.pz, rx = g.rx, rz = g.rz, x0 = g.x, z0 = g.z, fx = g.fx, fz = g.fz;
     if (g.v > 0) {
       g.s += g.v * dt;
@@ -356,15 +357,15 @@ export class Transito {
       this.pose(g, k);
       for (let i = 0; i < G.length; i++) {
         const o = G[i]; if (o === g) continue; const ox = o.x - g.x, oz = o.z - g.z, lim = g.l + o.l + 0.5; if (ox > lim || ox < -lim || oz > lim || oz < -lim) continue;
-        if (this.tocan(g, g.x, g.z, g.fx, g.fz, o, 0.04) && !this.tocan(g, x0, z0, fx, fz, o, -0.02)) { g.s = s0; g.px = px; g.pz = pz; g.rx = rx; g.rz = rz; g.x = x0; g.z = z0; g.fx = fx; g.fz = fz; g.v = 0; g.ojos = o; this.stats.retenidos++; break; }
+        if (this.tocan(g, g.x, g.z, g.fx, g.fz, o, 0.04) && !this.tocan(g, x0, z0, fx, fz, o, -0.02)) { g.s = s0; g.px = px; g.pz = pz; g.rx = rx; g.rz = rz; g.x = x0; g.z = z0; g.fx = fx; g.fz = fz; g.v = 0; g.ojos = o; g.topo = o; this.stats.retenidos++; break; }
       }
     }
     // el que tiene el paso y queda trancado por uno que espera le pide que retroceda un poco, como en la calle
     const tapa = g.v < 0.1 && g.ojos;
-    if (tapa && g.paso && !tapa.paso && tapa.s < tapa.a.L && g.espera > 1.5) tapa.retro = 3;
+    if (tapa && !tapa.paso && tapa.s < tapa.a.L && tapa.a.L - tapa.s < 16 && tapa.fx * g.fx + tapa.fz * g.fz < 0.6 && g.espera > 1.5) tapa.retro = 3;
     if (g.retro > 0 && g.v < 0.05 && g.s > 2) {
       const d = Math.min(g.retro, dt * 1.4), s1 = g.s, ax = g.px, az = g.pz, bx = g.rx, bz = g.rz, cx = g.x, cz = g.z, ux = g.fx, uz = g.fz;
-      g.s -= d; g.retro -= d; this.pose(g, k);
+      g.s -= d; g.retro -= d; g.margen = Math.min(6, g.margen + d); this.pose(g, k);
       for (let i = 0; i < G.length; i++) { const o = G[i]; if (o === g || Math.abs(o.x - g.x) > 20 || Math.abs(o.z - g.z) > 20) continue; if (this.tocan(g, g.x, g.z, g.fx, g.fz, o, 0.04) && !this.tocan(g, cx, cz, ux, uz, o, -0.02)) { g.s = s1; g.px = ax; g.pz = az; g.rx = bx; g.rz = bz; g.x = cx; g.z = cz; g.fx = ux; g.fz = uz; if (o.s < o.a.L && !o.paso) o.retro = 2; break; } }
     } else if (g.v > 0.5) g.retro = 0;
     g.wx = (g.x - x0) / dt; g.wz = (g.z - z0) / dt; g.andado += g.v * dt;
