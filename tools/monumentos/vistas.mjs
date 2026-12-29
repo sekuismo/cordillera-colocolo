@@ -42,9 +42,17 @@ for (const s of vistas) {
     antesXY = [cx, cz];
   }
   const res = await pag.evaluate(({ s, cx, cz }) => {
-    const J = window.__juego, c = J.camera, hf = J.hf, y = (x, z) => Math.max(hf.height(x, z, true), J.player.deck ? J.player.deck(x, z) : -1e9);
+    const J = window.__juego, c = J.camera, hf = J.hf, y = (x, z) => { const u = J.urban && J.urban.dentro(x, z) && J.urban.zonas.find((q) => q.dentro(x, z)); return Math.max(hf.height(x, z, true), u ? u.suelo(x, z) : -1e9, J.props.veredas ? J.props.veredas.cota(x, z) : -1e9); };
     for (let k = 0; k < 3; k++) J.frame();
-    const g = hf.height(s.x, s.z, true);
+    if (s.cx === undefined || s.libre) { // si el punto de vista o la línea de mira caen en un edificio, se gira alrededor
+      const d = Math.hypot(cx - s.x, cz - s.z), a0 = Math.atan2(cx - s.x, cz - s.z);
+      const tapado = (x, z) => (J.urban && J.urban.edificioEn(x, z)) || (J.props.buildingNear && J.props.buildingNear(x, z, 0.3)) || (J.cuadra && J.cuadra.techo(x, z, 0) > -1e9);
+      for (const da of [0, 0.5, -0.5, 1.1, -1.1, 1.7, -1.7, 2.4, -2.4, 3.14]) {
+        const x = s.x + Math.sin(a0 + da) * d, z = s.z + Math.cos(a0 + da) * d;
+        if ([1, 0.75, 0.5, 0.3].every((k) => !tapado(s.x + (x - s.x) * k, s.z + (z - s.z) * k))) { cx = x; cz = z; break; }
+      }
+    }
+    const g = y(s.x, s.z);
     c.position.set(cx, y(cx, cz) + (s.h ?? 1.7), cz); c.lookAt(s.x, g + (s.m ?? 1.4), s.z); c.updateMatrixWorld();
     J.city.update(c, J.env.elevation); J.infra?.update(c); J.env.update(c, 10, 0);
     for (let k = 0; k < 3; k++) J.overlay.update(J.renderer, c.position);
@@ -55,12 +63,17 @@ for (const s of vistas) {
     J.renderer.info.autoReset = false; J.renderer.info.reset();
     J.renderer.render(J.scene, c);
     const i = J.renderer.info.render, m = { calls: i.calls, tris: i.triangles };
+    const img = J.renderer.domElement.toDataURL('image/jpeg', 0.86), mm = J.monumentos;
+    if (mm) { // lo que suman los monumentos en esta misma vista: se dibuja otra vez sin ellos
+      mm.group.visible = false; J.renderer.info.reset(); J.renderer.render(J.scene, c); mm.group.visible = true;
+      m.sumaCalls = m.calls - i.calls; m.sumaTris = m.tris - i.triangles; m.peor = +mm.stats.peor.toFixed(1); m.vertices = mm.stats.vertices;
+    }
     J.renderer.info.autoReset = true;
-    return { img: J.renderer.domElement.toDataURL('image/jpeg', 0.86), m };
+    return { img, m };
   }, { s, cx, cz });
   fs.writeFileSync(`${salida}/${s.n}.jpg`, Buffer.from(res.img.split(',')[1], 'base64'));
   medidas.push({ n: s.n, ...res.m });
-  console.log(s.n, res.m.calls, res.m.tris);
+  console.log(s.n, res.m.calls, res.m.tris, res.m.sumaCalls ?? '', res.m.sumaTris ?? '');
 }
 fs.writeFileSync(`${salida}/medidas.json`, JSON.stringify(medidas, null, 1));
 console.log('avisos:', JSON.stringify([...new Set(avisos)].slice(0, 12)));

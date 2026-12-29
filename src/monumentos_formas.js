@@ -251,9 +251,9 @@ function mastil(M, o, nivel, liviano) {
 // ---------- pileta ----------
 function gotas(M, x, y, z, n, vy, abre, semilla, col = [0.62, 0.72, 0.78]) {
   for (let i = 0; i < n; i++) {
-    const a = F.azar(semilla, i, 1) * 6.2832, q = abre * (0.75 + 0.25 * F.azar(semilla, i, 2)), v = vy * (0.93 + 0.07 * F.azar(semilla, i, 3)), fase = (i + F.azar(semilla, i, 4) * 0.5) / n, e = 0.022;
+    const a = F.azar(semilla, i, 1) * 6.2832, q = abre * (0.75 + 0.25 * F.azar(semilla, i, 2)), v = vy * (0.93 + 0.07 * F.azar(semilla, i, 3)), fase = (i + F.azar(semilla, i, 4) * 0.5) / n, e = 0.035;
     const C = M.w([x, y, z]), an = [Math.cos(a) * q, v, Math.sin(a) * q, fase], va = (dx, dy, dz) => M.v([C[0] + dx, C[1] + dy, C[2] + dz], [0, 1, 0], col, GOTA, ...an);
-    va(-e, 0, 0); va(e, 0, 0); va(0, e * 3.2, 0); va(0, 0, -e); va(0, 0, e); va(0, e * 3.2, 0);
+    va(-e, 0, 0); va(e, 0, 0); va(0, e * 3.5, 0); va(0, 0, -e); va(0, 0, e); va(0, e * 3.5, 0);
   }
 }
 function pileta(M, o, nivel, liviano, poligono) {
@@ -285,11 +285,11 @@ function pileta(M, o, nivel, liviano, poligono) {
     M.loft([[0, 0.34, 0.34, cx, cz], [agua + 0.1, 0.34, 0.34, cx, cz], [agua + 0.2, 0.17, 0.17, cx, cz], [h - 0.2, 0.13, 0.13, cx, cz], [h - 0.02, rt * 0.55, rt * 0.55, cx, cz], [h + 0.14, rt, rt, cx, cz], [h + 0.16, rt * 0.86, rt * 0.86, cx, cz]], m, piedra, 0, 1, 0, 6.2832, false);
     for (let i = 0; i < m; i++) { const a = (i / m) * 6.2832, b = ((i + 1) / m) * 6.2832, q = (t) => [cx + Math.sin(t) * rt * 0.86, h + 0.12, cz + Math.cos(t) * rt * 0.86]; M.tri([cx, h + 0.12, cz], q(a), q(b), col, AGUA); }
     M.tubo([cx, h, cz], [cx, h + 0.45, cz], 0.07, 0.04, 6, piedra);
-    gotas(M, cx, h + 0.45, cz, Math.round(70 * k), 3.1, 0.35, s);
+    gotas(M, cx, h + 0.45, cz, Math.round(100 * k), 3.1, 0.35, s);
     for (let i = 0; i < 8; i++) { const a = i * 0.7854; gotas(M, cx + Math.sin(a) * rt * 0.95, h + 0.16, cz + Math.cos(a) * rt * 0.95, Math.round(8 * k), 0.2, 0.25, s + i, [0.55, 0.66, 0.72]); }
   } else {
     const fuerte = Math.min(6.2, 2.6 + libre * 0.7);
-    gotas(M, cx, agua, cz, Math.round(90 * k), fuerte, Math.min(0.5, libre * 0.2), s);
+    gotas(M, cx, agua, cz, Math.round(140 * k), fuerte, Math.min(0.5, libre * 0.2), s);
     const m = Math.min(10, Math.max(4, Math.round(libre * 2)));
     if (libre > 0.9) for (let i = 0; i < m; i++) { const a = (i / m) * 6.2832; gotas(M, cx + Math.sin(a) * libre * 0.72, agua, cz + Math.cos(a) * libre * 0.72, Math.round(14 * k), 2.3 + libre * 0.15, libre * 0.1, s + 3 + i); }
   }
@@ -331,7 +331,7 @@ function puntoLimpio(M, o, nivel) {
     if (t === 1) { // campana para vidrio
       const m = nivel === 2 ? 6 : nivel ? 8 : 14;
       M.loft([[-0.1, 0.55, 0.55, x], [0.2, 0.62, 0.62, x], [0.95, 0.62, 0.62, x], [1.35, 0.46, 0.46, x], [1.55, 0.18, 0.18, x], [1.62, 0.1, 0.1, x]], m, c);
-      if (nivel === 0) { M.tubo([x, 1.6, 0], [x, 1.74, 0], 0.05, 0.05, 6, FIERRO); for (const s of [-0.25, 0.25]) M.bola([x + s, 1.05, 0.57], 0.09, 0.09, 0.03, 9, 4, NEGRO); }
+      if (nivel === 0) { M.tubo([x, 1.6, 0], [x, 1.74, 0], 0.05, 0.05, 6, FIERRO); for (const s of [-1, 1]) { M.bola([x, 1.02, s * 0.62], 0.13, 0.13, 0.035, 10, 4, NEGRO); M.caja(x, 0.55, s * 0.625, 0.34, 0.24, 0.01, BLANCO); } M.loft([[0.2, 0.635, 0.635, x], [0.3, 0.635, 0.635, x]], m, c.map((v) => v * 0.55), 0, 1, 0, 6.2832, false); }
     } else {
       M.caja(x, 0.12, 0, 1.2, 1.12, 0.95, c, 0, 1.28, 1.02);
       if (nivel === 2) continue;
@@ -359,18 +359,24 @@ function flores(M, o, nivel, poligono, y) {
   let P = []; const R = o.e / 10;
   if (o.p) for (let i = 0; i < o.p.length; i += 2) P.push([o.p[i], o.p[i + 1]]);
   else for (let i = 0; i < 10; i++) P.push([Math.sin(i * 0.6283) * R, Math.cos(i * 0.6283) * R]);
-  for (const t of poligono(P)) { const [a, b, c] = t.map((i) => [P[i][0], y(P[i][0], P[i][1]) + 0.07, P[i][1]]); M.tri(a, b, c, nivel === 2 ? HOJA2 : TIERRA); }
+  // la tierra, en triángulos chicos para que siga el suelo
+  const pila = poligono(P).map((t) => t.map((i) => P[i])), lado = nivel ? 5 : 2.2;
+  for (let n = 0; pila.length && n < 500; n++) {
+    const T = pila.pop(), l = T.map((p, i) => Math.hypot(T[(i + 1) % 3][0] - p[0], T[(i + 1) % 3][1] - p[1])), k = l.indexOf(Math.max(...l));
+    if (l[k] > lado && n < 250) { const p = T[k], q = T[(k + 1) % 3], r = T[(k + 2) % 3], h = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; pila.push([p, h, r], [h, q, r]); continue; }
+    const [a, b, c] = T.map((p) => [p[0], y(p[0], p[1]) + 0.07, p[1]]); M.tri(a, b, c, nivel === 2 ? HOJA2 : TIERRA);
+  }
   if (nivel === 2) return;
   const x0 = Math.min(...P.map((p) => p[0])), x1 = Math.max(...P.map((p) => p[0])), z0 = Math.min(...P.map((p) => p[1])), z1 = Math.max(...P.map((p) => p[1]));
   const en = (x, z) => P.reduce((s, a, i) => { const b = P[(i + 1) % P.length]; return (a[1] > z) !== (b[1] > z) && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0] ? !s : s; }, false);
-  const paso = Math.max(nivel ? 1.1 : 0.42, Math.sqrt(((x1 - x0) * (z1 - z0)) / (nivel ? 40 : 170))), uno = Math.floor(F.azar(o.x, o.z, 4) * 6);
+  const paso = Math.max(nivel ? 1.1 : 0.36, Math.sqrt(((x1 - x0) * (z1 - z0)) / (nivel ? 40 : 200))), uno = Math.floor(F.azar(o.x, o.z, 4) * 6);
   let k = 0;
   for (let x = x0 + paso / 2; x < x1; x += paso) for (let z = z0 + paso / 2; z < z1; z += paso, k++) {
     const px = x + (F.azar(o.x, k, 1) - 0.5) * paso * 0.7, pz = z + (F.azar(o.z, k, 2) - 0.5) * paso * 0.7;
     if (!en(px, pz)) continue;
-    const g = y(px, pz) + 0.07, h = 0.13 + 0.1 * F.azar(o.x, k, 3), e = Math.min(0.22, paso * 0.42), col = FLOR[F.azar(o.z, k, 4) < 0.75 ? uno : (uno + 2) % 6];
-    M.tri([px - e, g, pz], [px + e, g, pz], [px, g + h, pz], HOJA); M.tri([px, g, pz - e], [px, g, pz + e], [px, g + h, pz], HOJA2);
-    for (const [dx, dz, dy] of nivel ? [[0, 0, 0]] : [[0, 0, 0], [e * 0.55, e * 0.3, -0.04], [-e * 0.4, -e * 0.5, -0.03]]) { const X = px + dx, Z = pz + dz, Y = g + h + dy, r = nivel ? e * 0.7 : 0.055; M.tri([X - r, Y, Z - r * 0.6], [X + r, Y, Z - r * 0.6], [X, Y + 0.02, Z + r], col); }
+    const g = y(px, pz) + 0.07, h = 0.14 + 0.12 * F.azar(o.x, k, 3), e = Math.min(0.26, paso * 0.45), col = FLOR[F.azar(o.z, k, 4) < 0.75 ? uno : (uno + 2) % 6];
+    M.tri([px - e * 0.6, g, pz], [px + e * 0.6, g, pz], [px, g + h * 0.8, pz], HOJA); M.tri([px, g, pz - e * 0.6], [px, g, pz + e * 0.6], [px, g + h * 0.8, pz], HOJA2);
+    for (const [dx, dz, dy] of nivel ? [[0, 0, 0]] : [[0, 0, 0], [e * 0.55, e * 0.3, -0.04], [-e * 0.4, -e * 0.5, -0.03]]) { const X = px + dx, Z = pz + dz, Y = g + h + dy, r = nivel ? e * 0.8 : 0.095; M.tri([X - r, Y, Z - r * 0.6], [X + r, Y, Z - r * 0.6], [X, Y + 0.03, Z + r], col); if (!nivel) M.tri([X - r, Y + 0.02, Z + r * 0.5], [X, Y + 0.02, Z - r], [X + r, Y + 0.02, Z + r * 0.5], col); }
   }
 }
 function avion(M, o, nivel) {

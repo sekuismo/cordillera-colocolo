@@ -5,6 +5,7 @@
 // simple de lejos. ?monumentos=0 lo apaga.
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
+import { CELL as CAMINO } from './overlay.js';
 import * as F from './monumentos_datos.js';
 import { Molde, PASO, VIENTO, TEXTO, arma } from './monumentos_formas.js';
 
@@ -62,7 +63,7 @@ void main() {
     vec2 p = vec2(vUv.x * 3.0, vUv.y * 2.0); float w = fwidth(p.x) + 1e-4;
     col = vec3(0.76, 0.76, 0.75);
     if (p.x < 1.0 && p.y > 1.0) col = mix(vec3(0.76), vec3(0.004, 0.035, 0.27), smoothstep(-w, w, -estrella(p - vec2(0.5, 1.5), 0.27)));
-    if (p.y < 1.0) col = vec3(0.62, 0.014, 0.018);
+    if (p.y < 1.0) col = vec3(0.42, 0.003, 0.010);
   } else if (modo == 6) {
     col = texture2D(uLetras, vUv).rgb;
   } else if (modo == 3) {
@@ -126,7 +127,7 @@ export class Monumentos {
     this.group = new THREE.Group(); this.group.name = 'monumentos'; this.group.add(this.trozos.malla);
     this.celdas = new Map(); this.rejilla = new Map(); this.zonas = new Set(); this.index = null;
     this.hechos = new Set(); this.cola = []; this.cx = this.cz = this.ox = this.oz = 1e9; this.cambio = false; this.cuando = 0;
-    this.veredas = null; this.urban = null; this.tapa = null; this.postes = null; this.alLlegar = null;
+    this.veredas = null; this.piso = null; this.urban = null; this.tapa = null; this.postes = null; this.alLlegar = null;
     this.placas = Array.from({ length: PLACAS }, () => ({ o: null, k: -1, texto: '' })); this.letreo = null;
     this.stats = { cosas: 0, vertices: 0, peor: 0, armadas: 0 };
     fetch(new URL('../data/monumentos/index.json', import.meta.url)).then((r) => (r.ok ? r.json() : [])).catch(() => []).then((l) => { this.index = new Set(l); });
@@ -169,7 +170,7 @@ export class Monumentos {
     return si;
   }
   // Ahí no se dibuja un árbol (taparía o atravesaría la cosa) ni crecen matas.
-  tapaArbol(x, z) { const l = this._en(x, z); return !!l && l.some((o) => this._dentro(o, x, z, o.c === F.MASTIL ? 1.6 : o.c === F.ESTATUA || o.c === F.ESCULTURA || o.c === F.OBELISCO ? 1.8 : 0.7)); }
+  tapaArbol(x, z) { const l = this._en(x, z); return !!l && l.some((o) => this._dentro(o, x, z, o.c === F.MASTIL ? 2.8 : o.c === F.ESTATUA || o.c === F.ESCULTURA || o.c === F.OBELISCO ? 1.8 : 0.7)); }
   ocupado(x, z) { const l = this._en(x, z); return !!l && l.some((o) => this._dentro(o, x, z, 0.3)); }
 
   // ---------- suelo ----------
@@ -177,6 +178,7 @@ export class Monumentos {
     let y = this.hf.height(x, z, true);
     if (this.urban && this.urban.dentro(x, z)) y = Math.max(y, this.urban.zonas.find((u) => u.dentro(x, z)).suelo(x, z));
     if (this.veredas) y = Math.max(y, this.veredas.cota(x, z));
+    if (this.piso) y = Math.max(y, this.piso(x, z));
     return y;
   }
 
@@ -247,16 +249,14 @@ export class Monumentos {
     if (o.movido || !this.postes) return;
     const celdas = this.postes(); if (!celdas) return;
     const r = Math.min(1.4, Math.min(...F.huella(o))) + 0.2;
-    let vio = false;
-    for (const c of celdas.values()) {
-      if (!c.postes || o.x < c.x0 - 2 || o.z < c.z0 - 2 || o.x > c.x0 + 600 || o.z > c.z0 + 600) continue;
-      vio = true;
-      for (const l of c.postes.values()) for (const p of l) {
-        const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz);
-        if (d < r) { const k = (r - d) / (d || 1); o.x += (d ? dx : r) * k; o.z += dz * k; o.sol = null; }
-      }
+    let c = null;
+    for (const q of celdas.values()) if (o.x >= q.x0 && o.z >= q.z0 && o.x < q.x0 + CAMINO && o.z < q.z0 + CAMINO) { c = q; break; }
+    if (!c || !c.postes) return; // todavía no está puesta esa parte del camino
+    for (const l of c.postes.values()) for (const p of l) {
+      const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz);
+      if (d < r) { const k = (r - d) / (d || 1); o.x += (d ? dx : r) * k; o.z += dz * k; o.sol = null; }
     }
-    if (vio) o.movido = true;
+    o.movido = true;
   }
 
   _arma(o, nivel) {
@@ -265,9 +265,10 @@ export class Monumentos {
     o.n = 0; o.placa = null; o.nivel = nivel; this.hechos.add(o);
     if (this.tapa && this.tapa(o.x, o.z, Math.max(3, o.alto || 3))) return; // nada atraviesa los tableros de los pasos sobre nivel
     let y = (o.yc = this.cota(o.x, o.z)), lo = y;
-    if (o.c === F.PILETA) { // a nivel: apoyada en lo más alto de su borde y con un canto hasta lo más bajo
+    if (o.c === F.PILETA) { // a nivel: en lo más alto de su borde (con tope) y con un canto hasta lo más bajo
       const P = o.p || F.aro(o.e / 10, 8), c = Math.cos(o.a), s = Math.sin(o.a);
       for (let i = 0; i < P.length; i += 2) { const h = this.cota(o.x + P[i] * c + P[i + 1] * s, o.z - P[i] * s + P[i + 1] * c); y = Math.max(y, h); lo = Math.min(lo, h); }
+      y = Math.min(y, lo + 0.7); // en pendiente fuerte no se levanta un muro: el lado alto queda enterrado
       o.hondo = y - lo + 0.15;
     }
     o.y = y;

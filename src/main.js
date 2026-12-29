@@ -393,6 +393,7 @@ vec3 CustomToneMapping(vec3 color) {
   const puentePiso = new PlazaPuentePiso({ hf, env: env.uniforms, shadowTex: shadows.tex, manifest, sigue: cultura });
   scene.add(puentePiso.group); props.piso = puentePiso; puentePiso.prepara = prepara;
   { const debajo = player.deck; player.deck = (x, z) => Math.max(debajo(x, z), puentePiso.cota(x, z)); }
+  if (monumentos) monumentos.piso = (x, z) => Math.max(plaza.cota(x, z), cultura.cota(x, z), puentePiso.cota(x, z)); // van sobre los pavimentos hechos a mano
   if (urban) { player.airWalls = (x, z, y, nx, nz, r) => urban.vuela(x, z, y, nx, nz, r); player.roofAt = (x, z) => urban.techo(x, z); }
   if (paisaje) { // viaductos de Metro: mismas reglas de choque, puentes y techos
     const { collide, deck, airWalls, roofAt } = player, viaducto = (x, z) => { const y = paisaje.deckAt(x, z); return player.y > y - 1.3 ? y : -Infinity; }; // solo cuenta para quien ya está arriba: abajo puede haber otro puente
