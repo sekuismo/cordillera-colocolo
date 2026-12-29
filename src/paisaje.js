@@ -281,9 +281,9 @@ export class Paisaje {
     let hit = null;
     const sobre = this._sobre(x, z), junto = this.nivel.cerca(x, z);
     for (const t of junto.length ? [...sobre, ...junto] : sobre) {
-      const L = t.P.pilas, C = L.length > 16 ? cajasDe(t.P) : null; // van en orden a lo largo: de a 16 con su caja, y el grupo que no alcanza a tocar se salta
+      const L = t.P.pilas, C = L.length > 16 ? cajasDe(t.P) : null, R = r * 1.4143; // van en orden a lo largo: de a 16 con su caja, y el grupo que no alcanza a tocar se salta (R: la esquina de una pila girada llega a r·√2)
       for (let n = 0; n < L.length; n++) {
-        if (C && n % 16 === 0) { const g = n / 4; if (x < C[g] - r || z < C[g + 1] - r || x > C[g + 2] + r || z > C[g + 3] + r) { n += 15; continue; } }
+        if (C && n % 16 === 0) { const g = n / 4; if (x < C[g] - R || z < C[g + 1] - R || x > C[g + 2] + R || z > C[g + 3] + R) { n += 15; continue; } }
         const p = L[n], u = (x - p.x) * p.tx + (z - p.z) * p.tz, w = (z - p.z) * p.tx - (x - p.x) * p.tz, eu = p.l / 2 + r - Math.abs(u), ew = p.a / 2 + r - Math.abs(w);
         if (eu <= 0 || ew <= 0 || y > p.top || y < p.y0 - 2) continue;
         const nx = eu < ew ? p.tx * Math.sign(u || 1) : -p.tz * Math.sign(w || 1), nz = eu < ew ? p.tz * Math.sign(u || 1) : p.tx * Math.sign(w || 1), e = Math.min(eu, ew);
