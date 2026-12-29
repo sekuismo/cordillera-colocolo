@@ -12,8 +12,9 @@ const STORE = 'cordillera:v1';
 export class UI {
   constructor({ manifest, player, labels, terrain, env, input, quality, border, audio, onAnimal, sat, streetNames }) {
     Object.assign(this, { m: manifest, player, labels, terrain, env, input, quality, border, audio, onAnimal, sat, streetNames });
-    this.saved = { seen: [], pisos: [], layers: {}, hour: 9.5, year: 0.04, auto: true, epocas: [], tormenta: false, animal: 'colocolo', vol: { music: 0.7, sfx: 0.8 }, mute: false, sat: true, estilo: 0, mejor: 0, libre: false };
+    this.saved = { seen: [], pisos: [], layers: {}, hour: 9.5, year: 0.04, auto: true, epocas: [], tormenta: false, animal: 'colocolo', vol: { music: 0.7, sfx: 0.8 }, mute: false, sat: true, estilo: 0, mejor: 0, libre: true };
     try { Object.assign(this.saved, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch { /* almacenamiento bloqueado: se juega igual */ }
+    if (!this.saved.libreV) { this.saved.libre = true; this.saved.libreV = 2; } // las partidas de antes pasan una vez a modo paseo; quien vuelva a la dificultad la conserva
     this.seen = new Set(this.saved.seen); this.pisos = new Set(this.saved.pisos);
     this.lugares = LUGARES.map((l) => ({ ...l, x: (l.lon - manifest.core.west) * manifest.mPerDegLon, z: (manifest.core.north - l.lat) * manifest.mPerDegLat, ...(l.llega && { lx: (l.llega[1] - manifest.core.west) * manifest.mPerDegLon, lz: (manifest.core.north - l.llega[0]) * manifest.mPerDegLat }) }));
     this.info = true; this.queue = []; this.cardTimer = 0; this.inside = new Set();
@@ -64,7 +65,7 @@ export class UI {
     if (sat) { satBox.checked = this.saved.sat !== false; sat.setEnabled(satBox.checked); satBox.addEventListener('change', () => { sat.setEnabled(satBox.checked); this.saved.sat = satBox.checked; this.save(); }); }
     else satBox.closest('label').hidden = true;
     this.combo = 0; this.lastTrick = -99;
-    // --- dificultad: el modo paseo apaga el cansancio, las caídas fatales y las restricciones de viaje
+    // --- dificultad: el modo paseo apaga el cansancio, las caídas fatales y los límites del Turbo. Por el mapa se viaja a cualquier punto en los dos modos
     const libre = $('#libre'); libre.checked = !!this.saved.libre; document.body.classList.toggle('libre', libre.checked);
     libre.addEventListener('change', () => { this.saved.libre = libre.checked; player.free = libre.checked; document.body.classList.toggle('libre', libre.checked); this.save(); this.toast(libre.checked ? 'Modo paseo: sin esfuerzo ni peligro' : 'Modo montaña: la cordillera vuelve a cobrar'); });
     // --- capas
@@ -130,7 +131,7 @@ export class UI {
       li.innerHTML = `<div><b></b><small></small></div><button>Ir</button>`;
       li.querySelector('b').textContent = l.n; li.querySelector('small').textContent = l.t;
       li.addEventListener('click', (e) => {
-        if (e.target.tagName === 'BUTTON') { if (this.saved.libre || this.seen.has(l.id)) this.travel(l.x, l.z, l.n); else this.toast('Aún no conoces ese lugar: hay que llegar por tus medios', 3000); return; }
+        if (e.target.tagName === 'BUTTON') { this.travel(l.lx ?? l.x, l.lz ?? l.z, l.n); return; }
         this.queue.length = 0; this.showCard({ tag: l.t, title: l.n, text: l.d, foot: this.seen.has(l.id) ? 'Ya estuviste aquí' : 'Aún no lo visitas' }, true);
         if (matchMedia('(max-width: 820px)').matches) this.toggle(null);
       });
@@ -145,19 +146,12 @@ export class UI {
     this.big.addEventListener('pointerdown', (e) => {
       const r = this.big.getBoundingClientRect();
       this.target = { x: ((e.clientX - r.left) / r.width) * manifest.core.sizeX, z: ((e.clientY - r.top) / r.height) * manifest.core.sizeZ };
-      // En modo montaña solo se viaja a lo conocido: el toque se ajusta al destino permitido más cercano, si hay uno.
-      let name = null;
-      if (!this.saved.libre) {
-        const t = this.progress && this.progress.travelTarget(this.target.x, this.target.z, Math.max(1600, (22 / r.width) * manifest.core.sizeX)); // al menos 22 px alrededor del toque: antes, en un teléfono, eran 4
-        if (!t) { this.target = null; $('#map-go').hidden = true; $('#map-hint').textContent = 'Ahí no has estado: solo puedes viajar a lugares que ya conoces o a un pueblo.'; this.drawBig(); return; }
-        this.target = { x: t.x, z: t.z, name: t.name }; name = t.name;
-      }
       const near = labels.nearest(this.target.x, this.target.z);
       const km = Math.hypot(this.target.x - player.x, this.target.z - player.z) / 1000;
-      $('#map-hint').textContent = `${name || (near ? near.name : 'Punto en la cordillera')} · a ${km.toFixed(km < 10 ? 1 : 0)} km`;
+      $('#map-hint').textContent = `${near ? near.name : 'Punto en la cordillera'} · a ${km.toFixed(km < 10 ? 1 : 0)} km`;
       $('#map-go').hidden = false; this.drawBig();
     });
-    $('#map-go').addEventListener('click', () => { if (this.target) this.travel(this.target.x, this.target.z, this.target.name); });
+    $('#map-go').addEventListener('click', () => { const t = this.target; if (!t) return; const c = player.calle?.(t.x, t.z); this.travel(c ? c.x : t.x, c ? c.z : t.z, null, c?.yaw); });
 
     // --- brújula
     const tape = $('#compass-tape'), names = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
@@ -206,7 +200,7 @@ export class UI {
     const open = document.querySelector('.panel:not([hidden])');
     document.querySelectorAll('#menu button').forEach((b) => b.classList.toggle('on', !!open && open.id === 'panel-' + b.dataset.panel));
     if (open) this.audio.play('ui');
-    if (open && open.id === 'panel-mapa') { this.target = null; $('#map-go').hidden = true; $('#map-hint').textContent = this.saved.libre ? 'Toca cualquier punto del mapa para viajar ahí.' : 'Toca un lugar que ya conozcas, o un pueblo, para viajar ahí.'; this.drawBig(); }
+    if (open && open.id === 'panel-mapa') { this.target = null; $('#map-go').hidden = true; $('#map-hint').textContent = 'Toca cualquier punto del mapa para viajar ahí.'; this.drawBig(); }
     if (open && open.id === 'panel-guia') this.refreshProgress();
   }
   // Modo foto: esconde toda la interfaz. Al entrar dice por un momento cómo salir.
@@ -253,9 +247,9 @@ export class UI {
     for (const [name, v] of cs.slice(0, 12)) add('cum', name, fmt(v[0]) + ' m');
     if (cs.length > 12) add('cum', `… y ${cs.length - 12} cumbres más`, '');
   }
-  travel(x, z, name) {
+  travel(x, z, name, yaw) {
     const p = this.player;
-    p.teleport(x, z, Math.atan2(x - p.x, z - p.z));
+    p.teleport(x, z, yaw ?? Math.atan2(x - p.x, z - p.z));
     this.toggle(null); this.inside.clear(); this.audio.play('travel');
     this.toast(name ? `Llegaste a ${name}` : 'Viaje rápido', 2600);
   }
@@ -411,7 +405,6 @@ export class UI {
     g.fillStyle = '#1a1f22'; g.fillRect(0, 0, W, W);
     g.imageSmoothingQuality = 'high';
     g.drawImage(img, sx(p.x - span / 2), sz(p.z - span / 2), sx(span), sz(span), 0, 0, W, W);
-    if (this.progress && !this.saved.libre) this.progress.drawFog(g, p.x - span / 2, p.z - span / 2, span, span, 0, 0, W, W);
     for (const l of this.lugares) {
       const x = ((l.x - p.x) / span + 0.5) * W, y = ((l.z - p.z) / span + 0.5) * W;
       if (x < 0 || y < 0 || x > W || y > W) continue;
@@ -425,7 +418,6 @@ export class UI {
     if (cv.width !== 818) { cv.width = 818; cv.height = Math.round((818 * img.naturalHeight) / img.naturalWidth); } // tamaño fijo: los marcadores y textos están pensados para él
     const g = cv.getContext('2d'), W = cv.width, H = cv.height, X = (v) => (v / m.core.sizeX) * W, Z = (v) => (v / m.core.sizeZ) * H;
     g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, W, H);
-    if (this.progress && !this.saved.libre) this.progress.drawFog(g, 0, 0, m.core.sizeX, m.core.sizeZ, 0, 0, W, H);
     const b = this.border;
     if (b) { // límite internacional
       g.beginPath();
