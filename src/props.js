@@ -1626,13 +1626,14 @@ export class Props {
     const cam = camera.position; this.camX = cam.x; this.camZ = cam.z;
     const inicio = performance.now();
     if (this.jobs && this.jobs.length) this._work(this.amount < 1 ? 5 : 4); // ms: cada trozo corta a la hora, así que no pasa de unos 6
-    const fin = Math.min(performance.now() + 3, inicio + 5); // celdas nuevas: 3 ms, menos si el armado ya gastó lo suyo
+    const fin = Math.min(performance.now() + 2, inicio + 4.5); // celdas nuevas: 2 ms, menos si el armado ya gastó lo suyo
+    let rehecho = false; // y pasado el plazo, un solo tipo más por cuadro: rehacerlos todos juntos pasaba de 10 ms
     this.types.forEach((t, ti) => {
       const cx = Math.floor(cam.x / t.cell), cz = Math.floor(cam.z / t.cell);
       if (cx !== t.cx || cz !== t.cz) {
         // A velocidad Turbo/Híper el pasto y las rocas chicas no alcanzan a verse: no vale la pena regenerarlos.
         if (speed > 45 && ti < 2 && Math.abs(cx - t.cx) + Math.abs(cz - t.cz) < 6) { /* espera a frenar */ }
-        else if (this._prepara(t, ti, cx, cz, fin)) this._rebuild(t, ti, cx, cz);
+        else if (this._prepara(t, ti, cx, cz, fin) && (!rehecho || t.ax === undefined || performance.now() < fin)) { this._rebuild(t, ti, cx, cz); rehecho = true; }
       }
       t.uniforms.uCamRel.value.set(cam.x - t.ax, cam.y, cam.z - t.az);
       t.uniforms.uCamY.value = cam.y;
@@ -1648,10 +1649,10 @@ export class Props {
     return c;
   }
   // Las celdas que faltan para dibujar de nuevo, de a pocas y las cercanas primero: rehacerlas todas en un cuadro tomaba
-  // decenas de ms. true cuando están todas. Las de menos de 30 m (choques) van siempre al tiro, y al partir o al saltar lejos,
-  // todo de una vez, como antes.
+  // decenas de ms. true cuando están todas. Las de menos de 30 m (choques) van siempre al tiro, y al partir, todo de una vez.
+  // Al aparecer lejos también se reparte: mientras tanto queda dibujado lo del lugar anterior, que no se ve.
   _prepara(t, ti, cx, cz, fin) {
-    if (t.ax === undefined || Math.abs((cx + 0.5) * t.cell - t.ax) + Math.abs((cz + 0.5) * t.cell - t.az) > 3 * t.cell) return true;
+    if (t.ax === undefined) return true;
     const R = Math.ceil(t.range / t.cell), tope = (R + 0.5) * (R + 0.5), cerca = Math.ceil(30 / t.cell), orden = (t.orden ||= anillos(R));
     for (let n = 0; n < orden.length; n += 2) {
       const dx = orden[n], dz = orden[n + 1]; if (dx * dx + dz * dz > tope || t.cache.has((cx + dx) * 65536 + cz + dz)) continue;
