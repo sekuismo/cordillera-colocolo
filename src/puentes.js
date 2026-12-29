@@ -103,6 +103,17 @@ export class Elevados {
     return false;
   }
 
+  // Pilas que ya existen (viaductos de Metro): las nuevas no se ponen encima.
+  evita(pilas) {
+    this.ajenas = new Map();
+    for (const [x, z] of pilas) { const k = Math.floor(x / 64) * 65536 + Math.floor(z / 64), l = this.ajenas.get(k); if (l) l.push(x, z); else this.ajenas.set(k, [x, z]); }
+  }
+  _ocupada(x, z, r) {
+    if (!this.ajenas) return false;
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const l = this.ajenas.get((Math.floor(x / 64) + dx) * 65536 + Math.floor(z / 64) + dz); if (l) for (let i = 0; i < l.length; i += 2) if (Math.hypot(l[i] - x, l[i + 1] - z) < r) return true; }
+    return false;
+  }
+
   // Tramos de calzada cerca del segmento.
   _calzadas(ax, az, bx, bz, lista = []) {
     const l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(l / 60)), sello = (this.calles.sello = (this.calles.sello || 0) + 1);
@@ -659,6 +670,7 @@ export class Elevados {
     };
     const libre = (x, z, q, la, an) => {
       if (this.enAgua(x, z, Math.hypot(la, an) + ORILLA)) return false; // ni en el agua ni en los muros de la orilla
+      if (this._ocupada(x, z, Math.hypot(la, an) + 2)) return false; // ni contra una pila del Metro
       for (const t of this.calles.tramos(x, z, 24)) {
         const ex = t.x0 + t.tx * t.len, ez = t.z0 + t.tz * t.len;
         if (Math.abs(t.tx * q.tx + t.tz * q.tz) > 0.94 && dSeg(q.x, q.z, t.x0, t.z0, ex, ez) < 1.5) continue; // lo pintado bajo el propio puente

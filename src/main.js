@@ -226,6 +226,7 @@ vec3 CustomToneMapping(vec3 color) {
     return infra.corta(x, z, 0.3, 1.2);
   };
   const paisaje = infra && data.paisaje ? new Paisaje({ hf, data: data.paisaje, infra }) : null;
+  if (paisaje && infra.elevados) infra.elevados.evita(paisaje.pilasPlanta());
   const estaciones = [...((infra && infra.estaciones) || []), ...(paisaje ? paisaje.estaciones : [])];
   estaciones.push(...city.huellas); // los hitos de la ciudad tampoco comparten lugar con casas
   if (zones && estaciones.length) { const poner = zones.onBin; zones.onBin = (key, d) => { const q = sinCasas(d, estaciones); zones.luego(key, () => poner(key, q)); }; }
