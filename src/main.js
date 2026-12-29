@@ -89,6 +89,8 @@ import { ESRI_KEY } from './config.js';
 import { cargarBorde } from './borde.js';
 import { sinFalsas } from './no_construccion.js';
 import { turno } from './turno.js';
+import { pideDato } from './desempaca.js';
+import { alBoton, yaHayBoton } from './boton.js';
 import { CalleViva } from './calle_viva.js';
 
 const $ = (s) => document.querySelector(s);
@@ -132,12 +134,13 @@ vec3 CustomToneMapping(vec3 color) {
   const quality = pickQuality(renderer.capabilities.maxTextureSize); quality.antialias = antialias; turno.liviano(quality.tier !== 'hi');
 
   const manifest = await (await fetch(new URL('../data/manifest.json', import.meta.url))).json();
-  const extra = Promise.all([cargarEspecies(manifest), cargarMateriales(), cargarVerde(quality.props < 1), cargarCerros(), cargarBorde()]);
+  const extra = Promise.all([cargarEspecies(manifest), cargarMateriales(), cargarCerros(), cargarBorde()]);
+  let verde = null; const verdeP = alBoton.then(() => cargarVerde(quality.props < 1)).then((v) => { verde = v; }); // árboles de cerro: solo se suman al armar zonas, que los esperan
   const recortesP = fetch(new URL('../data/recortes.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).catch((e) => { console.warn('recortes', e); return []; }); // sin el archivo, las cajas quedan como vienen
   const data = await loadAll(manifest, quality, (p) => { $('#bar i').style.width = (p * 100).toFixed(1) + '%'; $('#status').textContent = `Cargando relieve e imagen satelital… ${(p * 100) | 0}%`; });
   const recortes = indiceRecortes(await recortesP);
   const particiones = indiceParticiones(await fetch(new URL('../data/particiones.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).catch((e) => { console.warn('particiones', e); return []; }));
-  const [especies, materiales, verde, obras, borde] = await extra; // qué especie es cada árbol y de qué son las casas, donde hay dato
+  const [especies, materiales, obras, borde] = await extra; // qué especie es cada árbol y de qué son las casas, donde hay dato
   $('#status').textContent = 'Levantando la cordillera…';
   await new Promise((r) => setTimeout(r, 40)); // deja pintar el estado antes del trabajo pesado (sin rAF: no corre con la pestaña oculta)
 
@@ -174,7 +177,7 @@ vec3 CustomToneMapping(vec3 color) {
   hf.urban = urban;
   const overlay = new Overlay(quality);
   overlay.setLines(data.lines, data.land, manifest.core);
-  fetch(new URL('../data/cruces.bin', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).then((d) => d && overlay.setPasos(d)).catch((e) => console.warn('[cruces]', e)); // pasos de cebra y cruces con semáforo; opcional
+  alBoton.then(() => pideDato('cruces.bin')).then((d) => d && overlay.setPasos(d)).catch((e) => console.warn('[cruces]', e)); // pasos de cebra y cruces con semáforo; opcional
   const zones = manifest.zones ? new Zones(manifest, quality) : null;
   if (zones) renderer.initTexture(zones.tex);
   const poniente = zones && await cargaPoniente(); // lo que queda al oeste de x = 0: antes de jugar, solo su índice
@@ -206,6 +209,7 @@ vec3 CustomToneMapping(vec3 color) {
     };
     zones.onBin = (key, d) => sigue(key, d, 0);
     zones.onDrop = (key, d) => { props.dropZone(key, d); lejos.soltar(key); };
+    { const poner = zones.onBin; zones.onBin = (key, d) => { const viva = zones.bins.get(key); verdeP.then(() => { if (zones.bins.get(key) === viva) poner(key, d); }); }; }
   }
   if (data.lines.river) props.river = new RiverIndex(data.lines.river);
   if (data.lines.canal) props.canal = new RiverIndex(data.lines.canal);
@@ -883,6 +887,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.plazas = plazas;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
+  yaHayBoton();
   activaCache(pedidosWorker);
   const grande = quality.xl && manifest.tiers[quality.tier].imgXL; // con el ahorro de datos del navegador, solo si se pide (?img=xl)
   if (grande && (!navigator.connection?.saveData || new URLSearchParams(location.search).get('img') === 'xl')) detalleLejano(renderer, tex.coreAlb, new URL('../data/' + grande.file, import.meta.url), () => zones.loading.size + zones.queue.length > 0).then((ok) => { window.__juego.detalle = ok; });
