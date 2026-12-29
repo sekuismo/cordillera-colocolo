@@ -156,22 +156,29 @@ export class AlturaViva {
     if (this.urban?.dentro(x, z) || this.cuadra?.tapa(x, z) || this.equip?.edificio(x, z, 0.8) || this.fuera?.(x, z)) return false;
     if (this.props?.vias?.some((v) => v.casa(x, z, 0, 0.6, 0.6))) return false;
     if (this.conjuntos?.en(x, z, 0.2) && !this._propio(x, z, r)) return false;
-    const P = this.props; // dentro de una casa o de otro edificio
-    if (P?.real) {
-      const C = P.types[5].cell, m = P.real[5], i0 = Math.floor(x / C), j0 = Math.floor(z / C), n = Math.ceil(80 / C); // un galpón largo puede tener el centro a 80 m
-      for (let i = i0 - n; i <= i0 + n; i++) for (let j = j0 - n; j <= j0 + n; j++) {
-        const l = m.get(i * 65536 + j); if (!l) continue;
-        for (let k = 0; k < l.length; k += 5) {
-          const q = -l[k + 3]; if (q <= 0) continue;
-          const L = Math.floor(q / 1000) * 0.1, W = (q - Math.floor(q / 1000) * 1000) * 0.1, dx = x - l[k], dz = z - l[k + 1];
-          if (dx * dx + dz * dz > (L * L + W * W) / 4 + 2) continue;
-          const co = Math.cos(l[k + 2]), si = Math.sin(l[k + 2]);
-          if (Math.abs(co * dx - si * dz) < L / 2 + 0.15 && Math.abs(si * dx + co * dz) < W / 2 + 0.15) return false;
-        }
-      }
+    // dentro de una casa o de otro edificio
+    for (const c of this._vecinas(r)) {
+      const dx = x - c[0], dz = z - c[1];
+      if (Math.abs(c[2] * dx - c[3] * dz) < c[4] && Math.abs(c[3] * dx + c[2] * dz) < c[5]) return false;
     }
     const S = this.city?.solidos;
     return !(S && S.techo(x, z, 1e5) > -Infinity && !this._propio(x, z, r));
+  }
+  // Las casas que alcanzan el suelo alrededor del edificio r: se juntan una vez y sirven para todos sus puntos.
+  _vecinas(r) {
+    if (this._vr === r) return this._vl;
+    const l_ = (this._vl = []), P = this.props; this._vr = r;
+    if (!P?.real) return l_;
+    const C = P.types[5].cell, m = P.real[5], lejos = Math.max(r.L, r.W) / 2 + 8, n = Math.ceil((lejos + 80) / C), i0 = Math.floor(r.x / C), j0 = Math.floor(r.z / C); // un galpón largo puede tener el centro a 80 m
+    for (let i = i0 - n; i <= i0 + n; i++) for (let j = j0 - n; j <= j0 + n; j++) {
+      const l = m.get(i * 65536 + j); if (!l) continue;
+      for (let k = 0; k < l.length; k += 5) {
+        const q = -l[k + 3]; if (q <= 0) continue;
+        const L = Math.floor(q / 1000) * 0.1, W = (q - Math.floor(q / 1000) * 1000) * 0.1;
+        if (Math.hypot(l[k] - r.x, l[k + 1] - r.z) < lejos + (L + W) / 2) l_.push([l[k], l[k + 1], Math.cos(l[k + 2]), Math.sin(l[k + 2]), L / 2 + 0.15, W / 2 + 0.15]);
+      }
+    }
+    return l_;
   }
   _propio(x, z, r) { const co = Math.cos(r.giro), si = Math.sin(r.giro), dx = x - r.x, dz = z - r.z; return Math.abs(co * dx - si * dz) < r.L / 2 + 0.6 && Math.abs(si * dx + co * dz) < r.W / 2 + 0.6; }
 
