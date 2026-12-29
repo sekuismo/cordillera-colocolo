@@ -186,6 +186,7 @@ export class Equipamiento {
   _suma(j, key) {
     const [i, k] = key.split('_').map(Number), z = leerZona(j, i, k);
     for (const o of z.obj) {
+      if (this.omite?.(o)) continue; // ahí va un edificio emblemático (hitos.js)
       const kk = Math.floor(o.x / CELDA) * 65536 + Math.floor(o.z / CELDA);
       let c = this.celdas.get(kk); if (!c) this.celdas.set(kk, (c = [])); c.push(o);
       // lo que ocupa el suelo: la planta, la reja, la entrada y los palos

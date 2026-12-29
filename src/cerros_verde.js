@@ -12,6 +12,7 @@ import { alBoton } from './boton.js';
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { turno } from './turno.js';
+import { MAXC } from './arbolado.js';
 
 const ZONA = 4096, LADO = 2048, FIN = 4500, PLENO = 2000, POR_CUADRO = 2500;
 
@@ -53,7 +54,7 @@ attribute vec4 iV;    // orden al azar (0 a 1: los de valor alto se van primero 
 uniform float uCerca;
 uniform vec2 uCoreSize;
 uniform sampler2D uShadow;
-uniform vec4 uCopa[16], uPalma[8];
+uniform vec4 uCopa[${MAXC}], uPalma[8];
 uniform vec3 uLeaf;
 varying vec2 vQ; varying vec3 vRel; varying float vVar, vTipo, vSol, vAlto;
 void main() {
@@ -80,8 +81,8 @@ void main() {
 }`;
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
-uniform vec4 uCopa[16];
-uniform vec3 uVerdeA[16], uVerdeB[16], uOtono[16], uPalmaA[8], uPalmaB[8];
+uniform vec4 uCopa[${MAXC}];
+uniform vec3 uVerdeA[${MAXC}], uVerdeB[${MAXC}], uOtono[${MAXC}], uPalmaA[8], uPalmaB[8];
 varying vec2 vQ; varying vec3 vRel; varying float vVar, vTipo, vSol, vAlto;
 void main() {
   float a = atan(vQ.y, vQ.x), v = fract(vVar), kind = mod(floor(vVar), 32.0), x = vQ.x;

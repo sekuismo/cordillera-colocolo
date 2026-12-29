@@ -13,3 +13,63 @@ for (const [f, p] of Object.entries(CASAS)) for (let i = 0; i < p.length; i += 2
 export const fichaDe = (x, z) => mapa.get(clave(x, z)) || null;
 // Para casas_vivas.js: esas casas no reciben agregados.
 export const DE_FICHA = Object.values(CASAS).flat();
+
+// ---------- casas2: tipos santiaguinos (casas_2.js; ?casas2=0 lo apaga) ----------
+// Todo es supuesto: rasgos típicos de cada época, no datos de cada casa. Colores en RGB lineal.
+// pend: pendiente del techo · tira: ancho de cada casa de una pareada (0: suelta) · muros: 7 colores · acabado: 0 estuco liso,
+// 1 estuco rasgado, 2 ladrillo a la vista de soga, 3 ladrillo trabado · zocalo: [alto, 0 pintado, 1 pizarra, 2 ladrillo]
+// vano: [módulo, medio ancho, antepecho, dintel] (m) · marco: 0 madera blanca, 1 fierro, 2 aluminio, 3 PVC, 4 madera oscura
+// hojas · rejas: fracción con protección · arco: medio punto · techo: 0 teja, 1 zinc, 2 pizarreño, 3 teja asfáltica
+// piso2: 0 igual, 1 segundo piso de tabla, zinc o internit (a veces a medio hacer), 2 mansarda, 3 ampliación
+// puerta: 0 simple, 1 alta con mampara · piezas (solo de cerca): 1 alero, 2 chimenea, 4 pilares de corredor, 8 cornisa
+// Además: postigos y entramado (madera a la vista en el hastial y el segundo piso).
+const c = (...l) => l.map((h) => [0, 2, 4].map((i) => +((parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2).toFixed(3)));
+const PASTEL = c('e4dfd2', 'd9c089', 'a8bcc6', 'c4836a', 'a9b597', 'd8a94e', 'b86b57');
+export const CASAS2 = [
+  { id: 'adobe', nombre: 'fachada continua de adobe', pend: 0.2, tira: 7.5, muros: c('e6e0d0', 'd8bd80', '8ea9b8', 'c98a3f', 'a2503f', '9aa583', 'c9b9a2'), acabado: 0, zocalo: [0.85, 0], vano: [2.4, 0.42, 1.0, 2.55], marco: 4, hojas: 2, rejas: 1, techo: 0, puerta: 1, piezas: 8 },
+  { id: 'inglesa', nombre: 'casa inglesa', pend: 1.6, tira: 0, muros: c('9b5540', 'e3ddcd', '8c4a38', 'd6c39a', 'a86048', 'c9c4b6', '7d4636'), acabado: 3, zocalo: [0.55, 1], vano: [2.6, 0.55, 1.05, 2.35], marco: 3, hojas: 3, rejas: 0.2, techo: 0, puerta: 0, piezas: 2, entramado: 1 },
+  { id: 'chalet', nombre: 'chalet', pend: 1.35, tira: 0, muros: c('e8e2d2', 'd5bd8a', 'f0ece0', 'b9c3c4', 'c07a5e', 'cfc3a4', 'a8ad92'), acabado: 0, zocalo: [0.95, 2], vano: [3.0, 0.62, 1.15, 2.3], marco: 0, hojas: 2, rejas: 0.3, arco: 1, techo: 0, puerta: 0, piezas: 3, postigos: 1 },
+  { id: 'bungalow', nombre: 'bungalow de los 40 y 50', pend: 0.5, tira: 0, muros: c('d6c49c', 'e2dccb', 'b9b3a3', 'c89a72', 'a7b3a0', 'd9ae62', 'b3bfc4'), acabado: 1, zocalo: [0.65, 1], vano: [3.9, 1.2, 1.1, 2.3], marco: 1, hojas: 4, rejas: 0.45, techo: 0, puerta: 0, piezas: 1 },
+  { id: 'corvi', nombre: 'pareada CORVI o CORMU de un piso', pend: 0.4, tira: 6, muros: PASTEL, acabado: 0, zocalo: [0.5, 0], vano: [2.6, 0.68, 1.15, 2.2], marco: 1, hojas: 3, rejas: 0.8, techo: 2, puerta: 0, piezas: 1 },
+  { id: 'dfl2', nombre: 'casa DFL-2', pend: 0.75, tira: 0, muros: c('e9e5d8', 'd3c08f', 'b7c4c9', 'cf9b85', 'bcc4ac', 'a86a52', 'd8d2c2'), acabado: 0, zocalo: [0.6, 1], vano: [3.2, 0.9, 1.05, 2.25], marco: 1, hojas: 3, rejas: 0.65, techo: 2, puerta: 0, piezas: 1 },
+  { id: 'villa80', nombre: 'villa de los 80 y 90 con mansarda', pend: 0.55, tira: 5.4, muros: c('e5dfce', 'bf6a52', 'd7b56c', '8f4434', 'e8cfa8', 'a9b9c2', 'c98f7a'), acabado: 0, zocalo: [0.45, 2], vano: [2.6, 0.62, 1.1, 2.2], marco: 2, hojas: 2, rejas: 0.75, techo: 3, piso2: 2, puerta: 0, piezas: 1 },
+  { id: 'social', nombre: 'vivienda social de los 90 y 2000 ampliada', pend: 0.3, tira: 5, muros: c('d9b25a', 'd8d3c4', '8fb0c2', 'c4745c', 'a3b98d', 'e0a878', 'b9a3b4'), acabado: 0, zocalo: [0.35, 0], vano: [2.4, 0.48, 1.3, 2.15], marco: 2, hojas: 2, rejas: 0.85, techo: 1, piso2: 3, puerta: 0, piezas: 1 },
+  { id: 'auto', nombre: 'autoconstrucción de dos pisos', pend: 0.3, tira: 0, muros: c('9a4f3a', 'b8593f', 'd7d0bd', '86463a', 'c9a25c', '7f9aa8', 'a8a49a'), acabado: 2, zocalo: [0.25, 0], vano: [2.7, 0.55, 1.25, 2.15], marco: 2, hojas: 2, rejas: 0.9, techo: 1, piso2: 1, puerta: 0, piezas: 0 },
+  { id: 'mediterranea', nombre: 'casa mediterránea', pend: 0.6, tira: 0, muros: c('d9a86c', 'e6d3ac', 'c57f55', 'eee6d4', 'cf9a5e', 'b9704e', 'dcc08c'), acabado: 1, zocalo: [0.4, 0], vano: [3.0, 0.6, 0.85, 2.25], marco: 4, hojas: 2, rejas: 0.1, arco: 1, techo: 0, puerta: 0, piezas: 3 },
+  { id: 'condominio', nombre: 'casa de condominio', pend: 0.5, tira: 0, muros: c('ebe9e2', 'b9b6ae', 'd8cdb6', '8d8a84', 'f4f2ec', 'a89b86', 'cfd0cc'), acabado: 0, zocalo: [0.9, 1], vano: [3.6, 1.35, 0.4, 2.35], marco: 2, hojas: 3, rejas: 0, techo: 3, puerta: 0, piezas: 3 },
+  { id: 'chilena', nombre: 'chilena de Chicureo', pend: 1.0, tira: 0, muros: c('f1efe7', 'e9e2cf', 'd8c8a2', 'f5f3ee', 'dcd6c6', 'c8ab86', 'e4ddd0'), acabado: 0, zocalo: [0.5, 2], vano: [2.7, 0.55, 0.85, 2.3], marco: 4, hojas: 2, rejas: 0, techo: 3, puerta: 0, piezas: 3, postigos: 1 },
+  { id: 'campo', nombre: 'casa de campo con corredor', pend: 0.55, tira: 0, muros: c('e7e1cf', 'd9b673', 'b96a50', 'a9bcc4', 'efebe0', 'cfa45a', 'b7b09c'), acabado: 0, zocalo: [0.7, 0], vano: [2.8, 0.45, 1.0, 2.3], marco: 4, hojas: 2, rejas: 0.45, techo: 0, puerta: 0, piezas: 5 },
+  { id: 'solida', nombre: 'casa de un piso arreglada por el dueño', pend: 0.45, tira: 0, muros: c('dcd6c4', 'd0a95c', 'a8583f', '93b0bd', 'c8c3b4', 'b98d76', '9fae86'), acabado: 0, zocalo: [0.5, 2], vano: [2.9, 0.75, 1.15, 2.2], marco: 2, hojas: 3, rejas: 0.8, techo: 1, puerta: 0, piezas: 1 },
+  { id: 'villa2000', nombre: 'pareada de villa de los 2000', pend: 0.8, tira: 5.6, muros: c('e4d8bc', 'b55f48', 'cdb081', 'f0ebdd', '9d5442', 'c3c6c0', 'd99f70'), acabado: 0, zocalo: [0.95, 2], vano: [2.8, 0.7, 1.1, 2.2], marco: 3, hojas: 2, rejas: 0.55, techo: 3, puerta: 0, piezas: 1 },
+];
+
+// Qué tipo va dónde. Primero la comuna (grupo), después el año del barrio (clase del SII), si está pegada, los pisos y el tamaño.
+// Para corregir a mano: cambiar un peso, mover una comuna de grupo o sumar una excepción [x, z, radio, id].
+export const GRUPO_DE = {
+  antiguo: ['Santiago', 'Independencia', 'Recoleta', 'Estación Central', 'Quinta Normal', 'San Miguel'],
+  nunoa: ['Providencia', 'Ñuñoa'],
+  oriente: ['Las Condes', 'Vitacura', 'Lo Barnechea', 'La Reina'],
+  chicureo: ['Chicureo'],
+  medio: ['La Florida', 'Peñalolén', 'Macul', 'San Joaquín', 'La Cisterna', 'Maipú', 'Huechuraba', 'Cerrillos'],
+  campo: ['Paine', 'Buin', 'Pirque', 'Calera de Tango', 'San José de Maipo', 'Colina', 'Lampa', 'Isla de Maipo'],
+}; // las demás: popular
+export const EXCEPCIONES2 = []; // [x, z, radio en m, id]
+export const PENALOLEN_ALTO = 23000; // Peñalolén al oriente de esta x: se trata como el oriente
+// Pesos por grupo y pisos: p (pegada) y s (suelta).
+export const REGLAS2 = {
+  antiguo: { p1: { adobe: 55, dfl2: 20, corvi: 10, solida: 15 }, p2: { adobe: 55, inglesa: 15, chalet: 10, dfl2: 20 }, s1: { bungalow: 25, dfl2: 30, solida: 30, chalet: 15 }, s2: { chalet: 30, inglesa: 20, dfl2: 30, auto: 20 } },
+  nunoa: { p1: { bungalow: 30, dfl2: 30, adobe: 20, inglesa: 20 }, p2: { inglesa: 40, chalet: 35, dfl2: 15, adobe: 10 }, s1: { bungalow: 40, chalet: 25, dfl2: 20, inglesa: 15 }, s2: { chalet: 40, inglesa: 30, dfl2: 20, mediterranea: 10 } },
+  oriente: { p1: { condominio: 35, mediterranea: 35, dfl2: 15, bungalow: 15 }, p2: { condominio: 40, mediterranea: 35, chilena: 10, chalet: 15 }, s1: { mediterranea: 35, condominio: 30, chilena: 15, bungalow: 10, chalet: 10 }, s2: { mediterranea: 35, condominio: 35, chilena: 15, chalet: 15 } },
+  chicureo: { p1: { chilena: 50, condominio: 30, mediterranea: 20 }, p2: { chilena: 50, condominio: 35, mediterranea: 15 }, s1: { chilena: 60, condominio: 25, mediterranea: 15 }, s2: { chilena: 60, condominio: 30, mediterranea: 10 } },
+  medio: { p1: { corvi: 35, dfl2: 20, social: 20, solida: 25 }, p2: { villa80: 45, villa2000: 30, social: 15, dfl2: 10 }, s1: { dfl2: 35, solida: 40, corvi: 15, bungalow: 10 }, s2: { villa2000: 30, villa80: 25, dfl2: 20, auto: 15, chalet: 10 } },
+  popular: { p1: { corvi: 30, social: 40, solida: 30 }, p2: { villa80: 35, social: 30, auto: 25, villa2000: 10 }, s1: { solida: 45, corvi: 25, social: 20, dfl2: 10 }, s2: { auto: 45, villa80: 20, social: 25, villa2000: 10 } },
+  campo: { p1: { campo: 45, solida: 30, corvi: 25 }, p2: { villa2000: 40, chilena: 30, auto: 30 }, s1: { campo: 60, solida: 25, chilena: 15 }, s2: { chilena: 45, auto: 30, chalet: 25 } },
+};
+// El año del barrio manda sobre lo anterior. Clases del SII (epoca.js): 1 pareada 1980-99, 2 2000+, 3 y 6-7 de 1960-79, 9 de 1940-59.
+export const POR_EPOCA = {
+  1: { p1: { corvi: 40, social: 60 }, p2: { villa80: 75, social: 25 }, s1: { solida: 50, social: 50 }, s2: { villa80: 70, social: 30 } },
+  2: { p1: { social: 60, solida: 40 }, p2: { villa2000: 75, social: 25 }, s1: { social: 50, solida: 50 }, s2: { villa2000: 100 } },
+  60: { p1: { corvi: 55, dfl2: 45 }, p2: { dfl2: 70, corvi: 30 }, s1: { dfl2: 55, solida: 45 }, s2: { dfl2: 100 } },
+  40: { p1: { bungalow: 40, dfl2: 40, corvi: 20 }, p2: { chalet: 35, dfl2: 35, inglesa: 30 }, s1: { bungalow: 60, dfl2: 40 }, s2: { chalet: 45, inglesa: 25, dfl2: 30 } },
+};
+export const GRANDES = ['inglesa', 'chalet', 'mediterranea', 'condominio', 'chilena']; // no caben en huellas de menos de 55 m2
