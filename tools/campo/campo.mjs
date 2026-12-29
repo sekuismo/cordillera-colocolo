@@ -439,16 +439,17 @@ function F_cerca(c, x, z, m) { const co = Math.cos(c.a), si = Math.sin(c.a), dx 
     // cierre y portada
     const { paños, fuera } = cierre(o.p, 4, { huecos: true, adentro: 0.15 });
     let portada = null;
-    // la entrada principal: un camino que cruza el muro, frente a la calle más ancha y sin casas tapándola
+    // la entrada principal: un camino que cruza el muro, frente a la calle más cercana y sin casas tapándola
     const tapada = (f) => { let n = 0; for (let e = 2; e <= 14; e += 2) for (const u of [-4, 0, 4]) if (casaEn(f.x - f.nx * e - f.nz * u, f.z - f.nz * e + f.nx * u, 0.3)) n++; return n; };
-    const candidatas = fuera.filter((f) => f.via).map((f) => { const s = calles.nearest(f.x, f.z, 64); return { ...f, d: s ? s.d - 5 * Math.min(8, s.hw) + 8 * tapada(f) : 100 + 8 * tapada(f) }; });
+    const candidatas = fuera.filter((f) => f.via).map((f) => { const s = calles.nearest(f.x, f.z, 64); return { ...f, d: s ? s.d + 8 * tapada(f) : 100 + 8 * tapada(f) }; });
     candidatas.sort((a, b) => a.d - b.d);
     const sirvePortada = (x, z, nx, nz, W) => { // los dos pilares y las hojas de la reja, que abren hacia adentro
       const tx = -nz, tz = nx, P = (u, v) => [x + tx * u + nx * v, z + tz * u + nz * v];
       return [-1, 1].every((s) => [-0.65, 0, 0.65].every((a) => [-0.65, 0, 0.65].every((b) => { const [X, Zz] = P(s * (W / 2 + 0.45) + a, b); return !calzada(X, Zz, 0.1) && !vereda(X, Zz) && !casaEn(X, Zz, 0.2) && !via(X, Zz, -0.2); }))
         && [0.3, 0.6, 1].every((t) => { const [X, Zz] = P(s * (W / 2 - 0.05), t * W * 0.4); return !calzada(X, Zz, 0.1) && !casaEn(X, Zz, 0.1); }));
     };
-    for (const f of candidatas) { for (const W of [6, 5, 8, 4]) { if (sirvePortada(f.x, f.z, f.nx, f.nz, W)) { portada = { x: f.x, z: f.z, nx: f.nx, nz: f.nz, W }; break; } } if (portada) break; }
+    // si justo ahí los pilares caen en la vereda, la portada se retira unos metros hacia adentro
+    for (const f of candidatas) { for (const e of [0, 1.5, 3, 4.5, 6]) { for (const W of [6, 5, 8, 4]) { const x = f.x + f.nx * e, z = f.z + f.nz * e; if (sirvePortada(x, z, f.nx, f.nz, W)) { portada = { x, z, nx: f.nx, nz: f.nz, W, atras: e }; break; } } if (portada) break; } if (portada) break; }
     if (!portada) { // se abre el muro frente a la calle más cercana
       const l = paños.map((q) => { const x = (q[0] + q[2]) / 2, z = (q[1] + q[3]) / 2, L = Math.hypot(q[2] - q[0], q[3] - q[1]) || 1; let nx = -(q[3] - q[1]) / L, nz = (q[2] - q[0]) / L; if (!dentro(o.p, x + nx * 2, z + nz * 2)) { nx = -nx; nz = -nz; } const s = calles.nearest(x, z, 64); const d = s ? s.d : 100; let pasa = true; for (let e = 1; e <= 6; e++) if (casaEn(x - nx * e, z - nz * e, 0.3) || casaEn(x + nx * e, z + nz * e, 0.3)) pasa = false; return { x, z, nx, nz, d: d + (pasa ? 0 : 500) }; }).sort((a, b) => a.d - b.d);
       for (const f of l) { if (sirvePortada(f.x, f.z, f.nx, f.nz, 5)) { portada = { ...f, W: 5 }; break; } }
@@ -468,7 +469,7 @@ function F_cerca(c, x, z, m) { const co = Math.cos(c.a), si = Math.sin(c.a), dx 
       quita([h]); roofs.push(h);
     }
     const tx = -portada.nz, tz = portada.nx;
-    const muro = paños.filter((q) => { const u0 = (q[0] - portada.x) * tx + (q[1] - portada.z) * tz, u1 = (q[2] - portada.x) * tx + (q[3] - portada.z) * tz, v = Math.abs(((q[0] + q[2]) / 2 - portada.x) * portada.nx + ((q[1] + q[3]) / 2 - portada.z) * portada.nz); return !(v < 6 && Math.min(u0, u1) < portada.W / 2 && Math.max(u0, u1) > -portada.W / 2); });
+    const muro = paños.filter((q) => { const u0 = (q[0] - portada.x) * tx + (q[1] - portada.z) * tz, u1 = (q[2] - portada.x) * tx + (q[3] - portada.z) * tz, v = Math.abs(((q[0] + q[2]) / 2 - portada.x) * portada.nx + ((q[1] + q[3]) / 2 - portada.z) * portada.nz); return !(v < 6 + (portada.atras || 0) && Math.min(u0, u1) < portada.W / 2 && Math.max(u0, u1) > -portada.W / 2); });
     // los paños cortados por la portada se completan hasta sus pilares
     for (const q of paños) if (!muro.includes(q)) { const u0 = (q[0] - portada.x) * tx + (q[1] - portada.z) * tz, u1 = (q[2] - portada.x) * tx + (q[3] - portada.z) * tz; const lim = portada.W / 2; const corta = (a, ua, b, ub) => { if (Math.abs(ua) <= lim + 0.3) return; const s = Math.sign(ua), f = (ua - s * lim) / (ua - ub); muro.push([a[0], a[1], a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); }; corta([q[0], q[1]], u0, [q[2], q[3]], u1); corta([q[2], q[3]], u1, [q[0], q[1]], u0); }
     emiteCierre(muro, parque ? 1 : 0, 96);
