@@ -182,23 +182,26 @@ export function solidos(o) {
 }
 
 // ---------- el molde de cada objeto ----------
-function bencinera(M, o, hf, calles, simple) {
+function* bencinera(M, o, hf, calles, simple) { // cede a cada rato: el patio y las letras no caben en un cuadro
   const x0 = o.x, z0 = o.z, K = MARCAS[o.m], Y = (x, z) => hf.height(x, z, true);
   const rel = (p) => p.map(([x, z]) => [x - x0, z - z0]);
   let techo = -1e9; for (const p of o.T) for (const [x, z] of p) techo = Math.max(techo, Y(x, z));
   techo += o.h;
   const bajoTecho = (x, z) => o.T.some((p) => dentro(p, x, z));
   if (o.p && !simple) { // el patio, pegado al suelo, en baldosas de 2 m y sin pisar la calzada
-    const P = o.p, xs = P.map((q) => q[0]), zs = P.map((q) => q[1]), G = 2;
+    const P = o.p, xs = P.map((q) => q[0]), zs = P.map((q) => q[1]), G = 2, altos = new Map(); // las esquinas se comparten entre baldosas
+    const alto = (x, z) => { const k = Math.round(x * 50) * 1e8 + Math.round(z * 50); let y = altos.get(k); if (y === undefined) altos.set(k, (y = Y(x, z))); return y; };
     for (let i = Math.floor(Math.min(...xs) / G); i < Math.ceil(Math.max(...xs) / G); i++) for (let j = Math.floor(Math.min(...zs) / G); j < Math.ceil(Math.max(...zs) / G); j++) {
+      if (!(j & 1)) yield;
       const q = recorta(P, i * G, j * G, (i + 1) * G, (j + 1) * G); if (!q) continue;
       const cx = (i + 0.5) * G, cz = (j + 0.5) * G; if (calles && calles.pisa(cx, cz, 1.3)) continue;
       const bajo = bajoTecho(cx, cz), tono = 0.95 + 0.1 * azar(cx, cz, 1), col = [PATIO[0] * tono, PATIO[1] * tono, PATIO[2] * tono], luz = bajo ? 0.75 : 0.1;
-      const v = q.map(([x, z]) => [x - x0, Y(x, z) + 0.05, z - z0]);
+      const v = q.map(([x, z]) => [x - x0, alto(x, z) + 0.05, z - z0]);
       for (let k = 2; k < v.length; k++) tri(M, v[0], v[k], v[k - 1], col, luz);
     }
   }
   for (const p of o.T) { // cubierta: cara de abajo blanca, canto de la marca
+    yield;
     const r = rel(p);
     losa(M, r, techo, techo + 0.9, BLANCO, 0.75, GRIS_CLARO, K.canto);
     if (simple) continue;
@@ -221,6 +224,7 @@ function bencinera(M, o, hf, calles, simple) {
   }
   for (const [x, z] of o.c) caja(M, x - x0, z - z0, 0, 0.19, 0.19, Y(x, z) - 0.2, techo, BLANCO, 0.65);
   if (!simple) for (const i of o.i) { // islas de hormigón con sus surtidores
+    yield;
     const y = Y(i.x, i.z), a = i.x - x0, b = i.z - z0;
     caja(M, a, b, i.a, i.l / 2, 0.6, y - 0.2, y + 0.15, HORM, 0.45);
     for (const s of [-1, 1]) {
@@ -236,6 +240,7 @@ function bencinera(M, o, hf, calles, simple) {
       }
     }
   }
+  yield;
   if (o.s) { // tienda baja con vitrina larga y letrero
     const s = o.s, a = s.x - x0, b = s.z - z0, giro = s.a + Math.PI / 2;
     let y = -1e9, bajo = 1e9;
@@ -252,6 +257,7 @@ function bencinera(M, o, hf, calles, simple) {
       escribe(M, o.n || 'TIENDA', 0.42, (u, v) => F(u, v + 2.84), o.m === 1 ? ROJO : BLANCO, 1.4, w * 1.6);
     }
   }
+  yield;
   if (o.t) { // tótem de precios
     const t = o.t, y = Y(t.x, t.z), a = t.x - x0, b = t.z - z0, giro = t.a, [fondo, cifra] = K.totem, H = o.m === 0 ? 5 : 6.2; // las caras miran a lo largo de la calle
     const co = Math.cos(giro), si = Math.sin(giro);
@@ -259,6 +265,7 @@ function bencinera(M, o, hf, calles, simple) {
     caja(M, a, b, giro, 0.85, 0.2, y + 1.2, y + H - 1.1, fondo, 0.55);
     caja(M, a, b, giro, 0.9, 0.23, y + H - 1.1, y + H, o.m === 1 ? AMARILLO : o.m === 2 ? AZUL : o.m === 5 ? ROJO : o.m ? VERDE : GRIS_CLARO, 0.7);
     if (!simple) for (const c of [1, -1]) {
+        yield;
         const mira = giro + c * Math.PI / 2, F = plano(a + Math.cos(mira) * 0.245, y, b + Math.sin(mira) * 0.245, mira);
         if (o.n) escribe(M, o.n, 0.4, (u, v) => F(u, v + H - 0.75), o.m === 1 ? ROJO : o.m === 0 ? OSCURO : BLANCO, 1.4, 1.55);
         const filas = [['93', 0], ['95', 1], ['97', 2], ['DI', 3]];
@@ -334,11 +341,12 @@ function copa(M, o, hf, simple) {
   }
 }
 // El molde de un objeto, en coordenadas relativas a (o.x, o.z); simple: la versión de lejos.
-export function molde(o, hf, calles, simple) {
+export function* moldePaso(o, hf, calles, simple) {
   const M = [];
-  if (o.k === 'b') bencinera(M, o, hf, calles, simple); else if (o.k === 't') techoAbierto(M, o, hf, simple); else copa(M, o, hf, simple);
+  if (o.k === 'b') yield* bencinera(M, o, hf, calles, simple); else if (o.k === 't') techoAbierto(M, o, hf, simple); else copa(M, o, hf, simple);
   return Float32Array.from(M);
 }
+export function molde(o, hf, calles, simple) { const g = moldePaso(o, hf, calles, simple); let r; while (!(r = g.next()).done); return r.value; }
 
 export class Servicentros {
   constructor({ hf, manifest, env, shadowTex, calles, liviano }) {
@@ -351,7 +359,7 @@ export class Servicentros {
     this.malla.frustumCulled = false; this.malla.visible = false; this.group = new THREE.Group(); this.group.add(this.malla);
     // se arma en estos, de a poco, y al terminar se copia a la malla de una vez
     this.borrador = [new Float32Array(this.max * 3), new Int8Array(this.max * 4), new Uint8Array(this.max * 4)];
-    this.obra = null; this.cx = this.cz = 1e9; this.cuando = 0; this.cambios = 0; this.visto = 0;
+    this.obra = null; this.cx = this.cz = 1e9; this.cambios = 0; this.visto = 0; this.conMolde = new Set();
     this.indice = fetch(new URL('../data/servicentros/index.json', import.meta.url)).then((r) => (r.ok ? r.json() : [])).then((l) => (this.hay = new Set(l))).catch(() => (this.hay = new Set()));
   }
 
@@ -407,23 +415,32 @@ export class Servicentros {
       }
     }
     cerca.sort((a, b) => a[0] - b[0]);
-    return { x, z, cerca, i: 0, n: 0, total: 0, M: null, v: 0 };
+    return { x, z, cerca, i: 0, n: 0, total: 0, paso: null, M: null, v: 0 };
   }
 
   update(camera) {
     if (!this.hay) return;
-    const x = camera.position.x, z = camera.position.z, ahora = performance.now(), fin = ahora + PLAZO;
-    if (!this.obra) {
-      // al caminar, cuando llegan datos y cada 4 s porque el relieve de cerca se termina de tallar después
-      if (Math.hypot(x - this.cx, z - this.cz) < RENUEVA && this.visto === this.cambios && ahora - this.cuando < 4000) return;
-      if (Math.hypot(x - this.cx, z - this.cz) >= RENUEVA) this._pide(x, z);
-      if (ahora - this.cuando > 20000) for (const l of this.celdas.values()) for (const o of l) o.cerca = o.lejos = null; // moldes con el suelo viejo
-      this.cx = x; this.cz = z; this.cuando = ahora; this.visto = this.cambios; this.obra = this._lista(x, z);
+    const x = camera.position.x, z = camera.position.z, fin = performance.now() + PLAZO;
+    if (!this.obra) { // al caminar y cuando llegan datos
+      const lejos = Math.hypot(x - this.cx, z - this.cz) >= RENUEVA;
+      if (!lejos && this.visto === this.cambios) return;
+      if (lejos) { this._pide(x, z); this.cx = x; this.cz = z; }
+      this.visto = this.cambios; this.obra = this._lista(x, z);
+      return; // ordenar la lista ya gastó su parte
     }
     const O = this.obra, [P, N, C] = this.borrador;
     while (O.i < O.cerca.length) {
       const [, o, simple] = O.cerca[O.i];
-      if (!O.M) { O.M = simple ? (o.lejos ||= molde(o, this.hf, this.calles, true)) : (o.cerca ||= molde(o, this.hf, this.calles, false)); O.v = 0; }
+      if (!O.M) {
+        O.M = simple ? o.lejos : o.cerca;
+        if (!O.M) {
+          O.paso ||= moldePaso(o, this.hf, this.calles, !!simple);
+          let r; do r = O.paso.next(); while (!r.done && performance.now() < fin);
+          if (!r.done) return;
+          O.paso = null; O.M = r.value; this.conMolde.add(o); if (simple) o.lejos = O.M; else o.cerca = O.M;
+        }
+        O.v = 0;
+      }
       const M = O.M, nv = M.length / 10;
       if (O.n + nv > this.max) break;
       const dx = o.x - O.x, dz = o.z - O.z;
@@ -447,6 +464,7 @@ export class Servicentros {
     this.malla.position.set(O.x, 0, O.z); this.malla.updateMatrixWorld();
     this.malla.geometry.setDrawRange(0, O.n); this.malla.visible = O.n > 0;
     this.stats.objetos = O.total; this.stats.tris = O.n / 3; this.obra = null;
+    for (const o of this.conMolde) if (Math.hypot(o.x - O.x, o.z - O.z) > 1.5 * ALCANCE[o.k][this.q][1]) { o.cerca = o.lejos = null; this.conMolde.delete(o); } // lo que quedó lejos se suelta
   }
 
   // Corrige (x, z) para que un cuerpo de radio r no atraviese columnas, surtidores, tiendas, tótems, pilares ni copas.
