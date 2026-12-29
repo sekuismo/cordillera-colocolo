@@ -55,5 +55,24 @@ for (const [n, [nombre, lat, lon]] of CRUCES.entries()) {
   if (r.cerca) fs.writeFileSync(`${salida}/${String(n).padStart(2, '0')}_luz.jpg`, Buffer.from(r.cerca.split(',')[1], 'base64'));
   delete r.png; delete r.cerca; console.log(n, nombre, JSON.stringify(r));
 }
+if (args.includes('--catalogo')) { // los tipos nuevos puestos en fila en la última calle cargada, para mirarlos de cerca
+  const png = await pag.evaluate(async () => {
+    const J = window.__juego, R = J.vida.autos, T = J.vida.transito, c = J.camera, hf = J.hf;
+    const F = await import('./src/transito_formas.js'), A = await import('./src/autos2.js');
+    const E = [...R.cruces.values()].filter((E) => E.length > 2)[0], o = R.N[E[0].b], ux = E[0].fin[0], uz = E[0].fin[1];
+    const x = o.x - ux * 22, z = o.z - uz * 22, id = (n) => A.MODELOS.indexOf(n), blanco = 0xd8d8d8;
+    const fila = [['moto', F.MOTO, null, -7.5], ['bici', F.BICI, null, -5.6], ['gas', F.GAS, 'camioneta', -2.6], ['basura', F.BASURA, 'camion', 1.6], ['escolar', F.ESCOLAR, 'furgon', 5.6]];
+    const lista = R.lista.splice(0), bicis = T.bicis.splice(0); T.cabezas.length = 0;
+    const y = hf.height(x, z, true), giro = Math.atan2(uz, -ux) - 0.55;
+    for (const [n, extra, mod, d] of fila) {
+      const px = x - uz * d, pz = z + ux * d, g = { x: px, z: pz, y: hf.height(px, pz, true), fx: Math.sin(giro), fz: Math.cos(giro), inc: 0, pres: 1, sol: 1, freno: 0, n: 2, moto: !mod, m: 0, extra, mod: mod ? id(mod) : undefined, largo: 1, alto: 1, c0: n === 'basura' ? 0xc0c0c0 : blanco, c1: n === 'basura' ? 0x20603a : blanco, andado: 0, v: 0, g: 0, d: 8, debe: 0, wx: 0, wz: 0, parada: -1, fl: 1 };
+      if (n === 'bici') T.bicis.push({ x: px, z: pz, y: g.y, fx: g.fx, fz: g.fz, pres: 1, sol: 1, c: 1 }); else R.lista.push(g);
+    }
+    c.position.set(x - ux * 11, y + 2.4, z - uz * 11); c.lookAt(x, y + 1, z); c.updateMatrixWorld();
+    J.vida.group.visible = true; const f = c.getWorldDirection(J.vida._ver); J.vida.flota.empieza(); J.vida.sombras.n = 0; R.dibuja(c, J.vida.sombras, f, 0); J.vida.flota.cierra(); J.vida.sombras.cierra(); J.env.update(c, 10, 0); J.city.update(c, J.env.elevation); J.props.update(c, 0); J.terrain.update(c); for (let k = 0; k < 3; k++) J.overlay.update(J.renderer, c.position);
+    J.renderer.render(J.scene, c); const png = J.renderer.domElement.toDataURL('image/jpeg', 0.85); R.lista.length = 0; R.lista.push(...lista); T.bicis.push(...bicis); return png;
+  });
+  fs.writeFileSync(`${salida}/catalogo.jpg`, Buffer.from(png.split(',')[1], 'base64'));
+}
 console.log('avisos:', [...new Set(avisos)].slice(0, 10));
 await nav.close(); servidor.close();

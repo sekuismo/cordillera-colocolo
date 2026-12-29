@@ -80,16 +80,19 @@ export class Transito {
   }
   // Los cruces del grafo: cuántas calles llegan, dónde está y cuál es su eje principal. Se rehace solo cuando cambia la red.
   cruces() {
-    const R = this.R; if (this.vistos === R.cruces) return; this.vistos = R.cruces; this.juntas.clear();
-    for (const E of R.cruces.values()) {
-      let x = 0, z = 0; for (const e of E) { x += R.N[e.b].x; z += R.N[e.b].z; } x /= E.length; z /= E.length;
-      const p = E.reduce((m, e) => (e.v * e.n > m.v * m.n ? e : m));
-      let radio = 0; for (const e of E) radio = Math.max(radio, Math.hypot(R.N[e.b].x - x, R.N[e.b].z - z));
-      let cruzan = false; for (const e of E) if (Math.abs(e.fin[0] * p.fin[0] + e.fin[1] * p.fin[1]) < 0.7) cruzan = true;
+    const R = this.R;
+    if (this.vistos !== R.cruces) { this.vistos = R.cruces; this.quedan = R.cruces.values(); this.nuevas = new Map(); }
+    if (!this.quedan) return;
+    // de a pocos por cuadro (mientras, mandan los de antes); la primera vez, de una
+    for (let n = this.juntas.size ? 250 : Infinity; n > 0; n--) {
+      const q = this.quedan.next();
+      if (q.done) { this.juntas = this.nuevas; this.quedan = null; for (const c of this.cabezas) c.j = null; return; }
+      const E = q.value;
+      let x = 0, z = 0, p = E[0]; for (const e of E) { const N = R.N[e.b]; if (!N) continue; x += N.x; z += N.z; if (e.v * e.n > p.v * p.n) p = e; } x /= E.length; z /= E.length;
+      let radio = 0, cruzan = false; for (const e of E) { const N = R.N[e.b]; if (N) radio = Math.max(radio, Math.hypot(N.x - x, N.z - z)); if (Math.abs(e.fin[0] * p.fin[0] + e.fin[1] * p.fin[1]) < 0.7) cruzan = true; }
       const j = { x, z, rx: p.fin[0], rz: p.fin[1], n: E.length, cruzan, radio, sem: false, pare: false, desfase: desfaseDe(x, z), visto: false };
-      for (const e of E) this.juntas.set(e, j);
+      for (const e of E) this.nuevas.set(e, j);
     }
-    for (const c of this.cabezas) c.j = null;
   }
   junta(e) {
     const j = this.juntas.get(e); if (!j) return null;
@@ -562,13 +565,14 @@ export class Transito {
       const ux = Math.sin(c.giro), uz = Math.cos(c.giro), gr = c.j ? this.grupo(c.j, ux, uz) : Math.abs(uz) > Math.abs(ux) ? 0 : 1, desfase = c.j ? c.j.desfase : desfaseDe(c.x, c.z), l = luz(desfase, gr, t);
       if (c.y === null) c.y = this.vida.hf.height(c.x, c.z, true);
       const y = c.y - cy, co = Math.cos(c.giro), si = Math.sin(c.giro);
-      const en = (lx, ly, lz, col, on, ancho_, fondo) => F.lampara(x + lx * co + lz * si, y + ly, z - lx * si + lz * co, c.giro, col, on, ancho_, fondo);
-      if (c.urbano) { en(0, 3.25, 0, 2, l === 2, 0.215, 0.375); en(0, 2.97, 0, 1, l === 1, 0.215, 0.375); en(0, 2.69, 0, 0, l === 0, 0.215, 0.375); continue; }
-      if (c.tipo === 1) { const pasa = l === 2 ? 0 : 2; en(0, 2.75, -0.205, 2, pasa === 2, 0.19, 0.02); en(0, 2.45, -0.205, 0, pasa === 0, 0.19, 0.02); continue; }
+      this.en_x = x; this.en_y = y; this.en_z = z; this.en_co = co; this.en_si = si; this.en_giro = c.giro;
+      if (c.urbano) { this.lente(0, 3.25, 0, 2, l === 2, 0.215, 0.375);  this.lente(0, 2.97, 0, 1, l === 1, 0.215, 0.375);  this.lente(0, 2.69, 0, 0, l === 0, 0.215, 0.375); continue; }
+      if (c.tipo === 1) { const pasa = l === 2 ? 0 : 2;  this.lente(0, 2.75, -0.205, 2, pasa === 2, 0.19, 0.02);  this.lente(0, 2.45, -0.205, 0, pasa === 0, 0.19, 0.02); continue; }
       const brazo = (((c.p >> 1) & 63) / 5) * (c.p & 128 ? -1 : 1);
-      for (let n = 0; n < (brazo ? 2 : 1); n++) { const bx = n ? brazo : 0, by = n ? 5.45 : 2.95, bz = (n ? -0.08 : -0.13) - 0.19; en(bx, by + 0.87, bz, 2, l === 2, 0.21, 0.02); en(bx, by + 0.56, bz, 1, l === 1, 0.21, 0.02); en(bx, by + 0.25, bz, 0, l === 0, 0.21, 0.02); }
-      if (c.p & 1) { const pasa = l === 2; en(0.2, 2.72, -0.09, 2, !pasa, 0.17, 0.02); en(0.2, 2.45, -0.09, 0, pasa, 0.17, 0.02); }
+      for (let n = 0; n < (brazo ? 2 : 1); n++) { const bx = n ? brazo : 0, by = n ? 5.45 : 2.95, bz = (n ? -0.08 : -0.13) - 0.19;  this.lente(bx, by + 0.87, bz, 2, l === 2, 0.21, 0.02);  this.lente(bx, by + 0.56, bz, 1, l === 1, 0.21, 0.02);  this.lente(bx, by + 0.25, bz, 0, l === 0, 0.21, 0.02); }
+      if (c.p & 1) { const pasa = l === 2;  this.lente(0.2, 2.72, -0.09, 2, !pasa, 0.17, 0.02);  this.lente(0.2, 2.45, -0.09, 0, pasa, 0.17, 0.02); }
     }
     F.cierra();
   }
+  lente(lx, ly, lz, color_, on, ancho, fondo) { this.formas.lampara(this.en_x + lx * this.en_co + lz * this.en_si, this.en_y + ly, this.en_z - lx * this.en_si + lz * this.en_co, this.en_giro, color_, on, ancho, fondo); }
 }
