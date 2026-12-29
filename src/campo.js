@@ -10,8 +10,8 @@ import { moldear, panos, PASO_V, ALTO_MURO, azar } from './campo_formas.js';
 const ZONA = 4096, CELDA = 128, CHICA = 32, PLAZO = 1.6, MOVER = 10, LEJOS_ORIGEN = 1500; // m, ms por cuadro, m
 // Hasta dónde llega cada nivel de detalle (m): [completo, simple, apenas]. Calidad alta; la liviana usa otra.
 const ALCANCE = {
-  alta: { A: [220], M: [120, 650], P: [700], C: [65, 160, 340], S: [150, 650], F: [130, 800], N: [180, 1100], T: [220, 1800], B: [220, 1800], H: [300, 2500], O: [160, 1100], Y: [140, 420], W: [180, 1400], Z: [100, 260] },
-  liviana: { A: [130], M: [70, 400], P: [350], C: [40, 90, 220], S: [80, 380], F: [70, 500], N: [90, 600], T: [120, 1100], B: [120, 1100], H: [160, 1500], O: [90, 600], Y: [70, 220], W: [90, 800], Z: [55, 150] },
+  alta: { A: [160], M: [120, 650], P: [700], C: [65, 160, 340], S: [150, 650], F: [130, 800], N: [180, 1100], T: [220, 1800], B: [220, 1800], H: [300, 2500], O: [160, 1100], Y: [140, 420], W: [180, 1400], Z: [100, 260] },
+  liviana: { A: [100], M: [70, 400], P: [350], C: [40, 90, 220], S: [80, 380], F: [70, 500], N: [90, 600], T: [120, 1100], B: [120, 1100], H: [160, 1500], O: [90, 600], Y: [70, 220], W: [90, 800], Z: [55, 150] },
 };
 const VERTICES = [450000, 180000]; // tope de vértices: 150 mil y 60 mil triángulos
 

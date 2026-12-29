@@ -9,7 +9,7 @@ registerHooks({ resolve: (s, c, n) => (s === 'three' ? { url: pathToFileURL(path
 globalThis.location = { search: '', href: 'http://localhost/' };
 globalThis.fetch = async () => new Response(null, { status: 404 });
 const F = await import(path.join(repo, 'src/campo_formas.js')), C = await import(path.join(repo, 'src/campo.js'));
-const hf = { height: () => 0 }, R = { A: [220], M: [120, 650], P: [700], C: [65, 160, 340], S: [150, 650], F: [130, 800], N: [180, 1100], T: [220, 1800], B: [220, 1800], H: [300, 2500], O: [160, 1100], Y: [140, 420], W: [180, 1400], Z: [100, 260] };
+const hf = { height: () => 0 }, R = { A: [160], M: [120, 650], P: [700], C: [65, 160, 340], S: [150, 650], F: [130, 800], N: [180, 1100], T: [220, 1800], B: [220, 1800], H: [300, 2500], O: [160, 1100], Y: [140, 420], W: [180, 1400], Z: [100, 260] };
 const obj = [];
 for (const k of JSON.parse(fs.readFileSync(path.join(repo, 'data/campo/index.json')))) { const [i, j] = k.split('_').map(Number); obj.push(...C.leerZona(JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(repo, 'data/campo', k + '.bin')))), i, j).obj); }
 for (let p = 0; p < xy.length; p += 2) {

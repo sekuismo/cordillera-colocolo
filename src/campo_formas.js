@@ -77,7 +77,7 @@ function palmera(M, x, z, y, a, simple) {
 }
 function mata(M, x, z, y, r, h, col, n = 24) { // follaje: hojas sueltas repartidas en una bola baja
   for (let i = 0; i < n; i++) {
-    const g = azar(x + i, z, 91) * 6.283, k = Math.sqrt(azar(x, z + i, 92)) * r * 0.85, q = azar(x + i, z + i, 93), t = r * 0.28;
+    const g = azar(x + i, z, 91) * 6.283, k = Math.sqrt(azar(x, z + i, 92)) * r * 0.85, q = azar(x + i, z + i, 93), t = Math.max(0.07, r * 0.2);
     const cx = x + Math.cos(g) * k, cz = z + Math.sin(g) * k, cy = y + h * (0.15 + 0.7 * q * (1 - 0.5 * k / r)), a = g + azar(x, z + i, 94) * 2, c = [col[0] * (0.7 + q * 0.8), col[1] * (0.7 + q * 0.7), col[2]];
     for (const p of [[cx - Math.sin(a) * t, cy - t * 0.3, cz + Math.cos(a) * t], [cx + Math.sin(a) * t, cy, cz - Math.cos(a) * t], [cx + Math.cos(a) * t * 0.5, cy + t * 0.9, cz + Math.sin(a) * t * 0.5]]) vert(M, p, [Math.cos(g) * 0.45, 0.89, Math.sin(g) * 0.45], c, LISO, 0, 0);
   }
@@ -521,7 +521,7 @@ function* canal(M, o, hf, simple) {
       const r = azar(a.x, a.z, 81 + s);
       if (r < 0.7) { // zarzamora y maleza
         const q = V(a, s * (w + 0.5 + r * 0.5), 0.05), zarza = r < 0.35, g = zarza ? 0.55 + r : 0.3 + r * 0.3;
-        mata(M, q[0], q[2], q[1] - 0.15, g, g * (zarza ? 1.25 : 1.5), zarza ? [0.022, 0.052, 0.016] : [0.085, 0.10, 0.028], zarza ? 48 : 22);
+        mata(M, q[0], q[2], q[1] - 0.15, g, g * (zarza ? 1.25 : 1.5), zarza ? [0.022, 0.052, 0.016] : [0.085, 0.10, 0.028], zarza ? 80 : 36);
       }
     }
   }
