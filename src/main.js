@@ -351,6 +351,8 @@ vec3 CustomToneMapping(vec3 color) {
   const letreros = new Letreros({ env: env.uniforms, hf, props, renderer, liviano: quality.tier !== 'hi' }); // placas de calle y señales de tránsito
   scene.add(letreros.group);
   if (monumentos) monumentos.letreros = () => letreros.lista; // nada queda metido en un poste de letrero
+  // tránsito con semáforos, PARE, distancia y mezcla por hora (src/transito.js); se pide al partir y ?transito=0 lo apaga
+  let pideTransito = new URLSearchParams(location.search).get('transito') !== '0' && (() => { pideTransito = null; import('./transito.js').then(({ Transito }) => { vida.transito = new Transito({ vida, overlay, objetos, letreros, urban, env, uniforms: env.uniforms, audio, bordes: () => bordes }); }).catch((e) => console.warn('[transito]', e)); });
   // el letrero chico de destino de letreros.js no se repite donde va el grande
   if (autopistas) { const s0 = letreros._senal.bind(letreros); letreros._senal = (o) => (o.k !== 5 && o.k !== 7 ? s0(o) : !autopistas.items ? undefined : autopistas.anuncia(o.x, o.z) ? null : s0(o)); }
   scene.add(armas.group, plazaNunoa.group); vida.extras.push((x, z, y) => plazaNunoa.choca(x, z, y));
@@ -763,6 +765,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);
     if (urban) urban.update(camera, env.elevation);
+    if (started && pideTransito) pideTransito();
     vida.update(dt, camera, player, env.elevation);
     if (teselas) teselas.update(player, camera, dt, env.elevation);
     speedfx.update(camera, player.vx, player.vy, player.vz, started && !fp ? player.rush : player.rush * 0.6, dt, player.kick);
