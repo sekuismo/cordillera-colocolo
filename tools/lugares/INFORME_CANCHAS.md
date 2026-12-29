@@ -10,24 +10,32 @@
 
 ## Cuánto quedó puesto
 
-| | en OSM | puestas | fuera |
+| | en OSM | puestas | primera pasada |
 |---|---|---|---|
-| canchas | 10.271 | 8.378 (82 %) | 1.893 |
-| juegos infantiles | 1.916 | 1.817 (95 %) | 99 |
-| zonas de ejercicio | 327 | 313 (96 %) | 14 |
-| piscinas | 18.097 | 16.112 (89 %) | 1.985 |
+| canchas | 10.271 | 9.793 (95 %) | 8.378 |
+| juegos infantiles | 1.916 | 1.819 (95 %) | 1.817 |
+| zonas de ejercicio | 327 | 313 (96 %) | 313 |
+| piscinas | 18.097 | 17.054 (94 %) | 16.112 |
 
-**No se cumplió la meta de tenerlas todas.** Lo que quedó fuera, y por qué:
+**Segunda pasada: 3.195 casas que no eran casas.** En la primera, 1.304 canchas quedaban tapadas por una casa del juego. La huella
+satelital de esas casas era la propia losa. Ahora salen (`tools/lugares/casas_fuera.py`, `src/casas_fuera.js`): 2.089 cubiertas en 60 % o más por
+una cancha y 1.106 en 50 % o más por una piscina, sin contar canchas ni piscinas techadas. Mirando la foto aérea abierta de SECTRA (2012,
+16 cm) en una muestra: de 47 que salen por cancha, unas 42 no eran casas; de 48 por piscina, 4 o 5 sí eran un techo. O sea, **salen
+también algunas casas de verdad**, cerca de una de cada diez. Con `?canchas=0` vuelven todas.
 
-- Canchas: 1.835 caen sobre calzada, vereda, casa u otra cancha y no caben ni achicándolas hasta un 60 %. De esas, **1.304 tienen la mitad o
-  más tapada por una casa del juego**: muchas veces una sola casa, centrada y del tamaño de la cancha. Probablemente son huellas satelitales
-  sobre la propia losa (o gimnasios de verdad). Como no se mueve ni se borra ninguna casa, no se dibujan; están en
-  `tools/lugares/canchas_tapadas.csv` para decidirlo. Además: 21 son edificios, 14 puntos sin lugar, 13 demasiado chicas, 6 contornos con
-  sus canchas dentro, 3 en azoteas, 1 en el centro.
-- Piscinas: 1.891 bajo una casa, 66 en calzada o vereda, 13 techadas o en azotea, 11 solo un punto, 4 en el centro.
-- Juegos y ejercicio: 98 y 13 sin lugar libre, 1 y 1 por otras causas.
+Lo que sigue fuera, y por qué:
+
+- Canchas: 420 caen sobre calzada, vereda, casa u otra cancha y no caben ni achicándolas hasta un 60 %; 280 de ellas tienen la mitad
+  o más tapada por una casa (`tools/lugares/canchas_tapadas.csv`). Además: 21 son edificios, 13 demasiado chicas, 12 puntos sin lugar, 8 contornos
+  con sus canchas dentro, 3 en azoteas, 1 en el centro.
+- Piscinas: 948 bajo una casa, 67 en calzada o vereda, 13 techadas o en azotea, 11 solo un punto, 4 en el centro.
+- Juegos y ejercicio: 96 y 13 sin lugar libre, 1 y 1 por otras causas.
 - El rectángulo del centro (`urban.js`) queda sin nada a propósito. Las plazas y cuadras hechas a mano se respetan al dibujar.
 - Muchas canchas puestas se achicaron para no pisar calle, vereda ni casa.
+
+Las cifras de la sección siguiente son de la primera pasada. En la segunda se compararon 9 canchas nuevas al azar, antes y después, con
+tarjeta NVIDIA; los datos por zona suben a 482 KB en 610 zonas. `revisa_canchas.mjs`
+sobre las 45.805 cosas: 0 sobre calzada, 0 en casas, 41 rozan una vereda.
 
 ## Resultados contra el criterio
 
@@ -76,8 +84,10 @@ La malla detuvo al jugador en 1.406 de 1.406 paños probados, también con un pa
 ## Cómo rehacer
 
     node tools/huella/dorada.mjs . antes.json --datos <carpeta>
-    node tools/lugares/canchas.mjs . <carpeta>
-    node tools/lugares/revisa_canchas.mjs . <carpeta> 2026 --todo
+    python tools/lugares/casas_fuera.py . <carpeta>          (con las casas todavía puestas)
+    node tools/huella/dorada.mjs . despues.json --datos <carpeta2>
+    node tools/lugares/canchas.mjs . <carpeta2>
+    node tools/lugares/revisa_canchas.mjs . <carpeta2> 2026 --todo
 
 ## 12 puntos para comparar con fotos
 
