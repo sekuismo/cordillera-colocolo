@@ -22,7 +22,7 @@ Simulación en Node (`node tools/transito/simula.mjs`), 12 cruces × 10 min, 8:0
 | 3 | 0 fuera de calzada | 0 (centro del vehículo, 0,3 m de holgura) | cumple |
 | 4 | 0 trabados > 90 s | 0 (antes: 44 solo en la Alameda) | cumple |
 | 5 | Tránsito en 12 de 12 | 12 de 12 | cumple |
-| 6 | ≤ 1 ms por cuadro | Node 0,28–0,75 ms; Chromium 0,30 ms de media, 0,53 la peor vista | cumple en la media |
+| 6 | ≤ 1 ms por cuadro | Node hasta 0,69 ms de media; Chromium 0,30 ms de media, 0,53 la peor vista (12 vistas, antes de la segunda vuelta; después se repitieron dos: 0,33 y 0,35) | cumple en la media |
 | 7 | Memoria ≤ +2 MB | +0,2 a +0,6 MB | cumple |
 | 8 | ≤ 2 órdenes de dibujo nuevas | 0 a 2 (mismo cuadro con y sin las mallas nuevas) | cumple |
 | 9 | Nada aparece ni desaparece a < 80 m | 0 y 0 | cumple, con la salvedad de abajo |
@@ -43,9 +43,23 @@ Antes y ahora son corridas distintas y el mapa no carga igual cada vez: lo atrib
 
 **Salvedades**
 - "Aparecer" se mide contra la cámara quieta. Al llegar a un lugar (3 s, o hasta 15 s si el mapa aún baja) sí nacen cerca. A la espalda de la cámara también, así que al girar pueden estar ahí.
-- El resultado es sensible: con las 8:00 da todo cero, a las 13:00 y 3:00 también, pero a las **18:30 quedan 8 trabados**. Cambiar cuánto se repone cerca de la cámara (ajusté 0,22 del cupo mirando esta misma prueba) daba entre 0 y 6 salidas de calzada y entre 0 y 10 trabados.
+- El resultado es sensible: con las 8:00 da todo cero, a las 3:00, 7:30, 12:00, 13:00 y 19:00 también, pero a las **18:30 quedan 2 trabados** (eran 8; ver «Segunda vuelta»). Cambiar cuánto se repone cerca de la cámara (ajusté 0,22 del cupo mirando esta misma prueba) daba, antes de la segunda vuelta, entre 0 y 6 salidas de calzada y entre 0 y 10 trabados.
 - Cuando dos se trancan, uno retrocede un poco, y si pasan 45 s se retira solo donde no se ve.
 - Con el animal parado delante 23–27 veces por cruce (`--animal`, dos cruces): 0 atropellos.
+
+## Segunda vuelta (autos pegados)
+Trabados más de 90 s, sumando los 12 cruces. En ninguna de estas corridas, ya corregidas, hubo choques, rojos ni salidas de calzada.
+
+| Hora | 3:00 | 7:30 | 8:00 | 12:00 | 13:00 | 18:30 | 19:00 |
+|---|---|---|---|---|---|---|---|
+| Antes | 0 | 5 | 0 | 0 | 0 | 8 | 0 (y 1 fuera de calzada) |
+| Ahora | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
+
+- Al retroceder, el eje trasero se quedaba quieto y el auto terminaba girado, tapando la calle. Ahora vuelve por su camino.
+- Nadie nace con el cuerpo fuera de la calzada, y ningún giro hunde un vehículo más en otro.
+- Si uno no puede retroceder, lo hace el otro; dos lado a lado dejan de buscar la misma línea a la vez.
+- Los 2 que quedan a las 18:30 están en Irarrázaval con Pedro de Valdivia y en Apoquindo con Tobalaba. En la primera, las pistas opuestas quedan muy juntas en el mapa.
+- Con el animal delante (`--animal`; cruces 0 y 3 a las 8:00, 0 y 5 a las 18:30): 0 atropellos y 0 trabados.
 
 ## Supuestos
 Del mapa (OpenStreetMap, Mapillary): calles, sentido, pistas, paraderos, PARE, pasos y dónde hay semáforo. **Todo lo demás es supuesto:** fase y tiempos, eje de cada luz, cantidad por hora, proporción de cada vehículo, velocidades, qué peatón cruza, bicis por el lado contrario a la calle. El furgón escolar sale por hora, no por cercanía a un colegio.
