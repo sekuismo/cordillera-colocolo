@@ -21,12 +21,15 @@
   (`src/objetos_calle.js`), monumentos y cruces (`src/monumentos.js`), nombres de miradores (`data/labels.json`),
   desafío del mirador (`src/mirador.js`).
 
-## Lo que falta o se ve pobre (láminas `laminas/antes_*.jpg`)
-| distancia | qué pasa |
+## Lo que faltaba o se veía pobre (láminas `laminas/antes_despues_*.jpg`)
+Ojo: mis primeras capturas se tomaron antes de que terminaran de armarse las casas y mostraban la ciudad mucho más vacía.
+La tabla es con todo cargado.
+
+| distancia | qué pasaba |
 |---|---|
-| 500 m | Bien donde hay casas; en las cumbres, pasto plano y matas como bolas. Miradores del mapa sin nada (ni baranda ni banca). |
-| 2 km | Se acaban las casas de golpe: paño gris beige con líneas, sin techos ni copas; las torres quedan sueltas, sin sombra. |
-| 8 km | La ciudad es una mancha pálida pareja: no se distinguen manzanas, barrios verdes ni galpones. |
-| 20 km | La cordillera se ve rosada y lisa: sin quebradas ni laderas de umbría; no hay capa de esmog. |
+| 500 m | Bien. Miradores del mapa sin nada (ni baranda ni banca). |
+| 2 km | Manzanas peladas de color arena entre los árboles y las torres. |
+| 8 km | La ciudad es una mancha pálida pareja. |
+| 20 km | Cordillera rosada y lisa; no hay capa de esmog. |
 
 No se toca: la calle a pie, las obras a mano de los cerros, antenas y monumentos ya puestos.

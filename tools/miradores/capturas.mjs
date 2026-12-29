@@ -63,6 +63,19 @@ for (const s of sitios) {
       return { png: R.domElement.toDataURL('image/png'), ...i };
     }, az);
     fs.writeFileSync(`${salida}/${s.id}_${az}.png`, Buffer.from(o.png.split(',')[1], 'base64'));
+    if (op('tiempo')) { // ms por cuadro por software, con y sin miradores en la misma página: solo sirve para comparar
+      const t = await pag.evaluate(() => {
+        const J = window.__juego, gl = J.renderer.getContext(), M = J.miradores, u = J.env.uniforms, px = new Uint8Array(4), sube = M.update.bind(M), r = { con: [], sin: [] };
+        const mide = () => { const a = performance.now(); J.frame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - a; };
+        for (let k = 0; k < 5; k++) for (const modo of ['con', 'sin']) {
+          M.update = modo === 'con' ? sube : () => { u.uMirador.value = 0; u.uSmog.value.set(0, 0, 0, 0); };
+          M.group.visible = modo === 'con'; mide(); r[modo].push(mide());
+        }
+        M.update = sube; M.group.visible = true;
+        const med = (l) => l.sort((a, b) => a - b)[l.length >> 1]; return { con: med(r.con), sin: med(r.sin) };
+      });
+      console.log('tiempo', s.id, az, 'sin', t.sin.toFixed(0), 'con', t.con.toFixed(0), 'ms');
+    }
     medidas[`${s.id}_${az}`] = { ordenes: o.ordenes, tris: o.tris };
   }
   console.log(s.id, antes, ((Date.now() - t0) / 1000).toFixed(0) + ' s');
