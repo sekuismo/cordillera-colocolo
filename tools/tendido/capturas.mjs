@@ -30,12 +30,15 @@ for (const k of cuales) {
   let antes = '', iguales = 0;
   for (let i = 0; i < 200 && iguales < 6; i++) {
     const firma = await pag.evaluate(() => {
-      const J = window.__juego; J.scene.visible = false; for (let q = 0; q < 6; q++) J.frame(); J.scene.visible = true;
+      const J = window.__juego; J.scene.visible = false; for (let q = 0; q < 6; q++) J.frame(); for (let q = 0; q < 250; q++) J.roadside.update(J.camera); J.scene.visible = true;
+      const C = 2000, p = J.camera.position; let falta = 0; // las celdas del camino a menos de 450 m, armadas y sin esperar casas
+      for (const dx of [-450, 0, 450]) for (const dz of [-450, 0, 450]) { const q = J.roadside.cells.get(Math.floor((p.x + dx) / C) + ',' + Math.floor((p.z + dz) / C)); if (!q || q.espera) falta = 1; }
+      falta += J.zones.loading.size + J.zones.queue.length;
       let n = 0, v = 0; J.scene.traverse((o) => { if (o.isMesh && o.geometry.attributes.position) { n++; v += o.geometry.instanceCount > 1 && o.geometry.instanceCount < 1e7 ? o.geometry.instanceCount : o.geometry.attributes.position.count; } });
-      return n + '/' + v + '/' + !J.roadside.job + !J.roadside.cerrando;
+      return n + '/' + v + '/' + !J.roadside.job + !J.roadside.cerrando + '/' + falta;
     });
     await pag.waitForTimeout(300);
-    iguales = pendientes <= 0 && firma === antes && firma.endsWith('truetrue') ? iguales + 1 : 0; antes = firma;
+    iguales = pendientes <= 0 && firma === antes && firma.endsWith('/0') ? iguales + 1 : 0; antes = firma;
   }
   const r = await pag.evaluate((s) => {
     const J = window.__juego, c = J.camera, a = (s.rumbo * Math.PI) / 180;
@@ -47,6 +50,7 @@ for (const k of cuales) {
     J.terrain.update(c); for (let q = 0; q < 10; q++) J.roadside.update(c); J.objetos?.update(c); J.props.update(c, 0);
     J.cat.group && (J.cat.group.visible = false); J.vida && (J.vida.group.visible = false);
     const R = J.renderer, lienzo = document.createElement('canvas'), g = lienzo.getContext('2d', { willReadFrequently: true });
+    R.setPixelRatio(1); R.setSize(960, 540, false); c.aspect = 16 / 9; c.updateProjectionMatrix();
     const foto = () => { R.info.reset(); R.render(J.scene, c); lienzo.width = R.domElement.width; lienzo.height = R.domElement.height; g.drawImage(R.domElement, 0, 0); return g.getImageData(0, 0, lienzo.width, lienzo.height).data; };
     const A = foto(), ordenes = R.info.render.calls, png = R.domElement.toDataURL('image/jpeg', 0.82);
     const mallas = []; let tris = 0;
