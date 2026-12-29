@@ -85,7 +85,7 @@ const TRAZOS = {};
 for (const k in LETRAS) TRAZOS[k] = LETRAS[k].split('|').map((s) => { const n = s.split(' ').map(Number), l = []; for (let i = 0; i < n.length; i += 2) l.push([n[i], n[i + 1]]); return l; });
 const limpia = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 .&-]/g, '');
 // Escribe `texto` de alto `h`, centrado; punto(u, v) lleva (metros a la derecha del centro, metros sobre la base) al mundo.
-function escribe(M, texto, h, punto, col, luz, anchoMax = 1e9) {
+export function escribe(M, texto, h, punto, col, luz, anchoMax = 1e9) {
   const t = limpia(texto); if (!t) return;
   let e = h / 6; const total = t.length * 5.6 - 1.6; if (total * e > anchoMax) e = anchoMax / total;
   const g = e * 0.55; let u0 = -(total * e) / 2;
@@ -99,7 +99,7 @@ function escribe(M, texto, h, punto, col, luz, anchoMax = 1e9) {
   }
 }
 // Un plano vertical que mira hacia el ángulo `mira`: (u, v) con u hacia la derecha de quien lo mira.
-const plano = (x, y, z, mira) => { const rx = Math.sin(mira), rz = -Math.cos(mira); return (u, v) => [x + rx * u, y + v, z + rz * u]; };
+export const plano = (x, y, z, mira) => { const rx = Math.sin(mira), rz = -Math.cos(mira); return (u, v) => [x + rx * u, y + v, z + rz * u]; };
 
 // ---------- colores de cada marca (vistos en fotos) ----------
 const BLANCO = [0.72, 0.72, 0.70], GRIS_CLARO = [0.55, 0.56, 0.57], GRIS = [0.25, 0.26, 0.27], OSCURO = [0.03, 0.032, 0.035], HORM = [0.21, 0.205, 0.19], PATIO = [0.135, 0.133, 0.128];

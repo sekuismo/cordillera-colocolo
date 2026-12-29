@@ -37,6 +37,7 @@ import { FaunaCalle } from './fauna_calle.js';
 import { Servicentros } from './servicentros.js';
 import { Canchas } from './canchas.js';
 import { casasFuera } from './casas_fuera.js';
+import { Campo } from './campo.js';
 import { Rio } from './rio.js';
 import { Paisaje, sinCasas } from './paisaje.js';
 import { Carve, makeBase, CLASSES as CARVE_CLASSES } from './carve.js';
@@ -202,6 +203,9 @@ vec3 CustomToneMapping(vec3 color) {
   const servicentros = new URLSearchParams(location.search).get('servicentros') !== '0' ? new Servicentros({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, calles: props.streets, liviano: quality.tier !== 'hi' }) : null;
   if (servicentros && zones) servicentros.engancha(zones, props);
   if (zones && new URLSearchParams(location.search).get('canchas') !== '0') casasFuera(zones, props); // casas que eran la losa de una cancha
+  // cementerios, antenas, subestaciones, plantas solares, invernaderos, silos, estanques, chimeneas, obras y canales (data/campo/); ?campo=0 los apaga
+  const campo = new URLSearchParams(location.search).get('campo') !== '0' ? new Campo({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, calles: props.streets, liviano: quality.tier !== 'hi' }) : null;
+  if (campo && zones) campo.engancha(zones, props);
   props.relevados = new Relevados(manifest, [...EDIFICIOS, ...REFUGIOS.filter((r) => r.hito)]);
   // Carteles: los de OpenStreetMap más los de los edificios relevados a mano.
   const signs = new Signs({ env: env.uniforms, hf, props });
@@ -256,6 +260,12 @@ vec3 CustomToneMapping(vec3 color) {
   // índice. Los árboles y matas que caen dentro se dejan de dibujar, como en paso.js: los datos de la zona no cambian.
   const canchas = new URLSearchParams(location.search).get('canchas') !== '0' ? new Canchas({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
   if (canchas) { scene.add(canchas.group); props.sinMatas = (x, z) => canchas.ocupado(x, z); props.sinArbol = (x, z) => canchas.tapaArbol(x, z); canchas.alLlegar = (x0, z0) => { if (props.zoneCells) props._invalidate(x0, z0, [0, 1, 2, 3, 4, 6, 7, 9]); }; }
+  if (campo) { // como las canchas: ahí no se dibujan los árboles ni las matas que caen encima
+    scene.add(campo.group);
+    const arbol = props.sinArbol, matas = props.sinMatas;
+    props.sinArbol = (x, z) => (!!arbol && arbol(x, z)) || campo.tapaArbol(x, z); props.sinMatas = (x, z) => (!!matas && matas(x, z)) || campo.ocupado(x, z);
+    campo.alLlegar = (x0, z0) => { if (props.zoneCells) props._invalidate(x0, z0, [0, 1, 2, 3, 4, 6, 7, 9]); };
+  }
   const rio = infra && infra.cadenas.length ? new Rio({ hf, env: env.uniforms, infra, noise: tex.noise, shadowTex: shadows.tex, manifest }) : null; // agua del Mapocho y del canal
   if (rio) { scene.add(rio.group); infra.rio = rio; }
   if (paisaje) scene.add(paisaje.group);
@@ -435,6 +445,11 @@ vec3 CustomToneMapping(vec3 color) {
     const { collide, airWalls } = player;
     player.collide = (x, z, y) => { const c = collide(x, z, y); return canchas.choca(c[0], c[1], y); };
     player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls && airWalls(x, z, y, nx, nz, r), h = canchas.barre(x, z, y, c ? c.x : nx, c ? c.z : nz); return h || c; };
+  }
+  if (campo) {
+    const { collide, airWalls } = player;
+    player.collide = (x, z, y) => { const c = collide(x, z, y); return campo.choca(c[0], c[1], y); };
+    player.airWalls = (x, z, y, nx, nz, r) => { const c = airWalls && airWalls(x, z, y, nx, nz, r), h = campo.barre(x, z, y, c ? c.x : nx, c ? c.z : nz); return h || c; };
   }
   const streetNames = new StreetNames(labels, hf);
   const audio = new GameAudio();
@@ -616,6 +631,7 @@ vec3 CustomToneMapping(vec3 color) {
     fauna?.update(camera, player, dt);
     servicentros?.update(camera);
     if (started) canchas?.update(camera);
+    if (started) campo?.update(camera);
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (started) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);
@@ -724,6 +740,7 @@ vec3 CustomToneMapping(vec3 color) {
   window.__juego.fauna = fauna;
   window.__juego.servicentros = servicentros;
   window.__juego.canchas = canchas;
+  window.__juego.campo = campo;
   window.__juego.cerros = cerros;
   $('#start').hidden = false; $('#animals').hidden = false;
   activaCache(pedidosWorker);
