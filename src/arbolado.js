@@ -12,12 +12,12 @@ export const MAXC = ARBOLADO ? 28 : 16; // lugares en la tabla de copas del somb
 const F = (id, alto, ancho, aplana, caduco, verde, mas) => ({ id, alto, tipo: 'copa', generos: [], ancho, aplana, caduco, verde, ...mas });
 const NUEVAS = [
   F('jacaranda', [3.5, 16], [1.25, 1.2], 0.82, true, [[0.17, 0.25, 0.14], [0.26, 0.35, 0.19]], { flor: [0.15, 0.085, 0.36], pintas: 0.3, huecos: 0.34 }),
-  F('ciruelo_flor', [2.5, 8], [1.12, 1.05], 1.0, true, [[0.085, 0.03, 0.038], [0.14, 0.048, 0.058]], { huecos: 0.22 }), // hoja morada todo el año de follaje
+  F('ciruelo_flor', [2.5, 8], [1.12, 1.05], 1.0, true, [[0.066, 0.024, 0.036], [0.11, 0.038, 0.056]], { huecos: 0.22 }), // hoja morada todo el año de follaje
   F('tilo', [5, 18], [1.12, 0.55], 1.12, true, [[0.11, 0.2, 0.076], [0.17, 0.265, 0.098]], { huecos: 0.18 }),
   F('melia', [3.5, 14], [1.3, 1.22], 0.76, true, [[0.16, 0.25, 0.095], [0.24, 0.33, 0.125]], { huecos: 0.34 }),
   F('olmo', [4, 20], [1.04, 1.14], 1.08, true, [[0.13, 0.21, 0.075], [0.2, 0.28, 0.1]], { huecos: 0.22 }),
   F('aromo', [2.5, 12], [1.18, 1.0], 1.1, false, [[0.062, 0.088, 0.056], [0.1, 0.128, 0.078]], { huecos: 0.3 }),
-  F('ceibo', [3, 10], [1.3, 1.12], 0.85, true, [[0.17, 0.27, 0.09], [0.25, 0.36, 0.13]], { flor: [0.46, 0.028, 0.012], pintas: 0.2, huecos: 0.3 }),
+  F('ceibo', [3, 10], [1.3, 1.12], 0.85, true, [[0.17, 0.27, 0.09], [0.25, 0.36, 0.13]], { flor: [0.46, 0.028, 0.012], pintas: 0.1, huecos: 0.3 }),
   F('quillay', [2.5, 16], [0.98, 0.82], 1.15, false, [[0.036, 0.062, 0.022], [0.068, 0.1, 0.036]], { huecos: 0.25 }),
   F('eucalipto_hoja', [6, 60], [0.66, 0.8], 1.3, false, [[0.055, 0.09, 0.07], [0.105, 0.145, 0.105]], { huecos: 0.34, parches: true }),
   F('tuya', [2, 8.5], [0.5, 0.2], 1.68, false, [[0.024, 0.054, 0.022], [0.048, 0.09, 0.034]], { huecos: 0.05 }),
