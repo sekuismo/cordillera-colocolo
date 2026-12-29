@@ -23,10 +23,18 @@ attribute vec4 aInfo; // dos coordenadas en metros (según el tipo), tipo de sup
 varying vec3 vRel, vN, vCol;
 varying vec4 vInfo;
 varying vec2 vXZ;
+#ifdef HONDO
+varying float vW;
+#endif
 void main() {
   vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz;
   vRel = wp - cameraPosition; vN = normal; vCol = color; vInfo = aInfo; vXZ = wp.xz;
   vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = logDepth(p);
+#ifdef HONDO
+  // La profundidad va por píxel (abajo): por vértice, un triángulo que pasa por detrás de la cámara se recortaba y desde
+  // arriba de un paso sobre nivel se veía a través del tablero.
+  vW = p.w; gl_Position.z = 0.0;
+#endif
 #ifdef MURO
   // De lejos la malla del terreno es más gruesa y asomaba en dientes por el muro: se le da hasta 1,5 m de ventaja.
   gl_Position.z = (log2(max(1e-6, 1.0 + p.w - min(1.5, 0.005 * p.w))) * uLogF - 1.0) * p.w;
@@ -39,7 +47,14 @@ uniform sampler2D uShadow, uNoise;
 varying vec3 vRel, vN, vCol;
 varying vec4 vInfo;
 varying vec2 vXZ;
+#ifdef HONDO
+uniform float uLogF;
+varying float vW;
+#endif
 void main() {
+#ifdef HONDO
+  gl_FragDepth = log2(max(1e-6, 1.0 + vW)) * uLogF * 0.5;
+#endif
   // La sombra del relieve se lee por píxel: estas mallas tienen muchos vértices y casi ningún píxel.
   float vShade = textureLod(uShadow, vXZ / uCoreSize, 0.0).r * sombraDe(vRel);
   vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
@@ -207,7 +222,7 @@ export class Infra {
   constructor({ hf, manifest, env, data, shadowTex, cauces, calles, noise, agua }) {
     this.calles = calles; this.hf = hf; this.group = new THREE.Group(); this.chunks = new Map(); this.features = new Map(); this.stats = { tris: 0, chunks: 0 }; this._tick = 1;
     const uniforms = { ...env, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uShadow: { value: shadowTex }, uNoise: { value: noise } };
-    this.mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }); this.matMuro = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, defines: { MURO: 1 } });
+    this.mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, defines: PUENTES ? { HONDO: 1 } : {} }); this.matMuro = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, defines: { MURO: 1 } });
     this.lineMat = new THREE.ShaderMaterial({ uniforms: { ...env }, vertexShader: LINE_VERT, fragmentShader: LINE_FRAG, transparent: true, depthWrite: false });
     const feat = (x, z) => { const k = cellKey(x, z, CHUNK); let f = this.features.get(k); if (!f) this.features.set(k, (f = { bridges: [], towers: [], pipes: [], lifts: [] })); return f; };
 
@@ -424,24 +439,38 @@ export class Infra {
   }
 
   // Cota de la calzada del puente que pasa por (x, z), o -Infinity si no hay ninguno.
-  // Con (dx, dz), los tableros elevados solo cuentan para quien va a lo largo: lo que pasa por debajo no se sube.
-  deckAt(x, z, dx, dz) {
-    let best = -Infinity;
+  // Para los tableros elevados: con (dx, dz) solo cuentan para quien va a lo largo (lo que pasa por debajo no se sube), y
+  // con `tope` no cuenta el que queda más arriba que eso (quien va por el tablero de abajo se queda en él). En ellos vale el
+  // tramo más cercano: el más alto de los que alcanzan hacía un escalón en cada pendiente.
+  deckAt(x, z, dx, dz, tope = Infinity) {
+    let best = -Infinity, alto = -Infinity, dif = Infinity; // alto: el tablero elevado que le toca
     const cx = Math.floor(x / HASH), cz = Math.floor(z / HASH);
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
-      const list = this.hash.get((cx + dx) * 8192 + cz + dz); if (!list) continue;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const list = this.hash.get((cx + i) * 8192 + cz + j); if (!list) continue;
       for (const b of list) {
         if (b._q === this._tick) continue; b._q = this._tick;
         const st = this._profile(b), lim = (b.hw + b.walk + 0.25) ** 2;
-        for (let i = 0; i < st.length - 1; i++) {
-          const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez || 1e-6)));
-          const px = x - a.x - ex * t, pz = z - a.z - ez * t;
-          if (px * px + pz * pz <= lim && !(b.elev && dx !== undefined && Math.abs(ex * dx + ez * dz) < 0.8 * Math.sqrt((ex * ex + ez * ez) * (dx * dx + dz * dz)))) best = Math.max(best, a.y + (c.y - a.y) * t);
+        let cerca = lim, mio = -Infinity;
+        for (let k = 0; k < st.length - 1; k++) {
+          const a = st[k], c = st[k + 1], ex = c.x - a.x, ez = c.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez || 1e-6)));
+          const px = x - a.x - ex * t, pz = z - a.z - ez * t, d2 = px * px + pz * pz;
+          if (d2 > lim) continue;
+          if (b.elev && (k === 0 || k === st.length - 2)) { // un elevado no sigue más allá de sus puntas
+            const l2 = ex * ex + ez * ez || 1e-6, u = ((x - a.x) * ex + (z - a.z) * ez) / Math.sqrt(l2);
+            if ((k === 0 && u < -0.4) || (k === st.length - 2 && u > Math.sqrt(l2) + 0.4)) continue;
+          }
+          const y = a.y + (c.y - a.y) * t;
+          if (!b.elev) { best = Math.max(best, y); continue; }
+          if (dx !== undefined && Math.abs(ex * dx + ez * dz) < 0.8 * Math.sqrt((ex * ex + ez * ez) * (dx * dx + dz * dz))) continue;
+          if (d2 <= cerca) { cerca = d2; mio = y; }
         }
+        // Con dos tableros encima (calzadas gemelas, rampas que se juntan) vale el más parecido a la cota del que pregunta.
+        if (mio === -Infinity || mio > tope) continue;
+        if (tope === Infinity) alto = Math.max(alto, mio); else if (Math.abs(mio - tope + 1.3) < dif) { dif = Math.abs(mio - tope + 1.3); alto = mio; }
       }
     }
     this._tick = (this._tick | 0) + 1;
-    return best;
+    return Math.max(best, alto);
   }
 
   // ¿Queda (x, z) bajo un tablero elevado, o en él, a menos de `alto` m del suelo? Para no plantar ahí postes ni letreros.
@@ -461,6 +490,27 @@ export class Infra {
     return false;
   }
 
+  // ¿Este pilar (o su cabezal) asomaría por el tablero de otro puente? Entonces no se dibuja.
+  _atraviesa(b, k) {
+    const puntos = [[k.x, k.z]];
+    if (k.viga) for (const s of [-0.9, 0, 0.9]) puntos.push([k.cx - k.tz * s * b.hw, k.cz + k.tx * s * b.hw]);
+    const cx = Math.floor(k.x / HASH), cz = Math.floor(k.z / HASH);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (const o of this.hash.get((cx + dx) * 8192 + cz + dz) || []) {
+      if (o === b) continue;
+      const st = this._profile(o), lim = o.hw + o.walk + 0.3;
+      for (let i = 0; i < st.length - 1; i++) {
+        const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z;
+        for (const [x, z] of puntos) {
+          const t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez || 1e-6)));
+          if (Math.hypot(x - a.x - ex * t, z - a.z - ez * t) > lim) continue;
+          const y = a.y + (c.y - a.y) * t;
+          if (y > k.y0 + 1.8 && y - 1 < k.top + (k.viga ? 0.55 : 0)) return true;
+        }
+      }
+    }
+    return false;
+  }
+
   // Paso sobre nivel: tablero con vigas, barandas, muros en los rellenos bajos y pilares (todo en la misma malla).
   _elevado(M, b) {
     const st = b.st, hf = this.hf, { T, escalera, pilas } = b.elev, foot = b.foot, hw = b.hw, ow = hw + b.walk;
@@ -473,11 +523,13 @@ export class Infra {
       const losa = foot ? T : 0.45;
       M.quad(pt(a, 1, -losa, ow), pt(c, 1, -losa, ow), pt(c, -1, -losa, ow), pt(a, -1, -losa, ow), CONCRETE);
       for (const side of [1, -1]) {
-        M.quad(pt(a, side, -losa, ow), pt(c, side, -losa, ow), pt(c, side, 0, ow), pt(a, side, 0, ow), foot ? STEEL : CONCRETE);
-        if (foot) { M.quad(pt(a, side), pt(c, side), pt(c, side, 1.1), pt(a, side, 1.1), STEEL, 8, a.s, c.s, 0, 1); continue; }
-        // barrera de hormigón y, debajo, una viga por lado
-        M.quad(pt(a, side), pt(c, side), pt(c, side, 0.9, hw + 0.15), pt(a, side, 0.9, hw + 0.15), CONCRETE);
-        M.quad(pt(a, side, 0.9, hw + 0.15), pt(c, side, 0.9, hw + 0.15), pt(c, side, 0, ow), pt(a, side, 0, ow), CONCRETE);
+        if (foot) {
+          M.quad(pt(a, side, -losa, ow), pt(c, side, -losa, ow), pt(c, side, 0, ow), pt(a, side, 0, ow), STEEL);
+          M.quad(pt(a, side), pt(c, side), pt(c, side, 1.1), pt(a, side, 1.1), STEEL, 8, a.s, c.s, 0, 1); continue;
+        }
+        // canto de la losa y barrera de hormigón en una cara, su cara interior y, debajo, una viga por lado
+        M.quad(pt(a, side, -losa, ow), pt(c, side, -losa, ow), pt(c, side, 0.9, ow), pt(a, side, 0.9, ow), CONCRETE);
+        M.quad(pt(a, side), pt(c, side), pt(c, side, 0.9, ow), pt(a, side, 0.9, ow), SIDEWALK);
         M.quad(pt(a, side, -T, hw * 0.62), pt(c, side, -T, hw * 0.62), pt(c, side, -losa, hw * 0.62), pt(a, side, -losa, hw * 0.62), SIDEWALK);
       }
       if (!foot) { // donde el relleno es bajo, muros de contención hasta el suelo (no sobre una calzada que cruce)
@@ -490,6 +542,7 @@ export class Infra {
     }
     for (const q of [st[0], st[st.length - 1]]) M.quad(pt(q, 1, -T, ow), pt(q, -1, -T, ow), pt(q, -1, 0, ow), pt(q, 1, 0, ow), CONCRETE);
     for (const k of pilas) {
+      if (this._atraviesa(b, k)) continue;
       M.box(k.x, k.y0, k.z, k.tx, k.tz, k.la, k.an, k.top - k.y0, CONCRETE);
       if (k.viga) M.box(k.cx, k.top - 0.15, k.cz, k.tx, k.tz, 0.55, hw * 0.9, 0.7, CONCRETE); // cabezal sobre las columnas
     }

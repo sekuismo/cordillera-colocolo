@@ -405,7 +405,7 @@ class Rodado {
     return (e.v_ = { carriles });
   }
   // (dx, dz): hacia dónde va; lo que pasa bajo un paso sobre nivel no se sube a su tablero.
-  _y(x, z, dx, dz) { const y = this.hf.height(x, z, true); return this.infra ? Math.max(y, Math.min(y + 14, this.infra.deckAt(x, z, dx, dz))) : y; }
+  _y(x, z, dx, dz) { const y = this.hf.height(x, z, true); return this.infra ? Math.max(y, Math.min(y + (this.infra.elevados ? 14 : 9), this.infra.deckAt(x, z, dx, dz))) : y; }
   _camino(P, e) { const s = [0]; for (let k = 1; k < P.length; k++) s.push(s[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); return { P, s, L: s[s.length - 1], y: P.map(([x, z], k) => { const a = P[Math.max(0, k - 1)], b = P[Math.min(P.length - 1, k + 1)]; return this._y(x, z, b[0] - a[0], b[1] - a[1]); }), e }; }
   _pto(c, s, g) { let k = g.k || 1; if (k >= c.s.length) k = c.s.length - 1; while (k < c.s.length - 1 && s > c.s[k]) k++; while (k > 1 && s < c.s[k - 1]) k--; g.k = k; const l = c.s[k] - c.s[k - 1] || 1e-6, t = (s - c.s[k - 1]) / l, a = c.P[k - 1], b = c.P[k]; g.px = a[0] + (b[0] - a[0]) * t; g.pz = a[1] + (b[1] - a[1]) * t; g.py = c.y[k - 1] + (c.y[k] - c.y[k - 1]) * Math.min(1, Math.max(0, t)); }
   // Por dónde sigue: solo hacia adelante o doblando desde la pista que corresponde; nunca en U ni a la izquierda contra el tránsito.

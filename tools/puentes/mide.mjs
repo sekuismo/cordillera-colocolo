@@ -162,6 +162,44 @@ for (const q of P) {
   }
 }
 
+// accesos nuevos (lo que el perfil agrega fuera del trazado de OSM) que cruzan una calzada a poca altura
+const accesosBajos = [];
+for (const q of P) {
+  if (!q.b.elev) continue;
+  const st = perfil(q), enEje = (x, z) => q.seg.some((w) => dSeg(x, z, w.ax, w.az, w.bx, w.bz) < 1);
+  for (let i = 0; i + 1 < st.length; i++) {
+    const a = st[i], c = st[i + 1], l = Math.hypot(c.x - a.x, c.z - a.z) || 1, tx = (c.x - a.x) / l, tz = (c.z - a.z) / l;
+    for (const t of calzadas(a.x, a.z, c.x, c.z)) {
+      const k = corte(a.x, a.z, c.x, c.z, t[0], t[1], t[2], t[3]); if (!k) continue;
+      const m = Math.hypot(t[2] - t[0], t[3] - t[1]) || 1; if (Math.abs(tx * (t[3] - t[1]) - tz * (t[2] - t[0])) / m < 0.5) continue;
+      const x = a.x + (c.x - a.x) * k[0], z = a.z + (c.z - a.z) * k[0]; if (enEje(x, z)) continue;
+      const alto = a.y + (c.y - a.y) * k[0] - hf.height(x, z, true);
+      if (alto > 0.8 && alto - q.b.elev.T < 4.5) accesosBajos.push({ i: q.i, foot: q.foot, alto: +alto.toFixed(1), hw: t[4], x: +x.toFixed(1), z: +z.toFixed(1), lat: q.lat, lon: q.lon });
+    }
+  }
+}
+
+// caminata: ida por el eje de cada paso elevado con la regla del jugador (player.js: se sube al tablero si viene a
+// menos de 1,3 m bajo él) y el deckAt del juego. Cuenta los saltos de más de 0,35 m y las veces que se sale del tablero.
+const caminata = [];
+for (const q of P) {
+  if (!q.b.elev) continue;
+  const st = perfil(q);
+  for (const orden of [st, st.slice().reverse()]) {
+    let y = Math.max(hf.height(orden[0].x, orden[0].z, true), orden[0].y), mal = null;
+    for (let i = 0; i + 1 < orden.length && !mal; i++) {
+      const a = orden[i], c = orden[i + 1], n = Math.max(1, Math.ceil(Math.hypot(c.x - a.x, c.z - a.z) / 0.25));
+      for (let k = 1; k <= n; k++) {
+        const x = a.x + ((c.x - a.x) * k) / n, z = a.z + ((c.z - a.z) * k) / n, g = hf.height(x, z, true), d = infra.deckAt(x, z, undefined, undefined, y + 1.3), ny = d > g && y > d - 1.3 ? d : g, eje = a.y + ((c.y - a.y) * k) / n;
+        if (Math.abs(ny - y) > 0.35) { mal = { i: q.i, salto: +(ny - y).toFixed(2), lat: q.lat, lon: q.lon }; break; }
+        if (eje - ny > 1) { mal = { i: q.i, fuera: +(eje - ny).toFixed(2), lat: q.lat, lon: q.lon }; break; }
+        y = ny;
+      }
+    }
+    if (mal) { caminata.push(mal); break; }
+  }
+}
+
 let tris = 0;
 const porTrozo = new Map();
 for (const [k, f] of infra.features) { const c = infra._build(k, f); tris += c.tris; porTrozo.set(k, c.objects.length); }
@@ -173,11 +211,11 @@ const res = {
   cruces: cruces.length, crucesPuente: cruces.filter((c) => c.tipo === 'puente').length, bajos: bajos.length,
   bajosPeatonal: bajos.filter((c) => c.q.foot).length, bajosVehicular: bajos.filter((c) => !c.q.foot).length,
   bajosEnIntocables: bajos.filter((c) => c.q.conAgua || c.q.cajon || c.q.estilo).length,
-  escalones: escalones.length, pilaresEnCalzada: pilaresEnCalzada.length, triangulos: tris, ordenesMax: Math.max(...porTrozo.values()), ordenes: [...porTrozo.values()].reduce((a, b) => a + b, 0),
+  accesosBajos: accesosBajos.length, escalones: escalones.length, caminataMal: caminata.length, pilaresEnCalzada: pilaresEnCalzada.length, triangulos: tris, ordenesMax: Math.max(...porTrozo.values()), ordenes: [...porTrozo.values()].reduce((a, b) => a + b, 0),
   seg: +((performance.now() - t0) / 1000).toFixed(1),
 };
 const iC = process.argv.indexOf('--antes');
 if (iC > 0) { const A = new Map(JSON.parse(fs.readFileSync(process.argv[iC + 1])).agua); res.intocablesCambiados = agua45.filter(([i, h]) => A.get(i) !== h).length; }
 console.log(JSON.stringify(res, null, 1));
-if (SALIDA) fs.writeFileSync(SALIDA, JSON.stringify({ ...res, agua: agua45, listaEscalones: escalones, listaPilares: pilaresEnCalzada,
+if (SALIDA) fs.writeFileSync(SALIDA, JSON.stringify({ ...res, agua: agua45, listaAccesos: accesosBajos, listaCaminata: caminata, listaEscalones: escalones, listaPilares: pilaresEnCalzada,
   lista: cruces.map((c) => ({ i: c.q.i, foot: c.q.foot, L: +c.q.L.toFixed(1), libre: +c.libre.toFixed(2), x: +c.x.toFixed(1), z: +c.z.toFixed(1), ux: +c.ux.toFixed(3), uz: +c.uz.toFixed(3), hw: c.hw, tipo: c.tipo, fijo: c.q.conAgua ? 'agua' : c.q.cajon ? 'cajon' : c.q.estilo ? 'estilo' : null, lat: +(manifest.core.north - c.z / manifest.mPerDegLat).toFixed(5), lon: +(manifest.core.west + c.x / manifest.mPerDegLon).toFixed(5), motivo: c.q.b.motivo || null })) }));

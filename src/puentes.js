@@ -46,8 +46,9 @@ export class Elevados {
     // Grupos: puentes del mismo tipo que comparten algún vértice.
     const B = infra.bridges, padre = B.map((_, i) => i), raiz = (i) => { while (padre[i] !== i) i = padre[i] = padre[padre[i]]; return i; }, vert = new Map();
     this.vert = vert;
+    B.forEach((b, i) => { b.id = i; });
     B.forEach((b, i) => {
-      b.id = i; let L = 0; const p = b.pts;
+      let L = 0; const p = b.pts;
       for (let k = 0; k < p.length; k += 2) {
         if (k) L += Math.hypot(p[k] - p[k - 2], p[k + 1] - p[k - 1]);
         const key = kj(p[k], p[k + 1]); let l = vert.get(key); if (!l) vert.set(key, (l = []));
@@ -57,6 +58,22 @@ export class Elevados {
       b.largo = L;
       const x = (p[0] + p[p.length - 2]) / 2, z = (p[1] + p[p.length - 1]) / 2, lat = manifest.core.north - z / manifest.mPerDegLat, lon = manifest.core.west + x / manifest.mPerDegLon;
       b.cajon = lat < -33.57 && lon > -70.45;
+    });
+    // También van juntos los gemelos: del mismo tipo, casi paralelos y con los tableros montados en planta.
+    B.forEach((b, i) => {
+      const p = b.pts;
+      for (let k = 0; k + 3 < p.length; k += 2) {
+        const l = Math.hypot(p[k + 2] - p[k], p[k + 3] - p[k + 1]); if (l < 1) continue;
+        const x = (p[k] + p[k + 2]) / 2, z = (p[k + 1] + p[k + 3]) / 2, tx = (p[k + 2] - p[k]) / l, tz = (p[k + 3] - p[k + 1]) / l;
+        for (const o of this._puentes(x, z)) {
+          if (o === b || o.foot !== b.foot || raiz(o.id) === raiz(i)) continue;
+          const q = o.pts, ancho = (b.hw + o.hw) * 0.85;
+          for (let j = 0; j + 3 < q.length; j += 2) {
+            const m = Math.hypot(q[j + 2] - q[j], q[j + 3] - q[j + 1]) || 1;
+            if (Math.abs((tx * (q[j + 2] - q[j]) + tz * (q[j + 3] - q[j + 1])) / m) > 0.94 && dSeg(x, z, q[j], q[j + 1], q[j + 2], q[j + 3]) < ancho) { padre[raiz(o.id)] = raiz(i); break; }
+          }
+        }
+      }
     });
     const grupos = new Map();
     B.forEach((b, i) => { const r = raiz(i); let g = grupos.get(r); if (!g) grupos.set(r, (g = { puentes: [], estado: 0 })); g.puentes.push(b); b.grupo = g; });
@@ -187,12 +204,26 @@ export class Elevados {
       d.nodos = d.fino.map((q, i) => {
         const extremo = i === 0 || i === d.fino.length - 1, key = kj(q.x, q.z);
         let n = por.get(key);
-        if (!n || (!extremo && !this.vert.has(key))) { n = { y0: q.y, x: q.x, z: q.z, E: -Infinity, adj: new Map(), fijo: false }; nodos.push(n); por.set(key, n); }
+        if (!n || (!extremo && !this.vert.has(key))) { n = { y0: q.y, x: q.x, z: q.z, E: -Infinity, adj: new Map(), largo: new Set(), fijo: false }; nodos.push(n); por.set(key, n); }
+        else if (extremo) n.y0 = Math.max(n.y0, q.y); // donde se unen dos, la cota es una sola
         if (d.fijo) n.fijo = true;
         else if (q.req !== undefined) n.E = Math.max(n.E, q.req);
         return n;
       });
-      for (let i = 1; i < d.nodos.length; i++) { const a = d.nodos[i - 1], c = d.nodos[i], l = d.fino[i].s - d.fino[i - 1].s; if (a !== c) { a.adj.set(c, l); c.adj.set(a, l); } }
+      for (let i = 1; i < d.nodos.length; i++) { const a = d.nodos[i - 1], c = d.nodos[i], l = d.fino[i].s - d.fino[i - 1].s; if (a !== c) { a.adj.set(c, l); c.adj.set(a, l); a.largo.add(c); c.largo.add(a); } }
+    }
+    // gemelos: donde un tablero queda montado sobre otro, los dos van a la misma cota
+    for (const d of datos) for (const e of datos) {
+      if (d === e) continue;
+      const ancho = (d.b.hw + e.b.hw) * 0.85;
+      for (let i = 0; i < d.fino.length; i++) {
+        const q = d.fino[i]; let mejor = ancho, j = -1;
+        for (let k = 0; k < e.fino.length; k++) { const r = e.fino[k], h = Math.abs(r.x - q.x) < ancho && Math.abs(r.z - q.z) < ancho ? Math.hypot(r.x - q.x, r.z - q.z) : 1e9; if (h < mejor && Math.abs(r.tx * q.tx + r.tz * q.tz) > 0.94) { mejor = h; j = k; } }
+        if (j < 0) continue;
+        const a = d.nodos[i], c = e.nodos[j]; if (a === c || a.adj.has(c)) continue;
+        const l = Math.abs((e.fino[j].x - q.x) * q.tx + (e.fino[j].z - q.z) * q.tz); // lo que se corren a lo largo
+        a.adj.set(c, l); c.adj.set(a, l);
+      }
     }
     const hf = this.infra.hf;
     let accesos;
@@ -214,7 +245,7 @@ export class Elevados {
         if (d.fijo) continue;
         for (const fin of [0, 1]) {
           const i = fin ? d.fino.length - 1 : 0, n = d.nodos[i], q = d.fino[i];
-          if (n.adj.size > 1 || n.E <= n.y0 + 0.01) continue;
+          if (n.largo.size > 1 || n.E <= n.y0 + 0.01) continue;
           const g = hf.height(q.x, q.z, true); if (n.E - g - PIE <= 0.15) continue;
           if ((this.vert.get(kj(q.x, q.z)) || []).some((j) => this.infra.bridges[j].grupo !== d.b.grupo)) return 'su punta empalma con otro puente';
           if (!acceso) return 'no le alcanza el largo';
@@ -307,7 +338,7 @@ export class Elevados {
             if (o.grupo === b.grupo) continue; const q = o.pts;
             for (let i = 0; i + 3 < q.length; i += 2) {
               if (dSeg(px, pz, q[i], q[i + 1], q[i + 2], q[i + 3]) >= o.hw - 0.2) continue;
-              let cerca = 1e9, yo = 0; for (const e of this.infra._profile(o)) { const h = Math.hypot(e.x - px, e.z - pz); if (h < cerca) { cerca = h; yo = e.y; } }
+              let cerca = 1e9, yo = 0; for (const e of o.base || (o.base = this.infra._perfilBase(o))) { const h = Math.hypot(e.x - px, e.z - pz); if (h < cerca) { cerca = h; yo = e.y; } }
               if (Math.abs(y - yo) < 3) { malo = true; motivo = 'la bajada chocaría con otro puente'; } // con 3 m de diferencia caben los dos
             }
           }
@@ -325,7 +356,8 @@ export class Elevados {
       if (d.fijo) continue;
       const mios = accesos.filter((a) => a.d === d);
       let cambia = mios.length > 0;
-      let st = d.fino.map((q, i) => { const y = Math.max(q.y, d.nodos[i].E); if (y > q.y + 0.15) cambia = true; return { x: q.x, z: q.z, y, g: q.g, tx: q.tx, tz: q.tz, m: 1 }; });
+      const punta = (i) => i === 0 || i === d.fino.length - 1;
+      let st = d.fino.map((q, i) => { const n = d.nodos[i], y = Math.max(q.y, n.E, punta(i) ? n.y0 : -Infinity); if (y > q.y + 0.15) cambia = true; return { x: q.x, z: q.z, y, g: q.g, tx: q.tx, tz: q.tz, m: 1 }; });
       if (!cambia) continue;
       for (const a of mios) {
         if (a.fin) st = st.concat(a.pts);

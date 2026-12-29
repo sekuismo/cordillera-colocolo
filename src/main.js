@@ -314,7 +314,8 @@ vec3 CustomToneMapping(vec3 color) {
   const labels = new Labels($('#labels'), data.labels, hf, manifest, quality.maxLabels);
   const { renombres } = corregirCumbres(labels, manifest); // altitudes y posiciones revisadas de las cumbres emblemáticas
   labels.add(HITOS.map((h) => ({ name: h.n, x: h.x, z: h.z, y: h.top + 8, note: h.nota })));
-  player.collide = (x, z, y) => { const v = vida.choca(x, z, y, 0.1 + 0.25 * player.size), p = props.collide(v[0], v[1]), c = hitos.choca(p[0], p[1], y); return urban ? urban.collide(c[0], c[1], y) : c; };
+  player.collide = (x, z, y) => { const v = vida.choca(x, z, y, 0.1 + 0.25 * player.size), p = player.onDeck && y > hf.height(v[0], v[1]) + 3.5 ? v : props.collide(v[0], v[1]), // arriba de un paso sobre nivel no chocan las casas ni los árboles de abajo
+       c = hitos.choca(p[0], p[1], y); return urban ? urban.collide(c[0], c[1], y) : c; };
   // ¿Hay camino de vehículos bajo las patas? (calles, rutas y huellas; los senderos no cuentan.) Turbo e Híper dependen de esto.
   player.road = (x, z) => { if (urban && urban.dentro(x, z)) return urban.via(x, z); const s = props.streets.nearest(x, z, 16); return !!s && s.d < s.hw + 4.5; };
   // Veredas fuera del centro y de las teselas: si no están los datos, el juego sigue igual.
@@ -326,7 +327,7 @@ vec3 CustomToneMapping(vec3 color) {
   if (infra) { const tapa = (x, z, alto) => infra.tapa(x, z, alto); roadside.tapa = tapa; letreros.tapa = tapa; if (objetos) objetos.tapa = tapa; } // nada atraviesa los tableros de los pasos sobre nivel
   roadside.veredas = veredas;
   if (infra) { labels.add(infra.labels); }
-  player.deck = (x, z) => Math.max(infra ? infra.deckAt(x, z) : -Infinity, urban ? urban.techo(x, z) : -Infinity);
+  player.deck = (x, z) => Math.max(infra ? infra.deckAt(x, z, undefined, undefined, player.y + 1.3) : -Infinity, urban ? urban.techo(x, z) : -Infinity);
   if (veredas) { const debajo = player.deck; player.deck = (x, z) => Math.max(debajo(x, z), veredas.cota(x, z)); }
   // Los cuatro pelda?os dibujados de la Biblioteca tambi?n son apoyo para el gato.
   const bibSuelo = urban?.zonas.find((u) => u.b.some((b) => b.nombre === 'Biblioteca Nacional de Chile'));
