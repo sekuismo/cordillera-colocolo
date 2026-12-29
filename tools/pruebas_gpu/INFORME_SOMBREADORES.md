@@ -1,6 +1,6 @@
 # Sombreadores más livianos
 
-Medido en Chromium sin ventana con SwiftShader, a 640×360 y `?q=lo`, comparando con `main` en la misma página y con la cámara
+Medido en Chromium sin ventana con SwiftShader, a 640×360 y `?q=lo`, comparando con `main` de antes (`9e9acb2`) en la misma página y con la cámara
 quieta. Los tiempos solo sirven para comparar entre sí: **no son milisegundos de una gráfica de verdad**.
 
 ## Resultado
@@ -43,7 +43,8 @@ La foto satelital no se pudo bajar (sin red): las lecturas son sin ella. Con una
    sube o baja 2 m (unos 2 ms cada vez en esta máquina). Los centros de esquí quedan enteros porque tienen aleros abiertos.
 
 **Ojo:** mientras se hacía este trabajo, `main` recibió (commit `5222b63`, no lo hizo esta sesión) los cambios 1, 2 y 3 y el
-programa de medición. Ya están publicados. Los de la ciudad lejana (4 y 5) están solo en esta rama.
+programa de medición. Ya están publicados. Los de la ciudad lejana (4 y 5) están solo en esta rama. Al unirla con `main` chocan
+solo `en_pagina.js` y `medir.mjs` (vale la versión de esta rama).
 
 No se tocaron `patio`, `vera`, `veredas.js` ni los archivos de la otra sesión.
 
@@ -89,8 +90,10 @@ arcos. En el suelo, lo que queda son sobre todo las 6 lecturas de ruido, y bajar
 
 ## Cómo repetir
 
+Sin `--ref` se compara con `origin/main`, que ya trae los cambios 1 a 3.
+
 ```
-node tools/pruebas_gpu/medir.mjs --salida medidas.json     # todo, unos 10 minutos
+node tools/pruebas_gpu/medir.mjs --ref 9e9acb2 --salida medidas.json   # todo, unos 10 minutos
 node tools/pruebas_gpu/medir.mjs --lugares maipu --horas 15 --alturas 2 --solo terreno
 node tools/pruebas_gpu/medir.mjs --foto-falsa --calidad hi
 node tools/pruebas_gpu/caras.mjs                            # caras de la ciudad lejana
