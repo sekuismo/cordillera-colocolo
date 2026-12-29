@@ -88,7 +88,6 @@
           const mallas = v === 'base' ? ciudadBase : nuevas;
           J.city.mesh.children.length = 0;
           for (const m of mallas) { J.city.mesh.add(m); m.material = hechos[k]; m.updateMatrixWorld(true); }
-          if (v !== 'base') J.city.corta?.(J.camera);
         },
         fin() { J.city.mesh.children.length = 0; for (const m of nuevas) { J.city.mesh.add(m); m.material = orig; } },
       };

@@ -19,6 +19,10 @@ export const HITOS = [
   { id: 'votivo', n: 'Templo Votivo de Maipú', nota: '88 m', lat: -33.5108, lon: -70.76616 }, // OSM way 175940910
 ];
 
+// Caras que no se mandan (ver _caras): cuánto se puede mover la cámara, en planta y en altura, sin rehacer las listas (m).
+const PASO = 25, PASO_Y = 2;
+const BAJO_BASE = 800; // m: hasta aquí, desde más abajo de su base un edificio (en ladera) podría mostrar el interior
+
 // Huellas en L o con patio que, hechas rectángulo, pisan una calle de autos (Américo Vespucio, La Dehesa, Pérez Freire…): se ven, pero no chocan, para no taparla.
 const PISAN_CALLE = new Set(['3177,48918', '3169,48979', '12874,46696', '12433,44693', '14823,43628', '13982,47053', '14025,47048', '14096,38604', '15972,54709', '16236,41764', '16101,41806', '17672,41282', '26358,34099']);
 
@@ -120,6 +124,7 @@ export class City {
     this.towers = [];
     const centros = CENTROS.map((e) => dibujarCentro(B, e, { X, Z, ax, az, suelo: (x, z) => hf.base(x, z) }));
     for (const c of centros) this.towers.push(c.x, c.z, c.r);
+    this.abiertos = B.pos.length / 3; // hasta aquí, centros de esquí: aleros y balcones abiertos que se ven por los dos lados
     const bloques = centros.flatMap((c) => c.bloques); // para que no se atraviesen (main.js)
     for (const [x, z, L, W, a, floors] of skyline || []) {
       if (urban && urban.dentro(x, z)) continue; // ahí los edificios los dibuja urban.js, con su huella completa
@@ -225,9 +230,47 @@ export class City {
       const q = new THREE.BufferGeometry(), caja = new THREE.Box3(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]);
       for (const i of l) caja.expandByPoint(v.fromBufferAttribute(P, i));
       q.boundingSphere = caja.getBoundingSphere(new THREE.Sphere()); q.setIndex(new THREE.BufferAttribute(new Uint32Array(l), 1));
+      q.index.setUsage(THREE.DynamicDrawUsage);
       const m = new THREE.Mesh(q, this.mesh.material); this.mesh.add(m); m.updateMatrixWorld(); m.matrixAutoUpdate = false;
+      m.userData = { todo: new Uint32Array(l), planos: this._planos(P.array, g.attributes.normal.array, l) };
     }
+    this.desde = new THREE.Vector3(0, -1e9, 0); // dónde estaba la cámara al armar las listas
     g.setDrawRange(0, 0); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -1e9, 0), 0); // la malla completa queda de dueña de los datos (sombras.js los lee) y no se dibuja
+  }
+  // Por cada triángulo: su plano (normal hacia afuera y distancia), la altura de su punto más bajo y un punto en planta.
+  _planos(P, N, l) {
+    const out = new Float32Array((l.length / 3) * 7);
+    for (let t = 0, o = 0; t < l.length; t += 3, o += 7) {
+      const a = 3 * l[t], b = 3 * l[t + 1], c = 3 * l[t + 2];
+      const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const m = (Math.hypot(nx, ny, nz) || 1) * (nx * N[a] + ny * N[a + 1] + nz * N[a + 2] < 0 ? -1 : 1);
+      nx /= m; ny /= m; nz /= m;
+      out[o] = nx; out[o + 1] = ny; out[o + 2] = nz; out[o + 3] = nx * P[a] + ny * P[a + 1] + nz * P[a + 2];
+      out[o + 4] = l[t] < this.abiertos ? Infinity : Math.min(P[a + 1], P[b + 1], P[c + 1]);
+      out[o + 5] = P[a]; out[o + 6] = P[a + 2];
+    }
+    return out;
+  }
+  // No se mandan las caras que miran para el otro lado. Los edificios son cerrados salvo por abajo, así que desde
+  // fuera una cara de espaldas siempre queda tapada: por las de frente o, mirando desde más abajo de la base, por el
+  // terreno (lo que de cerca no está asegurado en una ladera, y ahí se mandan igual).
+  // Los márgenes hacen que la lista siga sirviendo mientras la cámara se mueva menos que PASO y PASO_Y.
+  _caras(c) {
+    const x = c.x - this.ax, y = c.y, z = c.z - this.az, lejos = -(PASO + PASO_Y);
+    for (const m of this.mesh.children) {
+      const { todo, planos } = m.userData, idx = m.geometry.index, a = idx.array;
+      let n = 0;
+      for (let t = 0, o = 0; t < todo.length; t += 3, o += 7) {
+        const base = planos[o + 4];
+        if (planos[o] * x + planos[o + 1] * y + planos[o + 2] * z - planos[o + 3] < lejos && base < Infinity
+          && (y > base + PASO_Y || Math.abs(planos[o + 5] - x) + Math.abs(planos[o + 6] - z) > BAJO_BASE)) continue;
+        a[n++] = todo[t]; a[n++] = todo[t + 1]; a[n++] = todo[t + 2];
+      }
+      m.geometry.setDrawRange(0, n); m.visible = n > 0;
+      idx.clearUpdateRanges(); idx.addUpdateRange(0, n); idx.needsUpdate = true;
+    }
+    this.desde.copy(c);
   }
   update(camera, sunElevation) {
     this.uniforms.uAnchorRel.value.set(this.ax - camera.position.x, -camera.position.y, this.az - camera.position.z);
@@ -238,5 +281,7 @@ export class City {
     const { x, z } = camera.position;
     this.mesh.visible = Math.hypot(x - this.ax, z - this.az) < 60000
       || this.cajas.some(([x0, z0, x1, z1]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)) < 60000);
+    const d = this.desde;
+    if (this.mesh.visible && (Math.hypot(x - d.x, z - d.z) > PASO || Math.abs(camera.position.y - d.y) > PASO_Y)) this._caras(camera.position);
   }
 }
