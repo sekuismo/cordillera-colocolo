@@ -46,6 +46,8 @@ export class Pluma {
 }
 
 // ---------------- techos ----------------
+// membrana asfáltica, gravilla, pintura roja y blanca; null: queda el gris del juego
+const MEMBRANAS = [null, null, [0.09, 0.09, 0.095], [0.13, 0.125, 0.12], [0.3, 0.27, 0.22], [0.24, 0.09, 0.06], [0.55, 0.55, 0.53], [0.17, 0.2, 0.19]];
 function enPoli(x, z, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < ((P[j][0] - P[i][0]) * (z - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; }
 export function marcoDe(r) { // la caja del techo según su lado más largo
   let L = 0, co = 1, si = 0;
@@ -102,11 +104,18 @@ export function techo(P, r) {
   }
   if (r.clase === 'mall') {
     clima(Math.min(26, 4 + ((area / 260) | 0)), 1500);
-    for (let i = 0, n = Math.min(10, (area / 500) | 0); i < n; i++) caja(3, 2, 0.45, gris(0.5), 900, S.lucarna);
+    for (let i = 0, n = Math.min(10, (area / 500) | 0); i < n; i++) caja(3, 2, 0.45, gris(0.5), 1500, S.lucarna);
     for (let i = 0, n = Math.min(14, 3 + ((area / 400) | 0)); i < n; i++) { const q = sitio(0.8, 0.8); if (q) eolico(q[0], q[1], Y(q[0], q[1])); }
     return;
   }
 
+  // Desde los cerros, lo que más distingue un techo de otro es su color: el paño de membrana de las torres (el juego lo trae
+  // gris parejo). Las casas y el centro ya toman el color de la foto y no se tocan.
+  if (r.clase === 'torre' && !r.villa && r.techo.length === 4) {
+    const c = MEMBRANAS[(R() * MEMBRANAS.length) | 0], w = M.w / 2 - 0.9, d = M.d / 2 - 0.9;
+    if (c && w > 1 && d > 1) { const p = (t, s) => { const [x, z] = a(t, s); return [x, r.y + 0.06, z]; }; P.quad(p(-w, d), p(w, d), p(w, -d), p(-w, -d), S.liso, c, 1500); }
+    if (r.pisos >= 5) for (let i = 0, n = 1 + ((R() * 2) | 0); i < n; i++) { const q = sitio(2.6, 1.8); if (q) P.caja(q[0], r.y, q[1], 2.4, 1.6, 1.1, M.co, M.si, gris(R() < 0.5 ? 0.62 : 0.14), 900); }
+  }
   const y = r.y, torre = r.clase === 'torre' && r.pisos >= 8, oficina = r.t === 4 || (r.clase === 'centro' && r.urbano > 6), nueva = torre && (r.t === 0 || r.t === 2 || r.t === 6) && !r.villa;
   const viejo = r.clase === 'block' || r.t === 5 || r.t === 8;
   // antepecho: el borde del techo, donde el juego no lo trae
@@ -155,7 +164,7 @@ export function techo(P, r) {
     for (let i = 0, n = (R() * (r.popular ? 4 : 2)) | 0; i < n; i++) antenita();
     for (let i = 0, n = (R() * 3) | 0; i < n; i++) caja(0.55, 0.55, 0.5, gris(0.3), 250); // ductos
   } else {
-    if (R() < (torre ? 0.8 : 0.45)) estanque(torre ? 1500 : 800);
+    if (R() < (torre ? 0.8 : 0.45)) estanque(torre ? 1500 : 700);
     if (torre && R() < 0.35) estanque(1500);
     for (let i = 0, n = 1 + ((R() * (torre ? 4 : 2)) | 0); i < n; i++) caja(0.6 + R() * 0.3, 0.6 + R() * 0.3, 0.55 + R() * 0.4, gris(0.33 + R() * 0.2), 350, S.rejilla); // extractores
     if (R() < 0.5) caja(Math.min(5, M.w * 0.35), 0.4, 0.4, gris(0.5), 250, null, 0.1); // ducto
