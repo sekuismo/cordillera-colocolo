@@ -52,7 +52,7 @@ export function telecom(J, lado, a, b, carga, v, f, cruce) {
   const punta = (p, z, h, m) => { const [lx, lz] = ladeo(p, h); return [p.x + p.ax * z * m + lx, p.y + h, p.z + p.az * z * m + lz]; };
   const A = punta(a, 0.17, 6.0, 1), B = punta(b, 0.17, 6.0 + 0.3 * (s(20) - 0.5), mismo), fm = f * (1.1 + 0.8 * s(21));
   // el manojo grueso y los hilos sueltos, cada uno con su panza
-  const r = [0.095, 0.135, 0.17][carga] + 0.035 * v;
+  const r = [0.11, 0.145, 0.175][carga] + 0.035 * v;
   pon(J, A, B, cruce ? r * 0.65 : r, fm, MANOJO, [0.9, 1.2, 1.5][carga]);
   const C = punta(a, -0.17, 5.65, 1), D = punta(b, -0.17, 5.6 + 0.35 * s(22), mismo);
   pon(J, C, D, 0.022, f * (1.7 + v), [2, 4, 6][carga], [0.4, 0.75, 1.1][carga]);
@@ -191,7 +191,7 @@ void main() {
     // manojo: un centro grueso de ancho desparejo y cuatro cables que se le separan y cuelgan cada uno a su modo
     float s = vR.y * 61.0, m = vT * vL;
     float grueso = vR.x * (0.9 + 0.22 * sin(m * 1.9 + s) + 0.18 * sin(m * 5.3 + s * 2.0));
-    c = raya(abs(vY), max(grueso * 0.55, 1.6 * vPx));
+    c = raya(abs(vY), max(grueso * 0.55, 1.9 * vPx));
     for (int k = 0; k < 3; k++) { // tres cables gordos trenzados a la mala: entre ellos se cuela el cielo
       float g = fract(vR.y * 71.3 + float(k) * 0.618);
       c = max(c, raya(abs(vY - grueso * 0.75 * sin(m * (0.55 + 0.9 * g) + g * 6.3 + float(k) * 2.1)), max(grueso * 0.36, 0.7 * vPx)));
@@ -199,7 +199,7 @@ void main() {
     for (int k = 0; k < 6; k++) {
       float h = fract(vR.y * 29.1 + float(k) * 0.618), g = fract(vR.y * 53.9 + float(k) * 0.381);
       float y = (h - 0.5) * 2.4 * vR.x + panza * (h - 0.68) * vR.w * 0.68 + 0.04 * sin(m * (0.7 + g) + g * 6.3);
-      c = max(c, raya(abs(vY - y), max(0.016 + 0.014 * g, 0.8 * vPx)));
+      c = max(c, raya(abs(vY - y), max(0.016 + 0.014 * g, 0.9 * vPx)));
     }
   } else if (n > -2.5) { // mufa: cápsula de puntas redondas, con dos zunchos
     float u = min(vT, 1.0 - vT) * vL, r = vR.x * sqrt(clamp(u / vR.x, 0.0, 1.0));

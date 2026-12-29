@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { servir } from '../pruebas_gpu/servidor.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
-const args = process.argv.slice(2), salida = args[0], SIN = args.includes('--sin'), PUERTO = SIN ? 8141 : 8142;
+const args = process.argv.slice(2), salida = args[0], SIN = args.includes('--sin'), PUERTO = +process.env.PUERTO || (SIN ? 8141 : 8142);
 const op = (n) => { const i = args.indexOf('--' + n); return i < 0 ? null : args[i + 1]; };
 const todos = JSON.parse(fs.readFileSync(fileURLToPath(new URL('sitios.json', import.meta.url)), 'utf8'));
 const cuales = op('sitios') ? op('sitios').split(',').map(Number) : todos.map((_, i) => i);
