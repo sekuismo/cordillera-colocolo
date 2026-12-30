@@ -169,8 +169,8 @@ export class City {
       if (choca) bloques.push({ x: cx, z: cz, nt, ns, S: d / 2, vuelo: 0, izq: 0, der: 0, T: [[-w / 2, y + alto], [w / 2, y + alto]] });
       if (casas && !desde) this.huellas.push({ x: cx, z: cz, tx: co, tz: si, largo: w / 2, ancho: d / 2 });
     };
-    let [x, y, z, h] = at('costanera'); // torre de vidrio que se afina: 300 m, la más alta de Sudamérica
-    B.prism(x, y, z, 33, 23, 262, 4, 0.5, [0.11, 0.17, 0.22], 1); B.prism(x, y + 262, z, 23, 17, 38, 4, 0.5, [0.16, 0.22, 0.27], 1); h.top = y + 300;
+    let [x, y, z, h] = at('costanera'); // torre de vidrio que se afina: 300 m, la más alta de Sudamérica (con hitos.js, la dibuja él)
+    if (!sinEstadio) B.prism(x, y, z, 33, 23, 262, 4, 0.5, [0.11, 0.17, 0.22], 1); if (!sinEstadio) B.prism(x, y + 262, z, 23, 17, 38, 4, 0.5, [0.16, 0.22, 0.27], 1); h.top = y + 300;
     [x, y, z, h] = at('titanium'); B.prism(x, y, z, 31, 31, 190, 10, -1.85, [0.09, 0.13, 0.19], 1, 1, 0.69); h.top = y + 194;
     [x, y, z, h] = at('entel'); // fuste de hormigón, plataformas de antenas y mástil
     B.prism(x, y, z, 6.5, 5.5, 88, 12, 0, [0.42, 0.41, 0.39], 2); B.prism(x, y + 88, z, 11, 11, 14, 12, 0, [0.30, 0.30, 0.31], 0); B.prism(x, y + 102, z, 4.5, 3, 14, 12, 0, [0.42, 0.41, 0.39], 2); B.prism(x, y + 116, z, 0.9, 0.5, 11, 6, 0, [0.5, 0.15, 0.12], 2); h.top = y + 127;

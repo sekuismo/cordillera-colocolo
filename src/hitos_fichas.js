@@ -5,6 +5,7 @@ import {
   C, LISO, VENTANAS, VIDRIO, ARCOS, ALTAS, FRANJAS, LAMAS, LADRILLO, SILLAR, HOJAS, COBRE, CELOSIA, TEJA, OJIVAS, RANURAS,
   marco, pared, radial, graderia, marquesina, torreLuz, centroDe, simplifica, adentro, cod,
 } from './hitos_formas.js';
+import { HISTORIA } from './hitos_historia.js';
 
 const TAU = Math.PI * 2;
 const planta = (d, s, tol = 2.5) => (s ? simplifica(d.o, Math.max(3.5, tol)) : d.o);
@@ -851,3 +852,4 @@ Object.assign(FICHAS, {
     },
   },
 });
+Object.assign(FICHAS, HISTORIA);
