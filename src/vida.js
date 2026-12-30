@@ -635,7 +635,7 @@ export class Vida {
   constructor({ hf, manifest, env, urban, props, shadows, skyline, urbanData, infra, paisaje, liviano, pasos }) {
     this.parte = liviano ? 0.55 : 1; this.maxg = Math.round(MAXG * this.parte); // en el teléfono, menos gente y vehículos
     Object.assign(this, { hf, urban, props, shadows, paisaje, infra }); const m = manifest;
-    this.elenco = []; // personas puestas por la historia (historia.js): se dibujan siempre y no caminan solas
+    this.elenco = []; // personas puestas por la historia (historia.js): se dibujan siempre y no caminan solas; las que traen `propio` se dibujan aparte (personaje.js)
     this.extras = []; this.piso = null; // otros que chocan, (x, z, y) -> [x, z]: la iglesia de San José, las cuadras hechas en Blender
     this.group = new THREE.Group(); this.cuadros = new Map(); this.gente = []; this.obra = null; this.ax = this.az = NaN; this.vx = this.vz = this.estreno = 0; this.cuadro = 0; this.version = 0;
     this.zonas = ZONAS.map((z) => ({ ...z, x0: (z.r[0] - m.core.west) * m.mPerDegLon, z0: (m.core.north - z.r[1]) * m.mPerDegLat, x1: (z.r[2] - m.core.west) * m.mPerDegLon, z1: (m.core.north - z.r[3]) * m.mPerDegLat }));
@@ -944,7 +944,7 @@ export class Vida {
   _dibuja(camera) {
     const { x: cx, y: cy, z: cz } = camera.position, F = this.finas, L = this.gruesas, S = this.sombras, f = camera.getWorldDirection(this._ver), ancho = Math.cos(Math.min(1.5, Math.atan(Math.tan((camera.fov * Math.PI) / 360) * Math.hypot(1, camera.aspect)) + 0.06)); this._ancho = ancho; S.n = 0; if (!this.viva) F.n = L.n = 0;
     for (const G of [this.elenco, this.gente]) for (const g of G) {
-      if (g.pres <= 0) continue; const x = g.x + g.wx * g.debe - cx, y = g.y - cy, z = g.z + g.wz * g.debe - cz, d = Math.sqrt(x * x + (y + 0.9) * (y + 0.9) + z * z);
+      if (g.pres <= 0 || g.propio) continue; const x = g.x + g.wx * g.debe - cx, y = g.y - cy, z = g.z + g.wz * g.debe - cz, d = Math.sqrt(x * x + (y + 0.9) * (y + 0.9) + z * z);
       if (d > 7 && (x * f.x + (y + 0.9) * f.y + z * f.z) / d < ancho) continue; // detrás de la cámara
       const pres = Math.min(g.pres, Math.max(0, Math.min(1, (190 - d) / 40)), y < 0.4 && y > -2 ? Math.max(0, Math.min(1, (Math.sqrt(x * x + z * z) - 0.45) / 0.5)) : 1); if (pres <= 0) continue; // la cámara nunca queda dentro de alguien
       const fase = (g.fase + (Math.sqrt(g.wx * g.wx + g.wz * g.wz) * g.debe * 6.28319) / Math.max(0.3, g.ciclo)) % 6.283185;

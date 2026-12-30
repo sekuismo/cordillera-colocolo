@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { M1, pasos as pasosM1 } from './historia_m1.js';
 import { persona, Bici, Micro, POSE } from './historia_cosas.js';
+import { Personaje } from './personaje.js';
 
 const STORE = 'cordillera:historia:v1', $ = (s) => document.querySelector(s), MISIONES = [{ ...M1, pasos: pasosM1 }];
 const LICEO = 'Liceo Arturo Cóndor'; // nombre inventado: en la historia, el colegio de verdad no aparece con el suyo
@@ -159,20 +160,25 @@ export class Historia {
     camera.position.set(g.x - lx * v.br, Math.max(y0 + sn * v.br, this.hf.height(g.x - lx * v.br, g.z - lz * v.br) + 0.5), g.z - lz * v.br); camera.lookAt(g.x + lx * 4, y0 - sn * 4, g.z + lz * 4);
     if (Math.abs(camera.fov - p.baseFov) > 0.05) { camera.fov = p.fov = p.baseFov; camera.updateProjectionMatrix(); } camera.updateMatrixWorld(); return false;
   }
-  // El cuerpo de Juan Chelo, y la bici si va arriba.
+  // El cuerpo de Juan Chelo (personaje.js), y la bici si va arriba.
   _cuerpo(dt, s) {
-    const g = this.yo, p = this.player; g.pres = this.oculto || !this.mia.visible ? 0 : 1; g.x = s.x; g.y = s.y; g.z = s.z; g.yaw = s.heading; g.v = s.speed; g.sol = this.vida._sol(s.x, s.y + 1, s.z);
+    const g = this.yo, p = this.player, C = (this.chelo ||= this._llega()); g.pres = this.oculto || !this.mia.visible ? 0 : 1; g.x = s.x; g.y = s.y; g.z = s.z; g.yaw = s.heading; g.v = s.speed; g.sol = this.vida._sol(s.x, s.y + 1, s.z); g.propio = C.listo;
+    const l = this.lineas?.[this.li], habla = l?.[0] === this.yo.nombre, e = { x: s.x, y: s.y, z: s.z, yaw: s.heading, v: s.speed, aire: !!s.airborne, sol: g.sol, visible: g.pres > 0, habla, conversa: this.quieto, mira: this.quieto ? this.mira : null };
     if (this.montado) {
       const f = [Math.sin(s.heading), Math.cos(s.heading)], pend = s.airborne ? 0 : Math.atan2(this.suelo(s.x + f[0] * 0.5, s.z + f[1] * 0.5) - this.suelo(s.x - f[0] * 0.5, s.z - f[1] * 0.5), 1);
       this.pend = (this.pend || 0) + (Math.max(-0.25, Math.min(0.25, pend)) - (this.pend || 0)) * (1 - Math.exp(-dt * 8));
-      this.bici.anda(dt, s.x, s.y, s.z, s.heading, s.speed, !this.quieto && Math.hypot(this.input.move.x, this.input.move.y) > 0.1, 0, this.pend); this.bici.root.visible = this.mia.visible || p.firstPerson;
-      g.pose = POSE.pedalea; g.fase = this.bici.pedal; g.ciclo = 0; return;
+      const gira = dt > 0 ? enAngulo(s.heading - (this.rumbo ?? s.heading)) / dt : 0; this.rumbo = s.heading; this.vuelca = (this.vuelca || 0) + (Math.max(-0.34, Math.min(0.34, -Math.atan((gira * s.speed) / 9.8) * 0.7)) - (this.vuelca || 0)) * (1 - Math.exp(-dt * 6)); // se inclina hacia adentro de la curva
+      this.bici.anda(dt, s.x, s.y, s.z, s.heading, s.speed, !this.quieto && Math.hypot(this.input.move.x, this.input.move.y) > 0.1, this.vuelca, this.pend); this.bici.root.visible = this.mia.visible || p.firstPerson;
+      g.pose = POSE.pedalea; g.fase = this.bici.pedal; g.ciclo = 0; C.paso(dt, { ...e, bici: { pedal: this.bici.pedal, pend: this.pend, inclina: this.vuelca, partes: this.bici.root.children } }); return;
     }
-    g.pose = this.lineas?.[this.li]?.[2] || (this.lineas && this.lineas[this.li + 1]?.[2]) ? POSE.fono : undefined; g.est = this.quieto && !g.pose ? 'charla' : null; g.q.lean = 0.03 + 0.03 * Math.max(0, s.speed - 1.5);
+    this.rumbo = s.heading; this.vuelca = 0; const fono = !!(l?.[2] || (this.lineas && this.lineas[this.li + 1]?.[2])); C.paso(dt, { ...e, fono }); if (C.listo) return;
+    // Mientras baja su cuerpo, o si no se pudo bajar, va con la figura de la gente.
+    g.pose = fono ? POSE.fono : undefined; g.est = this.quieto && !g.pose ? 'charla' : null; g.q.lean = 0.03 + 0.03 * Math.max(0, s.speed - 1.5);
     if (g.q.telefono !== (g.pose === POSE.fono)) { g.q.telefono = !g.q.telefono; g.q.v = null; } // saca o guarda el teléfono
     if (s.airborne) { g.ciclo += (1.6 - g.ciclo) * (1 - Math.exp(-dt * 7)); return; }
     g.ciclo += (g.alto * (Math.min(1, s.speed / 0.35) * 0.5 + 0.69 * s.speed) - g.ciclo) * (1 - Math.exp(-dt * 7)); g.fase = (g.fase + (s.speed * dt * 6.28319) / Math.max(0.3, g.ciclo)) % 6.283185;
   }
+  _llega() { const c = new Personaje({ env: this.env.uniforms, uNoche: this.vida.uNoche, suelo: (x, z) => this.suelo(x, z), liviano: this.vida.viva?.liviano }); this.mia.add(c.root); c.carga().catch((e) => console.warn('[historia] el cuerpo de Juan Chelo', e)); return c; }
   update(dt) {
     const p = this.player;
     for (const g of this.vida.elenco) if (g !== this.yo) { // los demás se quedan en su lugar y miran a quien llega
