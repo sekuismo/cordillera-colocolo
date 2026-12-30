@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), ZONA = 4096, PISTA = 3;
 // Lo que se elige a mano (m, coordenadas del juego). El script lo lleva a la calle más cercana.
+const PORVEREDA = [[12071, 50735.3], [12076.5, 50705.3], [12088.5, 50675.3], [12102, 50645.3], [12116, 50613.8], [12133.5, 50582.3], [12138.5, 50578.3]]; // de la micro al colegio sin pisar la calzada
 const M1 = { casa: [9917, 51487], tranza: [9560, 51930], sube: [10016, 51243], baja: [12075, 50737], colegio: [12129.5, 50574.5], esquina: [12171, 50478],
   llegaPlaza: [11904, 50083], plaza: [11939.5, 50112.3], robo: [13060, 50150], choque: [12182, 50478] };
 
@@ -71,12 +72,12 @@ const lado = (h, q) => Math.sign(-h.u[1] * (q[0] - h.p[0]) + h.u[0] * (q[1] - h.
 const sal = {
   casa: red([vereda(C, lado(C, M1.casa), 1.6)])[0], tranza: red([vereda(Z, lado(Z, M1.tranza), 1.6)])[0],
   sube: red([vereda(S, 1, 1.6)])[0], baja: red([vereda(B, 1, 1.6)])[0], colegio: M1.colegio,
-  ida: pie(C, Z), alParadero: pie(C, S), micro: red([...antes.slice(0, -1), ...via]), parada: +largo(antes).toFixed(1), alColegio: pie(B, G),
+  ida: pie(C, Z), alParadero: pie(C, S), micro: red([...antes.slice(0, -1), ...via]), parada: +largo(antes).toFixed(1), alColegio: PORVEREDA,
 };
 // La huida del viejo: por la calle hasta el choque, y la misma ruta, por la pista, para la patrulla que llega al colegio.
 const E = cerca(M1.esquina, calle), R0 = cerca(M1.robo, calle), X = cerca(M1.choque, calle), escapa = ruta(R0, X, calle, false), llegan = ruta(R0, G, calle, false);
 // Pasos angostos, medidos adentro del juego con lo que choca: el cruce del bandejón, el portón del colegio, el paso a la bodega.
-const CRUCE = [[12424.5, 49955.5], [12406, 49956.5], [12381.5, 49960], [12376.5, 49963.5], [12370.5, 49973], [12357, 50003], [12354.5, 50033]];
+const CRUCE = [[12565, 50006], [12553.5, 50003.5], [12523.5, 50000.5], [12507.5, 49996], [12483.5, 49989], [12453.5, 49983], [12423.5, 49971], [12393.5, 49966.5], [12384, 49961], [12376, 49964.5], [12359.5, 49994.5], [12356.5, 50024.5], [12355, 50032.5]]; // por abajo del paso sobre nivel de Departamental
 const cruza = (P) => { const cerca = (q) => P.reduce((m, p, k) => (dist(p, q) < dist(P[m], q) ? k : m), 0); return [...P.slice(0, cerca(CRUCE[0])), ...CRUCE, ...P.slice(cerca(CRUCE.at(-1)) + 1)]; };
 const PASOS = { aPlaza: [M1.llegaPlaza, [11946, 50099], [11942.5, 50108], M1.plaza], cae: [12126.2, 50557.8], aCae: [M1.colegio, [12125.7, 50574.3], [12124.7, 50573.3], [12124.7, 50571.3], [12126.2, 50565.8], [12126.2, 50558.3]],
   bodega: [12073.8, 50600.2], aBodega: [[12126.1, 50557.8], [12108.6, 50587.8], [12107.1, 50589.3], [12101.1, 50589.3], [12081.6, 50601.3], [12078.6, 50601.3], [12073.8, 50600.2]] };

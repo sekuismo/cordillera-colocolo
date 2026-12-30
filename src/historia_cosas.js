@@ -16,7 +16,7 @@ const enAngulo = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const base = { sexo: 'h', corte: 'corto', arriba: 0, abajo: 0, chaleco: 0, mochila: false, barba: false, jockey: false, mono: null, cs: ['2F3E57', '2F3F5C', '17120F', 'B98663', 'E8E6E0', '17181A', 'EDEDEA'], manga: 0.36, pierna: 0.975, alto: 1, semilla: 0.4, escala: 1 };
 const uniforme = { arriba: 2, abajo: 1, chaleco: 3, manga: 0.95, cs: ['EDEBE6', '33363A', '17120F', 'B98663', '17181A', '2B3348', 'EDEDEA'] };
 export const QUIEN = {
-  juanchelo: { ...base, ...uniforme, corte: 'volumen', mochila: true, alto: 0.98, semilla: 0.31, escala: 0.97 },
+  juanchelo: { nombre: 'Juan Chelo', ...base, ...uniforme, corte: 'volumen', mochila: true, alto: 0.98, semilla: 0.31, escala: 0.97 },
   josefina: { ...base, ...uniforme, sexo: 'm', corte: 'largo', mochila: true, alto: 0.94, semilla: 0.72, escala: 0.95, cs: ['EDEBE6', '33363A', '2E2018', 'C99B7C', '17181A', '6E2F31', 'EDEDEA'] },
   flaco: { ...base, corte: 'rapado', jockey: true, barba: true, manga: 0.95, alto: 1.03, semilla: 0.12, cs: ['23252A', '26324A', '17120F', 'A87250', 'E8E6E0', '17181A', 'B5232A'] },
   alumno1: { ...base, ...uniforme, corte: 'rapado', mochila: true, alto: 0.95, semilla: 0.55, cs: ['EDEBE6', '33363A', '241A14', 'A87250', '17181A', '4E5A40', 'EDEDEA'] },
@@ -41,7 +41,7 @@ export function persona(id, x = 0, z = 0, yaw = 0) {
   c.push(o.arriba | (o.abajo << 3) | (o.mochila ? 32 : 0) | (o.barba ? 256 : 0) | (o.chaleco << 10));
   const q = { sexo: o.sexo, rol: null, corte: o.corte, mono: o.mono, jockey: o.jockey, casco: false, mochila: o.mochila, cartera: false, bolsa: false, audi: false, bici: false, falda, telefono: false, cruza: false,
     c, manga: o.manga, pierna: o.pierna, cabeza: 1, lean: 0.03 + (o.encorva || 0), brazada: 0.32, vaiven: 0.8, escala: o.escala, semilla: o.semilla, grueso: 0, edad: 'joven', p: [null, null, null], v: null };
-  return { id, x, y: 0, z, yaw, cara: yaw, dir: yaw, fase: 0, ciclo: 0, alto: o.alto, ancho: 1, pres: 1, sol: 1, v: 0, wx: 0, wz: 0, debe: 0, est: null, fase2: 0, mano: 0, pose: undefined, fino: true, q,
+  return { id, nombre: o.nombre, x, y: 0, z, yaw, cara: yaw, dir: yaw, fase: 0, ciclo: 0, alto: o.alto, ancho: 1, pres: 1, sol: 1, v: 0, wx: 0, wz: 0, debe: 0, est: null, fase2: 0, mano: 0, pose: undefined, fino: true, q,
     c0: c[0], c1: c[1], c2: c[2], c3: c[3], acc: 4 }; // estos cinco, solo para la figura antigua (?gente=0)
 }
 

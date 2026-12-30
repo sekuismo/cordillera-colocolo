@@ -9,9 +9,11 @@ import { M3 } from './historia_m3.js';
 import { M4 } from './historia_m4.js';
 import { Guia, Sigilo } from './historia_sigilo.js';
 import { TEXTOS } from './historia_textos.js';
-import { persona, material, cosa, auto, Bici, Micro, POSE } from './historia_cosas.js';
+import { QUIEN, persona, material, cosa, auto, Bici, Micro, POSE } from './historia_cosas.js';
+import { Personaje } from './personaje.js';
 
 const STORE = 'cordillera:historia:v1', $ = (s) => document.querySelector(s), MISIONES = [M1, M2, M3, M4], DATOS = {};
+const ROPA = { juanchelo_calle: 1, juanchelo_nuevo: 2 }; // qué lleva puesto (personaje.js); si no, el uniforme
 const LICEO = 'Liceo Arturo Cóndor'; // nombre inventado: en la historia, el colegio de verdad no aparece con el suyo
 const enAngulo = (a) => Math.atan2(Math.sin(a), Math.cos(a)), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const mts = (m) => (m < 950 ? `${Math.max(5, Math.round(m / 5) * 5)} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
@@ -85,7 +87,7 @@ export class Historia {
   }
   _letrero(chico, grande) { const T = $('#h-telon'); T.querySelector('span').textContent = chico; T.querySelector('b').textContent = grande; T.hidden = false; T.classList.remove('sale'); clearTimeout(this._tt); }
   _abre() { const T = $('#h-telon'); T.classList.add('sale'); clearTimeout(this._tt); this._tt = setTimeout(() => { T.hidden = true; }, 700); }
-  _cargando() { const Z = this.zones; return Z && (Z.loading.size || Z.queue.length); }
+  _cargando() { const Z = this.zones; return Z && (Z.loading.size || Z.queue.length || this.props.jobs?.length); }
   async empieza(mision, parte = 0, repite = false) {
     this._limpia(); this.mision = mision; this.parte = parte; this.repite = !!repite; this.prox = null; $('#h-fin').hidden = true; const vez = (this.vez = {}), P = mision.partes[parte];
     this._letrero(mision.numero, P.n); this.personaje('juanchelo'); this.bici.root.visible = false;
@@ -176,7 +178,9 @@ export class Historia {
   objetivoFuera() { this.meta = this.ruta = this.faro = null; for (const s of ['#h-objetivo', '#h-datos', '#h-reloj']) $(s).textContent = ''; }
   titulo(en) { this.tituloEn = en; }
   // fina: un paso angosto, se sigue punto por punto en vez de buscar el más cercano (que puede estar al otro lado de una reja).
-  objetivo(texto, p, ruta = null, fina = false) { this.fina = 0; if (fina) { const y = [this.player.x, this.player.z]; let k = 0; ruta.forEach((q, i) => { if (dist(y, q) < dist(y, ruta[k])) k = i; }); this.fina = k + 1; } $('#h-objetivo').textContent = texto; this.meta = p; this.ruta = ruta; this.t = 0; this.faro = p && { x: p[0], z: p[1], y: this.suelo(p[0], p[1]) }; this.ui.miniTick = 0; this.ui._mv = 99; this.audio.play('ui'); }
+  _pasa(a, b) { const n = Math.ceil(dist(a, b) / 0.4), P = this.player; for (let i = 1; i < n; i++) { const x = a[0] + ((b[0] - a[0]) * i) / n, z = a[1] + ((b[1] - a[1]) * i) / n, c = P.collide(x, z, this.hf.height(x, z)); if (Math.hypot(c[0] - x, c[1] - z) > 0.05) return false; } return true; } // si se llega derecho, sin muros en medio
+  // fina: un camino entre muros, que se sigue punto a punto desde el más cercano al que se llega derecho.
+  objetivo(texto, p, ruta = null, fina = false) { this.fina = 0; if (fina) { const y = [this.player.x, this.player.z]; let k = -1; ruta.forEach((q, i) => { if ((k < 0 || dist(y, q) < dist(y, ruta[k])) && this._pasa(y, q)) k = i; }); this.fina = Math.max(k, 0) + 1; } $('#h-objetivo').textContent = texto; this.meta = p; this.ruta = ruta; this.t = 0; this.faro = p && { x: p[0], z: p[1], y: this.suelo(p[0], p[1]) }; this.ui.miniTick = 0; this.ui._mv = 99; this.audio.play('ui'); }
   llega(p, r) { return () => dist([this.player.x, this.player.z], p) < r; }
   accion(texto, p, r) {
     let hecho = false; const B = $('#h-accion'); B.querySelector('b').textContent = texto; B.querySelector('kbd').textContent = this.ui.mando === 'control' ? 'X' : 'F'; this.llamada = null;
@@ -248,21 +252,27 @@ export class Historia {
     camera.position.set(g.x - lx * v.br, Math.max(y0 + sn * v.br, this.hf.height(g.x - lx * v.br, g.z - lz * v.br) + 0.5), g.z - lz * v.br); camera.lookAt(g.x + lx * 4, y0 - sn * 4, g.z + lz * 4);
     if (Math.abs(camera.fov - p.baseFov) > 0.05) { camera.fov = p.fov = p.baseFov; camera.updateProjectionMatrix(); } camera.updateMatrixWorld(); return false;
   }
-  // El cuerpo de Juan Chelo, y la bici si va arriba.
+  // El cuerpo de Juan Chelo (personaje.js), y la bici si va arriba.
   _cuerpo(dt, s) {
-    const g = this.yo, p = this.player; const c = this.coche; g.pres = this.oculto || !this.mia.visible || c?.mio ? 0 : 1; g.x = s.x; g.y = s.y; g.z = s.z; g.yaw = s.heading; g.v = s.speed; g.sol = this.vida._sol(s.x, s.y + 1, s.z);
+    const g = this.yo, p = this.player, c = this.coche, C = (this.chelo ||= this._llega()), mio = g.id.startsWith('juanchelo'); g.pres = this.oculto || !this.mia.visible || c?.mio ? 0 : 1; g.x = s.x; g.y = s.y; g.z = s.z; g.yaw = s.heading; g.v = s.speed; g.sol = this.vida._sol(s.x, s.y + 1, s.z);
+    g.propio = mio && C.listo; if (!mio || !g.pres) C.root.visible = false; else C.viste(ROPA[g.id] || 0, g.q.mochila && !this.cosas.mochilon?.lleva);
     if (c?.manda) { const y = this.vida.autos._y(s.x, s.z, Math.sin(s.heading), Math.cos(s.heading), c.y); c.x = s.x; c.z = s.z; c.fx = Math.sin(s.heading); c.fz = Math.cos(s.heading); c.y += (Math.max(y, s.y - 0.4) - c.y) * (1 - Math.exp(-dt * 12)); c.freno += ((s.speed < c.v - 0.05 ? 1 : 0) - c.freno) * Math.min(1, dt * 8); c.v = s.speed; c.wx = p.vx; c.wz = p.vz; c.andado += s.speed * dt; c.sol = g.sol; return; }
+    const l = this.lineas?.[this.li], e = { x: s.x, y: s.y, z: s.z, yaw: s.heading, v: s.speed, aire: !!s.airborne, sol: g.sol, visible: g.pres > 0, habla: !!l && !l.piensa && !l.fono && l.quien === QUIEN.juanchelo.nombre, conversa: this.quieto, mira: this.quieto ? this.mira : null, sentado: !!this.banco };
     if (this.montado) {
       const f = [Math.sin(s.heading), Math.cos(s.heading)], pend = s.airborne ? 0 : Math.atan2(this.suelo(s.x + f[0] * 0.5, s.z + f[1] * 0.5) - this.suelo(s.x - f[0] * 0.5, s.z - f[1] * 0.5), 1);
       this.pend = (this.pend || 0) + (Math.max(-0.25, Math.min(0.25, pend)) - (this.pend || 0)) * (1 - Math.exp(-dt * 8));
-      this.bici.anda(dt, s.x, s.y, s.z, s.heading, s.speed, !this.quieto && Math.hypot(this.input.move.x, this.input.move.y) > 0.1, 0, this.pend); this.bici.root.visible = this.mia.visible || p.firstPerson;
-      g.pose = POSE.pedalea; g.fase = this.bici.pedal; g.ciclo = 0; return;
+      const gira = dt > 0 ? enAngulo(s.heading - (this.rumbo ?? s.heading)) / dt : 0; this.rumbo = s.heading; this.vuelca = (this.vuelca || 0) + (Math.max(-0.34, Math.min(0.34, -Math.atan((gira * s.speed) / 9.8) * 0.7)) - (this.vuelca || 0)) * (1 - Math.exp(-dt * 6)); // se inclina hacia adentro de la curva
+      this.bici.anda(dt, s.x, s.y, s.z, s.heading, s.speed, !this.quieto && Math.hypot(this.input.move.x, this.input.move.y) > 0.1, this.vuelca, this.pend); this.bici.root.visible = this.mia.visible || p.firstPerson;
+      g.pose = POSE.pedalea; g.fase = this.bici.pedal; g.ciclo = 0; C.paso(dt, { ...e, bici: { pedal: this.bici.pedal, pend: this.pend, inclina: this.vuelca, partes: this.bici.root.children } }); return;
     }
-    g.pose = this.banco ? POSE.sentado : this.lineas?.[this.li]?.fono || this.lineas?.[this.li + 1]?.fono ? POSE.fono : undefined; g.est = this.quieto && !g.pose ? 'charla' : null; g.q.lean = 0.03 + 0.03 * Math.max(0, s.speed - 1.5);
+    this.rumbo = s.heading; this.vuelca = 0; const fono = !!(l?.fono || this.lineas?.[this.li + 1]?.fono); if (g.propio) { C.paso(dt, { ...e, fono }); g.fase = C.fase * 6.283185; return; }
+    // El viejo, o Juan Chelo mientras baja su cuerpo: van con la figura de la gente.
+    g.pose = this.banco ? POSE.sentado : fono ? POSE.fono : undefined; g.est = this.quieto && !g.pose ? 'charla' : null; g.q.lean = 0.03 + 0.03 * Math.max(0, s.speed - 1.5);
     if (g.q.telefono !== (g.pose === POSE.fono)) { g.q.telefono = !g.q.telefono; g.q.v = null; } // saca o guarda el teléfono
     if (s.airborne) { g.ciclo += (1.6 - g.ciclo) * (1 - Math.exp(-dt * 7)); return; }
     g.ciclo += (g.alto * (Math.min(1, s.speed / 0.35) * 0.5 + 0.69 * s.speed) - g.ciclo) * (1 - Math.exp(-dt * 7)); g.fase = (g.fase + (s.speed * dt * 6.28319) / Math.max(0.3, g.ciclo)) % 6.283185;
   }
+  _llega() { const c = new Personaje({ env: this.env.uniforms, uNoche: this.vida.uNoche, suelo: (x, z) => this.suelo(x, z), liviano: this.vida.viva?.liviano }); this.mia.add(c.root); c.carga().catch((e) => console.warn('[historia] el cuerpo de Juan Chelo', e)); return c; }
   update(dt) {
     const p = this.player;
     for (const g of this.vida.elenco) if (g !== this.yo && !this._paso(g, dt)) { // los demás se quedan en su lugar y miran a quien llega
@@ -283,8 +293,16 @@ export class Historia {
     if (this.espera && this.espera()) this._sigue();
     if ((this.t -= dt) > 0) return; this.t = 0.2;
     const anda = this.meta && this.ruta && !this.quieto && !this.viaje; if (!anda) this.guia.m.visible = false;
-    if (this.meta) { const m = this._resta(); if (anda) { const v = RAPIDO.has(p.animal); this.guia.pinta([[p.x, p.z], ...this.ruta.slice(this.desde), this.meta], v ? 6 : 3, v ? 0.8 : 0.4); } this.pinta('#h-datos', `${mts(m)}${this.ui.streetNames?.current ? ' · ' + this.ui.streetNames.current : ''}`); }
+    if (this.meta) { const m = this._resta(); if (anda && this.coche?.manda) this._despeja(!$('#h-telon').hidden); if (anda) { const v = RAPIDO.has(p.animal); this.guia.pinta([[p.x, p.z], ...this.ruta.slice(this.desde), this.meta], v ? 6 : 3, v ? 0.8 : 0.4); } this.pinta('#h-datos', `${mts(m)}${this.ui.streetNames?.current ? ' · ' + this.ui.streetNames.current : ''}`); }
     if (this.queda !== null) { this.pinta('#h-reloj', `${this.textoReloj} ${seg(Math.ceil(this.queda))}`); $('#h-reloj').classList.toggle('poco', this.queda < 60); }
+  }
+  // Arrancando en auto, la pista que sigue queda sin tacos: se sacan los autos lejos adelante, antes de que se vean bien. `ya`: también los de al lado.
+  _despeja(ya) {
+    const p = this.player, R = this.ruta.slice(this.desde), A = this.vida.autos; let l = Math.hypot(R[0][0] - p.x, R[0][1] - p.z);
+    for (let i = 1; i < R.length && l < 260; i++) {
+      const a = R[i - 1], b = R[i], ux = b[0] - a[0], uz = b[1] - a[1], s = Math.hypot(ux, uz); l += s; if (s < 1e-3 || (!ya && l < 80)) continue;
+      for (let k = A.lista.length - 1; k >= 0; k--) { const g = A.lista[k], t = Math.max(0, Math.min(1, ((g.x - a[0]) * ux + (g.z - a[1]) * uz) / (s * s))); if (Math.hypot(g.x - a[0] - ux * t, g.z - a[1] - uz * t) < 4.5 && (ya || Math.hypot(g.x - p.x, g.z - p.z) > 70)) A._saca(k); }
+    }
   }
   // Alguien que camina por su recorrido. Devuelve true mientras camina.
   _paso(g, dt) {

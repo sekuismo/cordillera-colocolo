@@ -88,7 +88,7 @@ function* bolso(h) {
   const jo = h.persona('josefina', h.junto(D.colegio, aqui, -9, 0.6), aqui + Math.PI - 0.5), viejo = h.persona('viejo', h.junto(yo, aqui + Math.PI, 1.4, 0.2), aqui);
   h.personaje('juanchelo'); h.pon(yo, aqui + Math.PI); h.cosa('bolso'); h.lleva(); h.maneja('camioneta', D.choque, rumbo(D.huida.at(-20), D.huida.at(-1)) - 0.5, true);
   yield h.telon();
-  h.camina(viejo, [h.junto(D.colegio, aqui, 6, -2.4), D.alColegio[1]], 3.6); // sigue corriendo hacia el otro lado
+  h.camina(viejo, [h.junto(D.colegio, aqui, 6, -2.4), D.alColegio[3]], 3.6); // sigue corriendo hacia el otro lado
   h.sirena(0.3); h.escena(aqui + 0.7, 4);
   yield h.dice('bolso');
   h.objetivo('Tira el bolso para adentro', REJA);

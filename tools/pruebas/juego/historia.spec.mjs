@@ -14,7 +14,7 @@ test('juega la primera mañana, pierde, reintenta y vuelve al modo libre', async
   const antes = await libre();
 
   await page.locator('#historia').click();
-  await espera(habla, 'parte la escena inicial'); await calla();
+  await espera(habla, 'parte la escena inicial'); await espera(() => window.__juego.historia.chelo?.listo && window.__juego.historia.yo.propio, 'llega el cuerpo de Juan Chelo'); await calla();
   await espera(accion, 'la bici'); await page.locator('#h-accion').click();
   const pedalea = () => window.__juego.historia.montado && window.__juego.historia.queda > 100; // se sube y parte el reloj en el cuadro siguiente al clic
   await espera(pedalea, 'parte el reloj');
