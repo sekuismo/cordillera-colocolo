@@ -70,7 +70,7 @@ export class Recorrido {
   }
 
   // --- etapas
-  get meta() { const d = this.d; if (!d.activo) return null; const e = ETAPAS[d.etapa]; return { n: e.c || e.n, x: e.x, z: e.z, rotulo: innerWidth <= 820 || innerHeight <= 500 ? `${d.etapa + 1}/${T} ` : `Etapa ${d.etapa + 1} de ${T}: ` }; }
+  get meta() { const d = this.d; if (!d.activo) return null; const e = ETAPAS[d.etapa]; return { n: e.c || e.n, x: e.x, z: e.z, rotulo: (this.chica ||= matchMedia('(max-width: 820px), (max-height: 500px)')).matches ? `${d.etapa + 1}/${T} ` : `Etapa ${d.etapa + 1} de ${T}: ` }; }
   _dist() { const e = ETAPAS[this.d.etapa]; return Math.hypot(e.x - this.player.x, e.z - this.player.z); }
   // «Sigue: Ñuñoa, a 3,3 km», y si queda lejos, cómo acortar el viaje.
   sigue() {

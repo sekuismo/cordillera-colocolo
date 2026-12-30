@@ -1784,17 +1784,14 @@ export class Props {
 
   // Cierros: choque a pie y trayecto rápido (main.js los encadena con los del centro). y: altura de las patas.
   chocaCierro(x, z, y) {
-    const p = [x, z]; for (const c of this._cierros(x, z, 1)) choque(c, p, y, 0.33);
+    const p = [x, z], t = this.types[8], cx = Math.floor(x / t.cell), cz = Math.floor(z / t.cell);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const c = t.cache.get((cx + dx) * 65536 + cz + dz); if (c && c.length) choque(c, p, y, 0.33); }
     return p;
   }
   barreCierro(x, z, y, qx, qz) {
-    let hit = null; const n = Math.ceil(Math.hypot(qx - x, qz - z) / 2 / this.types[8].cell) + 1;
-    for (const c of this._cierros((x + qx) / 2, (z + qz) / 2, n)) hit = barre(c, x, z, y, qx, qz, hit);
+    let hit = null; const t = this.types[8], n = Math.ceil(Math.hypot(qx - x, qz - z) / 2 / t.cell) + 1, cx = Math.floor((x + qx) / 2 / t.cell), cz = Math.floor((z + qz) / 2 / t.cell);
+    for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) { const c = t.cache.get((cx + dx) * 65536 + cz + dz); if (c && c.length) hit = barre(c, x, z, y, qx, qz, hit); }
     return hit && { x: x + (qx - x) * hit.f + hit.nx * 0.34, z: z + (qz - z) * hit.f + hit.nz * 0.34, nx: hit.nx, nz: hit.nz };
-  }
-  *_cierros(x, z, n) {
-    const t = this.types[8], cx = Math.floor(x / t.cell), cz = Math.floor(z / t.cell);
-    for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) { const c = t.cache.get((cx + dx) * 65536 + cz + dz); if (c && c.length) yield c; }
   }
 
   update(camera, speed) {
