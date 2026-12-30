@@ -71,7 +71,10 @@ Desde la `2026-12-30b`, a 320 m de los lugares de la historia las manzanas que v
 - **Más estaciones** (`src/hitos_historia.js`): Metro Lo Valledor con sus gradas y su pabellón, y las bocas de Departamental, Ciudad del Niño y Lo Ovalle con parapeto o reja, ascensor y barandas. El disco de los postes de Metro lleva los tres rombos en vez de la palabra METRO. La escalera es un piso pintado: no se baja. Hacia dónde baja cada boca es supuesto, salvo Lo Ovalle poniente.
 - **Colegios del Mineduc sin calce:** cinco registros no se pudieron confirmar en fotos libres (en uno no hay ninguna foto cerca); no se agregaron.
 - **Estaciones:** Metro Presidente Pedro Aguirre Cerda (`metropac` en `src/hitos_historia.js`) y los cierros vistos en foto de las estaciones de tren Pedro Aguirre Cerda y Lo Espejo, más la reja alta entre la caletera y la autopista frente al colegio (`VISTOS` en `src/rieles.js`).
-- **Falta:** techos de lata de los talleres, árboles más altos, Metro Lo Valledor y las bocas de Departamental, Ciudad del Niño y Lo Ovalle.
+- **Talleres:** 45 construcciones que el SII anota como galpón ya no salen como casa, tienen portón y techo de lata (`tools/calles/galpones_sector.py`). En 18 fotos al azar, 10 eran galpón, 3 casas (se sacaron) y 5 no se veían. Colores y portones son sorteo.
+- **Locales junto a Ciudad del Niño y Lo Ovalle:** once letreros leídos enteros en foto (DulcyPan, Farmabella, Santa Cebada, Brit, Esquina de Marce, PedidosYa Market y otros) en `tools/letreros/sector.csv`. Donde el juego no tiene la planta del edificio, la posición sigue la línea de fachada y es aproximada.
+- **Alto de los árboles:** se queda como está, porque es el dato medido de altura de dosel y subirlo sería inventar.
+- **Falta:** el edificio de cuatro pisos con locales frente a la boca oriente de Ciudad del Niño, que el juego no tiene.
 
 Cuesta entre 8 y 14 % más de triángulos, sin más órdenes de dibujo, y llega a 5.825 casas a la vista de un tope de 6.000 (`src/props.js`): para extenderlo al resto de Santiago hay que revisar ese tope.
 
