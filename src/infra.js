@@ -642,7 +642,8 @@ export class Infra {
         const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z;
         for (const [x, z] of puntos) {
           const t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez || 1e-6)));
-          if (Math.hypot(x - a.x - ex * t, z - a.z - ez * t) > lim) continue;
+          const px = x - a.x - ex * t, pz = z - a.z - ez * t;
+          if (px * px + pz * pz > lim * lim * 1.000001 || Math.hypot(px, pz) > lim) continue; // igual que antes, sin hypot (deja basura) salvo en el filo
           const y = a.y + (c.y - a.y) * t;
           if (y > k.y0 + 1.8 && y - 1 < k.top + (k.viga ? 0.55 : 0)) return true;
         }
@@ -684,7 +685,8 @@ export class Infra {
       for (let i = 0; i < st.length - 1; i++) {
         if (o === b && Math.abs(i - n) < 2) continue;
         const a = st[i], c = st[i + 1], ex = c.x - a.x, ez = c.z - a.z, l2 = ex * ex + ez * ez || 1e-6, t = ((x - a.x) * ex + (z - a.z) * ez) / l2;
-        if (t < 0 || t > 1 || Math.hypot(x - a.x - ex * t, z - a.z - ez * t) >= lim) continue;
+        const px = x - a.x - ex * t, pz = z - a.z - ez * t;
+        if (t < 0 || t > 1 || px * px + pz * pz > lim * lim * 1.000001 || Math.hypot(px, pz) >= lim) continue;
         const alto = a.y + (c.y - a.y) * t - y; // la baranda (hasta 0,9 sobre su tablero) asomaría por esta calzada
         if (alto > -2.0 && alto < 1.1) return true;
       }

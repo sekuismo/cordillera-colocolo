@@ -52,7 +52,7 @@ export class NivelMetro {
   _junto(x, z) { return this.L.filter((e) => Math.abs((x - e.x) * e.tx + (z - e.z) * e.tz) < 90 && Math.abs((z - e.z) * e.tx - (x - e.x) * e.tz) < 14); }
   // Mismo trato que un viaducto en Paisaje.choque: solo cuentan las cajas.
   cerca(x, z) { return this._junto(x, z).map((e) => ({ d: 1e9, hw: 0, y: 0, s: 0, P: { pilas: this._base(e).cajas, est: [], T: 0 } })); }
-  techoEn(x, z) { let y = -Infinity; for (const e of this._junto(x, z)) for (const c of this._base(e).cajas) if (Math.abs((x - c.x) * c.tx + (z - c.z) * c.tz) <= c.l / 2 && Math.abs((z - c.z) * c.tx - (x - c.x) * c.tz) <= c.a / 2) y = Math.max(y, c.top + 0.05); return y; }
+  techoEn(x, z) { let y = -Infinity; for (const e of this.L) if (Math.abs((x - e.x) * e.tx + (z - e.z) * e.tz) < 90 && Math.abs((z - e.z) * e.tx - (x - e.x) * e.tz) < 14) for (const c of this._base(e).cajas) if (Math.abs((x - c.x) * c.tx + (z - c.z) * c.tz) <= c.l / 2 && Math.abs((z - c.z) * c.tx - (x - c.x) * c.tz) <= c.a / 2) y = Math.max(y, c.top + 0.05); return y; }
 
   _ondulada(M, e) {
     const pt = (u, w, y) => this._pt(e, u, w, y), nk = (k) => [-e.tz * k, 0, e.tx * k], arriba = [0, 1, 0], abajo = [0, -1, 0], g = e.suelo;

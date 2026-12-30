@@ -103,7 +103,7 @@ export class Npcs {
     const tapas = [...document.querySelectorAll(ESTORBAN)].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
     const libre = (a) => tapas.every((r) => a.right <= r.left || a.left >= r.right || a.bottom + 4 <= r.top || a.top >= r.bottom + 4);
     const dentro = (a) => a.left >= 0 && a.right <= W && a.top >= 0 && a.bottom <= H;
-    if (s.visibility !== 'hidden') { const a = this.sub.getBoundingClientRect(); if (dentro(a) && libre(a)) return; }
+    if (s.visibility !== 'hidden') { const a = this.sub.getBoundingClientRect(); if (dentro(a) && libre(a)) { this.proximo = t + 0.1; return; } } // diez veces por segundo basta: en cada cuadro medía toda la página
     // La letra sigue a la elegida en Ajustes; si así no cabe en ningún hueco, vuelve a la normal antes que esconderse.
     const letra = +document.documentElement.style.getPropertyValue('--letra') || 1;
     for (const [ancho, k] of (letra > 1 ? [letra, 1] : [1]).flatMap((k) => ANCHOS.map((a) => [a, k]))) {
