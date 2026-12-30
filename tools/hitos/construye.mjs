@@ -56,7 +56,7 @@ export const SEL = {
   caracol: { o: 'w307199781' },
   copadavila: { o: 'copa_davila' },
   copasantaolga: { o: 'copa_santaolga' },
-  palestro: { o: 'cancha_palestro', mas: ['palestro_n', 'palestro_e', 'palestro_j1', 'palestro_j2', 'palestro_j3'], p: ['palestro_n', 'palestro_e', 'palestro_j1', 'palestro_j2', 'palestro_j3'] },
+  palestro: { o: 'cancha_palestro', mas: ['palestro_e', 'palestro_j1', 'palestro_j2', 'palestro_j3'], p: ['palestro_e', 'palestro_j1', 'palestro_j2', 'palestro_j3'] },
   ochagavia: { o: 'och_placa', mas: ['och_t1', 'och_t2'], p: ['och_t1', 'och_t2'] },
   costanera: { o: 'cc_mall', mas: ['cc_torre', 'cc_t4', 'cc_t3', 'cc_t1'], p: ['cc_torre', 'cc_t4', 'cc_t3', 'cc_t1', 'cc_p30', 'cc_p36', 'cc_p41'] },
 };

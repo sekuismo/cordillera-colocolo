@@ -42,9 +42,9 @@ export const HISTORIA = {
       const F = marco(d.o, 105), w = F.W / 2 - 0.4, v = F.D / 2 - 0.4, y = 0.1, losa = F.rect(-w, w, -v, v);
       O.prisma(losa, 0, y, [0.36, 0.35, 0.32], { solido: false }); O.pisos.push({ p: losa, y });
       if (s) return;
-      // los senderos claros y los tres pisos de caucho con sus juegos siguen el terreno
+      // el sendero claro y los tres pisos de caucho con sus juegos siguen el terreno
       const piso = (p, col, alza) => { const c = centroDe(p), h = ([x, z]) => [x, O.suelo(x, z) + alza, z]; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], n = 6; for (let k = 0; k < n; k++) { const q = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], u = q(k / n), w = q((k + 1) / n), m = (r) => [(r[0] + c[0]) / 2, (r[1] + c[1]) / 2]; O.quad(h(u), h(w), h(m(w)), h(m(u)), col); O.quad(h(m(u)), h(m(w)), h(c), h(c), col); } } };
-      for (const id of ['palestro_n', 'palestro_e']) piso(d.p[id], [0.33, 0.30, 0.245], 0.07);
+      for (const id of ['palestro_e']) piso(d.p[id], [0.33, 0.30, 0.245], 0.07);
       for (const id of ['palestro_j1', 'palestro_j2', 'palestro_j3']) piso(d.p[id], [0.44, 0.17, 0.05], 0.09);
       yield;
       { // resbalín, columpios y pasamanos

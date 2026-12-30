@@ -209,16 +209,19 @@ export class Plazas {
   // Un lugar se amuebla una sola vez, cuando queda cerca: sus cosas y líneas se reparten en baldosas.
   _prepara(o) {
     o.listo = true;
-    if (this.omite && (this.omite((o.x0 + o.x1) / 2, (o.z0 + o.z1) / 2))) return;
+    const hechos = this.hechos?.(o); // pisos de hitos.js puestos dentro de esta plaza: ella sigue, con hoyos ahí
+    if (!hechos && this.omite && (this.omite((o.x0 + o.x1) / 2, (o.z0 + o.z1) / 2))) return;
     let n = 0;
     const { cosas, lineas } = amuebla(o, () => { const v = (o.bits[n >> 3] >> (n & 7)) & 1; n++; return v === 1; });
     const cx = (o.x0 + o.x1) / 2, cz = (o.z0 + o.z1) / 2, semilla = Math.floor(F.azar(cx, cz, 50) * 997);
     const L = o.lugar = { semilla, banca: semilla % 5 < 2 ? 0 : semilla % 5 < 4 ? 1 : 2, farol: semilla % 3, parque: o.clase === F.PARQUE };
     o.senderos = o.lineas.filter((l) => l.tipo <= F.ASFALTO);
     o.huecos = o.lineas.filter((l) => l.tipo === F.HOYO || l.tipo === F.AGUA).map((l) => l.p);
+    if (hechos) o.huecos.push(...hechos);
     o.explanada = o.clase === F.PLAZA && F.azar(cx, cz, 51) < [0.14, 0.06, 0, 0][o.marcas >> 6];
     o.faroles = [];
     for (const c of cosas) {
+      if (hechos && this.omite(c.x, c.z)) continue;
       const t = this._teja(Math.floor(c.x / TEJA), Math.floor(c.z / TEJA));
       t.cosas.push({ c, o });
       if (c.t === F.CIRCULO) o.circulo = [c.x, c.z, c.v / 10];
@@ -231,6 +234,7 @@ export class Plazas {
         const ax = l.p[i - 2], az = l.p[i - 1], bx = l.p[i], bz = l.p[i + 1], largo = Math.hypot(bx - ax, bz - az), m = Math.max(1, Math.ceil(largo / 6));
         for (let k = 0; k < m; k++) {
           const x0 = ax + ((bx - ax) * k) / m, z0 = az + ((bz - az) * k) / m, x1 = ax + ((bx - ax) * (k + 1)) / m, z1 = az + ((bz - az) * (k + 1)) / m;
+          if (hechos && this.omite((x0 + x1) / 2, (z0 + z1) / 2)) continue;
           const t = this._teja(Math.floor((x0 + x1) / 2 / TEJA), Math.floor((z0 + z1) / 2 / TEJA));
           t.tramos.push({ l, ax: x0, az: z0, bx: x1, bz: z1, s: s + (largo * k) / m, o });
           if (l.tipo === F.MURO || l.tipo === F.REJA) { t.muros = true; this._choca(x0, z0, x1, z1, l.tipo === F.MURO ? 2.4 : l.ancho >= 0.15 ? 2.2 : 1, l.tipo === F.MURO ? 0.15 : 0.05); }
