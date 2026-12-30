@@ -56,7 +56,7 @@ export class UI {
     vm.value = this.saved.vol.music; vs.value = this.saved.vol.sfx; mute.checked = !!this.saved.mute; applyVol();
     for (const el of [vm, vs, mute]) el.addEventListener('input', () => { this.saved.vol = { music: +vm.value, sfx: +vs.value }; this.saved.mute = mute.checked; applyVol(); this.save(); });
     input.on('KeyK', () => { mute.checked = !mute.checked; mute.dispatchEvent(new Event('input')); this.toast(mute.checked ? 'Sonido apagado' : 'Sonido encendido'); });
-    input.on('KeyN', () => { const on = !Object.values(labels.enabled).some(Boolean); for (const g of ['cumbres', 'localidades', 'agua', 'lugares', 'relieve', 'vias', 'calles']) this.setLayer(g, on); this.toast(on ? 'Nombres visibles' : 'Nombres ocultos'); });
+    input.on('KeyN', () => { if (this.historia) return; const on = !Object.values(labels.enabled).some(Boolean); for (const g of ['cumbres', 'localidades', 'agua', 'lugares', 'relieve', 'vias', 'calles']) this.setLayer(g, on); this.toast(on ? 'Nombres visibles' : 'Nombres ocultos'); });
 
     // --- imagen de alta resolución (Esri): se puede apagar; la atribución es obligatoria mientras se muestre
     const satBox = $('#sat');
@@ -168,12 +168,13 @@ export class UI {
     if (save) { this.saved.layers[k] = on; this.save(); }
   }
   setLevel(i, announce = true) {
-    const p = this.player, v = (p.flying ? p.animal.air : p.animal.speeds)[i];
+    i = Math.min(i, this.player.tope); const p = this.player, v = (p.flying ? p.animal.air : p.animal.speeds)[i];
     p.level = i; this.levelBtns.forEach((b, k) => b.classList.toggle('on', k === i));
     if (announce) { this.toast(`${SPEEDS[i].name} · ${Math.round(v * 3.6)} km/h`); this.audio.play('gear'); }
   }
   cycleAnimal(d) { this.pickAnimal(ANIMAL_IDS[(ANIMAL_IDS.indexOf(this.player.animal.id) + d + ANIMAL_IDS.length) % ANIMAL_IDS.length]); }
   pickAnimal(id, announce = true) {
+    if (this.historia) return; // en la historia se juega con su personaje
     const a = ANIMALS[id] || ANIMALS.colocolo;
     this.onAnimal(a.id); this.saved.animal = a.id; this.save();
     for (const b of document.querySelectorAll('#animal-seg button')) b.classList.toggle('on', b.dataset.id === a.id);
@@ -188,6 +189,7 @@ export class UI {
     }
   }
   toggle(name) {
+    if (this.historia && name === 'guia') name = null; // la guía es del modo libre
     if (!this.started && !['capas', 'ayuda', 'creditos'].includes(name)) name = null; // en el menú de inicio no hay mapa ni guía
     for (const p of document.querySelectorAll('.panel')) p.hidden = name === null || p.id !== 'panel-' + name || !p.hidden;
     const open = document.querySelector('.panel:not([hidden])');
@@ -245,6 +247,7 @@ export class UI {
     if (cs.length > 12) add('cum', `… y ${cs.length - 12} cumbres más`, '');
   }
   travel(x, z, name, yaw) {
+    if (this.historia) return this.toast('En la historia no se viaja por el mapa: hay que ir', 2800);
     const p = this.player;
     p.teleport(x, z, yaw ?? Math.atan2(x - p.x, z - p.z));
     this.toggle(null); this.inside.clear(); this.audio.play('travel');
@@ -333,7 +336,7 @@ export class UI {
       for (const l of this.lugares) { if (this.seen.has(l.id)) continue; const d = Math.hypot(l.x - p.x, l.z - p.z); if (d < nd) { nd = d; nextL = l; } }
       const etapa = this.recorrido && this.recorrido.meta; // con el recorrido en marcha, la meta es la etapa
       if (etapa) { nextL = etapa; nd = Math.hypot(etapa.x - p.x, etapa.z - p.z); }
-      if (nextL) {
+      if (nextL && !this.historia) {
         const brg = ((Math.atan2(nextL.x - p.x, -(nextL.z - p.z)) * 180) / Math.PI + 360) % 360, dir = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(brg / 45) % 8];
         const eta = p.speed > 1 ? nd / p.speed : 0;
         $('#place-next').textContent = `${etapa ? etapa.rotulo : 'Próximo: '}${nextL.n} · ${etapa && nd < 950 ? Math.round(nd / 10) * 10 + ' m' : (nd / 1000).toFixed(nd < 1e4 ? 1 : 0).replace('.', ',') + ' km'} al ${dir}${eta > 5 ? ` · ${eta > 5400 ? (eta / 3600).toFixed(1).replace('.', ',') + ' h' : eta > 90 ? Math.round(eta / 60) + ' min' : Math.round(eta) + ' s'}` : ''}`;
@@ -344,7 +347,7 @@ export class UI {
       const cd = Math.max(0, p.abilityReady - performance.now() / 1000), ab = $('#ability');
       ab.classList.toggle('wait', cd > 0); ab.style.setProperty('--cd', (cd / p.animal.ability.cd).toFixed(3));
     }
-    if ((this.tick -= dt) <= 0) {
+    if (!this.historia && (this.tick -= dt) <= 0) { // lugares, recorrido, pisos y estaciones: solo en el modo libre
       this.tick = 0.3;
       for (const l of this.lugares) {
         const inside = Math.hypot(l.x - p.x, l.z - p.z) < l.r;
@@ -393,6 +396,7 @@ export class UI {
     g.fillStyle = '#ffc83d'; g.strokeStyle = '#1c1407'; g.lineWidth = s * 0.16; g.fill(); g.stroke(); g.restore();
   }
   drawMini() {
+    if (this.historia) return this.historia.mini(this.mini, (g, x, y, h, s) => this._arrow(g, x, y, h, s));
     const cv = this.mini, g = cv.getContext('2d'), img = this.mapImg, p = this.player, m = this.m;
     if (!img.complete || !img.naturalWidth) return;
     const span = 16000, W = cv.width; // metros visibles a lo ancho

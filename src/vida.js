@@ -298,7 +298,7 @@ class Rodado {
   constructor({ hf, env, urban, props, infra, sol, zonas, parte, paisaje, extras, flota }) {
     this.flota = flota; this.paisaje = paisaje; this.extras = extras; this.redes = []; this.actual = null; this.fijos = []; this.pilas = []; this.por = []; this.nfijos = 0; this.reserva = 0;
     this.parte = parte; this.maxa = Math.round(MAXA * parte); this.maxm = Math.round(MAXM * parte);
-    Object.assign(this, { hf, urban, props, infra, sol }); this.group = new THREE.Group(); this.lista = []; this.red = null; this.t = 0; this.cuadro = 0; this.quieto = ''; this.obras = []; this.nace_ = 0; this.uNoche = { value: 0 };
+    Object.assign(this, { hf, urban, props, infra, sol }); this.group = new THREE.Group(); this.lista = []; this.propios = []; /* vehículos que maneja otro (la micro de la historia) */ this.red = null; this.t = 0; this.cuadro = 0; this.quieto = ''; this.obras = []; this.nace_ = 0; this.uNoche = { value: 0 };
     const mat = (defines) => new THREE.ShaderMaterial({ uniforms: { ...env, uNoche: this.uNoche }, vertexShader: V_VERT, fragmentShader: V_FRAG, defines }), campos = [['iP', 4], ['iV', 4], ['iC', 4]];
     this.tandas = flota ? [] : [new Tanda(auto(), mat({ EJE_A: '1.3', EJE_B: '1.32', RADIO_R: '0.32' }), MAXA, campos), new Tanda(micro(), mat({ MICRO: 1, EJE_A: '3.35', EJE_B: '2.65', RADIO_R: '0.48' }), MAXM, campos)];
     if (!flota) this.group.add(...this.tandas.map((t) => t.mesh));
@@ -595,7 +595,7 @@ class Rodado {
   }
   dibuja(camera, S, f, ancho) {
     const { x: cx, y: cy, z: cz } = camera.position; for (const t of this.tandas) t.n = 0;
-    for (const g of this.lista) {
+    for (const G of [this.propios, this.lista]) for (const g of G) {
       const pres0 = Math.min(g.pres, Math.max(0, Math.min(1, (340 - g.d) / 70))); if (pres0 <= 0) continue;
       if (this.ferias && this.ferias.tapa(g.x, g.z, g.fx, g.fz)) continue; // calle con feria: cortada (ferias.js)
       const x = g.x + g.wx * g.debe - cx, y = g.y - cy, z = g.z + g.wz * g.debe - cz, K = CLASE[g.m], d = Math.sqrt(x * x + (y + 1) * (y + 1) + z * z); if (d > K.l * 2.5 && (x * f.x + (y + 1) * f.y + z * f.z) / d < ancho - (K.l * 1.1) / d) continue;
@@ -613,7 +613,7 @@ class Rodado {
     for (const t of this.tandas) t.cierra();
   }
   choca(x, z, y, r) {
-    for (const g of this.lista) {
+    for (const G of [this.propios, this.lista]) for (const g of G) {
       const K = g.mod === undefined ? CLASE[g.m] : FICHA[g.mod], dx = x - g.x, dz = z - g.z; if (dx > 11 || dx < -11 || dz > 11 || dz < -11 || g.pres < 0.5 || y > g.y + K.h * g.alto - 0.1 || y < g.y - 1.5) continue;
       if (this.ferias && this.ferias.tapa(g.x, g.z, g.fx, g.fz)) continue;
       let a = dx * g.fx + dz * g.fz, l = dx * g.fz - dz * g.fx; const A = K.l * g.largo + r, B_ = K.a + r; if (Math.abs(a) >= A || Math.abs(l) >= B_) continue;
@@ -635,6 +635,7 @@ export class Vida {
   constructor({ hf, manifest, env, urban, props, shadows, skyline, urbanData, infra, paisaje, liviano, pasos }) {
     this.parte = liviano ? 0.55 : 1; this.maxg = Math.round(MAXG * this.parte); // en el teléfono, menos gente y vehículos
     Object.assign(this, { hf, urban, props, shadows, paisaje, infra }); const m = manifest;
+    this.elenco = []; // personas puestas por la historia (historia.js): se dibujan siempre y no caminan solas
     this.extras = []; this.piso = null; // otros que chocan, (x, z, y) -> [x, z]: la iglesia de San José, las cuadras hechas en Blender
     this.group = new THREE.Group(); this.cuadros = new Map(); this.gente = []; this.obra = null; this.ax = this.az = NaN; this.vx = this.vz = this.estreno = 0; this.cuadro = 0; this.version = 0;
     this.zonas = ZONAS.map((z) => ({ ...z, x0: (z.r[0] - m.core.west) * m.mPerDegLon, z0: (m.core.north - z.r[1]) * m.mPerDegLat, x1: (z.r[2] - m.core.west) * m.mPerDegLon, z1: (m.core.north - z.r[3]) * m.mPerDegLat }));
@@ -862,7 +863,7 @@ export class Vida {
     if (pista) this.autos.update(dt, camera, jugador, this.uNoche.value); else if (this.autos.lista.length) this.autos.vacia();
     this.flota?.empieza(); this.autos.uNoche.value = this.uNoche.value; this.calle.update(dt, camera, jugador);
     this.viva?.empieza(dt, cx, cz);
-    if (cerca || pista || this.sombras.n || this.viva?.mesh.visible || this.gruesas?.n || this.finas?.n) this._dibuja(camera); // llena la flota con el tránsito
+    if (cerca || pista || this.sombras.n || this.viva?.mesh.visible || this.gruesas?.n || this.finas?.n || this.elenco.length || this.autos.propios.length) this._dibuja(camera); // llena la flota con el tránsito
     this.flota?.cierra();
   }
   _cuadros(cx, cz, dt) {
@@ -894,7 +895,7 @@ export class Vida {
   }
   // Los pasos van por turnos (ver turno); quien está detrás de la cámara cuenta como lejano.
   _camina(paso, cx, cy, cz, J) {
-    const G = this.gente, f = this._ver, jr = 0.32 + 0.22 * J.size;
+    const G = this.gente, f = this._ver, jr = 0.32 + 0.22 * (J.animal?.cuerpo ?? J.size);
     for (let n = G.length - 1; n >= 0; n--) {
       const g = G[n]; g.debe += paso; if (g.debe < g.cada) continue;
       const dt = Math.min(g.debe, 0.25), hx = g.x - cx, hz = g.z - cz, lejos = Math.sqrt(hx * hx + hz * hz); g.debe = 0;
@@ -942,7 +943,7 @@ export class Vida {
   }
   _dibuja(camera) {
     const { x: cx, y: cy, z: cz } = camera.position, F = this.finas, L = this.gruesas, S = this.sombras, f = camera.getWorldDirection(this._ver), ancho = Math.cos(Math.min(1.5, Math.atan(Math.tan((camera.fov * Math.PI) / 360) * Math.hypot(1, camera.aspect)) + 0.06)); this._ancho = ancho; S.n = 0; if (!this.viva) F.n = L.n = 0;
-    for (const g of this.gente) {
+    for (const G of [this.elenco, this.gente]) for (const g of G) {
       if (g.pres <= 0) continue; const x = g.x + g.wx * g.debe - cx, y = g.y - cy, z = g.z + g.wz * g.debe - cz, d = Math.sqrt(x * x + (y + 0.9) * (y + 0.9) + z * z);
       if (d > 7 && (x * f.x + (y + 0.9) * f.y + z * f.z) / d < ancho) continue; // detrás de la cámara
       const pres = Math.min(g.pres, Math.max(0, Math.min(1, (190 - d) / 40)), y < 0.4 && y > -2 ? Math.max(0, Math.min(1, (Math.sqrt(x * x + z * z) - 0.45) / 0.5)) : 1); if (pres <= 0) continue; // la cámara nunca queda dentro de alguien

@@ -9,15 +9,16 @@ const vuelta = (l, i, d) => l[(i + d + l.length) % l.length];
 class Menu {
   constructor() {
     const ui = lee('cordillera:v1'), rec = lee('cordillera:recorrido:v1');
-    this.ui = null; this.listo = false; this.espera = false;
+    this.ui = null; this.listo = false; this.espera = false; this.modo = 'libre'; // 'historia': lo que parte al terminar de cargar
     this.animal = ANIMALS[ui.animal] ? ui.animal : 'colocolo';
     this.lugares = [...(Array.isArray(rec.pos) ? [{ id: 'sigue', n: 'Donde quedaste' }] : []), { id: 'plaza', n: 'Plaza de Armas' }, { id: 'mahuida', n: 'Parque Mahuida' }];
     this.lugar = Array.isArray(rec.pos) ? 'sigue' : ui.seen?.length || ui.bienvenida ? 'mahuida' : 'plaza'; // quien ya jugaba parte donde siempre
-    this.alAnimal = this.alLugar = null; // los ponen ui.js y recorrido.js
+    this.alAnimal = this.alLugar = this.alHistoria = null; // los ponen ui.js y recorrido.js
 
     for (const [id, f] of [['#elige-animal', (d) => this.pasaAnimal(d)], ['#elige-lugar', (d) => this.pasaLugar(d)]])
       $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); f(b ? +b.dataset.d : 1); });
-    $('#antes').addEventListener('click', (e) => this._espera(true, !e.detail));
+    $('#antes').addEventListener('click', (e) => { this.modo = 'libre'; this._espera(true, !e.detail); });
+    $('#historia').addEventListener('click', (e) => { this.modo = 'historia'; this.listo ? this.alHistoria?.() : this._espera(true, !e.detail); });
     $('#espera-vuelve').addEventListener('click', (e) => this._espera(false, !e.detail));
     for (const b of document.querySelectorAll('#opciones [data-abre], #ver-creditos')) b.addEventListener('click', () => this.panel(b.dataset.abre));
     // Mientras no está ui.js, los paneles se cierran desde aquí.
@@ -44,8 +45,8 @@ class Menu {
 
   // --- carga
   avance(f) { const p = Math.round(f * 100); $('#bar i').style.width = p + '%'; $('#status').textContent = `Cargando Santiago… ${p} %`; }
-  falla(texto) { this._espera(false); $('#antes').disabled = true; $('#carga').classList.add('falla'); $('#status').textContent = texto; }
-  _espera(si, foco = false) { this.espera = si; $('#intro').classList.toggle('espera', si); if (foco) (si ? $('#espera-vuelve') : $('#antes')).focus({ preventScroll: true }); }
+  falla(texto) { this._espera(false); $('#antes').disabled = $('#historia').disabled = true; $('#carga').classList.add('falla'); $('#status').textContent = texto; }
+  _espera(si, foco = false) { this.espera = si; $('#intro').classList.toggle('espera', si); if (foco) (si ? $('#espera-vuelve') : this.modo === 'historia' ? $('#historia') : $('#antes')).focus({ preventScroll: true }); }
   // El juego está andando detrás del menú. Devuelve true si ya habían apretado Jugar.
   queda(ui) {
     this.ui = ui; this.listo = true; const foco = document.activeElement === $('#antes');

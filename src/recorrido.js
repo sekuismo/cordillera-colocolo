@@ -36,7 +36,7 @@ export class Recorrido {
     if (!(Array.isArray(d.pos) && d.pos.length === 3 && d.pos.every(Number.isFinite))) d.pos = null;
     this.tick = 0; this.tGuarda = 4;
     this._portada(); this._guia(); this._refresca();
-    const guarda = () => { if (ui.started) { this._anota(); this.save(); } };
+    const guarda = () => { if (ui.started && !ui.historia) { this._anota(); this.save(); } };
     addEventListener('pagehide', guarda); document.addEventListener('visibilitychange', () => { if (document.hidden) guarda(); });
   }
   save() { try { localStorage.setItem(STORE, JSON.stringify(this.d)); } catch { /* sin almacenamiento */ } }
@@ -50,7 +50,7 @@ export class Recorrido {
     if (!ops.some((o) => o.id === menu.lugar)) menu.lugar = 'plaza';
     menu.pinta(); this.elige(menu.lugar);
   }
-  alMenu() { this._anota(); this.save(); if (this.d.pos) menu.lugar = 'sigue'; this._portada(); }
+  alMenu(anota = true) { if (anota) this._anota(); this.save(); if (this.d.pos) menu.lugar = 'sigue'; this._portada(); }
   elige(id) {
     this.inicio = id;
     if (id === 'sigue') this.player.teleport(...this.d.pos);
