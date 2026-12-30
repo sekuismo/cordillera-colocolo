@@ -1,5 +1,5 @@
 // Recorridos de las misiones del modo historia, por las calles reales de data/vida_region (OpenStreetMap, ODbL).
-//   node tools/historia/rutas.mjs      escribe data/historia/m1.json
+//   node tools/historia/rutas.mjs      escribe data/historia/m1.json a m4.json
 // Las distancias son las del mapa. Dónde están la casa y el contacto es inventado: son puntos en la vereda, no la casa de nadie.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,12 +23,14 @@ function zona(i, j) { // el mismo formato que lee src/vida_region.js
   }
   return T;
 }
-const T = [[2, 12], [3, 12], [2, 11], [3, 11]].flatMap(([i, j]) => zona(i, j)), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), largo = (P) => P.reduce((s, p, k) => (k ? s + dist(p, P[k - 1]) : 0), 0);
+const T = [[2, 12], [3, 12], [2, 11], [3, 11], [2, 10], [3, 10], [4, 10], [2, 9], [3, 9], [4, 9], [5, 9]].flatMap(([i, j]) => zona(i, j)), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), largo = (P) => P.reduce((s, p, k) => (k ? s + dist(p, P[k - 1]) : 0), 0);
 const corta = (P, a, b) => { // el tramo entre dos medidas a lo largo
   const o = []; let s = 0;
   for (let k = 1; k < P.length; k++) { const l = dist(P[k], P[k - 1]), en = (t) => [P[k - 1][0] + ((P[k][0] - P[k - 1][0]) * t) / l, P[k - 1][1] + ((P[k][1] - P[k - 1][1]) * t) / l]; if (l && s + l > a && s < b) { if (!o.length) o.push(en(Math.max(0, a - s))); o.push(en(Math.min(l, b - s))); } s += l; }
   return o;
 };
+// El centro viene en otro archivo; se une por las mismas puntas (dm).
+for (const [, , n, total, v, r, D] of JSON.parse(fs.readFileSync(path.join(RAIZ, 'data/vida_vias.json'))).tramos) { const Q = [[D[0], D[1]]]; for (let k = 2; k < D.length; k += 2) Q.push([Q.at(-1)[0] + D[k], Q.at(-1)[1] + D[k + 1]]); T.push({ cls: v > 13 ? 1 : 3, n, total, r, k0: Q[0].join(), k1: Q.at(-1).join(), P: Q.map(([x, z]) => [x / 10, z / 10]), par: [] }); }
 const sale = new Map(); for (const e of T) { e.L = largo(e.P); if (!sale.has(e.k0)) sale.set(e.k0, []); sale.get(e.k0).push(e); }
 const cerca = (p, sirve) => { let m = null; for (const e of T) if (sirve(e)) { let s = 0; for (let k = 1; k < e.P.length; k++) { const a = e.P[k - 1], b = e.P[k], l = dist(a, b) || 1e-6, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / (l * l))), q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], d = dist(p, q); if (!m || d < m.d) m = { e, s: s + l * t, d, p: q, u: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }; s += l; } } return m; };
 // Dijkstra entre dos puntos sobre la red. apie: también contra el sentido del tránsito.
@@ -73,10 +75,27 @@ const sal = {
 };
 // La huida del viejo: por la calle hasta el choque, y la misma ruta, por la pista, para la patrulla que llega al colegio.
 const E = cerca(M1.esquina, calle), R0 = cerca(M1.robo, calle), X = cerca(M1.choque, calle), escapa = ruta(R0, X, calle, false), llegan = ruta(R0, G, calle, false);
-// Al doblar hacia la caletera hay una reja en el bandejón: la guía pasa por fuera.
-const abierta = (P) => { const i = P.findIndex((p) => p[0] < 12386 && p[1] < 49946), k = P.findIndex((p, q) => q > i && p[1] > 49957); return [...P.slice(0, i), [12384, 49942.6], [12381, 49947], [12377.5, 49952.5], ...P.slice(k)]; };
-Object.assign(sal, { esquina: M1.esquina, hastaEsquina: pie(G, E), llegaPlaza: M1.llegaPlaza, plaza: M1.plaza, parte: red(pista(escapa).slice(0, 3)), huida: red(abierta(pista(escapa))), choque: red([vereda(X, 1, 1.2)])[0], patrulla: red(pista(llegan)) });
+// Pasos angostos, medidos adentro del juego con lo que choca: el cruce del bandejón, el portón del colegio, el paso a la bodega.
+const CRUCE = [[12424.5, 49955.5], [12406, 49956.5], [12381.5, 49960], [12376.5, 49963.5], [12370.5, 49973], [12357, 50003], [12354.5, 50033]];
+const cruza = (P) => { const cerca = (q) => P.reduce((m, p, k) => (dist(p, q) < dist(P[m], q) ? k : m), 0); return [...P.slice(0, cerca(CRUCE[0])), ...CRUCE, ...P.slice(cerca(CRUCE.at(-1)) + 1)]; };
+const PASOS = { aPlaza: [M1.llegaPlaza, [11883.5, 50111.5], [11913.5, 50114], M1.plaza], cae: [12126.2, 50557.8], aCae: [M1.colegio, [12125.7, 50574.3], [12124.7, 50573.3], [12124.7, 50571.3], [12126.2, 50565.8], [12126.2, 50558.3]],
+  bodega: [12073.8, 50600.2], aBodega: [[12126.1, 50557.8], [12108.6, 50587.8], [12107.1, 50589.3], [12101.1, 50589.3], [12081.6, 50601.3], [12078.6, 50601.3], [12073.8, 50600.2]] };
+Object.assign(sal, { esquina: M1.esquina, hastaEsquina: pie(G, E), llegaPlaza: M1.llegaPlaza, plaza: M1.plaza, parte: red(pista(escapa).slice(0, 3)), huida: red(cruza(pista(escapa))), choque: red([vereda(X, 1, 1.2)])[0], patrulla: red(pista(llegan)), ...PASOS });
+
+// Misiones 2 a 4. Los pasos a pie de adentro del colegio, del patio de la torre y de la población están medidos en el juego.
+const M = { torre: [11950, 50752.6], nucleo: [12352, 49023], mall: [17836, 40736] };
+// Quita los puntos que no cambian la forma (0,12 m): los viajes largos pesan menos.
+const adelgaza = (P, m = 0.12) => { if (P.length < 3) return P; const a = P[0], b = P.at(-1), l = dist(a, b) || 1e-6; let k = 0, peor = 0; P.forEach((p, i) => { const d = Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / l; if (d > peor) { peor = d; k = i; } }); if (l < 1 && P.length > 3) k = P.length >> 1; else if (peor <= m) return [a, b]; return [...adelgaza(P.slice(0, k + 1), m), ...adelgaza(P.slice(k), m).slice(1)]; };
+const largas = (P) => { const o = []; for (let i = 0; i < P.length - 1; i += 200) o.push(...adelgaza(P.slice(i, i + 201)).slice(o.length ? 1 : 0)); return red(o); };
+const N = cerca(M.nucleo, calle), TT = cerca(M.torre, calle), MM = cerca(M.mall, calle), auto = (e) => !e.solopie;
+const m2 = { torre: M.torre, salir: [[12073.8, 50600.2], [12080.3, 50601.3], [12088.8, 50599.3], [12100.8, 50589.3], [12103.3, 50589.3], [12107.8, 50590.8], [12109.3, 50590.8], [12116.8, 50583.8], [12124.3, 50572.8], [12125.8, 50574.3], M1.colegio],
+  alParaderoColegio: [M1.colegio, [12121.5, 50603.5], [12117.5, 50612.5], [12103, 50642.5], [12103, 50644.5], [12089, 50674], [12078, 50704], [12073, 50734], [12071, 50738.5]],
+  aTorre: [[12071, 50738.5], [12051.5, 50765.5], [12048, 50766], [12037.5, 50762.5], [12030.5, 50758.5], [12023.5, 50754.5], [12019, 50753], [11989, 50740.5], [11970.5, 50740.5], [11963, 50743.5], [11957.5, 50751], M.torre] };
+const m3 = { nucleo: M.nucleo, aNucleo: pie(TT, N), alaCasa: [[10014, 51268.5], [10014, 51298.5], [10005, 51322], [9977, 51357], [9956.5, 51387], [9950.5, 51417], [9931.5, 51447], [9927, 51467.5], [9920.5, 51488]] };
+const ida4 = ruta(C, MM, auto, false), MV = cerca(M.mall, (e) => auto(e) && micro(e)), vuelta4 = ruta(MV, S, auto, false, (e) => (e.r ? 1 : e.cls ? 3 : 8)), m4 = { mall: red([vereda(MM, lado(MM, M.mall), 2)])[0], paradero: red([vereda(MV, 1, 1.6)])[0], baja: red([vereda(S, 1, 1.6)])[0], uber: largas(pista(ida4)), vuelta: largas(pista(vuelta4)) };
+console.log('torre a', TT.d.toFixed(1), TT.p, 'nucleo a', N.d.toFixed(1), N.p, 'mall a', MM.d.toFixed(1), MM.p, MM.e.cls);
+for (const [k, o] of Object.entries({ m2, m3, m4 })) for (const [q, P] of Object.entries(o)) if (P.length > 2) console.log(k, q, Math.round(largo(P)), 'm,', P.length, 'puntos');
 fs.mkdirSync(path.join(RAIZ, 'data/historia'), { recursive: true });
-fs.writeFileSync(path.join(RAIZ, 'data/historia/m1.json'), JSON.stringify(sal) + '\n');
+for (const [k, o] of Object.entries({ m1: sal, m2, m3, m4 })) fs.writeFileSync(path.join(RAIZ, `data/historia/${k}.json`), JSON.stringify(o) + '\n');
 for (const k of ['ida', 'alParadero', 'micro', 'alColegio', 'hastaEsquina', 'huida', 'patrulla']) console.log(k, Math.round(largo(sal[k])), 'm,', sal[k].length, 'puntos');
 for (const k of ['casa', 'tranza', 'sube', 'baja']) console.log(k, sal[k]); console.log('tramos de la micro', rm.map((r) => r.e.r).join(' '), 'peor quiebre', Math.max(...sal.micro.slice(1, -1).map((p, k) => { const a = sal.micro[k], b = sal.micro[k + 2]; const t = Math.atan2(p[0] - a[0], p[1] - a[1]) - Math.atan2(b[0] - p[0], b[1] - p[1]); return Math.abs(Math.atan2(Math.sin(t), Math.cos(t))); })).toFixed(2));

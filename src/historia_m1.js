@@ -3,8 +3,7 @@
 // Los lugares y recorridos salen de data/historia/m1.json (tools/historia/rutas.mjs); lo que se dice, de historia_textos.js.
 const rumbo = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
 const PLAZO = 360, ESCAPE = 125, ESCONDE = 75; // s: hasta que pasa la micro, hasta que alcanzan al viejo, hasta que llega la patrulla
-// Adentro del colegio, medido en el juego: por dónde cae el bolso, el paso entre los edificios y la puerta de la bodega.
-const REJA = [12134.6, 50561.2], CAE = [12126.2, 50557.8], PUERTA = [12124.4, 50573.6], PATIO = [12125.6, 50567.4], BODEGA = [12073.6, 50600.2], A_BODEGA = [PATIO, PUERTA, [12118, 50583], [12108.5, 50589.3], [12095, 50601], BODEGA];
+const REJA = [12134.6, 50561.2]; // desde la vereda, por donde tira el bolso
 
 function* manana(h) {
   const D = h.datos, vuelta = [...D.ida].reverse(), sale = rumbo(D.casa, D.ida[2]);
@@ -57,7 +56,7 @@ function* cita(h) {
   // Unas cuadras después, en la plaza.
   const banca = D.plaza, mira = rumbo(banca, D.llegaPlaza), lado = (s) => h.junto(banca, mira, 0.04, s); let jo;
   yield h.corte('Unas cuadras después', () => { ins.pres = 0; h.pon(D.llegaPlaza, rumbo(D.llegaPlaza, banca)); h.cosa('banca', banca, mira); jo = h.persona('josefina', lado(0.42), mira); jo.pose = 4; h.marcha(1); });
-  h.objetivo('Anda donde la Josefina', banca); h.piensa('cerca', 1.5);
+  h.objetivo('Anda donde la Josefina', banca, D.aPlaza, true); h.piensa('cerca', 1.5);
   yield h.llega(banca, 3.2);
   h.sienta(lado(-0.42), mira); h.escena(mira + Math.PI + 0.5, 3.6);
   yield h.dice('cita');
@@ -94,17 +93,17 @@ function* bolso(h) {
   yield h.dice('bolso');
   h.objetivo('Tira el bolso para adentro', REJA);
   yield h.accion('Tirar el bolso por encima', REJA, 3);
-  h.frena(CAE); h.tira(CAE);
+  h.frena(D.cae); h.tira(D.cae);
   yield h.pausa(1.3);
   h.libera(); h.piensa('adentro', 0.4); h.sirena(0.5); h.reloj(ESCONDE, 'La patrulla llega en');
-  h.objetivo('Entra a buscar el bolso', CAE, [D.colegio, PUERTA, PATIO, CAE], true);
-  yield h.accion('Recoger el bolso', CAE, 2.6);
+  h.objetivo('Entra a buscar el bolso', D.cae, D.aCae, true);
+  yield h.accion('Recoger el bolso', D.cae, 2.6);
   h.lleva();
-  h.objetivo('Escóndelo en la bodega de atrás', BODEGA, A_BODEGA, true);
-  yield h.accion('Esconder el bolso', BODEGA, 3);
+  h.objetivo('Escóndelo en la bodega de atrás', D.bodega, D.aBodega, true);
+  yield h.accion('Esconder el bolso', D.bodega, 3);
   h.paraReloj(); h.quitaCosa('bolso');
   yield h.dice('bodega', false);
-  h.objetivo('Vuelve con la Josefina, como si nada', [jo.x, jo.z], [...A_BODEGA].reverse().slice(0, -1).concat([D.colegio]), true);
+  h.objetivo('Vuelve con la Josefina, como si nada', [jo.x, jo.z], [...D.aBodega].reverse().slice(0, -2).concat([[12118, 50573]], D.aCae.slice(0, 3).reverse()), true);
   // mientras tanto llega la patrulla
   const p = h.patrulla(D.patrulla, D.patrulla.length > 300 ? 260 : 0), vuelve = h.llega([jo.x, jo.z], 4);
   yield () => { p.avanza(h.dt, p.L - 6, h.camara); return vuelve(); };
