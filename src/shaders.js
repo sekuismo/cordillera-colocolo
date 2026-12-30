@@ -588,6 +588,7 @@ void main() {
     float h = parcelHash(lc), verde = mix(mix(0.46, 0.32, smoothstep(47000.0, 50000.0, xz.y)), 0.20, smoothstep(56000.0, 59000.0, xz.y));
     verde = mix(0.07, verde, smoothstep(1500.0, 3000.0, length(xz - vec2(13900.0, 43300.0)))); // el centro y sus bordes son casi puro patio de cemento
     vec3 pasto = vec3(0.056, 0.076, 0.034), cemento = vec3(0.165, 0.160, 0.150);
+    if (xz.x > 9300.0 && xz.x < 13300.0 && xz.y > 48700.0 && xz.y < 52300.0) { verde = 0.12; h = h < 0.6 ? 0.26 + 0.079 * h / 0.6 : h; } // sector de la historia: bermas y patios son de tierra en tres de cada cinco, según fotos
     // A la altura de la calle las fotos casi no muestran pasto junto a la calzada: de cerca queda la mitad de los lotes de pasto
     // y el resto es cemento. Desde un cerro, la mezcla de siempre. Donde el satélite ve árboles o pasto (entre los bloques de una
     // villa, en los bandejones) el pasto se queda.

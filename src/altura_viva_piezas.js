@@ -1,5 +1,6 @@
 // Qué lleva cada edificio (altura_viva.js): techos, balcones y ventanas, y el primer piso. Todo son cuadritos con un dibujo del
 // atlas o un color liso. Qué le toca a cada uno es sorteo fijo por su posición: no es un dato de ese edificio.
+import { conMural } from './muro_color.js';
 import { S, cifra } from './altura_viva_atlas.js';
 
 export const LEJOS = 250; // las piezas que se ven desde más lejos que esto van en la malla de lejos
@@ -295,12 +296,12 @@ export function primerPiso(P, r, ctx) {
   }
 
   // blocks: ampliaciones, cierros, escalera exterior, medidores y paños pintados
-  const social = r.popular && (r.t === 5 || r.t === 8 || r.villa);
+  const mural = conMural(r.x, r.z), social = mural || (r.popular && (r.t === 5 || r.t === 8 || r.villa));
   for (const c of caras) {
     if (c.testero || (r.villa ? false : c.L < 9)) {
       if (!social) continue;
       const q = R(), y = r.base + 0.3;
-      if (!r.villa && q < 0.3) pano(P, c, c.L * 0.12, c.L * 0.88, y + 0.4, y + 2.9 * (r.pisos - 1) - 0.2, 0.05, R() < 0.5 ? S.mural1 : S.mural2, BLANCO, lim);
+      if (mural || (!r.villa && q < 0.3)) pano(P, c, c.L * 0.12, c.L * 0.88, y + 0.4, y + 2.9 * (r.pisos - 1) - 0.2, 0.05, R() < 0.5 ? S.mural1 : S.mural2, BLANCO, lim);
       else if (!r.villa && q < 0.7) pano(P, c, 0.15, c.L - 0.15, y - 0.3, y + 2.9 * (1 + ((R() * (r.pisos - 1)) | 0)), 0.04, S.lona, PAREDES[(R() * PAREDES.length) | 0], lim);
       if (!r.villa && R() < 0.3 && c.L > 6 && libre(c, c.L / 2 - 2.8, c.L / 2 + 2.8, 1.25)) escalera(P, c, c.L / 2, piso(c, c.L / 2, 1), r.pisos, punto, lim);
       continue;

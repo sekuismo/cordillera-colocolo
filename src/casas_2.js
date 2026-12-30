@@ -2,7 +2,7 @@
 // casa: cada una lleva un código en el atributo que ya usaban los galpones (iTipo), y el sombreador de las casas la dibuja según su
 // ficha. De cerca, la malla de las casas de al lado suma aleros, cornisas, pilares de corredor y chimeneas.
 import { PUNTOS } from './casas_comunas.js';
-import { CASAS2, GRUPO_DE, EXCEPCIONES2, PENALOLEN_ALTO, REGLAS2, POR_EPOCA, GRANDES } from './casas_fichas.js';
+import { CASAS2, GRUPO_DE, EXCEPCIONES2, PENALOLEN_ALTO, REGLAS2, POR_EPOCA, GRANDES, SECTOR, POR_SECTOR } from './casas_fichas.js';
 import { comunaDe } from './casas_tipos.js';
 
 export const APAGADO = typeof location !== 'undefined' && /[?&]casas2=0/.test(location.search);
@@ -36,6 +36,7 @@ function busca(x, z) {
 const hash = (x, z, k) => { let h = Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ Math.imul(k, 1597334677); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const tabla = (r) => Object.fromEntries(Object.entries(r).map(([k, q]) => [k, Object.entries(q).map(([id, p]) => [ID.get(id), p])]));
 const R = new Map(Object.entries(REGLAS2).map(([g, r]) => [g, tabla(r)])), E = new Map(Object.entries(POR_EPOCA).map(([g, r]) => [+g, tabla(r)]));
+const DEL_SECTOR = new Map(Object.entries(POR_SECTOR).map(([g, r]) => [+g, tabla(r)])), enSector = (x, z) => x > SECTOR[0] && z > SECTOR[1] && x < SECTOR[2] && z < SECTOR[3];
 const chico = new Set(GRANDES.map((g) => ID.get(g)));
 const EPOCA = { 1: 1, 2: 2, 3: 60, 6: 60, 7: 60, 9: 40 };
 const VILLA = 180; // m: en un barrio de villa, las casas de un cuadrado de este lado salen del mismo molde
@@ -49,9 +50,9 @@ export function elige(x, z, { comuna: com, area, pisos, pegada, clase }) {
   const k = (pegada ? 'p' : 's') + (pisos > 1 ? 2 : 1), ep = EPOCA[clase];
   // En el oriente y en Chicureo la clase del SII no dice el estilo: solo la de 1940 a 1959.
   const usa = ep && (g === 'medio' || g === 'popular' || g === 'campo' || (g !== 'chicureo' && ep === 40));
-  const lista = (usa ? E.get(ep) : R.get(g))[k];
+  const aqui = clase !== 1 && clase !== 2 && enSector(x, z), lista = (aqui ? DEL_SECTOR.get(clase === 8 ? 8 : 0) : usa ? E.get(ep) : R.get(g))[k];
   const villa = g === 'popular' || g === 'medio' ? pegada || ep === 1 || ep === 2 : g === 'chicureo';
-  const u = villa ? hash(Math.floor(x / VILLA), Math.floor(z / VILLA), 91 + pisos + (ep || 0) * 3) : hash(Math.round(x * 4), Math.round(z * 4), 92);
+  const u = villa && !aqui ? hash(Math.floor(x / VILLA), Math.floor(z / VILLA), 91 + pisos + (ep || 0) * 3) : hash(Math.round(x * 4), Math.round(z * 4), 92);
   let total = 0; for (const [id, p] of lista) if (area >= 55 || !chico.has(id)) total += p;
   const todas = !total; // en Chicureo todas son grandes: ahí también van en huellas chicas
   if (todas) for (const [, p] of lista) total += p;
@@ -234,15 +235,16 @@ vec3 fachada2(int cod, float a, float Lf, float tw, float fl, float v, float aw,
   int idc = int(mod(float(color) + iu * 3.0, 7.0));
   vec3 muro = C2_MURO[ficha * 7 + idc];
   float se = fract(v * 17.31 + iu * 0.381); // con clase del SII, el color sale con la proporción contada en fotos (casas_tipos.js)
-  if (cl > 0) muro = cl == 1 ? EP_M6[int(se * 21.0)] : cl == 2 ? EP_M7[int(se * 27.0)] : EP_M9[int(se * 15.0)];
+  if (cl > 0 && ficha < ${ID.get('pob')}) muro = cl == 1 ? EP_M6[int(se * 21.0)] : cl == 2 ? EP_M7[int(se * 27.0)] : EP_M9[int(se * 15.0)];
   if (visto) muro = base;
-  bool vista = M.z > 1.5 && !visto; // ladrillo a la vista
+  bool vista = M.z > 1.5 && M.z < 3.5 && !visto; // ladrillo a la vista
   if (ficha == ${ID.get('villa80')} && (idc == 1 || idc == 3)) vista = !visto;
   muro *= 0.94 + 0.12 * az2(float(dueno) + iu * 7.0); // cada una gastada a su modo
   gMuro = muro;
   vec3 wc = muro;
   if (vista) wc = ladrillo2(muro, a, y, M.z > 2.5, ax, ay, cerca);
   else if (M.z > 0.5 && M.z < 1.5) wc = muro * (1.0 + cerca * (0.22 * (vnoise(vec3(a * 38.0, y * 9.0, v * 9.0)) - 0.5) + 0.12 * (vnoise(vec3(a * 7.0, y * 24.0, v)) - 0.5))); // estuco rasgado
+  else if (M.z > 3.5) wc = muro * (0.86 + 0.24 * mix(0.5, az2(floor(y / 0.17) + v * 13.0), cerca)) * (1.0 - 0.45 * cerca * step(fract(y / 0.17), 0.12)); // tabla tinglada
   wc *= (0.9 + 0.1 * tw) * (0.94 + 0.12 * speck);
 
   // zócalo

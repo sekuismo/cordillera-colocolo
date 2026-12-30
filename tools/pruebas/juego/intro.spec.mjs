@@ -8,8 +8,8 @@ test('la introducción sigue la canción, se salta y vuelve a verse desde el men
   const estado = () => page.evaluate(() => { const { player: p, env, audio } = window.__juego; return [p.animal.id, Math.round(p.x), Math.round(p.z), env.hour, env.auto, !!env.despejado, !!audio.sinMusica, audio.kFondo ?? 1, window.__juego.renderer.toneMappingExposure, !!window.__juego.sat?.on]; });
   const antes = await estado();
   await expect.poll(() => page.evaluate(() => !!window.__juego.intro), { message: 'llega intro.js' }).toBe(true);
-  await page.evaluate(() => { // una canción de prueba: 130 s de silencio en WAV, de 8000 muestras por segundo
-    const n = 8000 * 130, b = new ArrayBuffer(44 + n), v = new DataView(b), t = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  await page.evaluate(() => { // una canción de prueba: 70 s de silencio en WAV, de 8000 muestras por segundo
+    const n = 8000 * 70, b = new ArrayBuffer(44 + n), v = new DataView(b), t = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
     t(0, 'RIFF'); v.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); t(36, 'data'); v.setUint32(40, n, true); new Uint8Array(b, 44).fill(128);
     window.__juego.intro.pista = b;
   });
@@ -17,7 +17,7 @@ test('la introducción sigue la canción, se salta y vuelve a verse desde el men
   await page.locator('#start').click();
   const intro = (f) => page.evaluate(f);
   await expect.poll(() => intro(() => window.__juego.intro.t), { message: 'parte la introducción' }).toBeGreaterThan(1.5);
-  expect(await intro(() => { const n = window.__juego.intro; return !!n.son && Math.abs(window.__juego.audio.ctx.currentTime - n.ini - n.t) < 1 && n.son.length === 2; }), 'el reloj es el de la canción').toBe(true);
+  expect(await intro(() => { const n = window.__juego.intro; return !!n.son && Math.abs(window.__juego.audio.ctx.currentTime - n.ini - n.t) < 1 && n.son.length === 1; }), 'el reloj es el de la canción').toBe(true);
   await intro(() => { const n = window.__juego.intro; n.ini -= 11.2 - n.t; }); // como si la canción fuera en el segundo 11
   await expect(page.locator('#cine-titulo')).toHaveText('Santiago');
   await page.keyboard.press('KeyT'); expect(await intro(() => window.__juego.intro.activa), 'otra tecla no la corta').toBe(true);
@@ -41,5 +41,5 @@ test('si se aprieta Jugar antes de que baje la canción, la introducción la esp
   await page.evaluate(() => { const j = window.__juego; j.renderer.render = () => {}; j.speedfx.post = () => {}; j.sat?.setEnabled(false); j.intro._ensaya = function* () {}; });
   await page.locator('#start').click(); await expect.poll(() => page.evaluate(() => window.__juego.intro.activa)).toBe(true); await page.waitForTimeout(3000);
   expect(await page.evaluate(() => window.__juego.intro.parte), 'sin canción todavía no parte').toBe(false);
-  suelta(); await expect.poll(() => page.evaluate(() => { const n = window.__juego.intro; return n.parte && n.son?.length === 2; }), { message: 'parte con la canción' }).toBe(true);
+  suelta(); await expect.poll(() => page.evaluate(() => { const n = window.__juego.intro; return n.parte && n.son?.length === 1; }), { message: 'parte con la canción' }).toBe(true);
 });

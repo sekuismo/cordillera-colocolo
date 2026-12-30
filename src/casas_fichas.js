@@ -17,7 +17,7 @@ export const DE_FICHA = Object.values(CASAS).flat();
 // ---------- casas2: tipos santiaguinos (casas_2.js; ?casas2=0 lo apaga) ----------
 // Todo es supuesto: rasgos típicos de cada época, no datos de cada casa. Colores en RGB lineal.
 // pend: pendiente del techo · tira: ancho de cada casa de una pareada (0: suelta) · muros: 7 colores · acabado: 0 estuco liso,
-// 1 estuco rasgado, 2 ladrillo a la vista de soga, 3 ladrillo trabado · zocalo: [alto, 0 pintado, 1 pizarra, 2 ladrillo]
+// 1 estuco rasgado, 2 ladrillo a la vista de soga, 3 ladrillo trabado, 4 tabla tinglada · zocalo: [alto, 0 pintado, 1 pizarra, 2 ladrillo]
 // vano: [módulo, medio ancho, antepecho, dintel] (m) · marco: 0 madera blanca, 1 fierro, 2 aluminio, 3 PVC, 4 madera oscura
 // hojas · rejas: fracción con protección · arco: medio punto · techo: 0 teja, 1 zinc, 2 pizarreño, 3 teja asfáltica
 // piso2: 0 igual, 1 segundo piso de tabla, zinc o internit (a veces a medio hacer), 2 mansarda, 3 ampliación
@@ -41,6 +41,11 @@ export const CASAS2 = [
   { id: 'campo', nombre: 'casa de campo con corredor', pend: 0.55, tira: 0, muros: c('e7e1cf', 'd9b673', 'b96a50', 'a9bcc4', 'efebe0', 'cfa45a', 'b7b09c'), acabado: 0, zocalo: [0.7, 0], vano: [2.8, 0.45, 1.0, 2.3], marco: 4, hojas: 2, rejas: 0.45, techo: 0, puerta: 0, piezas: 5 },
   { id: 'solida', nombre: 'casa de un piso arreglada por el dueño', pend: 0.45, tira: 0, muros: c('dcd6c4', 'd0a95c', 'a8583f', '93b0bd', 'c8c3b4', 'b98d76', '9fae86'), acabado: 0, zocalo: [0.5, 2], vano: [2.9, 0.75, 1.15, 2.2], marco: 2, hojas: 3, rejas: 0.8, techo: 1, puerta: 0, piezas: 1 },
   { id: 'villa2000', nombre: 'pareada de villa de los 2000', pend: 0.8, tira: 5.6, muros: c('e4d8bc', 'b55f48', 'cdb081', 'f0ebdd', '9d5442', 'c3c6c0', 'd99f70'), acabado: 0, zocalo: [0.95, 2], vano: [2.8, 0.7, 1.1, 2.2], marco: 3, hojas: 2, rejas: 0.55, techo: 3, puerta: 0, piezas: 1 },
+  // El sector de la historia (Lo Espejo, Pedro Aguirre Cerda y San Miguel): los colores van en la proporción contada en 76 fachadas de fotos
+  // de Mapillary (CC BY-SA 4.0): rojo colonial, blanco, crema, ocre, café y gris en `pob`; celeste, rosado y verde en `pobc`.
+  { id: 'pob', nombre: 'casa de población', pend: 0.42, tira: 0, muros: c('7e463e', 'd9d5c9', 'd2c29a', '8a5042', 'bda05e', '6f4d3e', 'a3a198'), acabado: 0, zocalo: [0.5, 0], vano: [2.6, 0.62, 1.15, 2.2], marco: 1, hojas: 3, rejas: 0.9, techo: 1, piso2: 0, puerta: 0, piezas: 1 },
+  { id: 'pobc', nombre: 'casa de población, pintada de color', pend: 0.42, tira: 0, muros: c('8fa9b5', 'c79a8e', '7f9482', 'a66a4c', 'd9d5c9', '4f6a66', 'bfae93'), acabado: 0, zocalo: [0.5, 0], vano: [2.6, 0.62, 1.15, 2.2], marco: 1, hojas: 3, rejas: 0.9, techo: 2, piso2: 0, puerta: 0, piezas: 1 },
+  { id: 'tabla', nombre: 'casa de madera', pend: 0.5, tira: 0, muros: c('7d6a56', 'a0958a', '6b4434', '93a0a0', 'b9ac90', '5f5850', '8a7550'), acabado: 4, zocalo: [0.2, 0], vano: [2.4, 0.5, 1.1, 2.1], marco: 0, hojas: 2, rejas: 0.7, techo: 1, piso2: 0, puerta: 0, piezas: 0 },
 ];
 
 // Qué tipo va dónde. Primero la comuna (grupo), después el año del barrio (clase del SII), si está pegada, los pisos y el tamaño.
@@ -73,3 +78,10 @@ export const POR_EPOCA = {
   40: { p1: { bungalow: 40, dfl2: 40, corvi: 20 }, p2: { chalet: 35, dfl2: 35, inglesa: 30 }, s1: { bungalow: 60, dfl2: 40 }, s2: { chalet: 45, inglesa: 25, dfl2: 30 } },
 };
 export const GRANDES = ['inglesa', 'chalet', 'mediterranea', 'condominio', 'chilena']; // no caben en huellas de menos de 55 m2
+// Donde transcurre la historia [x0, z0, x1, z1] la comuna no manda (San Miguel aquí no es de adobe): población de los 50 a los 70.
+// Las de 1980 en adelante (clases 1 y 2) y las de adobe (5) siguen con su regla; la 8 es de madera.
+export const SECTOR = [9300, 48700, 13300, 52300];
+export const POR_SECTOR = {
+  0: { p1: { pob: 62, pobc: 26, solida: 12 }, p2: { pob: 60, pobc: 25, auto: 15 }, s1: { pob: 60, pobc: 25, solida: 15 }, s2: { pob: 58, pobc: 22, auto: 20 } },
+  8: { p1: { tabla: 75, pob: 25 }, p2: { tabla: 65, auto: 35 }, s1: { tabla: 75, pob: 25 }, s2: { tabla: 65, auto: 35 } },
+};

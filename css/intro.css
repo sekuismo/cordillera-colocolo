@@ -2,6 +2,7 @@
 #cine { position: fixed; inset: 0; z-index: 20; overflow: hidden; background: transparent; cursor: none; color: #fff; }
 #cine.mueve { cursor: default; } #cine[hidden] { display: none; }
 #cine::before, #cine::after { content: ""; position: absolute; left: 0; right: 0; height: max(6vh, calc((100vh - 100vw / 2.39) / 2)); background: #000; } #cine::before { top: 0; } #cine::after { bottom: 0; }
+#cine-antes { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; } /* la toma anterior, mientras se funde con la que entra */
 #cine-negro { position: absolute; inset: 0; background: #000; }
 #cine-sombra { position: absolute; inset: 0; opacity: 0; background: linear-gradient(transparent 45%, rgba(5, 8, 12, .62) 92%); } #cine .centro ~ #cine-sombra { background: radial-gradient(closest-side, rgba(5, 8, 12, .5), transparent); }
 #cine-titulo { position: absolute; z-index: 1; left: calc(6vw + var(--sal)); right: calc(6vw + var(--sar)); bottom: 14vh; opacity: 0; text-transform: uppercase; font: 800 min(13vw, 24vh)/.86 var(--titulo); text-shadow: 0 2px 30px rgba(0, 0, 0, .45); transform-origin: 0 100%; will-change: transform, opacity; }

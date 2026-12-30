@@ -76,6 +76,7 @@ void main() {
     float grano = (ruido(xz * 9.0) - 0.5) * (1.0 - smoothstep(0.04, 0.12, px)) + (ruido(xz * 2.3) - 0.5) * cerca * 0.6 + (ruido(xz * 0.21) - 0.5) * 0.4;
     if (s < 0.5) { float mata = ruido(xz * 1.7), seco = smoothstep(0.35, 0.75, ruido(xz * 0.37) + 0.3 * (mata - 0.5)); col = mix(mix(vec3(0.030, 0.055, 0.015), vec3(0.062, 0.090, 0.028), mata), vec3(0.115, 0.100, 0.048), seco * 0.55) * (1.0 + 0.9 * grano); }
     else if (s < 1.5) col = vec3(0.116, 0.105, 0.078) * (1.0 + 0.8 * grano);
+    else if (s > 2.5) col = vec3(0.075, 0.074, 0.072) * (1.0 + 0.5 * grano); // pavimento
     else col = vec3(0.20, 0.13, 0.07) * (1.0 + 0.6 * grano + 0.5 * (ruido(xz * 34.0) - 0.5) * (1.0 - smoothstep(0.012, 0.035, px)));
     N = vec3(0.0, 1.0, 0.0);
   } else if (m == ${HOJAS}) {

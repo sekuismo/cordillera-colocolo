@@ -95,6 +95,13 @@ void main() {
       vec3 p = r < 0.18 ? vec3(0.45, 0.04, 0.02) : r < 0.36 ? vec3(0.01, 0.1, 0.35) : r < 0.52 ? vec3(0.75, 0.45, 0.01) : r < 0.66 ? vec3(0.02, 0.22, 0.07) : r < 0.78 ? vec3(0.02, 0.3, 0.42) : col;
       col = mix(col, p, banda(0.2, 1.95, v, av));
       col = mix(col, ac, smoothstep(2.15 - av, 2.15 + av, v));
+    } else if (est == 14) { // muro pintado y rayado: letras infladas con contorno, de a un paño cada 4,2 m
+      float s = floor(u / 4.2), fu = mod(u, 4.2), r = azar(vec2(s, 3.0)), r2 = azar(vec2(s, 9.0)), fv = clamp(v, 0.0, 2.2);
+      float f = sin(u * 2.9 + sin(fv * 3.6 + s * 2.1) * 1.4 + s) + 0.75 * sin(fv * 4.4 + sin(u * 1.7 + s) * 1.6), borde = 1.0 - smoothstep(0.10, 0.10 + 6.0 * max(au, av) + 0.05, abs(f - 0.15));
+      float zona = banda(0.12, 4.08, fu, au) * banda(0.18, 1.55 + 0.4 * r2, fv, av) * step(r, 0.74);
+      vec3 fondo = r < 0.2 ? vec3(0.03, 0.03, 0.035) : r < 0.36 ? vec3(0.22, 0.035, 0.03) : r < 0.5 ? vec3(0.05, 0.10, 0.20) : col * 0.8, letra = r2 < 0.5 ? vec3(0.50, 0.50, 0.48) : r2 < 0.75 ? vec3(0.13, 0.27, 0.33) : vec3(0.36, 0.20, 0.20);
+      col = mix(col, mix(mix(fondo, letra, step(0.15, f)), vec3(0.02), borde), zona * 0.92);
+      col *= 0.78 + 0.22 * smoothstep(0.0, 0.4, v);
     } else if (est == 13) { // nave de ladrillo: ventanales altos con arco
       col *= mix(1.0, 0.72 + 0.5 * step(0.14, fract(v / 0.085)), cerca) * (0.93 + 0.14 * azar(floor(vec2(u / 0.3 + step(0.5, fract(v / 0.17)) * 0.5, v / 0.085))) * cerca);
       float c = abs(fx - bw * 0.5), arco = 3.3 + sqrt(max(0.0, 0.25 - c * c));

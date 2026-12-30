@@ -15,7 +15,7 @@ export const MARCA_TERRENO = /* glsl */ `
     if (tie > 0.5 && road < 0.4 && length(vRel) < 25.0) gl_FragColor.rgb = vec3(1.0, 0.0, 1.0); }`;
 
 // Zonas a grandes rasgos, en metros del mundo. Donde la tierra es real (La Pintana, Lo Espejo, Bajos de Mena) no se toca nada.
-const REAL = [[12900, 55900, 17500, 60900], [8200, 50000, 12000, 53800], [6800, 51500, 10200, 55500], [16900, 61600, 20000, 64400]]; // x0, z0, x1, z1
+const REAL = [[12900, 55900, 17500, 60900], [8200, 50000, 12000, 53800], [11200, 48800, 13100, 51500], [6800, 51500, 10200, 55500], [16900, 61600, 20000, 64400]]; // x0, z0, x1, z1
 const ORIENTE = [16200, 0, 32000, 47200];
 const en = (x, z, [a, b, c, d]) => x > a && z > b && x < c && z < d;
 export const zona = (x, z) => (REAL.some((r) => en(x, z, r)) ? 'real' : en(x, z, ORIENTE) ? 'oriente' : 'resto');
@@ -77,6 +77,7 @@ export const VEREDA_GLSL = /* glsl */ `
     float junta = (1.0 - smoothstep(ancho / pano, ancho / pano + max(f.x, f.y), min(g.x, g.y))) * lejos * (1.0 - bandejon);
     vec3 base = mix(vec3(0.135, 0.128, 0.116), vec3(0.150, 0.138, 0.118), ruido(vXZ * 0.031));
     if (centro > 0.5) base = vec3(0.152, 0.146, 0.138);
+    base *= 1.0 + 0.3 * step(9300.0, vXZ.x) * step(48700.0, vXZ.y) * step(vXZ.x, 13300.0) * step(vXZ.y, 52300.0); // sector de la historia: hormigón claro, según fotos
     alb = base * (1.0 + 0.34 * cuadra + 0.3 * mancha + 0.28 * grano) * (1.0 + (antiguo > 0.5 ? 0.2 : 0.09) * (azar(floor(p)) - 0.5) * (1.0 - bandejon) * lejos) * (1.0 - 0.3 * junta);
     vec2 rep = floor(vEje / vec2(2.4, 1.2)); float r = azar(rep + floor(vXZ / 90.0) * 7.0);
     if (r > 0.93 && bandejon < 0.5) alb = mix(alb, r > 0.965 ? vec3(0.085, 0.083, 0.078) : vec3(0.205, 0.196, 0.178), 0.65 * (1.0 - smoothstep(0.5, 2.0, max(f.x, f.y) * pano))); // paño reparado

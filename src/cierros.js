@@ -5,6 +5,7 @@
 // ni donde pasa otra calle. Lo que choca (choque, barre) son los mismos paños que se dibujan.
 import { tonoCierro } from './cierros_color.js';
 import { cierroVisto } from './cierros_vistos.js';
+import { SECTOR } from './casas_fichas.js';
 import { menosDe } from './dist.js';
 
 export const MODULO = 2.6, RETIRO = 2.6; // m: módulo entre pilares; de la calzada a la línea de propiedad, pasada la berma (carve.js). Con veredas, mover() la lleva al fondo
@@ -27,8 +28,12 @@ const TODO = [0, 0, 0, 55, 11, 26], TABLAS = 0.04; // el resto, con lo leído en
 // La mayoría de las rejas no deja ver: llevan plancha, lamas o malla detrás de los barrotes. Solo donde el cierro no se vio en foto.
 const TAPADA = 0.7, TAPADA_BAJO = 0.3, TABLAS_TODO = 0.13, SETOS = 0.07;
 export const alto = (v) => (v >= 9.5 ? 1.65 : v >= 9 ? 1.05 : Math.floor(v) === 7 ? 1.12 : v >= 1 && v < 2 ? 2.15 : 1.95) + 0.1 * ((v % 1) * 3.7 % 1); // m, igual que en el dibujo; 7 es cerco de alambre bajo y 9, pirca, baja o alta (borde.js)
+// El sector de la historia, con lo leído en 152 cierros de sus calles (30-12-2026): portones y tablas en un tercio, rejas, muros bajos con reja y
+// muros. TONOS_S: color de rejas y de tablas en la misma proporción (hasta, tono): negro, gris, blanco y café; y café rojizo, negro y café.
+const HISTORIA = [0, 0, 0, 37, 38, 20], TABLAS_S = 0.336, SETOS_S = 0.04, TAPADA_S = 0.35, enSector = (x, z) => x > SECTOR[0] && z > SECTOR[1] && x < SECTOR[2] && z < SECTOR[3];
+const TONOS_S = { fierro: [[0.55, 0.35], [0.68, 0.77], [0.91, 0.93], [1, 0.97]], tabla: [[0.4, 1.04], [0.7, 1.03], [1, 0.25]] };
 function mezcla(x, z, u) {
-  const m = VISTO.find((q) => Math.hypot(x - q[0], z - q[1]) < q[2]) || TODO, t = m === TODO ? TABLAS_TODO : TABLAS, s = m === TODO ? SETOS : 0;
+  const aqui = enSector(x, z), m = aqui ? HISTORIA : VISTO.find((q) => Math.hypot(x - q[0], z - q[1]) < q[2]) || TODO, t = aqui ? TABLAS_S : m === TODO ? TABLAS_TODO : TABLAS, s = aqui ? SETOS_S : m === TODO ? SETOS : 0;
   if (u < t) return TABLA; if (u < t + s) return SETO;
   const k = (u - t - s) / (1 - t - s) * (m[3] + m[4] + m[5]);
   return k < m[3] ? REJA : k < m[3] + m[4] ? MURO_REJA : MURO;
@@ -109,11 +114,13 @@ export function cuadra({ t, lado, casas }, calles, pon) {
   for (let i = 0; i < n;) {
     const h = dueno[i]; if (!h) { i++; continue; } mirado = !!cierroVisto(h.x / 4, h.z / 4);
     let j = i; while (j < n && dueno[j] === h) j++;
-    const r = (k) => azar(h.x, h.z, k), e = r(42) < 0.55 ? deCuadra : r(43), visto = h.cierre && h.cierre !== 'seto' && tonoCierro(h.x / 4, h.z / 4), m = j - i;
-    let v = h.cierre === 'pirca' ? 0.5 + r(44) * 0.49 : visto > 1 ? 0.998 + (visto * 100 - 100.5) * 0.0005 : visto ? (Math.floor(r(44) * 7) + visto) / 7.31 : r(44) * 0.998; // props.js saca el color de fract(v * 7.31)
+    const r = (k) => azar(h.x, h.z, k), e = r(42) < 0.55 ? deCuadra : r(43), m = j - i, aqui = enSector(t.x0, t.z0);
     const estilo = ESTILO[h.cierre] ?? (h.tapa ? MURO : mezcla(t.x0, t.z0, e));
+    let visto = h.cierre && h.cierre !== 'seto' && tonoCierro(h.x / 4, h.z / 4);
+    if (aqui && !visto && estilo !== MURO && estilo !== SETO) { const u = r(51); visto = TONOS_S[estilo === TABLA ? 'tabla' : 'fierro'].find((q) => u < q[0])[1]; }
+    let v = h.cierre === 'pirca' ? 0.5 + r(44) * 0.49 : visto > 1 ? 0.998 + (visto * 100 - 100.5) * 0.0005 : visto ? (Math.floor(r(44) * 7) + visto) / 7.31 : r(44) * 0.998; // props.js saca el color de fract(v * 7.31)
     if ((estilo === REJA || estilo === MURO_REJA) && v < 0.998) { // la segunda mitad de cada 1/500 de la semilla dice que va tapada (props.js y sombras.js)
-      const tapada = !h.cierre && (r(47) < 0.55 ? azar(Math.round(t.x0 / 90), Math.round(t.z0 / 90), 48) : r(49)) < (estilo === REJA ? TAPADA : TAPADA_BAJO);
+      const tapada = !h.cierre && (r(47) < 0.55 ? azar(Math.round(t.x0 / 90), Math.round(t.z0 / 90), 48) : r(49)) < (aqui ? TAPADA_S : estilo === REJA ? TAPADA : TAPADA_BAJO);
       v = (Math.min(498, Math.round(v * 500 - 0.25)) + (tapada ? 0.75 : 0.25)) / 500;
     }
     // El portón va hacia un costado del frente, con la puerta de calle al lado; una casa tapada o un paño suelto no llevan.

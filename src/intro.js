@@ -1,48 +1,79 @@
-// La introducción: una cinemática de Santiago cortada en los golpes de una canción (intro_guion.js). Se ve sola la primera vez
+// La introducción: una cinemática de Santiago montada sobre una canción (intro_guion.js): la ciudad, su gente, Juan Chelo y Josefina. Se ve sola la primera vez
 // que se aprieta Jugar o Modo historia, porque los navegadores no dejan sonar nada antes de un clic, y después desde el menú.
 // El reloj es el de la canción: si el equipo se atrasa se pierden cuadros, no el calce. Sin canción, manda el tiempo del juego.
 // Antes de partir se arma todo en negro (_ensaya): el mapa de los sectores, sus casas y árboles, y una pasada por cada toma, para que
 // en cámara no aparezca nada de golpe.
 // Mientras corre, main.js no mueve al animal: aquí se pone la cámara, y player.x/z dice alrededor de dónde cargar la ciudad.
 import * as THREE from 'three';
-import { TOMAS, CORTES, GOLPES, FIN, PISTA, EPOCA, FONDO, ZONAS, SECTORES } from './intro_guion.js';
+import { TOMAS, CORTES, FIN, PISTA, EPOCA, FONDO, FUNDE, ZONAS, SECTORES } from './intro_guion.js';
+import { Personaje } from './personaje.js';
+import { Bici, cosa, material } from './historia_cosas.js';
 import { turno } from './turno.js';
 
 const $ = (s) => document.querySelector(s), RAD = Math.PI / 180;
 const lerp = (a, b, k) => a + (b - a) * k, suave = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const HTML = `<div id="cine" role="dialog" aria-label="Introducción" hidden><div id="cine-negro"></div><div id="cine-titulo" aria-live="polite"></div><div id="cine-carga" hidden><i></i></div><div id="cine-sombra"></div><button id="cine-salta">Saltar</button></div>`;
+const HTML = `<div id="cine" role="dialog" aria-label="Introducción" hidden><canvas id="cine-antes" width="16" height="9"></canvas><div id="cine-negro"></div><div id="cine-titulo" aria-live="polite"></div><div id="cine-carga" hidden><i></i></div><div id="cine-sombra"></div><button id="cine-salta">Saltar</button></div>`;
 
 export class Intro {
   constructor(j) {
-    Object.assign(this, j); // player, env, zones, props, hf, camera, audio, manifest, pone, prepara, input, renderer, speedfx, sat, roadside, ocupado
+    Object.assign(this, j); // player, env, zones, props, hf, camera, audio, manifest, pone, prepara, input, renderer, speedfx, sat, roadside, ocupado, scene, vida, shadows
     this.activa = false; this.t = 0; this.i = -1; this.conAnimal = false; this.tope = 60000; this.tallados = new Map(); this.corte = 0;
     const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('../css/intro.css', import.meta.url).href; document.head.appendChild(css); this.css = new Promise((r) => { css.onload = css.onerror = r; });
-    document.body.insertAdjacentHTML('beforeend', HTML); this.el = $('#cine'); this.negro = $('#cine-negro'); this.letra = $('#cine-titulo'); this.carga = $('#cine-carga'); this.sombra = $('#cine-sombra');
+    document.body.insertAdjacentHTML('beforeend', HTML); this.el = $('#cine'); this.negro = $('#cine-negro'); this.letra = $('#cine-titulo'); this.carga = $('#cine-carga'); this.sombra = $('#cine-sombra'); this.previa = $('#cine-antes'); this.lienzo = this.previa.getContext('2d', { alpha: false }); this.cuerpos = {};
     $('#cine-salta').addEventListener('click', () => this.salta());
     this.el.addEventListener('pointermove', () => { this.el.classList.add('mueve'); clearTimeout(this._tm); this._tm = setTimeout(() => this.el.classList.remove('mueve'), 1500); });
     addEventListener('keydown', (e) => { // en captura: ningún atajo del juego debe enterarse
       if (!this.activa || e.ctrlKey || e.metaKey || e.altKey || e.code === 'Tab') return;
       e.stopImmediatePropagation(); e.preventDefault(); if (!e.repeat && ['Escape', 'Enter', 'Space'].includes(e.code)) this.salta();
     }, true);
-    this.expo = this.renderer.toneMappingExposure; this.tomas = TOMAS.map((t, i) => this._toma(t, CORTES[i], CORTES[i + 1]));
+    this.tomas = TOMAS.map((t, i) => this._toma(t, CORTES[i], CORTES[i + 1]));
     this._v = new THREE.Vector3(); this._n = new THREE.Vector3(0, 1, 0);
   }
-  // Una toma con sus alturas (sobre el suelo de cada punto) y los golpes que le tocan.
+  _piso(x, z) { return Math.max(this.hf.height(x, z), this.props.veredas?.cota(x, z) ?? -Infinity); }
+
+  // --- Juan Chelo y Josefina, con los mismos cuerpos del modo historia
+  _llama() {
+    if (this.reparto) return this.reparto; const { env, vida } = this;
+    this.reparto = Promise.all([...new Set(TOMAS.flatMap((t) => (t.quienes || []).map((q) => q.id)))].map((id) => {
+      const c = new Personaje({ quien: id, env: env.uniforms, uNoche: vida.uNoche, suelo: (x, z) => this._piso(x, z), liviano: vida.viva?.liviano }); c.root.visible = false;
+      return c.carga().then(() => { this.cuerpos[id] = c; this.scene.add(c.root); }, (e) => console.warn('[intro] el cuerpo de ' + id, e)); // sin su cuerpo, la toma queda con el puro lugar
+    }));
+    const luz = { env: env.uniforms, shadowTex: this.shadows.tex, manifest: this.manifest }; this.bici = new Bici(luz); this.banca = cosa('banca', material(luz)); for (const m of [this.bici.root, this.banca]) { m.visible = false; this.scene.add(m); }
+    return this.reparto;
+  }
+  _guarda() { for (const c of Object.values(this.cuerpos)) c.root.visible = false; if (this.bici) this.bici.root.visible = this.banca.visible = false; }
+  _actua(T, kt) { // cada uno en su lugar de la toma: el paso sale de lo que avanzan
+    this._guarda(); if (!T.quienes) return; const dt = Math.max(0, Math.min(0.1, this.t - (this.tA ?? this.t))); this.tA = this.t;
+    if (T.banca) { const [x, z] = T.banca; this.banca.position.set(x, this._piso(x, z), z); this.banca.rotation.set(0, T.quienes[0].yaw * RAD, 0); this.banca.visible = true; }
+    for (const q of T.quienes) {
+      const c = this.cuerpos[q.id]; if (!c) continue; const D = T.fin - T.ini, dx = q.a ? q.a[0] - q.de[0] : 0, dz = q.a ? q.a[1] - q.de[1] : 0, x = q.a ? q.de[0] + dx * kt : q.p[0], z = q.a ? q.de[1] + dz * kt : q.p[1], yaw = q.a ? Math.atan2(dx, dz) : q.yaw * RAD, v = q.a ? Math.hypot(dx, dz) / D : 0, y = this._piso(x, z);
+      const e = { x, y, z, yaw, v, sol: this.vida._sol(x, y + 1, z), visible: true, sentado: !!q.sentado, conversa: !!q.conversa, habla: !!q.habla }; c.viste(0, !q.sentado);
+      if (q.bici) { const s = Math.sin(yaw) * 0.5, w = Math.cos(yaw) * 0.5, pend = Math.atan2(this._piso(x + s, z + w) - this._piso(x - s, z - w), 1); this.bici.anda(dt, x, y, z, yaw, v, true, 0, pend); this.bici.root.visible = true; e.bici = { pedal: this.bici.pedal, pend, inclina: 0, partes: this.bici.root.children }; }
+      if (this.nueva) for (let n = 0; n < 20; n++) c.paso(0.05, e); c.paso(dt, e); // al entrar ya viene andando
+    }
+    this.nueva = false;
+  }
+
+  // --- el fundido: justo antes de cambiar de toma se guarda la imagen, y encima de la nueva se va apagando
+  retrata() { // la llama main.js apenas dibuja el cuadro
+    if (!this.activa || !this.parte || this.i >= this.tomas.length - 1 || CORTES[this.i + 1] - this.t > 0.12) return;
+    const c = this.renderer.domElement, w = Math.min(1280, c.width), h = Math.round((w * c.height) / c.width), L = this.previa; if (L.width !== w || L.height !== h) { L.width = w; L.height = h; }
+    this.lienzo.drawImage(c, 0, 0, w, h); this.guardada = this.i;
+  }
+  // Una toma con sus alturas (sobre el suelo de cada punto).
   _toma(t, ini, fin) {
-    const P = ([x, z, h]) => new THREE.Vector3(x, this.hf.base(x, z) + h, z), [cx, cz] = SECTORES[t.s], golpes = GOLPES.filter((g) => g[0] > ini - 0.02 && g[0] < fin - 0.02), T = { ...t, ini, fin, golpes, centro: { x: cx, z: cz }, arriba: !t.animal && (t.gira ? Math.min(...t.gira.h) : Math.min(t.de[2], t.a[2])) >= 100 };
+    const P = ([x, z, h]) => new THREE.Vector3(x, this.hf.base(x, z) + h, z), [cx, cz] = SECTORES[t.s], T = { ...t, ini, fin, centro: { x: cx, z: cz }, arriba: !t.animal && !t.quienes && (t.gira ? Math.min(...t.gira.h) : Math.min(t.de[2], t.a[2])) >= 100 };
     if (t.animal?.camina) { const [q0, q1] = t.animal.camina, L = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]); return { ...T, q0, q1, L, f: [(q1[0] - q0[0]) / L, (q1[1] - q0[1]) / L] }; }
+    if (t.sigue) { const { de: q0, a: q1 } = t.quienes[0], L = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]); return { ...T, q0, q1, L, f: [(q1[0] - q0[0]) / L, (q1[1] - q0[1]) / L] }; }
     if (t.gira) { const [x, z] = t.gira.c; return { ...T, c: P([x, z, 0]) }; }
     const ve = Array.isArray(t.ve[0]) ? t.ve.map(P) : [P(t.ve), P(t.ve)]; return { ...T, p0: P(t.de), p1: P(t.a), v0: ve[0], v1: ve[1] };
   }
-  // Cuánto del camino lleva la cámara (0 a 1) a los t segundos: en cada golpe da un empujón y después se frena; en las subidas acelera.
-  _avance(T, t) {
-    const D = T.fin - T.ini, k = Math.min(1, Math.max(0, (t - T.ini) / D)); if (T.sube) return 0.25 * k + 0.75 * k ** 2.6; if (T.calma) return k;
-    const a = 0.2, suma = (h) => T.golpes.reduce((s, [g, f]) => s + (h > g ? f * a * 2.2 * (1 - Math.exp(-(h - g) / a)) : 0), h - T.ini); return suma(Math.max(t, T.ini)) / (T.total ||= suma(T.fin));
-  }
+  // Cuánto del camino lleva la cámara (0 a 1) a los t segundos: a paso parejo, porque las tomas se funden; en la subida acelera.
+  _avance(T, t) { const k = Math.min(1, Math.max(0, (t - T.ini) / (T.fin - T.ini))); return T.sube ? 0.35 * k + 0.65 * k ** 2.2 : k; }
   // Dónde está la cámara y a dónde mira en la parte k (0 a 1) de una toma.
   _pose(T, k, pos, ve) {
     if (T.q0) {
-      const s = T.animal.sigue, [fx, fz] = T.f, x = lerp(T.q0[0], T.q1[0], k), z = lerp(T.q0[1], T.q1[1], k), y = this.hf.height(x, z), b = lerp(s.atras[0], s.atras[1], k), l = lerp(s.lado[0], s.lado[1], k);
+      const s = T.sigue || T.animal.sigue, [fx, fz] = T.f, x = lerp(T.q0[0], T.q1[0], k), z = lerp(T.q0[1], T.q1[1], k), y = this._piso(x, z), b = lerp(s.atras[0], s.atras[1], k), l = lerp(s.lado[0], s.lado[1], k);
       pos.set(x - fx * b - fz * l, y + lerp(s.alto[0], s.alto[1], k), z - fz * b + fx * l); ve.set(x + fx * s.ve[0], y + s.ve[1], z + fz * s.ve[0]); pos.y = Math.max(pos.y, this.hf.height(pos.x, pos.z) + 0.25); return;
     }
     if (T.gira) {
@@ -104,12 +135,12 @@ export class Intro {
     for (const T of this.tomas) if (T.animal) this.prepara(T.animal.id);
     this.carga.hidden = false; this.ensayo = this._ensaya(); this._mapa(true); turno.apuro = 12; this.props.prisa = 80; this.roadside.guarda = true; this.satOn = !!this.sat?.on; this.sat?.setEnabled(false); // la foto fina llega de a pedazos por internet: aquí basta la propia
     audio.fondo(0);
-    this._cancion();
+    this._cancion(); this.listos = false; this._llama().finally(() => { this.listos = true; });
     return new Promise((r) => { this.lista = r; if (!this.activa) r(); });
   }
   salta() { if (this.activa) this._termina(); }
   _termina() {
-    const { player: p, env, audio, antes: a } = this; this.activa = false; this._calla(0.5); audio.sinMusica = false; audio.fondo(1); turno.apuro = 0; this.carga.hidden = true; this.renderer.toneMappingExposure = this.expo; this.speedfx.golpe = 0;
+    const { player: p, env, audio, antes: a } = this; this.activa = false; this.vida.group.visible = this.vida.activa !== false; this._calla(0.5); this._guarda(); this.previa.style.opacity = 0; audio.sinMusica = false; audio.fondo(1); turno.apuro = 0; this.carga.hidden = true; 
     try { localStorage.setItem('cordillera:intro:v1', '1'); } catch { /* sin almacenamiento */ }
     this.negro.style.opacity = 1; this.letra.style.opacity = this.sombra.style.opacity = 0; $('#cine-salta').hidden = true;
     this.pone(null, a.animal); p.teleport(a.x, a.z, a.yaw); p.camDist = a.dist; p.camPitch = a.pitch; p.vx = p.vy = p.vz = p.speed = 0;
@@ -144,7 +175,7 @@ export class Intro {
   // --- cada cuadro. dt: segundos de verdad (sin el tope de main.js), para no atrasarse en un equipo lento.
   mueve(dt) {
     if (!this.parte) { // en negro hasta que todo está puesto, a lo más `tope` ms
-      if (performance.now() - this.t0 < this.tope && (!this.ensayo.next().done || (!this.buf && !this.sinCancion))) return;
+      if (performance.now() - this.t0 < this.tope && (!this.ensayo.next().done || !this.listos || (!this.buf && !this.sinCancion))) return;
       this.parte = true; this.t = 0; this.i = -1; this.carga.hidden = true; turno.apuro = 0; this.audio.fondo(FONDO); this._suena(); this._entra(0); this._cuadro(); return;
     }
     this._reloj(Math.min(dt, 0.5)); if (this.t >= this.fin) return this._termina();
@@ -153,9 +184,9 @@ export class Intro {
     if (this.input._pad?.()?.buttons.some((b, n) => (n < 2 || n === 9) && b.pressed)) this.salta(); // A, B o Start
   }
   _donde(c) { const p = this.player; p.x = c.x; p.z = c.z; p.y = this.hf.height(p.x, p.z); }
-  _pon(i) { const T = this.tomas[(this.i = i)], a = T.animal; this.gente = !!T.gente; this.alto = T.arriba; this.conAnimal = !!a; if (a) this.pone(null, a.id); this.horaT = 0; this.props.centro = T.centro; }
+  _pon(i) { const T = this.tomas[(this.i = i)], a = T.animal; this.nueva = true; this.tA = undefined; this.vida.group.visible = this.gente = !!T.gente; /* sin gente nadie la mueve, y quedaba flotando delante de la cámara */ this.alto = T.arriba; this.conAnimal = !!a; if (a) this.pone(null, a.id); this.horaT = 0; this.props.centro = T.centro; }
   _entra(i) {
-    this._pon(i); this.props.prisa = 1000; this.corte = 160; // en el cuadro del corte se cambia de sector entero: ya está todo calculado
+    this.funde = this.parte && this.guardada === i - 1 ? CORTES[i] : -9; this.guardada = -1; this._pon(i); this.props.prisa = 1000; this.corte = 160; // en el cuadro del corte se cambia de sector entero: ya está todo calculado
     const w = this.tomas[i].titulo, n = this.letra; n.textContent = ''; n.className = '';
     if (w) { if (w.s) { const s = document.createElement('small'); s.textContent = w.s; n.append(s); } for (const [k, x] of (w.centro ? w.t.split(' ') : [w.t]).entries()) { if (k) n.append(document.createElement('br')); n.append(x); } n.className = (w.centro ? 'centro enorme ' : '') + (w.centro && w.t.includes(' ') ? 'dos' : ''); }
   }
@@ -165,13 +196,11 @@ export class Intro {
   _cuadro() {
     const T = this.tomas[this.i], { camera: c, player: p, env, hf } = this, v = this._v, dura = T.fin - T.ini, s = this.t - T.ini, k = this._avance(T, this.t), kt = s / dura;
     this._pose(T, k, c.position, v); c.up.set(0, 1, 0); c.lookAt(v); if (T.rueda) c.rotateZ(lerp(T.rueda[0], T.rueda[1], suave(0, 1, k)) * RAD);
-    // El golpe: la imagen se cierra y tirita apenas, los bordes se estiran y la luz sube un instante. `g` parte en la fuerza y se apaga solo.
-    let g = 0, cae = 0; if (!T.calma) for (const [h, f] of T.golpes) if (this.t >= h) { const e = f * Math.exp(-(this.t - h) / 0.13); g = Math.max(g, e); if (f > 1.5) cae = Math.exp(-(this.t - h) / 0.28); }
-    const tirita = 0.0022 * g; c.rotateX(tirita * Math.sin(this.t * 71)); c.rotateY(tirita * Math.sin(this.t * 57 + 1)); c.rotateX(0.0007 * Math.sin(this.t * 1.7)); c.rotateY(0.0009 * Math.sin(this.t * 1.1 + 2));
-    this.speedfx.golpe = this.parte ? Math.min(1.1, 0.13 * g + 0.5 * cae + (T.sube ? 0.55 * kt ** 3 : 0)) : 0; this.renderer.toneMappingExposure = this.expo * (1 + 0.07 * g + 0.75 * cae);
+    c.rotateX(0.0007 * Math.sin(this.t * 1.7)); c.rotateY(0.0009 * Math.sin(this.t * 1.1 + 2)); this.speedfx.golpe = 0; // apenas un pulso, como cámara en mano
     // En pantallas angostas se abre el ángulo, para que quepa casi lo mismo de ancho.
-    const f = lerp(T.fov[0], T.fov[1], k) * (1 - 0.035 * Math.min(1, g)), fov = Math.min(80, Math.max(f, (2 * Math.atan((Math.tan((f * RAD) / 2) * 1.25) / c.aspect)) / RAD)); if (Math.abs(c.fov - fov) > 0.01) { c.fov = fov; c.updateProjectionMatrix(); } c.updateMatrixWorld();
+    const f = lerp(T.fov[0], T.fov[1], k), fov = Math.min(80, Math.max(f, (2 * Math.atan((Math.tan((f * RAD) / 2) * 1.25) / c.aspect)) / RAD)); if (Math.abs(c.fov - fov) > 0.01) { c.fov = fov; c.updateProjectionMatrix(); } c.updateMatrixWorld();
     if ((this.horaT -= 1) <= 0) { this.horaT = 8; env.setHour(lerp(T.hora[0], T.hora[1], kt)); }
+    this._actua(T, kt); const F = this.parte ? 1 - suave(0, FUNDE, this.t - this.funde) : 0; this.previa.style.opacity = F.toFixed(3);
     // El animal, o solo el sector alrededor del cual se dibuja.
     const a = T.animal; p.vx = p.vy = p.vz = p.speed = 0; p.grounded = true; p.flying = false; p.normal.copy(this._n);
     if (a?.delante) { // vuela delante de la cámara
@@ -181,11 +210,11 @@ export class Intro {
       const { q0, q1, L } = T; p.x = lerp(q0[0], q1[0], k); p.z = lerp(q0[1], q1[1], k); p.y = hf.height(p.x, p.z); p.heading = Math.atan2(q1[0] - q0[0], q1[1] - q0[1]); p.speed = L / dura; p._turn = p.flap = 0;
       const d = 0.6; p.normal.set(hf.height(p.x - d, p.z) - hf.height(p.x + d, p.z), 2 * d, hf.height(p.x, p.z - d) - hf.height(p.x, p.z + d)).normalize();
     } else { this._donde(T.centro); p.flap = p._turn = 0; }
-    // Los cortes son secos. El telón solo se usa al partir, en los golpes solos (la imagen aparece y se apaga) y antes de los respiros.
-    const o = T.late ? suave(0.3 * dura, 0.92 * dura, s) : T.negro ? suave(dura - T.negro, dura - T.negro * 0.4, s) : 0; this.negro.style.opacity = this.parte ? o.toFixed(3) : 1;
+    // Las tomas se funden (arriba). El telón solo se usa al partir y al final.
+    const o = !this.i ? 1 - suave(0, 1.2, s) : T.negro ? suave(dura - T.negro, dura - T.negro * 0.4, s) : 0; this.negro.style.opacity = this.parte ? o.toFixed(3) : 1;
     if (this.parte && s > 0.1) this.props.prisa = 0;
     const w = T.titulo; if (!w || !this.parte) { this.letra.style.opacity = this.sombra.style.opacity = 0; return; }
-    const y = s - w.en * dura, sale = w.sale >= 1 ? 1 : 1 - suave(w.sale * dura - 0.35, w.sale * dura, s), op = suave(0, w.lento ? 1.4 : 0.09, y) * sale; // entra de golpe y después avanza apenas
-    this.letra.style.opacity = op.toFixed(3); this.sombra.style.opacity = (op * 0.8).toFixed(3); this.letra.style.transform = `scale(${(1 + 0.012 * Math.max(0, y) + (w.lento ? 0 : 0.28 * Math.exp(-Math.max(0, y) / 0.07))).toFixed(4)})`;
+    const y = s - w.en * dura, sale = w.sale >= 1 ? 1 : 1 - suave(w.sale * dura - 0.8, w.sale * dura, s), op = suave(0, w.lento ? 1.6 : 0.8, y) * sale; // aparece de a poco y avanza apenas
+    this.letra.style.opacity = op.toFixed(3); this.sombra.style.opacity = (op * 0.8).toFixed(3); this.letra.style.transform = `scale(${(1 + 0.012 * Math.max(0, y)).toFixed(4)})`;
   }
 }

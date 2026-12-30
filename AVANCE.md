@@ -45,17 +45,25 @@ Las ramas de la nube parten de la 26hl: hay que traerles `main` antes de unirlas
 
 ## Introducción
 
-Una cinemática de 1:56 sobre *Santiago Salvaje*, de Esteban Muñoz (`src/intro.js`). Sale sola la primera vez que se aprieta Jugar o Modo historia, porque los navegadores no dejan sonar nada antes de un clic; después queda en el botón Intro del menú. Se salta con el botón, Escape, Enter o espacio. `?intro=1` la muestra siempre y `?intro=0` nunca.
+Una cinemática de 69 segundos, lo que dura la canción entera, sobre *Santiago Salvaje*, de Esteban Muñoz (`src/intro.js`). Sale sola la primera vez que se aprieta Jugar o Modo historia, porque los navegadores no dejan sonar nada antes de un clic; después queda en el botón Intro del menú. Se salta con el botón, Escape, Enter o espacio. `?intro=1` la muestra siempre y `?intro=0` nunca.
 
-- **Montaje** (`src/intro_guion.js`): 59 tomas que empiezan en los golpes leídos de la onda, contados en compases. La cámara avanza a empujones con cada golpe, acelera en las subidas y se queda quieta en los respiros. Tres títulos y nada más.
-- **Canción:** dura 69 segundos; para llegar a los 2 minutos se toca con una vuelta, del compás 20 al 2. El reloj es el de la canción.
+- **Montaje** (`src/intro_guion.js`): 19 tomas contadas en compases, que se funden una en otra durante 1,1 segundos (`FUNDE`). La cámara va a paso parejo. Salen Juan Chelo en bici, Josefina, los dos caminando y conversando en la plaza (los mismos cuerpos del modo historia), y la gente del centro.
+- **Canción:** entera y una sola vez. El reloj es el de la canción.
 - **Carga:** antes de partir se arma todo detrás del telón (`_ensaya`): el mapa de los sectores, sus casas y árboles, y una pasada por cada toma. En cada corte se pone lo ya armado antes de dibujar (`alCorte` en `src/main.js`). La foto satelital fina se apaga mientras dura, porque llega de a pedazos.
 - **Sonido de fondo:** viento, pájaros, grillos y río, a un 30 % (`FONDO`).
 - **Herramientas:** `tools/intro/mira.mjs` saca fotos de cualquier toma; `tools/intro/cortes.mjs` compara cada corte con la vista ya asentada, para encontrar cosas que aparecen de golpe.
 
 ## Casas sitio por sitio
 
-Desde la `2026-12-30b`, a 320 m de los lugares de la historia las manzanas que venían como un solo techo se parten en casas (`tools/loteo/baja.py` y `loteo.py`; `?loteo=0` lo apaga). Salen 4.290 huellas y entran 19.200 casas. Es una regla sobre direcciones reales: el lugar de cada sitio es real, la casa es supuesta. Cuesta entre 8 y 14 % más de triángulos, sin más órdenes de dibujo, y llega a 5.825 casas a la vista de un tope de 6.000 (`src/props.js`): para extenderlo al resto de Santiago hay que revisar ese tope.
+Desde la `2026-12-30b`, a 320 m de los lugares de la historia las manzanas que venían como un solo techo se parten en casas (`tools/loteo/baja.py` y `loteo.py`; `?loteo=0` lo apaga). Salen 4.290 huellas y entran 19.200 casas. Es una regla sobre direcciones reales: el lugar de cada sitio es real, la casa es supuesta. Encima van tres datos:
+
+- **SII, por calle y número:** 6.480 de los 12.319 sitios llevan su época, material y pisos. A otros 2.659 se les estima la época y el material por sus vecinos (menos de 60 m, y que coincidan 7 de cada 10); los pisos nunca se estiman.
+- **Fotos libres** (`tools/loteo/fachadas.csv` → `src/fachadas_sector.js`): 174 casas leídas una a una en Mapillary, con su cierro, color y pisos.
+- **Proporciones** contadas en esas fotos para las demás casas del sector: colores de muro (`pob`, `pobc` y `tabla` en `src/casas_fichas.js`), tipos y colores de cierro (`HISTORIA` en `src/cierros.js`), y una de cada diez sin antejardín.
+- **Lugares del sector mirados en foto:** el colegio de la historia (muro celeste rayado, `GRAFITI` en `src/equipamiento_formas.js`), los blocks de Departamental con mural (`BLOCKS` en `src/muro_color.js`; el dibujo es propio, no copia los reales), la mediana con tachas amarillas (`CON_TACHAS` en `src/bordes_datos.js`), Avenida Central de hormigón (`tools/calles/hormigon_fotos.py`) y bermas de tierra (`src/shaders.js`).
+- **Falta:** el comercio y los autos estacionados de Avenida Central, los cierros detrás de bermas anchas, el adocreto frente al colegio y árboles más altos.
+
+Cuesta entre 8 y 14 % más de triángulos, sin más órdenes de dibujo, y llega a 5.825 casas a la vista de un tope de 6.000 (`src/props.js`): para extenderlo al resto de Santiago hay que revisar ese tope.
 
 ## Recomendaciones de proceso
 

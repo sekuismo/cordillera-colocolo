@@ -1,6 +1,11 @@
 // Color de muro de un edificio. Si se ve en una foto libre (muros_vistos.js), su tono; si no hay dato, uno discreto: blanco, crema, ocre
 // claro, café claro, gris o piedra. No se inventan colores fuertes. Lo usan las casas (materiales.js) y las teselas, de cerca y de lejos.
-import { VISTOS } from './muros_vistos.js';
+import { VISTOS as DE_FOTO } from './muros_vistos.js';
+import { MUROS } from './fachadas_sector.js';
+// Blocks de Departamental pintados de rojo colonial, con murales en los testeros (Museo a Cielo Abierto de San Miguel): fotos de Mapillary de 2024.
+const BLOCKS = [12710.4, 50018.4, 10, 12767.2, 50022.7, 10, 12735.6, 50026.0, 10, 12793.2, 50030.4, 10, 12812.6, 50052.6, 10, 12869.9, 50059.7, 10, 12840.7, 50060.9, 10, 12896.2, 50067.8, 10, 12917.4, 50086.2, 10, 12939.1, 50092.6, 10, 12687.8, 49996.6, 10];
+const VISTOS = [...DE_FOTO, ...MUROS, ...BLOCKS];
+export const conMural = (x, z) => { for (let i = 0; i < BLOCKS.length; i += 3) if (Math.hypot(BLOCKS[i] - x, BLOCKS[i + 1] - z) < 3) return true; return false; };
 // Cuánto aparece cada uno de esos seis tonos (los primeros de PAREDES) entre sí, en 351 fachadas anotadas en fotos de Mapillary.
 const NEUTROS = [0.488, 0.204, 0.108, 0.055, 0.086, 0.059];
 export const tonoNeutro = (u) => { let i = 0; while (i < 5 && u >= NEUTROS[i]) u -= NEUTROS[i++]; return i; };

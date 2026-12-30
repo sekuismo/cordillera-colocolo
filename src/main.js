@@ -103,7 +103,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-30h';
+const VERSION = '2026-12-30j';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -272,7 +272,7 @@ vec3 CustomToneMapping(vec3 color) {
   const epoca = zones && new URLSearchParams(location.search).get('epoca') !== '0' ? Epoca.carga(manifest) : null; // época y material de cada casa (SII, src/epoca.js); ?epoca=0 lo apaga
   if (epoca) { const poner = zones.onBin; zones.onBin = (key, d) => { const viva = zones.bins.get(key); epoca.then((e) => { props.epoca = e; return e && e.zona(key); }).then(() => { if (zones.bins.get(key) === viva) poner(key, d); }); }; } // se compara la zona que llegó, no d: un filtro anterior puede devolver un objeto nuevo
   const loteo = zones && new URLSearchParams(location.search).get('loteo') !== '0' ? Loteo.carga() : null; // manzanas fundidas, separadas por sitio (src/loteo.js); ?loteo=0 las deja como venían
-  if (loteo) { const poner = zones.onBin, suelta = zones.onDrop; zones.onBin = (key, d) => { const viva = zones.bins.get(key); loteo.then((l) => l && l.trae(key).then((b) => l.aplica(d, b))).then(() => { if (zones.bins.get(key) === viva) poner(key, d); }); }; zones.onDrop = (key, d) => { loteo.then((l) => l?.suelta(key)); suelta?.(key, d); }; }
+  if (loteo) { const poner = zones.onBin, suelta = zones.onDrop; zones.onBin = (key, d) => { const viva = zones.bins.get(key); loteo.then((l) => l && l.trae(key).then((b) => { l.aplica(d, b); return epoca && epoca.then((e) => { if (e && d.clasesLote) e.lotes.set(key, d.clasesLote); }); })).then(() => { if (zones.bins.get(key) === viva) poner(key, d); }); }; zones.onDrop = (key, d) => { loteo.then((l) => l?.suelta(key)); suelta?.(key, d); }; }
   if (zones) { const poner = zones.onBin; zones.onBin = (key, d) => { const q = aplicarParticiones(key, aplicarRecortes(key, sinFalsas(d), recortes), particiones); zones.luego(key, () => poner(key, q)); }; } // antes de los demás filtros; preBin ya corrigió los pisos
   if (poniente) poniente.engancha({ hf, Layer, overlay, props, zones, terrain, manifest }); // después de los demás preBin
   const scene = new THREE.Scene();
@@ -874,7 +874,7 @@ vec3 CustomToneMapping(vec3 color) {
     let q = null;
     if (tq && queries.length < 6) { q = gl.createQuery(); gl.beginQuery(tq.TIME_ELAPSED_EXT, q); }
     renderer.render(scene, camera);
-    speedfx.post(renderer);
+    speedfx.post(renderer); if (cine) intro.retrata();
     if (q) { gl.endQuery(tq.TIME_ELAPSED_EXT); queries.push(q); }
     while (queries.length && gl.getQueryParameter(queries[0], gl.QUERY_RESULT_AVAILABLE)) { // el resultado llega uno o dos cuadros después
       const done = queries.shift();
@@ -984,7 +984,7 @@ vec3 CustomToneMapping(vec3 color) {
   if (grande && (!navigator.connection?.saveData || new URLSearchParams(location.search).get('img') === 'xl')) detalleLejano(renderer, tex.coreAlb, new URL('../data/' + grande.file, import.meta.url), () => zones.loading.size + zones.queue.length > 0).then((ok) => { window.__juego.detalle = ok; });
   // La introducción: sola la primera vez que se entra, y con su botón del menú. Si falla, se sigue al juego.
   let viendo = false;
-  const traeIntro = () => import('./intro.js').then((m) => { intro ||= new m.Intro({ player, env, zones, props, hf, camera, audio, manifest, input, renderer, speedfx, sat, roadside, ocupado: () => carveState.busy, pone: ponPersonaje, prepara: (id) => { if (!models[id]) { models[id] = makeModel(id); models[id].root.visible = false; scene.add(models[id].root); } } }); intro.baja(); });
+  const traeIntro = () => import('./intro.js').then((m) => { intro ||= new m.Intro({ player, env, zones, props, hf, camera, audio, manifest, input, renderer, speedfx, sat, roadside, scene, vida, shadows, ocupado: () => carveState.busy, pone: ponPersonaje, prepara: (id) => { if (!models[id]) { models[id] = makeModel(id); models[id].root.visible = false; scene.add(models[id].root); } } }); intro.baja(); });
   const conIntro = async () => { // true si se vio: queda el telón puesto y hay que abrirlo
     viendo = true; audio.start();
     try {

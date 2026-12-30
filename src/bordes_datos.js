@@ -27,5 +27,15 @@ export function leer(buf, ix, iz) {
     x = (x + v.getUint16(o + n * 2 + i * 2, true)) & 65535; z = (z + v.getUint16(o + n * 4 + i * 2, true)) & 65535;
     out.push({ t: v.getUint8(o + i), p: v.getUint8(o + n + i), x: x0 + x / 8, z: z0 + z / 8, dx: v.getInt16(o + n * 6 + i * 2, true) / 8, dz: v.getInt16(o + n * 8 + i * 2, true) / 8 });
   }
-  return out;
+  return ix === 3 && iz === 12 ? tachas(out) : out;
+}
+// Donde las fotos muestran que la mediana es solo pavimento con dos filas de tachas amarillas (Departamental al oriente de los blocks de San
+// Miguel, Mapillary 2024): fuera el pasto, su solera y las barandas de encima. [x0, z0, x1, z1]
+const CON_TACHAS = [12650, 50020, 13300, 50260];
+function tachas(l) {
+  const [a, b, c, d] = CON_TACHAS, en = (q) => q.x > a && q.x < c && q.z > b && q.z < d, S = l.filter((q) => q.t === SUELO && en(q)); if (!S.length) return l;
+  const cerca = (x, z) => S.some((q) => { const L2 = q.dx * q.dx + q.dz * q.dz || 1, t = Math.max(0, Math.min(1, ((x - q.x) * q.dx + (z - q.z) * q.dz) / L2)); return Math.hypot(x - q.x - q.dx * t, z - q.z - q.dz * t) < (q.p >> 2) / 4 + 0.6; });
+  const quedan = l.filter((q) => !(en(q) && (q.t === BARANDA || q.t === SOLERA || q.t === REJA_ARBOL || q.t === SETO || q.t === NARIZ) && cerca(q.x + (q.t === REJA_ARBOL ? 0 : q.dx / 2), q.z + (q.t === REJA_ARBOL ? 0 : q.dz / 2))));
+  for (const q of S) { const L = Math.hypot(q.dx, q.dz) || 1, e = Math.min(0.7, (q.p >> 2) / 4), nx = -q.dz / L * e, nz = q.dx / L * e; q.p = (q.p & ~3) | 3; for (const s of [-1, 1]) quedan.push({ t: TACHONES, p: 0, x: q.x + nx * s, z: q.z + nz * s, dx: q.dx, dz: q.dz }); }
+  return quedan;
 }
