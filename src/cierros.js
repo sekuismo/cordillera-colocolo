@@ -169,8 +169,9 @@ export function frente(b, n, x0, z0, pon) {
 export function choque(c, p, y, r) {
   let n = null;
   for (let i = 0; i < c.length; i += 6) {
+    const ox = p[0] - c[i], oz = p[1] - c[i + 2], lejos = c[i + 4] / 2 + r + 0.01; if (ox * ox + oz * oz > lejos * lejos) continue; // no alcanza a tocarlo: ni se calcula
     if (y > c[i + 1] + 0.15 + alto(c[i + 5])) continue;
-    const co = Math.cos(c[i + 3]), si = Math.sin(c[i + 3]), ox = p[0] - c[i], oz = p[1] - c[i + 2], lx = co * ox - si * oz, lz = si * ox + co * oz, h = c[i + 4] / 2;
+    const co = Math.cos(c[i + 3]), si = Math.sin(c[i + 3]), lx = co * ox - si * oz, lz = si * ox + co * oz, h = c[i + 4] / 2;
     const ex = lx - Math.max(-h, Math.min(h, lx)), d = Math.hypot(ex, lz); if (d >= r) continue;
     const a = d > 1e-4 ? ex / d : 0, b = d > 1e-4 ? lz / d : 1, nx = co * a + si * b, nz = -si * a + co * b;
     p[0] += nx * (r - d); p[1] += nz * (r - d); n = [nx, nz];
@@ -179,7 +180,9 @@ export function choque(c, p, y, r) {
 }
 // Primer paño que cruza el trayecto (x, z) → (qx, qz): { f: fracción recorrida, nx, nz } mejor que `antes`, o `antes`.
 export function barre(c, x, z, y, qx, qz, antes) {
+  const mx = (x + qx) / 2, mz = (z + qz) / 2, medio = Math.sqrt((qx - x) * (qx - x) + (qz - z) * (qz - z)) / 2 + 0.06;
   for (let i = 0; i < c.length; i += 6) {
+    const ux = mx - c[i], uz = mz - c[i + 2], lejos = medio + c[i + 4] / 2; if (ux * ux + uz * uz > lejos * lejos) continue; // el trayecto no llega al paño
     if (y > c[i + 1] + 0.15 + alto(c[i + 5])) continue;
     const co = Math.cos(c[i + 3]), si = Math.sin(c[i + 3]), z0 = si * (x - c[i]) + co * (z - c[i + 2]), z1 = si * (qx - c[i]) + co * (qz - c[i + 2]);
     if (z0 * z1 > 0 || z0 === z1) continue;

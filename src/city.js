@@ -1,6 +1,7 @@
 // Santiago visto desde los cerros: el skyline (los edificios reales de 5 pisos o más, data/skyline.json, sobre su huella
 // real; ver tools/build_zones.mjs) y los hitos reconocibles, modelados a su tamaño real. Todo va en una sola malla estática
 // que se dibuja a cualquier distancia: desde el cerro de Ramón, la Costanera son unos 30 píxeles de alto.
+import { menosDe } from './dist.js';
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
 import { CENTROS, dibujarCentro, Solidos } from './centros_ski.js';
@@ -282,7 +283,7 @@ export class City {
         const base = planos[o + 4];
         if (planos[o] * x + planos[o + 1] * y + planos[o + 2] * z - planos[o + 3] < lejos && base < Infinity
           && (y > base + pasoY || Math.abs(planos[o + 5] - x) + Math.abs(planos[o + 6] - z) > BAJO_BASE + paso)) continue;
-        if (R > 0 && nj < CUPO * 3 && Math.hypot(planos[o + 5] - x, planos[o + 6] - z) < R + planos[o + 7] && Math.abs(planos[o] * x + planos[o + 1] * y + planos[o + 2] * z - planos[o + 3]) < R) { junto[nj++] = todo[t]; junto[nj++] = todo[t + 1]; junto[nj++] = todo[t + 2]; continue; }
+        if (R > 0 && nj < CUPO * 3 && menosDe(planos[o + 5] - x, planos[o + 6] - z, R + planos[o + 7]) && Math.abs(planos[o] * x + planos[o + 1] * y + planos[o + 2] * z - planos[o + 3]) < R) { junto[nj++] = todo[t]; junto[nj++] = todo[t + 1]; junto[nj++] = todo[t + 2]; continue; }
         a[n++] = todo[t]; a[n++] = todo[t + 1]; a[n++] = todo[t + 2];
       }
       m.geometry.setDrawRange(0, n); m.visible = n > 0;
