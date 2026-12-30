@@ -75,12 +75,16 @@ export class Zones {
       if ((s.x !== i || s.y !== j) && this.hasImg.has(key)) want.push({ kind: 'img', i, j, k, key, d: Math.hypot(i + 0.5 - fx, j + 0.5 - fz) });
     }
     const ci = Math.floor(fx), cj = Math.floor(fz);
-    for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) {
-      const key = i + '_' + j;
-      if (this.hasBin.has(key) && !this.bins.has(key)) want.push({ kind: 'bin', i, j, key, d: Math.hypot(i + 0.5 - fx, j + 0.5 - fz) });
-    }
+    const pide = (ci, cj, fx, fz, mas) => {
+      for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) {
+        const key = i + '_' + j;
+        if (this.hasBin.has(key) && !this.bins.has(key)) want.push({ kind: 'bin', i, j, key, d: Math.hypot(i + 0.5 - fx, j + 0.5 - fz) + mas });
+      }
+    };
+    pide(ci, cj, fx, fz, 0);
+    const O = this.otra, oi = O ? Math.floor(O.x / S) : ci, oj = O ? Math.floor(O.z / S) : cj; if (O) pide(oi, oj, O.x / S, O.z / S, 9); // la toma que viene en la introducción (intro.js)
     // Las zonas de datos que quedaron lejos se sueltan (la vegetación ya copió lo que necesitaba).
-    for (const [key, d] of this.bins) { const [i, j] = key.split('_').map(Number); if (Math.abs(i - ci) > 2 || Math.abs(j - cj) > 2) { this.bins.delete(key); if (this.onDrop) this.onDrop(key, d); } }
+    for (const [key, d] of this.bins) { const [i, j] = key.split('_').map(Number); if ((Math.abs(i - ci) > 2 || Math.abs(j - cj) > 2) && (Math.abs(i - oi) > 2 || Math.abs(j - oj) > 2)) { this.bins.delete(key); if (this.onDrop) this.onDrop(key, d); } }
     want.sort((a, b) => a.d - b.d);
     for (const w of want) {
       if (this.loading.size >= MAX_LOADS) break;

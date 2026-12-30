@@ -43,6 +43,12 @@ Esto sale del compilador de Intel para Linux (`tools/pruebas_gpu/intel`) y de di
 
 Las ramas de la nube parten de la 26hl: hay que traerles `main` antes de unirlas. Conviene publicar de a una.
 
+## Introducción
+
+Unos 2 minutos de vistas de Santiago con títulos grandes (`src/intro.js`). Sale sola la primera vez que se aprieta Jugar o Modo historia, porque los navegadores no dejan sonar nada antes de un clic; después queda en el botón Intro del menú. Se salta con el botón, Escape, Enter o espacio. `?intro=1` la muestra siempre y `?intro=0` nunca.
+
+**Para poner la canción:** dejar el archivo en `data/musica/`, escribir su nombre en `PISTA` y los segundos de los cortes en `CORTES`, en `src/intro_guion.js`. Las tomas y los títulos se estiran solos, y el reloj es el de la canción. `tools/intro/mira.mjs` saca fotos de cualquier toma. Falta verla en un computador real.
+
 ## Casas sitio por sitio
 
 Desde la `2026-12-30b`, a 320 m de los lugares de la historia las manzanas que venían como un solo techo se parten en casas (`tools/loteo/baja.py` y `loteo.py`; `?loteo=0` lo apaga). Salen 4.290 huellas y entran 19.200 casas. Es una regla sobre direcciones reales: el lugar de cada sitio es real, la casa es supuesta. Cuesta entre 8 y 14 % más de triángulos, sin más órdenes de dibujo, y llega a 5.825 casas a la vista de un tope de 6.000 (`src/props.js`): para extenderlo al resto de Santiago hay que revisar ese tope.

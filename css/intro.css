@@ -1,0 +1,15 @@
+/* Introducción (src/intro.js): franjas de cine, telón negro, títulos grandes y el botón para saltarla. */
+#cine { position: fixed; inset: 0; z-index: 20; overflow: hidden; background: transparent; cursor: none; color: #fff; }
+#cine.mueve { cursor: default; } #cine[hidden] { display: none; }
+#cine::before, #cine::after { content: ""; position: absolute; left: 0; right: 0; height: 9vh; background: #000; } #cine::before { top: 0; } #cine::after { bottom: 0; }
+#cine-negro { position: absolute; inset: 0; background: #000; }
+#cine-sombra { position: absolute; inset: 0; opacity: 0; background: linear-gradient(transparent 45%, rgba(5, 8, 12, .62) 92%); } #cine .centro ~ #cine-sombra { background: radial-gradient(closest-side, rgba(5, 8, 12, .5), transparent); }
+#cine-titulo { position: absolute; z-index: 1; left: calc(6vw + var(--sal)); right: calc(6vw + var(--sar)); bottom: 14vh; opacity: 0; text-transform: uppercase; font: 800 min(13vw, 24vh)/.86 var(--titulo); text-shadow: 0 2px 30px rgba(0, 0, 0, .45); transform-origin: 0 100%; will-change: transform, opacity; }
+#cine-titulo small { display: block; margin: 0 0 .5em .06em; font: 600 max(17px, 3.4vh)/1.1 var(--titulo); letter-spacing: .16em; }
+#cine-titulo.centro { top: 9vh; bottom: 9vh; display: grid; place-content: center; text-align: center; transform-origin: 50% 50%; }
+#cine-titulo.enorme { font-size: min(19vw, 40vh); } #cine-titulo.dos { font-size: min(17vw, 34vh); }
+#cine-salta { position: absolute; z-index: 2; right: calc(16px + var(--sar)); bottom: calc(max(9vh - 46px, 6px) + var(--sab)); min-height: 44px; padding: 6px 14px; border-radius: 6px; color: #fff; font: 600 19px/1.1 var(--titulo); opacity: .75; }
+#cine-salta:hover, #cine-salta:focus-visible { opacity: 1; background: rgba(255, 255, 255, .16); } #cine-salta:focus-visible { outline: 3px solid #fff; }
+#cine-titulo, #cine-sombra { pointer-events: none; }
+body.cine #labels, body.cine #hud { display: none !important; }
+@media (orientation: portrait) { #cine::before, #cine::after { height: 7vh; } #cine-titulo { font-size: 17vw; } #cine-titulo.enorme { font-size: 23vw; } #cine-titulo.dos { font-size: 21vw; } #cine-salta { bottom: calc(max(7vh - 46px, 6px) + var(--sab)); } }

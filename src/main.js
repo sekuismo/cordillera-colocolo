@@ -103,7 +103,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-30c';
+const VERSION = '2026-12-30d';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -726,6 +726,7 @@ vec3 CustomToneMapping(vec3 color) {
   // Resolución adaptativa: si el equipo no da, se baja la densidad de píxeles antes que los cuadros por segundo.
   // Con el cronómetro de GPU (Chrome y Edge) se mide cuánto cuesta de verdad dibujar cada cuadro; sin él, se estima por fps.
   const MIN_SCALE = 0.5, gl = renderer.getContext(), tq = gl.getExtension('EXT_disjoint_timer_query_webgl2'), queries = [];
+  let intro = null; // la introducción (intro.js); mientras está activa, ella pone la cámara
   let scale = 1, frames = 0, acc = 0, fps = 60, labelTick = 0, started = false, sink = 0, stalled = false, pendingResize = true, slow = 0, fast = 0, lastW = 0, lastH = 0;
   const gpuL = []; let gpuMs = 0, gpuN = 0, gpuLast = 0, cap = 60, dropFps = 0, dropFrom = 1;
   // Punto de partida prudente (~2 megapíxeles): medido en una gráfica integrada, el cuadro cuesta ~11 ms por megapíxel.
@@ -741,7 +742,7 @@ vec3 CustomToneMapping(vec3 color) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     // En el menú, el animal queda a la derecha de las opciones o, en vertical, sobre ellas.
-    if (started) camera.clearViewOffset(); else camera.setViewOffset(w, h, w > h ? -w * 0.2 : 0, w > h ? 0 : h * 0.2, w, h);
+    if (started || intro?.activa) camera.clearViewOffset(); else camera.setViewOffset(w, h, w > h ? -w * 0.2 : 0, w > h ? 0 : h * 0.2, w, h);
     // En pantallas verticales se abre el campo vertical para no perder visión hacia los lados.
     player.baseFov = Math.min(88, Math.max(60, (2 * Math.atan(Math.tan((34 * Math.PI) / 180) / camera.aspect) * 180) / Math.PI));
     camera.updateProjectionMatrix();
@@ -763,8 +764,9 @@ vec3 CustomToneMapping(vec3 color) {
     if (pendingResize) { pendingResize = false; resize(); }
     turno.empieza(dt, player.x, player.z);
     const io = input.poll(dt);
-    let fp = false;
-    if (started) fp = ui.historia ? ui.historia.mueve(dt, io, camera) : player.update(dt, performance.now() / 1000, input, io, camera);
+    let fp = false; const cine = intro?.activa, vivo = started || cine; // vivo: se ve el mundo y no la portada
+    if (cine) { intro.mueve(raw); fp = !intro.conAnimal; }
+    else if (started) fp = ui.historia ? ui.historia.mueve(dt, io, camera) : player.update(dt, performance.now() / 1000, input, io, camera);
     else { // portada: la cámara gira lento alrededor del gato
       player.camYaw += dt * 0.05;
       player.update(dt, 0, idle, { lookX: 0, lookY: 0, zoom: 0, jump: false }, camera);
@@ -799,7 +801,7 @@ vec3 CustomToneMapping(vec3 color) {
     }
     snd.animal = player.animal.persona ? 'puma' : player.animal.id; snd.speed = player.animal.ruedas || ui.historia?.viaje ? 0 : player.speed; // la persona pisa con el paso pesado snd.grounded = player.grounded; snd.flying = player.flying; snd.flap = player.flap; snd.swimming = player.swimming;
     snd.altitude = player.y; snd.snow = player.y > env.snowLine + 120; snd.water = water; snd.storm = env.storm; snd.rain = env.storm > 0.3 && !env.snowingHere ? env.storm : 0;
-    snd.night = city.uniforms.uNight.value; snd.rush = player.rush; snd.menu = !started; snd.slide = player.slide;
+    snd.night = city.uniforms.uNight.value; snd.rush = player.rush; snd.menu = !vivo; snd.slide = player.slide;
     snd.city = !!(urban && urban.dentro(player.x, player.z));
     audio.update(dt, snd);
     env.update(camera, t, dt);
@@ -811,29 +813,29 @@ vec3 CustomToneMapping(vec3 color) {
     if (infra) infra.update(camera);
     defensas?.update(camera);
     objetos?.update(camera);
-    if (started) calle?.update(camera);
+    if (vivo) calle?.update(camera);
     vivas?.update(camera);
     autopistas?.update(camera);
     fauna?.update(camera, player, dt);
     servicentros?.update(camera);
     rieles?.update(camera, dt);
     aeropuerto?.update(camera, dt);
-    if (started) canchas?.update(camera);
-    if (started) monumentos?.update(camera);
-    if (started) equip?.update(camera);
-    if (started) emblemas?.update(camera);
-    if (started) estac?.update(camera);
-    if (started) ferias?.update(camera);
-    if (started) campo?.update(camera);
-    if (started) plazas?.update(camera);
-    if (started) { if (bordes) bordes.update(camera); else if (pideBordes) pideBordes(); }
-    if (started) altura?.update(camera, env);
-    if (started) { if (miradores) miradores.update(camera, dt); else if (pideMiradores) pideMiradores(); }
+    if (vivo) canchas?.update(camera);
+    if (vivo) monumentos?.update(camera);
+    if (vivo) equip?.update(camera);
+    if (vivo) emblemas?.update(camera);
+    if (vivo) estac?.update(camera);
+    if (vivo) ferias?.update(camera);
+    if (vivo) campo?.update(camera);
+    if (vivo) plazas?.update(camera);
+    if (vivo) { if (bordes) bordes.update(camera); else if (pideBordes) pideBordes(); }
+    if (vivo) altura?.update(camera, env);
+    if (vivo) { if (miradores) miradores.update(camera, dt); else if (pideMiradores) pideMiradores(); }
     if (rio) rio.update(camera, dt, env.year, env.storm);
-    if (started) npcs.update(player, camera);
+    if (vivo) npcs.update(player, camera);
     if (paisaje) paisaje.update(camera);
     if (urban) urban.update(camera, env.elevation);
-    if (started && pideTransito) pideTransito();
+    if (vivo && pideTransito) pideTransito();
     vida.update(dt, camera, player, env.elevation);
     if (teselas) teselas.update(player, camera, dt, env.elevation);
     speedfx.update(camera, player.vx, player.vy, player.vz, started && !fp ? player.rush : player.rush * 0.6, dt, player.kick);
@@ -845,8 +847,8 @@ vec3 CustomToneMapping(vec3 color) {
     terrain.update(camera);
     if (cuadra) cuadra.update(camera, env.elevation);
     armas.update(camera, env.elevation); plazaNunoa.update(camera, env.elevation);
-    if (started) { roadside.update(camera); hitos.update(player.x, player.z); refugios.update(player.x, player.z); plaza.update(player.x, player.z); cultura.update(player.x, player.z); puentePiso.update(player.x, player.z); cerros?.update(camera); }
-    props.nearU.value = fp ? 2.3 : Math.hypot(camera.position.x - player.x, camera.position.y - player.y, camera.position.z - player.z) * 0.92;
+    if (vivo) { roadside.update(camera); hitos.update(player.x, player.z); refugios.update(player.x, player.z); plaza.update(player.x, player.z); cultura.update(player.x, player.z); puentePiso.update(player.x, player.z); cerros?.update(camera); }
+    props.nearU.value = fp || cine ? 2.3 : Math.hypot(camera.position.x - player.x, camera.position.y - player.y, camera.position.z - player.z) * 0.92;
     props.update(camera, player.speed); props.accesos?.update(); props.lejos?.update(camera); sombras?.update(renderer, camera);
     let q = null;
     if (tq && queries.length < 6) { q = gl.createQuery(); gl.beginQuery(tq.TIME_ELAPSED_EXT, q); }
@@ -872,7 +874,7 @@ vec3 CustomToneMapping(vec3 color) {
       barrio?.update(camera);
       carteles?.update(camera);
       ui.update(dt, camera);
-    }
+    } else if (cine) { signs.update(dt, player.x, player.z, camera); comercios.update(dt, player.x, player.z, camera); letreros.update(dt, player.x, player.z, camera); carteles?.update(camera); }
     frames++; acc += dt;
     if (acc >= 1) {
       fps = frames / acc; frames = 0; acc = 0;
@@ -933,7 +935,7 @@ vec3 CustomToneMapping(vec3 color) {
     }
   })();
   window.__juego = { plazaNunoa, armas, cuadra, vida, npcs, urban, teselas, frame, senderos, mirador, sat, streetNames, progress, signs, comercios, roadside, hitos, refugios, speedfx, zones, carve, carveState, infra, paisaje, props, scene, shadows, city, player, terrain, hf, env, renderer, camera, overlay, labels, ui, get cat() { return cat; }, models, setAnimal, audio, quality, input, start: () => $('#start').click() };
-  window.__juego.entera = entera; window.__juego.conjuntos = conjuntos; window.__juego.sombras = sombras;
+  window.__juego.entera = entera; Object.defineProperty(window.__juego, 'intro', { get: () => intro }); window.__juego.conjuntos = conjuntos; window.__juego.sombras = sombras;
 
   $('#intro').classList.add('ready'); $('#bar').hidden = true; $('#status').textContent = '';
   window.__juego.letreros = letreros;
@@ -959,10 +961,24 @@ vec3 CustomToneMapping(vec3 color) {
   activaCache(pedidosWorker);
   const grande = quality.xl && manifest.tiers[quality.tier].imgXL; // con el ahorro de datos del navegador, solo si se pide (?img=xl)
   if (grande && (!navigator.connection?.saveData || new URLSearchParams(location.search).get('img') === 'xl')) detalleLejano(renderer, tex.coreAlb, new URL('../data/' + grande.file, import.meta.url), () => zones.loading.size + zones.queue.length > 0).then((ok) => { window.__juego.detalle = ok; });
-  $('#start').addEventListener('click', () => {
-    if (started) return;
+  // La introducción: sola la primera vez que se entra, y con su botón del menú. Si falla, se sigue al juego.
+  let viendo = false;
+  const traeIntro = () => import('./intro.js').then((m) => { intro ||= new m.Intro({ player, env, zones, props, hf, camera, audio, manifest, input, pone: ponPersonaje, prepara: (id) => { if (!models[id]) { models[id] = makeModel(id); models[id].root.visible = false; scene.add(models[id].root); } } }); intro.baja(); });
+  const conIntro = async () => { // true si se vio: queda el telón puesto y hay que abrirlo
+    viendo = true; audio.start();
+    try {
+      await traeIntro(); ui.toggle(null); menu.cierra(); pendingResize = true; await intro.ve(); pendingResize = true; return true;
+    } catch (e) { console.warn('[intro]', e); if (intro?.activa) intro.salta(); intro?.abre(0); return false; } finally { viendo = false; }
+  };
+  if (menu.tocaIntro()) traeIntro().catch((e) => console.warn('[intro]', e));
+  menu.alIntro = async () => { if (started || viendo) return; if (await conIntro()) intro.abre(3); menu.abre(); };
+  const juega = () => {
     started = true; pendingResize = true; ui.toggle(null); menu.cierra(); $('#hud').hidden = false; audio.start(); audio.play('discover', { gain: 0.6 });
     recorrido.comienza(); ui.intro(); recorrido.presenta(); canvas.focus();
+  };
+  $('#start').addEventListener('click', () => {
+    if (started || viendo) return;
+    if (menu.tocaIntro()) conIntro().then((vista) => { if (vista) { recorrido.elige(recorrido.inicio); intro.abre(); } juega(); }); else juega();
   });
   // Modo historia: se baja la primera vez que se aprieta su botón.
   let historia = null, entrando = false;
@@ -970,10 +986,11 @@ vec3 CustomToneMapping(vec3 color) {
     if (started || entrando) return;
     entrando = true;
     try {
-      const { Historia } = await import('./historia.js'); if (started) return;
+      const { Historia } = await import('./historia.js'); if (started || viendo) { entrando = false; return; }
+      const vista = menu.tocaIntro() && await conIntro();
       historia ||= new Historia({ ui, labels, player, input, audio, env, hf, vida, props, equip, zones, scene, manifest, shadows, pone: ponPersonaje });
       started = true; pendingResize = true; ui.toggle(null); menu.cierra(); $('#hud').hidden = false; audio.start(); canvas.focus();
-      historia.entra(); window.__juego.historia = historia;
+      historia.entra(); window.__juego.historia = historia; if (vista) intro.abre(0); // su telón ya tapa
     } catch (e) { console.warn('[historia]', e); if (menu.espera) menu._espera(false); $('#status').textContent = 'No se pudo abrir el modo historia: revisa tu conexión y prueba de nuevo.'; }
     entrando = false;
   };

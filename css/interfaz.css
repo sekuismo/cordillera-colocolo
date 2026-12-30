@@ -11,7 +11,8 @@
 #intro.ready #portada { opacity: 0; visibility: hidden; } /* detrás ya se ve el juego */
 #sombra { background: linear-gradient(90deg, rgba(13, 18, 22, .9), rgba(13, 18, 22, .74) 32%, transparent 68%); }
 #intro h1 { margin: 0 0 clamp(16px, 4vh, 40px); font: 800 clamp(60px, 15vh, 136px)/.84 var(--titulo); text-transform: uppercase; }
-#opciones { display: flex; flex-direction: column; align-items: stretch; width: min(360px, 100%); gap: 2px; }
+#opciones { display: grid; grid-template-columns: 1fr 1fr; width: min(360px, 100%); gap: 2px; }
+#opciones > #start, #opciones > #antes, #opciones > #historia, .elige { grid-column: 1 / 3; }
 #opciones > button, .elige { min-height: 46px; border-radius: 6px; font: 600 25px/1.1 var(--titulo); text-align: left; }
 #opciones > button { padding: 8px 14px; }
 #opciones > button:hover, #opciones > .elige:hover { background: rgba(255, 255, 255, .1); }
@@ -37,17 +38,17 @@ body.en-menu #labels { display: none; } body.en-menu .panel { z-index: 41; top: 
 @media (orientation: portrait) {
   #sombra { background: linear-gradient(rgba(13, 18, 22, .55), rgba(13, 18, 22, .1) 24%, rgba(13, 18, 22, .1) 40%, rgba(13, 18, 22, .9) 66%); }
   #intro h1 { font-size: clamp(56px, 19vw, 120px); margin-bottom: 0; }
-  #opciones, #espera { margin-top: auto; } #opciones { width: 100%; max-width: 520px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-  #opciones > #start, #opciones > #antes, #opciones > #historia, .elige { grid-column: 1 / 4; } #opciones > :is(#start, #antes, #historia) { margin-bottom: 0; } #opciones > button { text-align: center; } #pie { margin-top: 0; padding-top: 12px; }
+  #opciones, #espera { margin-top: auto; } #opciones { width: 100%; max-width: 520px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  #opciones > #start, #opciones > #antes, #opciones > #historia, .elige { grid-column: 1 / 5; } #opciones > :is(#start, #antes, #historia) { margin-bottom: 0; } #opciones > button { text-align: center; } #opciones > :is([data-abre], #ver-intro) { font-size: 20px; padding: 8px 2px; } #pie { margin-top: 0; padding-top: 12px; }
 }
 @media (orientation: portrait) and (max-height: 640px) { #intro h1 { font-size: 14vw; } }
 /* Horizontal y bajo: título a la izquierda, opciones en dos columnas. */
 @media (max-height: 600px) and (orientation: landscape) {
   #intro { padding-top: calc(12px + var(--sat)); padding-bottom: calc(8px + var(--sab)); }
   #intro h1 { font-size: min(17vh, 60px); margin-bottom: 8px; } #intro h1 br { display: none; }
-  #opciones { width: min(400px, 56vw); display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-  #opciones > #start, #opciones > #antes { grid-column: 1 / 3; margin-bottom: 0; font-size: 26px; padding: 8px 14px; } #opciones > #historia { grid-column: 3 / 4; margin: 0; padding: 4px 8px; font-size: 19px; text-align: center; } #elige-animal { grid-column: 1 / 4; } #elige-lugar { grid-column: 1 / 4; }
-  .elige { padding: 0; font-size: 21px; } #opciones > button { font-size: 21px; min-height: 44px; } #pie { padding-top: 6px; }
+  #opciones { width: min(400px, 56vw); display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  #opciones > #start, #opciones > #antes { grid-column: 1 / 3; margin-bottom: 0; font-size: 26px; padding: 8px 14px; } #opciones > #historia { grid-column: 3 / 5; margin: 0; padding: 4px 8px; font-size: 19px; text-align: center; } #elige-animal, #elige-lugar { grid-column: 1 / 5; }
+  .elige { padding: 0; font-size: 21px; } #opciones > button { font-size: 21px; min-height: 44px; } #opciones > :is([data-abre], #ver-intro) { padding: 6px 2px; text-align: center; } #pie { padding-top: 6px; }
 }
 
 /* ---------- interfaz durante el juego ---------- */
