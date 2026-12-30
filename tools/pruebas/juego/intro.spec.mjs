@@ -32,3 +32,14 @@ test('la introducción sigue la canción, se salta y vuelve a verse desde el men
   await expect(page.locator('#start')).toBeVisible(); await expect(page.locator('#cine')).toBeHidden();
   expect(await intro(() => window.__juego.ui.started)).toBe(false);
 });
+
+test('si se aprieta Jugar antes de que baje la canción, la introducción la espera', async ({ juego }) => {
+  const { page } = juego; let suelta; const espera = new Promise((r) => { suelta = r; });
+  await page.route('**/santiago_salvaje.mp3*', async (ruta) => { await espera; await ruta.continue(); });
+  await page.goto('?q=lo&intro=1'); await expect(page.locator('#start')).toBeVisible({ timeout: 180_000 });
+  await expect.poll(() => page.evaluate(() => !!window.__juego.intro)).toBe(true);
+  await page.evaluate(() => { const j = window.__juego; j.renderer.render = () => {}; j.speedfx.post = () => {}; j.sat?.setEnabled(false); j.intro._ensaya = function* () {}; });
+  await page.locator('#start').click(); await expect.poll(() => page.evaluate(() => window.__juego.intro.activa)).toBe(true); await page.waitForTimeout(3000);
+  expect(await page.evaluate(() => window.__juego.intro.parte), 'sin canción todavía no parte').toBe(false);
+  suelta(); await expect.poll(() => page.evaluate(() => { const n = window.__juego.intro; return n.parte && n.son?.length === 2; }), { message: 'parte con la canción' }).toBe(true);
+});
