@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), ZONA = 4096, PISTA = 3;
 // Lo que se elige a mano (m, coordenadas del juego). El script lo lleva a la calle más cercana.
-const M1 = { casa: [9917, 51487], tranza: [9560, 51930], sube: [10016, 51243], baja: [12075, 50737], colegio: [12129.5, 50574.5] };
+const M1 = { casa: [9917, 51487], tranza: [9560, 51930], sube: [10016, 51243], baja: [12075, 50737], colegio: [12129.5, 50574.5], esquina: [12171, 50478],
+  llegaPlaza: [11868, 50108], plaza: [11927, 50112], robo: [13060, 50150], choque: [12182, 50478] };
 
 function zona(i, j) { // el mismo formato que lee src/vida_region.js
   const b = zlib.gunzipSync(fs.readFileSync(path.join(RAIZ, `data/vida_region/${i}_${j}.bin`))), T = []; let o = 4;
@@ -70,7 +71,12 @@ const sal = {
   sube: red([vereda(S, 1, 1.6)])[0], baja: red([vereda(B, 1, 1.6)])[0], colegio: M1.colegio,
   ida: pie(C, Z), alParadero: pie(C, S), micro: red([...antes.slice(0, -1), ...via]), parada: +largo(antes).toFixed(1), alColegio: pie(B, G),
 };
+// La huida del viejo: por la calle hasta el choque, y la misma ruta, por la pista, para la patrulla que llega al colegio.
+const E = cerca(M1.esquina, calle), R0 = cerca(M1.robo, calle), X = cerca(M1.choque, calle), escapa = ruta(R0, X, calle, false), llegan = ruta(R0, G, calle, false);
+// Al doblar hacia la caletera hay una reja en el bandejón: la guía pasa por fuera.
+const abierta = (P) => { const i = P.findIndex((p) => p[0] < 12386 && p[1] < 49946), k = P.findIndex((p, q) => q > i && p[1] > 49957); return [...P.slice(0, i), [12384, 49942.6], [12381, 49947], [12377.5, 49952.5], ...P.slice(k)]; };
+Object.assign(sal, { esquina: M1.esquina, hastaEsquina: pie(G, E), llegaPlaza: M1.llegaPlaza, plaza: M1.plaza, parte: red(pista(escapa).slice(0, 3)), huida: red(abierta(pista(escapa))), choque: red([vereda(X, 1, 1.2)])[0], patrulla: red(pista(llegan)) });
 fs.mkdirSync(path.join(RAIZ, 'data/historia'), { recursive: true });
 fs.writeFileSync(path.join(RAIZ, 'data/historia/m1.json'), JSON.stringify(sal) + '\n');
-for (const k of ['ida', 'alParadero', 'micro', 'alColegio']) console.log(k, Math.round(largo(sal[k])), 'm,', sal[k].length, 'puntos');
+for (const k of ['ida', 'alParadero', 'micro', 'alColegio', 'hastaEsquina', 'huida', 'patrulla']) console.log(k, Math.round(largo(sal[k])), 'm,', sal[k].length, 'puntos');
 for (const k of ['casa', 'tranza', 'sube', 'baja']) console.log(k, sal[k]); console.log('tramos de la micro', rm.map((r) => r.e.r).join(' '), 'peor quiebre', Math.max(...sal.micro.slice(1, -1).map((p, k) => { const a = sal.micro[k], b = sal.micro[k + 2]; const t = Math.atan2(p[0] - a[0], p[1] - a[1]) - Math.atan2(b[0] - p[0], b[1] - p[1]); return Math.abs(Math.atan2(Math.sin(t), Math.cos(t))); })).toFixed(2));

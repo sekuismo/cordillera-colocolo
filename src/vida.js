@@ -614,6 +614,7 @@ class Rodado {
   }
   choca(x, z, y, r) {
     for (const G of [this.propios, this.lista]) for (const g of G) {
+      if (g.mio) continue; // el que maneja el jugador no choca consigo mismo
       const K = g.mod === undefined ? CLASE[g.m] : FICHA[g.mod], dx = x - g.x, dz = z - g.z; if (dx > 11 || dx < -11 || dz > 11 || dz < -11 || g.pres < 0.5 || y > g.y + K.h * g.alto - 0.1 || y < g.y - 1.5) continue;
       if (this.ferias && this.ferias.tapa(g.x, g.z, g.fx, g.fz)) continue;
       let a = dx * g.fx + dz * g.fz, l = dx * g.fz - dz * g.fx; const A = K.l * g.largo + r, B_ = K.a + r; if (Math.abs(a) >= A || Math.abs(l) >= B_) continue;

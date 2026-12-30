@@ -852,6 +852,8 @@ export class GameAudio {
       case 'bocina':    // bocina de auto (transito.js): dos tonos ásperos juntos, dos toques cortos
         for (const d of [0, 0.2]) { this._tn(t + d, D, 'square', 405, 400, 0.15, 0.07 * g, 0.008); this._tn(t + d, D, 'square', 508, 504, 0.15, 0.06 * g, 0.008); }
         break;
+      case 'sirena':    // patrulla: sube y baja una vez (la historia la repite)
+        this._tn(t, D, 'triangle', 620, 1180, 0.75, 0.09 * g, 0.05); this._tn(t + 0.72, D, 'triangle', 1180, 620, 0.85, 0.09 * g, 0.03); break;
       case 'flap': this._flapSnd(t, g); break;
       case 'meow': this._meow(t, g); break;
       case 'roar': this._roar(t, g); break;
