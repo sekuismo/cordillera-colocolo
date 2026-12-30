@@ -98,7 +98,7 @@ void main() {
   // Sombra propia, desde la luz.
   float s = 0.0, paso = 1.6 / float(textureSize(uTapa, 0).x), z = vL.z - 0.006;
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) s += step(z, hondura(vL.xy + vec2(float(i), float(j)) * paso));
-  s /= 9.0; float nl = dot(N, uSunDir), sol = uSol * sombraDe(vRel) * mix(s, 1.0, smoothstep(0.04, -0.02, uSunDir.y)), ao = 0.30 + 0.70 * vM.z;
+  s /= 9.0; float nl = dot(N, uSunDir), sol = uSol * sombraDe(vRel) * mix(s, 1.0, smoothstep(0.04, -0.02, uSunDir.y)), ao = 0.30 + 0.70 * vM.z; if (uMochila < 0.5 && (m == 3 || m == 4) && p.y > 0.95) ao = max(ao, 0.92); // sin la mochila, tampoco su sombra pintada en la espalda
   float da = max(nl, 0.0); vec3 dir = vec3(da * sol); if (m == 0) dir = mix(dir, vec3(max((nl + 0.22) / 1.22, 0.0), max((nl + 0.09) / 1.09, 0.0), da) * mix(sol, uSol, 0.10), 0.65); if (m == 9) dir = vec3((0.35 + 0.65 * da) * sol * smoothstep(-0.35, 0.2, nl));
   vec3 amb = mix(uAmbient, vec3(dot(uAmbient, vec3(0.333))), 0.4) * (0.68 + 0.32 * N.y) * (0.62 + 0.38 * uSol) + uSunColor * vec3(1.0, 0.93, 0.82) * 0.12 * max(uSunDir.y, 0.0) * (1.0 - 0.4 * N.y); // la misma luz de la gente
   vec3 H = normalize(uSunDir + V); float bl = brillo * pow(max(dot(N, H), 0.0), filo) * sol, orilla = pow(1.0 - max(dot(N, V), 0.0), 3.0);
