@@ -17,7 +17,7 @@ const base = { sexo: 'h', corte: 'corto', arriba: 0, abajo: 0, chaleco: 0, mochi
 const uniforme = { arriba: 2, abajo: 1, chaleco: 3, manga: 0.95, cs: ['EDEBE6', '33363A', '17120F', 'B98663', '17181A', '2B3348', 'EDEDEA'] };
 export const QUIEN = {
   juanchelo: { nombre: 'Juan Chelo', ...base, ...uniforme, corte: 'volumen', mochila: true, alto: 0.98, semilla: 0.31, escala: 0.97 },
-  josefina: { ...base, ...uniforme, sexo: 'm', corte: 'largo', mochila: true, alto: 0.94, semilla: 0.72, escala: 0.95, cs: ['EDEBE6', '33363A', '2E2018', 'C99B7C', '17181A', '6E2F31', 'EDEDEA'] },
+  josefina: { nombre: 'Josefina', ...base, ...uniforme, sexo: 'm', corte: 'largo', mochila: true, alto: 0.94, semilla: 0.72, escala: 0.95, cs: ['EDEBE6', '33363A', '2E2018', 'C99B7C', '17181A', '6E2F31', 'EDEDEA'] },
   flaco: { ...base, corte: 'rapado', jockey: true, barba: true, manga: 0.95, alto: 1.03, semilla: 0.12, cs: ['23252A', '26324A', '17120F', 'A87250', 'E8E6E0', '17181A', 'B5232A'] },
   alumno1: { ...base, ...uniforme, corte: 'rapado', mochila: true, alto: 0.95, semilla: 0.55, cs: ['EDEBE6', '33363A', '241A14', 'A87250', '17181A', '4E5A40', 'EDEDEA'] },
   alumna2: { ...base, ...uniforme, sexo: 'm', corte: 'corto', mono: 'cola', alto: 0.92, semilla: 0.9, cs: ['EDEBE6', '33363A', '17120F', 'BF8F6E', '17181A', '17181A', 'EDEDEA'] },

@@ -103,7 +103,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-30d';
+const VERSION = '2026-12-30e';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -971,7 +971,7 @@ vec3 CustomToneMapping(vec3 color) {
     entrando = true;
     try {
       const { Historia } = await import('./historia.js'); if (started) return;
-      historia ||= new Historia({ ui, labels, player, input, audio, env, hf, vida, props, equip, zones, scene, manifest, shadows, pone: ponPersonaje });
+      historia ||= new Historia({ ui, labels, player, input, audio, env, hf, vida, props, equip, zones, scene, camera, manifest, shadows, pone: ponPersonaje });
       started = true; pendingResize = true; ui.toggle(null); menu.cierra(); $('#hud').hidden = false; audio.start(); canvas.focus();
       historia.entra(); window.__juego.historia = historia;
     } catch (e) { console.warn('[historia]', e); if (menu.espera) menu._espera(false); $('#status').textContent = 'No se pudo abrir el modo historia: revisa tu conexión y prueba de nuevo.'; }

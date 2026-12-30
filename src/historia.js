@@ -10,7 +10,7 @@ import { M4 } from './historia_m4.js';
 import { Guia, Sigilo } from './historia_sigilo.js';
 import { TEXTOS } from './historia_textos.js';
 import { QUIEN, persona, material, cosa, auto, Bici, Micro, POSE } from './historia_cosas.js';
-import { Personaje } from './personaje.js';
+import { Personaje, TIENE_CUERPO } from './personaje.js';
 
 const STORE = 'cordillera:historia:v1', $ = (s) => document.querySelector(s), MISIONES = [M1, M2, M3, M4], DATOS = {};
 const ROPA = { juanchelo_calle: 1, juanchelo_nuevo: 2 }; // qué lleva puesto (personaje.js); si no, el uniforme
@@ -74,7 +74,7 @@ export class Historia {
   }
   sale() {
     const { player: p, env, vida, ui, antes: a } = this; this._limpia(); this.activa = false; ui.historia = null; document.body.classList.remove('historia');
-    vida.elenco.length = 0; this.scene.remove(this.bici.root); this.guia.quita(); this._liceo(false); $('#h-telon').hidden = $('#h-fin').hidden = $('#h-tienda').hidden = true;
+    vida.elenco.length = 0; for (const c of this.cuerpos?.values() || []) c.root.visible = false; this.scene.remove(this.bici.root); this.guia.quita(); this._liceo(false); $('#h-telon').hidden = $('#h-fin').hidden = $('#h-tienda').hidden = true;
     p.tope = 4; p.free = a.libre; this.pone(null, a.animal); p.camDist = p.animal.camDist * a.zoom; p.camPitch = a.pitch; ui.setLevel(a.nivel, false);
     env.setHour(a.hora); env.setYear(a.epoca); env.auto = a.sola; env.despejado = false; for (const c of document.querySelectorAll('[data-layer]')) if (c.dataset.layer in this.labels.enabled) this.labels.setLayer(c.dataset.layer, c.checked);
     if (!a.vida) vida.pon(false); this.faro = null;
@@ -272,14 +272,27 @@ export class Historia {
     if (s.airborne) { g.ciclo += (1.6 - g.ciclo) * (1 - Math.exp(-dt * 7)); return; }
     g.ciclo += (g.alto * (Math.min(1, s.speed / 0.35) * 0.5 + 0.69 * s.speed) - g.ciclo) * (1 - Math.exp(-dt * 7)); g.fase = (g.fase + (s.speed * dt * 6.28319) / Math.max(0.3, g.ciclo)) % 6.283185;
   }
-  _llega() { const c = new Personaje({ env: this.env.uniforms, uNoche: this.vida.uNoche, suelo: (x, z) => this.suelo(x, z), liviano: this.vida.viva?.liviano }); this.mia.add(c.root); c.carga().catch((e) => console.warn('[historia] el cuerpo de Juan Chelo', e)); return c; }
+  _llega(quien = 'juanchelo', padre = this.mia) { const c = new Personaje({ quien, env: this.env.uniforms, uNoche: this.vida.uNoche, suelo: (x, z) => this.suelo(x, z), liviano: this.vida.viva?.liviano }); padre.add(c.root); c.carga().catch((e) => console.warn('[historia] el cuerpo de ' + quien, e)); return c; }
+  // Quienes tienen cuerpo propio además de quien se juega. Lejos, o mientras baja, van con la figura de la gente.
+  _otros(dt) {
+    const T = (this.cuerpos ||= new Map()), cam = this.camera.position, f = this.camera.getWorldDirection(this._ver ||= new THREE.Vector3()), l = this.lineas?.[this.li], p = this.player;
+    for (const c of T.values()) c.usado = false;
+    for (const g of this.vida.elenco) {
+      if (g === this.yo || !TIENE_CUERPO(g.id)) continue; let C = T.get(g.id); if (!C) T.set(g.id, (C = this._llega(g.id, this.scene))); if (C.usado) continue;
+      const x = g.x - cam.x, y = g.y + 0.9 - cam.y, z = g.z - cam.z, d = Math.hypot(x, y, z); g.propio = C.listo && d < (g.propio ? 60 : 50); if (!g.propio) continue; C.usado = true;
+      const habla = !!l && !l.piensa && !l.fono && l.quien === g.nombre, sentado = g.pose === POSE.sentado, cerca = Math.hypot(p.x - g.x, p.z - g.z) < 6;
+      C.viste(0, g.q.mochila && this.cosas.mochilon2?.lleva !== g); // con la de camping puesta, deja la del colegio
+      C.paso(dt, { x: g.x, y: g.y, z: g.z, yaw: g.yaw, v: g.v, sol: g.sol, visible: g.pres > 0 && d > 0.6 && (d < 5 || (x * f.x + y * f.y + z * f.z) / d > 0.2), habla, sentado, conversa: g.est === 'charla' || (this.quieto && cerca), mira: cerca && !this.oculto ? [p.x, p.z] : null });
+    }
+    for (const c of T.values()) if (!c.usado) c.root.visible = false;
+  }
   update(dt) {
     const p = this.player;
     for (const g of this.vida.elenco) if (g !== this.yo && !this._paso(g, dt)) { // los demás se quedan en su lugar y miran a quien llega
       g.y = this.suelo(g.x, g.z); g.sol = this.vida._sol(g.x, g.y + 1, g.z); const cerca = !this.oculto && !g.fijo && g.pose !== POSE.sentado && g.est !== 'charla' && Math.hypot(p.x - g.x, p.z - g.z) < 6; g.yaw += enAngulo((cerca ? Math.atan2(p.x - g.x, p.z - g.z) : g.cara) - g.yaw) * (1 - Math.exp(-dt * 5));
       const dx = p.x - g.x, dz = p.z - g.z, d = Math.hypot(dx, dz); if (!this.viaje && d < 0.5 && d > 1e-3) { p.x = g.x + (dx / d) * 0.5; p.z = g.z + (dz / d) * 0.5; }
     }
-    this.tapa?.();
+    this._otros(dt); this.tapa?.();
     if (this.lineas && $('#h-telon').hidden && (this.lee -= dt) <= 0) this.pasaDialogo();
     if (this.cola && !this.lineas && $('#h-telon').hidden && (this.aire -= dt) <= 0) { const l = this.cola.shift(); this.aire = 1.6; if (l) this._habla([l], false); else this.cola = null; }
     if (this.siren && (this.siren.t -= dt) <= 0) { this.siren.t = 1.6; this.audio.play('sirena', { gain: this.siren.f }); }

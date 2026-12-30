@@ -17,8 +17,8 @@ for L,l in (('.L',1),('.R',-1)):
     Gr['upperarm01'+L]=rot(h('lowerarm01')-h('upperarm01'),np.array([l*.20,-1,-.02]))
     Gr['lowerarm01'+L]=rot(h('wrist')-h('lowerarm01'),np.array([l*.10,-1,.20]))
     m=(h('finger3-1')+h('finger4-1'))/2-h('wrist'); Gr['wrist'+L]=rot(m,np.array([l*.03,-1,.16]))@np.eye(3)
-    Gr['upperleg01'+L]=rot(h('lowerleg01')-h('upperleg01'),np.array([l*-.02,-1,.0]))
-    Gr['lowerleg01'+L]=rot(h('foot')-h('lowerleg01'),np.array([l*-.012,-1,-.035]))
+    Gr['upperleg01'+L]=rot(h('lowerleg01')-h('upperleg01'),np.array([l*-.02,-1,-.045 if ELLA else .0]))
+    Gr['lowerleg01'+L]=rot(h('foot')-h('lowerleg01'),np.array([l*-.012,-1,-.045 if ELLA else -.035]))
     d=h('toe2-1')-h('foot'); a=np.arctan2(d[0],d[2]); Gr['foot'+L]=eje([0,1,0],l*.13-a)
 def hijos(b): return [k for k in B if B[k]['parent']==b]
 pos={};rg={}
