@@ -40,7 +40,7 @@ function deFoto(s) {
   return {
     tipo, r: rubroDe(s), cadena: false, bg: COLORES[tipo === 'corporeas' && f.muro >= 0 ? f.muro : f.bg], fg: COLORES[f.fg], franja: null, lum: tipo === 'caja',
     letra, peso: letra === ALTA ? 400 : letra === GRUESA ? 900 : 700, mayus: tipo !== 'madera', u: 0.9, ancho: false,
-    bandera: f.bandera, toldo: f.toldo >= 0 ? { color: COLORES[f.toldo], rayas: f.rayas } : null,
+    bandera: f.bandera, toldo: f.toldo >= 0 ? { color: COLORES[f.toldo], rayas: f.rayas } : null, img: f.img, // img: el letrero real, en el atlas de signs.js
   };
 }
 

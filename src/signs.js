@@ -160,14 +160,18 @@ export class Signs {
       this.pendientes.clear();
     };
     this.foto = pideDespues(new URL('../data/letreros_foto.bin', import.meta.url)).then((r) => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()).catch(() => ({})); // lo visto en la foto de cada local (tools/letreros/foto.py)
+    // letreros recortados de fotos de calle (Mapillary, CC BY-SA 4.0), enderezados: se muestran tal cual (tools/letreros/imagenes.py)
+    this.imgs = Promise.all([fetch(new URL('../data/letreros_img.json', import.meta.url)).then((r) => r.json()), fetch(new URL('../data/letreros_img.webp', import.meta.url)).then((r) => r.blob()).then((b) => createImageBitmap(b))])
+      .then(([m, bm]) => { this.atlas = bm; return m; }).catch(() => ({}));
     this.tick = 0; this.sig = ''; this.zv = -1; this.labels = []; // labels: los mismos nombres, para quien quiera listarlos
     this.rubros = pideDespues(new URL('../data/letreros_rubro.bin', import.meta.url)).then((r) => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()).catch(() => ({})); // rubro de cada local, en el orden de pois/
     fetch(new URL('../data/zones/pois/index.json', import.meta.url)).then((r) => (r.ok ? r.json() : [])).then((l) => { this.index = sumaPoniente(new Set(l), 'pois'); }).catch(() => { this.index = new Set(); });
   }
   _load(key, ix, iz) {
     this.zones.set(key, null);
-    Promise.all([fetch(new URL(rutaZona('pois', `${key}.json`), import.meta.url)).then((r) => r.json()), this.rubros, this.foto]).then(([list, R, F]) => {
+    Promise.all([fetch(new URL(rutaZona('pois', `${key}.json`), import.meta.url)).then((r) => r.json()), this.rubros, this.foto, this.imgs]).then(([list, R, F, I]) => {
       const vistos = new Map((F[key] || []).map(([x, z, bg, fg, tipo, toldo, rayas, bandera, w, h, muro, cx, cz]) => [x + '_' + z, { bg, fg, tipo, toldo, rayas, bandera, w: w / 10, h: h / 10, muro, cx: cx / 10, cz: cz / 10 }]));
+      for (const [k, f] of vistos) { const r = I[key]?.[k]; if (r) { f.img = r; f.w = Math.min(9, 2.2 * r[2] / r[3]); f.h = Math.min(2.5, f.w * r[3] / r[2]); } } // con foto: hasta todo el frente (los reales lo cubren), con la proporción del letrero
       const t = R[key] && R[key].length === list.length ? R[key] : ''; // si pois/ cambió sin rehacer el archivo, se decide por el nombre
       if (this.zones.has(key)) this.zones.set(key, list.map(([n, k, x, z], i) => ({ n, k, x: x + ix * ZONE, z: z + iz * ZONE, r: t ? t.charCodeAt(i) - 48 : 0, f: vistos.get(x + '_' + z) })));
     }).catch(() => { this.zones.delete(key); });
@@ -232,7 +236,7 @@ export class Signs {
   // Pinta un letrero en su casilla (o en dos) con las letras en su proporción: el tablero mide `asp` veces más ancho que alto.
   // Cada letrero distinto conserva su casilla mientras se use: las sencillas son las primeras 16 filas y las dobles, las 4 últimas.
   _pinta(_, dos, e, text, asp) {
-    const K = [text, e.tipo, e.bg, e.fg, e.franja, e.letra, e.mayus, e.u, Math.round(asp * 20), dos ? 2 : 1].join('|'); let c = this.cache.get(K);
+    const K = [e.img && this.atlas ? e.img.join(',') : text, e.tipo, e.bg, e.fg, e.franja, e.letra, e.mayus, e.u, Math.round(asp * 20), dos ? 2 : 1].join('|'); let c = this.cache.get(K);
     if (!c) {
       let q = -1, viejo = this.vez;
       for (let i = 0; i < (dos ? 16 : 128); i++) { const k = dos ? 128 + i * 2 : i, o = this.slots[k]; if (!o) { q = k; break; } if (o.uso < viejo) { viejo = o.uso; q = k; } }
@@ -241,7 +245,7 @@ export class Signs {
       c = this.slots[q] = { q, dos, K }; this.cache.set(K, c);
       const g = this.g, X = (q % COLS) * CW, Y = Math.floor(q / COLS) * CH, A = CH * asp;
       g.save(); g.beginPath(); g.rect(X, Y, CW * (dos ? 2 : 1), CH); g.clip(); g.translate(X, Y); g.scale((CW * (dos ? 2 : 1)) / A, 1);
-      c.f = pintaLetrero(g, A, CH, e, text); g.restore(); this.pendientes.add(c);
+      if (e.img && this.atlas) { const [u, v, w, h] = e.img; g.drawImage(this.atlas, u, v, w, h, 0, 0, A, CH); c.f = 42; } else c.f = pintaLetrero(g, A, CH, e, text); g.restore(); this.pendientes.add(c);
     }
     c.uso = this.vez; this.ultima = c.q + (c.dos ? 0.5 : 0); return c.f;
   }
@@ -257,7 +261,7 @@ export class Signs {
       for (let i = 0; i < 60; i++) {
         const t = c + ((i + 1) >> 1) * (i & 1 ? -0.3 : 0.3); if (Math.abs(t) > lim + 0.01) continue;
         const g = Math.max(...[-0.5, 0, 0.5].map((e) => this.hf.height(mx + tx * (t + e * w) + nx * 0.5, mz + tz * (t + e * w) + nz * 0.5, true)));
-        let h = Math.min(T.h, w / 1.5), y0 = g + 2.35 + 0.4 * T.u; if (y0 + h > tope) y0 = Math.max(g + 2.25, tope - h); if (y0 + h > tope) h = tope - y0; if (h < 0.5) return null;
+        let h = s.f?.img ? Math.min(2.5, w * s.f.img[3] / s.f.img[2]) : Math.min(T.h, w / 1.5), y0 = g + 2.35 + 0.4 * T.u; if (y0 + h > tope) y0 = Math.max(g + 2.25, tope - h); if (y0 + h > tope) h = tope - y0; if (h < 0.5) return null;
         let sale = !b.alza && b.floors < 2 && y0 + h > techo - 0.06 ? fondo / 2 * (porLargo ? 0.0857 : 0.1111) + 0.14 : 0.16; // el vuelo del alero en props.js
         if (sale > 0.45 && techo - h - 0.08 >= g + 2.1) { y0 = techo - h - 0.08; sale = 0.16; }
         const x = mx + nx * sale + tx * t, z = mz + nz * sale + tz * t, yaw = Math.atan2(nx, nz);
