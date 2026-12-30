@@ -1,0 +1,40 @@
+// Pasar piola: gente que hace su ronda y mira. Lo que ve cada uno se pinta en el suelo, recortado por los muros; estar ahí sube la
+// sospecha, más rápido de cerca y corriendo. Correr al lado de alguien lo hace darse vuelta. Al llenarse, se pierde (historia.js).
+import * as THREE from 'three';
+
+const RAYOS = 18, PASO = 0.55, enAngulo = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+export class Sigilo {
+  // guardias: [{ g: persona, P: puntos de su ronda, v: rapidez, espera: s en cada punta, alcance: m, medio: rad a cada lado }]
+  constructor(h, guardias) {
+    this.h = h; this.nivel = 0; this.turno = 0; this.visto = null; this.G = guardias.map((o) => {
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((RAYOS + 2) * 3), 3)); const I = []; for (let i = 1; i <= RAYOS; i++) I.push(0, i, i + 1); geo.setIndex(I);
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffc83d, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.frustumCulled = false; m.renderOrder = 3; m.name = 'mirada'; h.scene.add(m);
+      o.g.fijo = true; return { v: 1.15, espera: 2.2, alcance: 11, medio: 0.55, i: 0, t: 1, ...o, m };
+    });
+  }
+  // Se va por P y se queda s segundos mirando para allá; después vuelve a su ronda.
+  distrae(g, P, s) { const o = this.G.find((q) => q.g === g); o.fuera = s; o.g.va = { P: P.slice(), v: 2 }; }
+  _choca(x, z) { const y = this.h.hf.height(x, z), c = this.h.player.collide(x, z, y); return Math.hypot(c[0] - x, c[1] - z) > 0.02; }
+  _alcance(g, a, l) { const s = Math.sin(a), c = Math.cos(a); for (let d = PASO; d < l; d += PASO) if (this._choca(g.x + s * d, g.z + c * d)) return d; return l; }
+  _pinta(o) {
+    const g = o.g, p = o.m.geometry.attributes.position, { h } = this; p.setXYZ(0, g.x, g.y + 0.07, g.z);
+    for (let i = 0; i <= RAYOS; i++) { const a = g.yaw - o.medio + (2 * o.medio * i) / RAYOS, l = this._alcance(g, a, o.alcance), x = g.x + Math.sin(a) * l, z = g.z + Math.cos(a) * l; p.setXYZ(i + 1, x, h.suelo(x, z) + 0.07, z); }
+    p.needsUpdate = true; o.m.visible = true;
+  }
+  update(dt) {
+    const { h } = this, p = h.player; let sube = 0; this.visto = null;
+    this.G.forEach((o, k) => {
+      const g = o.g; if (!g.va) {
+        if (o.fuera > 0) { o.fuera -= dt; if (o.fuera <= 0) { o.i = 0; g.va = { P: [o.P[0]], v: o.v }; } }
+        else if (o.oye > 0) { o.oye -= dt; g.yaw += enAngulo(o.hacia - g.yaw) * (1 - Math.exp(-dt * 4)); } else if ((o.t -= dt) <= 0) { o.i = (o.i + 1) % o.P.length; o.t = o.espera; g.va = { P: [o.P[o.i]], v: o.v }; }
+      }
+      const dx = p.x - g.x, dz = p.z - g.z, d = Math.hypot(dx, dz), a = Math.atan2(dx, dz), corre = p.speed > 4;
+      if (corre && d < 6.5 && !(o.fuera > 0)) { o.oye = 2; o.hacia = a; if (g.va) { g.va = null; o.i = (o.i + o.P.length - 1) % o.P.length; o.t = 0; } }
+      const ve = d < 1.2 || (d < o.alcance && Math.abs(enAngulo(a - g.yaw)) < o.medio && this._alcance(g, a, d - 0.6) >= d - 0.6);
+      if (ve) { sube = Math.max(sube, (0.3 + 1.1 * (1 - d / o.alcance)) * (corre ? 1.6 : 1)); this.visto = g; }
+      if ((this.turno + k) % 4 === 0) this._pinta(o); o.m.material.color.setHex(ve ? 0xff5a3c : 0xffc83d); o.m.material.opacity = ve ? 0.45 : 0.3;
+    });
+    this.turno++; this.nivel = Math.max(0, Math.min(1, this.nivel + (sube || -0.16) * dt)); return this.nivel >= 1;
+  }
+  quita() { for (const o of this.G) { o.m.parent?.remove(o.m); o.m.geometry.dispose(); o.m.material.dispose(); o.g.va = null; } }
+}

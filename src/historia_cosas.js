@@ -24,8 +24,17 @@ export const QUIEN = {
   inspector: { ...base, corte: 'corto', arriba: 1, abajo: 1, barba: true, manga: 0.95, alto: 1.02, semilla: 0.47, cs: ['8FA3B5', '3A3D42', '241A14', 'B98663', '2A2320', '17181A', 'EDEDEA'] },
   viejo: { ...base, corte: 'corto', arriba: 1, abajo: 0, barba: true, manga: 0.95, alto: 0.98, semilla: 0.63, encorva: 0.1, cs: ['4A4538', '3A4048', '9A9690', 'B08262', '3B2E24', '17181A', 'EDEDEA'] },
   carabinero: { ...base, corte: 'rapado', jockey: true, arriba: 2, abajo: 1, manga: 0.95, alto: 1.03, semilla: 0.21, cs: ['56633F', '3C4A2E', '17120F', 'B98663', '17181A', '17181A', '3C4A2E'] },
+  profesor: { ...base, corte: 'corto', arriba: 1, abajo: 1, manga: 0.95, alto: 1, semilla: 0.36, cs: ['B9B4A6', '4A4036', '3A2C22', 'C99B7C', '2A2320', '17181A', 'EDEDEA'] },
+  cogotero: { ...base, corte: 'rapado', jockey: true, manga: 0.95, alto: 1.02, semilla: 0.17, cs: ['4B1F22', '23262B', '17120F', 'A87250', 'E8E6E0', '17181A', '17181A'] },
+  vecina: { ...base, sexo: 'm', corte: 'corto', arriba: 0, abajo: 1, alto: 0.92, semilla: 0.58, encorva: 0.06, cs: ['7A4A62', '3B3F4A', '8C8780', 'B98663', '2A2320', '17181A', 'EDEDEA'] },
+  ernesto: { ...base, corte: 'corto', arriba: 1, abajo: 1, barba: true, manga: 0.36, alto: 1.01, semilla: 0.44, cs: ['7C1F1F', '2C2A28', '2B2522', 'B08262', '3B2E24', '17181A', 'C9A13B'] },
+  fernanda: { ...base, sexo: 'm', corte: 'largo', arriba: 2, abajo: 0, manga: 0.95, alto: 0.94, semilla: 0.66, encorva: 0.05, cs: ['8A7F95', '3A4A63', '2A1E18', 'C99B7C', '6B5A50', '17181A', 'EDEDEA'] },
+  polito: { ...base, corte: 'rapado', arriba: 0, abajo: 0, manga: 0.95, alto: 0.95, semilla: 0.08, encorva: 0.08, cs: ['6B6F72', '3F4652', '17120F', 'A87250', '8C8780', '17181A', 'EDEDEA'] },
   carabinera: { ...base, sexo: 'm', corte: 'corto', mono: 'cola', jockey: true, arriba: 2, abajo: 1, manga: 0.95, alto: 0.97, semilla: 0.83, cs: ['56633F', '3C4A2E', '241A14', 'C99B7C', '17181A', '17181A', '3C4A2E'] },
 };
+// Juan Chelo sin uniforme, y con lo que se compra.
+QUIEN.juanchelo_calle = { ...QUIEN.juanchelo, arriba: 0, abajo: 0, chaleco: 0, mochila: false, manga: 0.36, cs: ['4C5A52', '2F3F5C', ...QUIEN.juanchelo.cs.slice(2, 4), 'E8E6E0', '17181A', 'EDEDEA'] };
+QUIEN.juanchelo_nuevo = { ...QUIEN.juanchelo_calle, arriba: 2, manga: 0.95, jockey: true, cs: ['F2F1EE', '15171B', ...QUIEN.juanchelo.cs.slice(2, 4), 'E0402B', '17181A', 'E0402B'] };
 // Devuelve una persona lista para vida.elenco. sol y altura del suelo los pone quien la mueve.
 export function persona(id, x = 0, z = 0, yaw = 0) {
   const o = QUIEN[id], c = o.cs.map(color), falda = o.abajo === 3;
@@ -87,6 +96,9 @@ export class Bici {
 
 // ---------- cosas sueltas ----------
 const caja = (x, y, z, a, h, l) => { const g = new THREE.BoxGeometry(a, h, l); g.translate(x, y, z); return g; };
+const redondo = (x, y, z, a, h, l) => { const g = new THREE.CapsuleGeometry(0.5, 0.55, 4, 12); g.scale(a, h / 1.55, l); g.translate(x, y, z); return g; };
+const camping = (mat, C) => junta([[redondo(0, 0.33, 0, 0.33, 0.62, 0.26), C], [redondo(0, 0.61, -0.01, 0.3, 0.16, 0.26), [0.03, 0.035, 0.04]], [redondo(0, 0.24, -0.13, 0.24, 0.3, 0.12), C.map((c) => c * 0.75)], [redondo(-0.17, 0.26, 0, 0.1, 0.24, 0.16), C.map((c) => c * 0.75)], [redondo(0.17, 0.26, 0, 0.1, 0.24, 0.16), C.map((c) => c * 0.75)], [tubo([-0.21, 0.0, -0.02], [0.21, 0.0, -0.02], 0.075, 12), [0.1, 0.12, 0.16]],
+  ...[-0.09, 0.09].map((x) => [caja(x, 0.35, -0.135, 0.022, 0.55, 0.012), [0.02, 0.02, 0.02]])], mat);
 const COSAS = {
   // Bolso de viaje oscuro, con correas. El origen queda abajo, al medio.
   bolso(mat) {
@@ -102,6 +114,19 @@ const COSAS = {
     for (const z of [-0.13, 0, 0.13]) l.push([caja(0, 0.42, z, 1.7, 0.04, 0.11), MAD]); for (const y of [0.6, 0.76]) l.push([caja(0, y, -0.2, 1.7, 0.11, 0.035), MAD]);
     return junta(l, mat);
   },
+  // Mochila de camping: alta, con el saco de dormir abajo y la colchoneta arriba. Va a la espalda.
+  mochilon: (mat) => camping(mat, [0.02, 0.09, 0.075]), mochilon2: (mat) => camping(mat, [0.16, 0.035, 0.03]),
+  // Bolsas de tienda, dos en cada mano.
+  bolsas(mat) {
+    const l = []; for (const [x, z, c] of [[-0.36, 0.06, [0.62, 0.6, 0.55]], [-0.4, -0.12, [0.03, 0.03, 0.035]], [0.36, 0.05, [0.42, 0.05, 0.05]], [0.41, -0.13, [0.6, 0.45, 0.12]]]) { l.push([caja(x, 0.2, z, 0.13, 0.38, 0.32), c]); for (const s of [-0.07, 0.07]) l.push([tubo([x, 0.39, z + s], [x * 0.93, 0.53, z + s * 0.4], 0.006, 4), [0.05, 0.05, 0.05]]); }
+    return junta(l, mat);
+  },
+  // Mesón de la compraventa, con la máquina de contar billetes encima. Se atiende desde atrás (-z).
+  meson(mat) {
+    const VID = [0.12, 0.15, 0.17], MAD = [0.1, 0.05, 0.03], ORO = [0.55, 0.36, 0.06], GRIS = [0.2, 0.21, 0.23], l = [[caja(0, 0.45, 0, 1.7, 0.9, 0.55), MAD], [caja(0, 0.93, 0, 1.8, 0.06, 0.62), VID], [caja(0, 0.62, 0.285, 1.5, 0.4, 0.02), VID]];
+    for (let x = -0.6; x < 0.7; x += 0.2) l.push([caja(x, 0.56, 0.3, 0.09, 0.05, 0.02), ORO]); l.push([caja(0.45, 1.06, 0, 0.3, 0.2, 0.26), GRIS], [caja(0.45, 1.19, -0.05, 0.24, 0.09, 0.12), GRIS], [caja(0.45, 1.06, 0.135, 0.12, 0.06, 0.012), [0.1, 0.9, 0.35]]);
+    return junta(l, mat);
+  },
   // Balizas de la patrulla: se prenden por turno (historia.js).
   roja: (mat) => junta([[caja(-0.28, 0, 0, 0.44, 0.13, 0.22), [2.4, 0.05, 0.04]]], mat), azul: (mat) => junta([[caja(0.28, 0, 0, 0.44, 0.13, 0.22), [0.05, 0.16, 2.6]]], mat),
 };
@@ -110,13 +135,13 @@ export function cosa(nombre, mat) { const m = COSAS[nombre](mat); m.name = nombr
 export function auto(vida, mod, x, z, yaw) {
   const g = { m: 0, x, y: 0, z, fx: Math.sin(yaw), fz: Math.cos(yaw), wx: 0, wz: 0, debe: 0, d: 0, pres: 1, sol: 1, freno: 0, inc: 0, v: 0, s: 0, via: {}, e: {}, sig: null, l: 2.5, a_: 0.95, n: -1, quieto: 0, noCabe: 0, a: { L: Infinity }, c0: 0, c1: 0, largo: 1, alto: 1, andado: 0 };
   if (vida.autos.flota) vida.autos._viste(g, MODELOS.indexOf(mod === 'patrulla' ? 'suv' : mod), 0.62, 0.5);
-  [g.c0, g.c1] = mod === 'patrulla' ? [color('ECEDE8'), color('1E5B38')] : [color('5E2A22'), color('5E2A22')]; vida.autos.propios.push(g); return g;
+  [g.c0, g.c1] = mod === 'patrulla' ? [color('ECEDE8'), color('1E5B38')] : mod === 'sedan' ? [color('5C6166'), color('5C6166')] : [color('5E2A22'), color('5E2A22')]; vida.autos.propios.push(g); return g;
 }
 
 // ---------- la micro ----------
 const ACELERA = 1.15, FRENA = 1.5; // m/s²; a cada tipo, además, su velocidad y lo que se aguanta en una curva sin que se caiga la gente
 export class Micro {
-  // tipo: 'patrulla' es el auto de carabineros, que corre más y no espera la luz.
+  // tipo: un auto en vez de una micro. 'patrulla' es el de carabineros, que no espera la luz.
   constructor(vida, linea, tipo = null) {
     this.tipo = tipo; const VMAX = tipo ? 17 : 12.5, LADO = tipo ? 3 : 1.7; this.acel = tipo ? 3 : ACELERA; this.medio = tipo ? 1.3 : 3; this.nariz = tipo ? 2.4 : 6;
     this.vida = vida; this.autos = vida.autos; this.P = linea;
@@ -145,7 +170,7 @@ export class Micro {
   avanza(dt, hasta, camara) {
     const g = this.g, falta = hasta - g.s; let v = Math.min(this.tope[this._k(g.s)], Math.sqrt(2 * FRENA * Math.max(0, falta)));
     // Los autos de adelante: los sigue; si uno queda pegado o encima, ese auto se va.
-    let hueco = 60; const T = this.vida.transito, rojo = T && !this.tipo && this._semaforo(T, dt);
+    let hueco = 60; const T = this.vida.transito, rojo = T && this.tipo !== 'patrulla' && this._semaforo(T, dt);
     if (rojo && rojo.falta > (g.v * g.v) / (2 * 3.2) - 0.5) hueco = rojo.falta + 2;
     for (const o of this.autos.lista) {
       const dx = o.x - g.x, dz = o.z - g.z; if (dx * dx + dz * dz > 2200) continue; const a = dx * g.fx + dz * g.fz, l = Math.abs(dx * g.fz - dz * g.fx), cs = o.fx * g.fx + o.fz * g.fz;

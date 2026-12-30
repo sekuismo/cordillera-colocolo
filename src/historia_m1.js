@@ -54,8 +54,8 @@ function* cita(h) {
   yield () => lejos() || (!visto && h.player.speed > 4 && h.cerca([ins.x, ins.z], 26) && (visto = true));
   if (visto) { h.frena([ins.x, ins.z]); yield h.dice('salida'); h.marcha(1); yield lejos; }
   // Unas cuadras después, en la plaza.
-  const banca = D.plaza, mira = rumbo(banca, D.llegaPlaza), lado = (s) => h.junto(banca, mira, 0.04, s); let jo;
-  yield h.corte('Unas cuadras después', () => { ins.pres = 0; h.pon(D.llegaPlaza, rumbo(D.llegaPlaza, banca)); h.cosa('banca', banca, mira); jo = h.persona('josefina', lado(0.42), mira); jo.pose = 4; h.marcha(1); });
+  const banca = D.plaza, mira = -Math.PI / 2, lado = (s) => h.junto(banca, mira, 0.04, s); let jo;
+  yield h.corte('Unas cuadras después', () => { ins.pres = 0; h.pon(D.llegaPlaza, rumbo(D.llegaPlaza, D.aPlaza[1])); h.cosa('banca', banca, mira); jo = h.persona('josefina', lado(0.42), mira); jo.pose = 4; h.marcha(1); });
   h.objetivo('Anda donde la Josefina', banca, D.aPlaza, true); h.piensa('cerca', 1.5);
   yield h.llega(banca, 3.2);
   h.sienta(lado(-0.42), mira); h.escena(mira + Math.PI + 0.5, 3.6);
@@ -128,7 +128,7 @@ function* detencion(h) {
 }
 
 export const M1 = {
-  id: 'm1', numero: 'Misión 1', n: 'Antes de clases', datos: 'm1.json', epoca: 0.3, gana: 'La plata quedó escondida en el colegio y nadie vio nada. O eso cree Juan Chelo.',
+  id: 'm1', numero: 'Misión 1', n: 'Antes de clases', datos: ['m1'], epoca: 0.3, gana: 'La plata quedó escondida en el colegio y nadie vio nada. O eso cree Juan Chelo.',
   partes: [
     { pasos: manana, n: 'Antes de clases', hora: 7.6, pierde: ['Se te fue la micro', 'Sin esa micro no alcanzas a llegar al colegio.'] },
     { pasos: cita, n: 'La cita', hora: 16.2 },

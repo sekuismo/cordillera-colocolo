@@ -1,7 +1,7 @@
 // Todo lo que se dice en la historia, por misión y escena: [quién, texto, cómo]. cómo: 1 es un mensaje de teléfono, 2 lo piensa.
 // El nombre de una línea es misión/escena/número (m1/casa/0): con ese nombre se le pondrá la voz (ver `voz` en historia.js).
 // Al corregir un texto, dejarlo en su lugar; las líneas nuevas van al final de su escena.
-const YO = 'Juan Chelo', JO = 'Josefina', V = 'El viejo';
+const YO = 'Juan Chelo', JO = 'Josefina', V = 'El viejo', PO = 'El Polito', ER = 'Ernesto', MA = 'Fernanda';
 
 export const TEXTOS = {
   m1: {
@@ -109,6 +109,229 @@ export const TEXTOS = {
       [V, 'Igual a él.', 2],
       [JO, '¿Y ahora qué hacemos?'],
       [YO, 'Ahora, nada. Nos hacemos los locos.'],
+    ],
+  },
+  m2: {
+    mensaje: [
+      [JO, 'El inspector anda diciendo que hoy después de almuerzo ordenan la bodega.', 1],
+      [YO, '¿Hoy? Entonces lo sacamos hoy.'],
+      [JO, 'Tengo una idea. Llega temprano, por una vez en tu vida.', 1],
+    ],
+    polito: [
+      [PO, 'Juan Chelo. ¿Tienes una moneda, hermano?'],
+      [YO, 'Ando pelado, Polito. A la vuelta.'],
+      [PO, 'Siempre a la vuelta. Dale saludos a tu mamá.'],
+    ],
+    micro: [
+      [YO, 'El Polito. Jugábamos a la pelota en el pasaje. Ahora duerme donde lo pille la noche.', 2],
+      [YO, 'No dormí nada. Cada auto que pasaba era la patrulla.', 2],
+      [YO, 'Al caballero ese se lo llevaron y no dijo ni una palabra. Me miró como si me conociera.', 2],
+      [YO, 'Alguien va a preguntar por esa plata. Pero si no está, no está.', 2],
+      [YO, 'Con eso mi mamá deja de trabajar enferma. Ese es el plan. El plan bueno.', 2],
+    ],
+    plan: [
+      [JO, 'Llegaste temprano. Estoy preocupada.'],
+      [YO, 'Yo también. ¿Cuál es la idea?'],
+      [JO, 'A la hora de almuerzo sacas el bolso. En el patio andan el inspector y el profe de Historia.'],
+      [YO, '¿Y si me ven?'],
+      [JO, 'Llegas a la esquina del patio y me haces una seña. Yo me llevo al inspector.'],
+      [YO, 'Podríamos entregarlo. A los pacos, digo.'],
+      [JO, 'Mi papá es paco. Créeme que no quieres eso.'],
+      [YO, 'Entonces, a la hora de almuerzo.'],
+    ],
+    adentro: [
+      [YO, 'Pesa más que ayer. O ayer andaba más asustado.', 2],
+      [YO, 'Tranquilo. Caminando, lejos de donde miran.', 2],
+    ],
+    esquina: [[YO, 'Si corro, me escuchan.', 2]],
+    sena: [
+      [JO, '¡Profe! ¡Profe, me siento mal! ¡Creo que fue la leche!'],
+      [YO, 'Es una artista. Ahora, por el portón.', 2],
+    ],
+    afuera: [[YO, 'Afuera. Ahora hasta el paradero, como si llevara ropa sucia.']],
+    calle: [[YO, 'No hay nadie en la calle. Eso no me gusta.', 2]],
+    cogotero: [
+      ['Un tipo', 'Oye, compadre. Está pesado ese bolso.'],
+      [YO, 'Es ropa. De educación física.'],
+      ['Un tipo', 'Entonces no te va a importar mostrármela.'],
+    ],
+    salvado: [
+      [JO, '¿Por qué vienes corriendo?'],
+      [YO, 'Un tipo. Ya se fue. ¿Y tú, cómo saliste?'],
+      [JO, 'Me mandaron para la casa, por la leche. Mira lo que traje.'],
+      [YO, '¿Mochilas de camping?'],
+      [JO, 'Un bolso negro lo mira todo el mundo. A dos mochileros no los mira nadie.'],
+    ],
+    mochileros: [
+      [JO, '¿Y a dónde las llevamos? A mi casa, ni loca.'],
+      [YO, 'A la copa de agua. Mi tío Lucho la cuidaba. Se jubiló y nunca devolvió la llave.'],
+      [JO, '¿Y la tienes tú?'],
+      [YO, 'Yo veo cosas, Josefina. Y las guardo.'],
+    ],
+    torre: [
+      [JO, '¿Y qué vas a hacer con tanta plata?'],
+      [YO, 'Los remedios de mi mamá. Un doctor de verdad, de los que atienden sentados.'],
+      [JO, '¿Y después?'],
+      [YO, 'Después… no sé. Después veo.'],
+    ],
+    vecina: [
+      ['Una vecina', '¡Miren qué lindos! ¿De paseo, un día de semana?'],
+      [JO, 'Al Cajón, vecina. Tarea de Ciencias.'],
+      ['Una vecina', 'Abríguense, que allá arriba hace frío.'],
+    ],
+    trato: [
+      [JO, 'Ya. Un trato. Nadie la toca hasta que sepamos de quién es.'],
+      [YO, '¿Nadie, nadie?'],
+      [JO, 'Nadie. Ni para una bebida.'],
+      [YO, 'Trato.'],
+      [JO, 'Mírame, Juan Chelo.'],
+      [YO, 'Trato, te dije.'],
+      [YO, 'Por lo menos habría que saber cuánta es.', 2],
+    ],
+  },
+  m3: {
+    muchos: [
+      [YO, 'Dos mil trescientos… no. Dos mil cuatrocientos… Ya me perdí de nuevo.'],
+      [YO, 'Tres tardes en esto, y no voy ni en la mitad de una mochila.'],
+      [YO, 'Contar no es tocar. El trato era no gastarla.', 2],
+      [YO, 'Necesito una máquina, de esas que tienen en los bancos. Y sé quién vende de todo sin preguntar.', 2],
+      [YO, 'El Ernesto, el de la compraventa de oro. En el Elefante Blanco.', 2],
+      [YO, 'Saco un fajo. Uno solo. Eso no es gastar, es invertir.', 2],
+    ],
+    viaje: [
+      [JO, '¿Dónde andas? Te fui a buscar a la salida.', 1],
+      [YO, 'Acompañando a mi mamá al consultorio.'],
+      [YO, 'Es una mentira chica. No se la va a creer, pero es chica.', 2],
+      [YO, 'El Elefante Blanco iba a ser el hospital más grande de por aquí. Quedó botado como cuarenta años.', 2],
+      [YO, 'Ahora adentro venden de todo. Así es la cosa: primero la promesa, después el local comercial.', 2],
+      [YO, 'Llevo más plata en el bolsillo que mi mamá en todo el año. Y ando en la misma bici.', 2],
+    ],
+    saludo: [
+      [ER, 'Pase, joven. ¿Compra o vende?'],
+      [YO, 'Compro. Una máquina de contar billetes.'],
+      [ER, '¿Una máquina de contar billetes? ¿Y qué vas a contar tú, las tareas?'],
+      [YO, 'Es para un negocio. De mi tío.'],
+      [ER, 'Tu tío. Claro. Esta es la que uso yo. Te la dejo, pero se paga ahora.'],
+    ],
+    cachado: [
+      [YO, 'Aquí está. Cuéntela, si quiere.'],
+      [ER, 'Ja. Mira el fajo que se gasta el cabro.'],
+      [ER, 'Weón, yo ya te caché. Vos andáis metido en alguna weá.'],
+      [YO, 'No sé de qué me habla.'],
+      [ER, 'Tranquilo. Si yo no pregunto, por eso me va bien. Pero al que anda con eso en el bolsillo, tarde o temprano se lo quitan.'],
+      [ER, 'Mira. Esto no se lo muestro a cualquiera.'],
+      [YO, '¿Es de verdad?', 2],
+      [ER, 'Es una pistola, no un juguete. ¿La quieres o no?'],
+    ],
+    ya: [
+      [YO, 'Ya.'],
+      [ER, 'Así me gusta. Aquí nadie vino y nadie vendió.'],
+      [YO, 'Pesa poco. Pensé que pesaba más.', 2],
+      [JO, '¿Y? ¿Cómo le fue a tu mamá?', 1],
+      [YO, 'Bien. Todo bien. Nada nuevo.'],
+    ],
+    secreto: [
+      [YO, 'A la Josefina le cuento lo de la máquina. Un día. Lo otro, no.', 2],
+      [YO, 'No la compré para usarla. La compré para tenerla. Es distinto.', 2],
+      [YO, 'Con la mochila puesta me siento más alto. Fly. Eso es: fly.', 2],
+      [YO, 'Mi papá también guardaba cosas que nadie podía ver. Mi mamá todavía baja la voz cuando lo nombra.', 2],
+    ],
+    cuenta: [
+      [YO, 'No puede ser. De nuevo.'],
+      [YO, '…'],
+      [YO, 'Da lo mismo.'],
+      [YO, 'No voy a decir el número. Ni aquí solo lo voy a decir.', 2],
+      [YO, 'Con esto no se compran remedios. Con esto se compra la farmacia.', 2],
+      [YO, 'Son las diez y media. Mi mamá.'],
+    ],
+    noche: [[YO, 'La mochila, normal. La cara, normal. Vengo de ver a la Josefina y punto.', 2]],
+    polito: [
+      [PO, 'Juan Chelo. Andas tarde. ¿Qué llevas en la mochila?'],
+      [YO, 'Cuadernos, Polito.'],
+      [PO, 'Tienes cara de que te fue bien. ¿Una moneda?'],
+      [YO, 'Toma. Quédate con el billete.'],
+      [PO, '¿Un billete? Oye… gracias, hermano. Sí que te fue bien.'],
+    ],
+    mama: [
+      [MA, '¿Estas son horas de llegar? Son casi las once.'],
+      [YO, 'Perdona, mamá. Andaba por ahí, con la Josefina.'],
+      [MA, 'Con la Josefina. ¿Y no hay teléfono donde la Josefina?'],
+      [YO, 'Se me descargó. ¿Te tomaste los remedios?'],
+      [MA, 'No me cambies el tema. Entra, que se enfría la comida.'],
+      [MA, 'Así llegaba tu papá. Con esa misma cara.'],
+    ],
+  },
+  m4: {
+    sabado: [
+      [YO, 'Sábado. Una semana con la llave en el bolsillo, y sigo tomando té con pan añejo.', 2],
+      [JO, '¿Vamos hoy a hacer la guía de Matemáticas?', 1],
+      [YO, 'No puedo. Me quedo cuidando a mi mamá.'],
+      [YO, 'Un fajo en la billetera. Ni se nota. De todo lo que hay, ni se nota.', 2],
+      [YO, 'Al Costanera. En Uber, como la gente.'],
+    ],
+    viaje: [
+      ['El chofer', '¿Al Costanera? Lejos lo mandaron. ¿Va a trabajar?'],
+      [YO, 'A comprar.'],
+      ['El chofer', 'Ah, perdone. Es que de aquí casi siempre van a trabajar.'],
+      [YO, 'Aire acondicionado. Aguita. Nadie me empuja. Con razón los de arriba andan de buen humor.', 2],
+      [YO, 'Mira cómo cambia. Los árboles son más altos. Las veredas son más anchas. Es la misma ciudad, dicen.', 2],
+      [YO, 'La torre se ve desde mi casa. Toda la vida mirándola desde abajo.', 2],
+    ],
+    llegada: [
+      [YO, 'Es más grande de cerca. O yo soy más chico.', 2],
+      [YO, 'El guardia me está mirando. Que mire. Hoy vengo a comprar.', 2],
+    ],
+    cargado: [
+      [YO, 'El guardia me abrió la puerta. Me dijo caballero.'],
+      [YO, 'Eso compré. Lo demás son bolsas.', 2],
+      [JO, 'Pasé por tu casa. Tu mamá dice que saliste en la mañana.', 1],
+      [YO, 'Le llevo el collar y se le pasa.', 2],
+    ],
+    paradero: [
+      [YO, 'El fajo se acabó. Me queda para la micro, no más.', 2],
+      [YO, 'Mañana saco otro. Es cosa de sacar otro.', 2],
+    ],
+    micro: [
+      [YO, 'Todos me miran las bolsas. Antes no me miraba nadie.', 2],
+      [YO, 'Podría comprarme la micro. No. Podría comprarme la línea entera.', 2],
+      [YO, 'Me estoy riendo solo. Una señora se cambió de asiento.', 2],
+      [YO, 'La pistola la ando trayendo por si acaso. Por si acaso, no más.', 2],
+      [YO, 'Al tipo del bolso negro lo tienen preso, y yo ando con zapatillas nuevas.', 2],
+    ],
+    noche: [
+      [YO, 'Está oscuro el pasaje. Las bolsas suenan mucho.', 2],
+      [YO, 'Ya, rápido. Llego, las escondo debajo de la cama y mañana veo.', 2],
+    ],
+    encuentro: [
+      [PO, 'Juan Chelo. Juan Chelito. Mira cómo andas.'],
+      [YO, 'Polito, ahora no. ¿Qué te pasa? ¿Qué te tomaste?'],
+      [PO, 'Todo. Me tomé todo. ¿Y tú? ¿Quién te compró todo eso?'],
+      [YO, 'Déjame pasar.'],
+      [PO, '¡A mí no me dejas hablando solo!'],
+    ],
+    golpes: [
+      [YO, '¡Para, Polito! ¡Para! ¡Soy yo!'],
+      [PO, 'Ya, conchetumare. Entrégame toda la weá.'],
+    ],
+    cuchillo: [
+      [YO, 'Tiene un cuchillo.', 2],
+      [YO, 'Polito. Guarda eso. Por favor, guarda eso.'],
+      [PO, '¡Entrégamela!'],
+    ],
+    arranca: [
+      [YO, 'No. No, no, no.'],
+      [YO, 'Era el Polito. Jugábamos a la pelota.', 2],
+      [YO, 'Está ahí. Lo dejé ahí.', 2],
+      [YO, 'Corre. Corre. Corre.', 2],
+    ],
+    final: [
+      [MA, 'Juan Chelo, ¿vienes a comer?', 1],
+    ],
+    cargado2: [
+      [YO, 'El guardia me abrió la puerta. Me dijo caballero.'],
+      [YO, 'Eso compré. Lo demás son bolsas.', 2],
+      [JO, 'Pasé por tu casa. Tu mamá dice que saliste en la mañana.', 1],
+      [YO, 'Después le invento algo.', 2],
     ],
   },
 };

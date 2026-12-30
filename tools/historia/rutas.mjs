@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), ZONA = 4096, PISTA = 3;
 // Lo que se elige a mano (m, coordenadas del juego). El script lo lleva a la calle más cercana.
 const M1 = { casa: [9917, 51487], tranza: [9560, 51930], sube: [10016, 51243], baja: [12075, 50737], colegio: [12129.5, 50574.5], esquina: [12171, 50478],
-  llegaPlaza: [11868, 50108], plaza: [11927, 50112], robo: [13060, 50150], choque: [12182, 50478] };
+  llegaPlaza: [11904, 50083], plaza: [11939.5, 50112.3], robo: [13060, 50150], choque: [12182, 50478] };
 
 function zona(i, j) { // el mismo formato que lee src/vida_region.js
   const b = zlib.gunzipSync(fs.readFileSync(path.join(RAIZ, `data/vida_region/${i}_${j}.bin`))), T = []; let o = 4;
@@ -78,22 +78,24 @@ const E = cerca(M1.esquina, calle), R0 = cerca(M1.robo, calle), X = cerca(M1.cho
 // Pasos angostos, medidos adentro del juego con lo que choca: el cruce del bandejón, el portón del colegio, el paso a la bodega.
 const CRUCE = [[12424.5, 49955.5], [12406, 49956.5], [12381.5, 49960], [12376.5, 49963.5], [12370.5, 49973], [12357, 50003], [12354.5, 50033]];
 const cruza = (P) => { const cerca = (q) => P.reduce((m, p, k) => (dist(p, q) < dist(P[m], q) ? k : m), 0); return [...P.slice(0, cerca(CRUCE[0])), ...CRUCE, ...P.slice(cerca(CRUCE.at(-1)) + 1)]; };
-const PASOS = { aPlaza: [M1.llegaPlaza, [11883.5, 50111.5], [11913.5, 50114], M1.plaza], cae: [12126.2, 50557.8], aCae: [M1.colegio, [12125.7, 50574.3], [12124.7, 50573.3], [12124.7, 50571.3], [12126.2, 50565.8], [12126.2, 50558.3]],
+const PASOS = { aPlaza: [M1.llegaPlaza, [11946, 50099], [11942.5, 50108], M1.plaza], cae: [12126.2, 50557.8], aCae: [M1.colegio, [12125.7, 50574.3], [12124.7, 50573.3], [12124.7, 50571.3], [12126.2, 50565.8], [12126.2, 50558.3]],
   bodega: [12073.8, 50600.2], aBodega: [[12126.1, 50557.8], [12108.6, 50587.8], [12107.1, 50589.3], [12101.1, 50589.3], [12081.6, 50601.3], [12078.6, 50601.3], [12073.8, 50600.2]] };
 Object.assign(sal, { esquina: M1.esquina, hastaEsquina: pie(G, E), llegaPlaza: M1.llegaPlaza, plaza: M1.plaza, parte: red(pista(escapa).slice(0, 3)), huida: red(cruza(pista(escapa))), choque: red([vereda(X, 1, 1.2)])[0], patrulla: red(pista(llegan)), ...PASOS });
 
 // Misiones 2 a 4. Los pasos a pie de adentro del colegio, del patio de la torre y de la población están medidos en el juego.
-const M = { torre: [11950, 50752.6], nucleo: [12352, 49023], mall: [17836, 40736] };
+const M = { torre: [11947.1, 50754.9], calleTorre: [11925, 50762], nucleo: [12284, 49000], calleNucleo: [12250, 48991], mall: [17979.7, 40706.5], calleMall: [17986, 40694] };
 // Quita los puntos que no cambian la forma (0,12 m): los viajes largos pesan menos.
 const adelgaza = (P, m = 0.12) => { if (P.length < 3) return P; const a = P[0], b = P.at(-1), l = dist(a, b) || 1e-6; let k = 0, peor = 0; P.forEach((p, i) => { const d = Math.abs((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / l; if (d > peor) { peor = d; k = i; } }); if (l < 1 && P.length > 3) k = P.length >> 1; else if (peor <= m) return [a, b]; return [...adelgaza(P.slice(0, k + 1), m), ...adelgaza(P.slice(k), m).slice(1)]; };
 const largas = (P) => { const o = []; for (let i = 0; i < P.length - 1; i += 200) o.push(...adelgaza(P.slice(i, i + 201)).slice(o.length ? 1 : 0)); return red(o); };
-const N = cerca(M.nucleo, calle), TT = cerca(M.torre, calle), MM = cerca(M.mall, calle), auto = (e) => !e.solopie;
+const auto = (e) => !e.solopie;
+const N = cerca(M.calleNucleo, calle), TT = cerca(M.calleTorre, auto), MM = cerca(M.calleMall, calle);
 const m2 = { torre: M.torre, salir: [[12073.8, 50600.2], [12080.3, 50601.3], [12088.8, 50599.3], [12100.8, 50589.3], [12103.3, 50589.3], [12107.8, 50590.8], [12109.3, 50590.8], [12116.8, 50583.8], [12124.3, 50572.8], [12125.8, 50574.3], M1.colegio],
   alParaderoColegio: [M1.colegio, [12121.5, 50603.5], [12117.5, 50612.5], [12103, 50642.5], [12103, 50644.5], [12089, 50674], [12078, 50704], [12073, 50734], [12071, 50738.5]],
   aTorre: [[12071, 50738.5], [12051.5, 50765.5], [12048, 50766], [12037.5, 50762.5], [12030.5, 50758.5], [12023.5, 50754.5], [12019, 50753], [11989, 50740.5], [11970.5, 50740.5], [11963, 50743.5], [11957.5, 50751], M.torre] };
-const m3 = { nucleo: M.nucleo, aNucleo: pie(TT, N), alaCasa: [[10014, 51268.5], [10014, 51298.5], [10005, 51322], [9977, 51357], [9956.5, 51387], [9950.5, 51417], [9931.5, 51447], [9927, 51467.5], [9920.5, 51488]] };
-const ida4 = ruta(C, MM, auto, false), MV = cerca(M.mall, (e) => auto(e) && micro(e)), vuelta4 = ruta(MV, S, auto, false, (e) => (e.r ? 1 : e.cls ? 3 : 8)), m4 = { mall: red([vereda(MM, lado(MM, M.mall), 2)])[0], paradero: red([vereda(MV, 1, 1.6)])[0], baja: red([vereda(S, 1, 1.6)])[0], uber: largas(pista(ida4)), vuelta: largas(pista(vuelta4)) };
-console.log('torre a', TT.d.toFixed(1), TT.p, 'nucleo a', N.d.toFixed(1), N.p, 'mall a', MM.d.toFixed(1), MM.p, MM.e.cls);
+const m3 = { nucleo: M.nucleo, aNucleo: [M.torre, [11940, 50762], M.calleTorre, ...red(limpia(ruta(TT, N, auto, true).flatMap((r) => r.P))), [12268, 49000], M.nucleo], alaCasa: [[10014, 51268.5], [10014, 51298.5], [10005, 51322], [9977, 51357], [9956.5, 51387], [9950.5, 51417], [9931.5, 51447], [9927, 51467.5], [9920.5, 51488]] };
+const ida4 = ruta(C, MM, auto, false), MV = cerca(M.calleMall, (e) => auto(e) && micro(e)), vuelta4 = ruta(MV, S, auto, false, (e) => (e.r ? 1 : e.cls ? 3 : 8)), antes4 = red(pista([{ e: MV.e, P: corta(MV.e.P, MV.s - Math.min(MV.s, 45), MV.s) }]));
+const m4 = { mall: M.mall, bajaMall: red([vereda(MM, lado(MM, M.mall), 2)])[0], paradero: red([vereda(MV, 1, 1.6)])[0], baja: red([vereda(S, 1, 1.6)])[0], uber: largas(pista(ida4)), vuelta: [...antes4.slice(0, -1), ...largas(pista(vuelta4))], parada: +largo(antes4).toFixed(1) };
+console.log('calles', TT.p, N.p, MM.p, MV.p, MV.e.cls);
 for (const [k, o] of Object.entries({ m2, m3, m4 })) for (const [q, P] of Object.entries(o)) if (P.length > 2) console.log(k, q, Math.round(largo(P)), 'm,', P.length, 'puntos');
 fs.mkdirSync(path.join(RAIZ, 'data/historia'), { recursive: true });
 for (const [k, o] of Object.entries({ m1: sal, m2, m3, m4 })) fs.writeFileSync(path.join(RAIZ, `data/historia/${k}.json`), JSON.stringify(o) + '\n');

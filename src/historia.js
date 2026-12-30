@@ -4,10 +4,14 @@
 // Cada misión son varias partes (historia_m1.js) y lo que se dice va en historia_textos.js. El avance se guarda en una clave propia.
 import * as THREE from 'three';
 import { M1 } from './historia_m1.js';
+import { M2 } from './historia_m2.js';
+import { M3 } from './historia_m3.js';
+import { M4 } from './historia_m4.js';
+import { Sigilo } from './historia_sigilo.js';
 import { TEXTOS } from './historia_textos.js';
 import { persona, material, cosa, auto, Bici, Micro, POSE } from './historia_cosas.js';
 
-const STORE = 'cordillera:historia:v1', $ = (s) => document.querySelector(s), MISIONES = [M1];
+const STORE = 'cordillera:historia:v1', $ = (s) => document.querySelector(s), MISIONES = [M1, M2, M3, M4], DATOS = {};
 const LICEO = 'Liceo Arturo Cóndor'; // nombre inventado: en la historia, el colegio de verdad no aparece con el suyo
 const enAngulo = (a) => Math.atan2(Math.sin(a), Math.cos(a)), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const mts = (m) => (m < 950 ? `${Math.max(5, Math.round(m / 5) * 5)} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
@@ -21,11 +25,12 @@ const ENBICI = { ...COMUN, id: 'enbici', ruedas: true, speeds: [3, 5.8, 9, 9, 9]
 const MANEJA = { ...COMUN, id: 'maneja', ruedas: true, cuerpo: 0.95, speeds: [5, 9, 13, 13, 13], jump: 0, camDist: 8.5, largo: 0.9, mov: { giro: 2.6, arranque: 0.55, freno: 1.3, aire: 0.2 } };
 const RAPIDO = new Map([[ENBICI, [9, 14, 'Pedalear fuerte']], [MANEJA, [13, 20, 'Acelerar a fondo']]]);
 
-const HTML = `<div id="h-mision" role="status"><b id="h-objetivo"></b><span id="h-datos"></span><span id="h-reloj"></span></div>
+const HTML = `<div id="h-mision" role="status"><b id="h-objetivo"></b><span id="h-datos"></span><span id="h-reloj"></span><span id="h-ojo" hidden><i></i></span></div>
 <button id="h-accion" hidden><kbd>F</kbd><b></b></button><button id="h-salta" hidden>Saltar el viaje</button><button id="h-fuerte" aria-pressed="false" hidden><kbd>Shift</kbd><b></b></button>
 <div id="h-dice" hidden><div aria-live="polite"><b></b><p></p></div><button aria-label="Seguir">▶</button></div>`;
 const FUERA = `<div id="h-telon" hidden><span></span><b></b></div><div id="h-titulo" aria-hidden="true" hidden><b>Santiago<br>Salvaje</b></div>
-<div id="h-fin" role="dialog" aria-modal="true" aria-labelledby="h-fin-t" hidden><div><h2 id="h-fin-t"></h2><p></p><button data-h="otra"></button><button data-h="nuevo" hidden>Empezar de nuevo</button><button data-h="menu">Volver al menú</button></div></div>`;
+<div id="h-fin" role="dialog" aria-modal="true" aria-labelledby="h-fin-t" hidden><div><h2 id="h-fin-t"></h2><p></p><button data-h="otra"></button><button data-h="nuevo" hidden>Empezar de nuevo</button><button data-h="menu">Volver al menú</button><nav aria-label="Elegir misión" hidden></nav></div></div>
+<div id="h-tienda" role="dialog" aria-modal="true" aria-labelledby="h-tienda-t" hidden><div><h2 id="h-tienda-t"></h2><p aria-live="polite"></p><div id="h-fajo"><span>El fajo</span><i><b></b></i></div><ul></ul><button data-sale></button></div></div>`;
 
 export class Historia {
   constructor(j) {
@@ -35,19 +40,22 @@ export class Historia {
     $('#hud').insertAdjacentHTML('beforeend', HTML); $('#hud').insertAdjacentHTML('afterend', FUERA);
     $('#h-accion').addEventListener('click', () => { this.accionar(); $('#c').focus(); }); $('#h-dice').addEventListener('click', () => { this.pasaDialogo(); $('#c').focus(); });
     $('#h-salta').addEventListener('click', () => { this.saltaViaje(); $('#c').focus(); });
-    $('#h-fin').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const h = b.dataset.h; if (h === 'menu') this.ui.alMenu(); else if (h === 'nuevo') this.empieza(this.mision, 0); else this.empieza(this.mision, this.otra, this.perdio); });
+    $('#h-fin').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const h = b.dataset.h; if (h === 'menu') this.ui.alMenu(); else if (h === 'nuevo') this.empieza(this.mision, 0); else if (b.dataset.m) this.empieza(MISIONES[+b.dataset.m], 0); else if (this.prox) this.empieza(this.prox, 0); else this.empieza(this.mision, this.otra, this.perdio); });
+    $('#h-tienda').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) this._compra(b); });
     $('#h-fuerte').addEventListener('click', () => { this.fuerte = !this.fuerte; $('#c').focus(); });
     // Enter hace lo mismo que F. Con el control: X es la acción y A sigue los diálogos y elige.
     const { input } = this; input.on('Enter', () => { if (this.activa && document.activeElement?.tagName !== 'BUTTON') this.boton(); });
-    const enFin = (f, k) => { const antes = input.handlers[k]; input.on(k, () => { if (this.activa && !$('#h-fin').hidden) f(); else if (this.activa && k === 'PadA' && this.lineas) this.pasaDialogo(); else antes?.(); }); };
-    const mueve = (d) => { const l = [...document.querySelectorAll('#h-fin button')], i = l.indexOf(document.activeElement); l[(i + d + l.length) % l.length].focus(); };
-    enFin(() => (document.activeElement.closest?.('#h-fin') ? document.activeElement : $('#h-fin button')).click(), 'PadA'); enFin(() => mueve(1), 'PadDown'); enFin(() => mueve(-1), 'PadUp');
+    const enFin = (f, k) => { const antes = input.handlers[k]; input.on(k, () => { if (this.activa && this._panel()) f(); else if (this.activa && k === 'PadA' && this.lineas) this.pasaDialogo(); else antes?.(); }); };
+    const mueve = (d) => { const l = [...this._panel().querySelectorAll('button:not([hidden], :disabled)')], i = l.indexOf(document.activeElement); l[(i + d + l.length) % l.length].focus(); };
+    enFin(() => (this._panel().contains(document.activeElement) ? document.activeElement : this._panel().querySelector('button:not([hidden], :disabled)')).click(), 'PadA'); enFin(() => mueve(1), 'PadDown'); enFin(() => mueve(-1), 'PadUp');
     this.yo = persona('juanchelo'); this.actores = { juanchelo: this.yo }; const luz = { env: this.env.uniforms, shadowTex: this.shadows.tex, manifest: this.manifest }; this.bici = new Bici(luz); this.mat = material(luz); this.cosas = {};
     this.mia = new THREE.Group(); // main.js le pone y le saca la visibilidad en primera persona
     this.modelo = { root: this.mia, shade: { value: 1 }, update: (dt, t, s) => this._cuerpo(dt, s) };
     this.lienzo = document.createElement('canvas'); this.lienzo.width = this.lienzo.height = 900; this.activa = false; this.dt = 0;
     this.mudo = { move: { x: 0, y: 0 }, boost: false, jumpHeld: false, descend: false, lastLook: 0, pointers: input.pointers };
   }
+
+  _panel() { return ['#h-fin', '#h-tienda'].map($).find((e) => !e.hidden); }
 
   // ---------- entrar y salir ----------
   entra() {
@@ -59,11 +67,12 @@ export class Historia {
     vida.elenco.push(this.yo); this.scene.add(this.bici.root); this._liceo(true);
     // Si dejó una misión a medias, pregunta si sigue desde ahí.
     const va = this.pasado.va, m = va && MISIONES.find((q) => q.id === va[0]); this.mision = m || MISIONES[0];
-    if (m && va[1] > 0 && va[1] < m.partes.length) { this._limpia(); this.pone(this.modelo, APIE); this.bici.root.visible = false; this._letrero(m.numero, ''); this.otra = va[1]; this.perdio = false; this._fin(m.numero, `Quedaste en «${m.partes[va[1]].n}».`, 'Seguir desde ahí', true); } else this.empieza(this.mision, 0);
+    if (m && va[1] < m.partes.length && (va[1] > 0 || m !== MISIONES[0])) { this._limpia(); this.pone(this.modelo, APIE); this.bici.root.visible = false; this._letrero(m.numero, ''); this.otra = va[1]; this.perdio = false; this.prox = null; this._fin(m.numero, `Quedaste en «${m.partes[va[1]].n}».`, 'Seguir desde ahí', va[1] > 0, true); }
+    else if (this.pasado.hechas.length) { this._limpia(); this.pone(this.modelo, APIE); this.bici.root.visible = false; this._letrero('Modo historia', ''); this.prox = MISIONES[0]; this._fin('Modo historia', 'La historia de Juan Chelo, desde el principio o desde la misión que quieras.', 'Empezar', false, true); } else this.empieza(this.mision, 0);
   }
   sale() {
     const { player: p, env, vida, ui, antes: a } = this; this._limpia(); this.activa = false; ui.historia = null; document.body.classList.remove('historia');
-    vida.elenco.length = 0; this.scene.remove(this.bici.root); this._liceo(false); $('#h-telon').hidden = $('#h-fin').hidden = true;
+    vida.elenco.length = 0; this.scene.remove(this.bici.root); this._liceo(false); $('#h-telon').hidden = $('#h-fin').hidden = $('#h-tienda').hidden = true;
     p.tope = 4; p.free = a.libre; this.pone(null, a.animal); p.camDist = p.animal.camDist * a.zoom; p.camPitch = a.pitch; ui.setLevel(a.nivel, false);
     env.setHour(a.hora); env.setYear(a.epoca); env.auto = a.sola; env.despejado = false; for (const c of document.querySelectorAll('[data-layer]')) if (c.dataset.layer in this.labels.enabled) this.labels.setLayer(c.dataset.layer, c.checked);
     if (!a.vida) vida.pon(false); this.faro = null;
@@ -78,16 +87,16 @@ export class Historia {
   _abre() { const T = $('#h-telon'); T.classList.add('sale'); clearTimeout(this._tt); this._tt = setTimeout(() => { T.hidden = true; }, 700); }
   _cargando() { const Z = this.zones; return Z && (Z.loading.size || Z.queue.length); }
   async empieza(mision, parte = 0, repite = false) {
-    this._limpia(); this.mision = mision; this.parte = parte; this.repite = !!repite; $('#h-fin').hidden = true; const vez = (this.vez = {}), P = mision.partes[parte];
+    this._limpia(); this.mision = mision; this.parte = parte; this.repite = !!repite; this.prox = null; $('#h-fin').hidden = true; const vez = (this.vez = {}), P = mision.partes[parte];
     this._letrero(mision.numero, P.n); this.personaje('juanchelo'); this.bici.root.visible = false;
     this.env.setHour(P.hora); this.env.setYear(mision.epoca); this.montado = false; this.pone(this.modelo, APIE); this.ui.setLevel(2, false);
-    try { this.datos = mision.d ||= await fetch(new URL('../data/historia/' + mision.datos, import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); await this.css; }
+    try { this.datos = Object.assign({}, ...(await Promise.all(mision.datos.map((f) => (DATOS[f] ||= fetch(new URL(`../data/historia/${f}.json`, import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).catch((e) => { delete DATOS[f]; throw e; })))))); await this.css; }
     catch (e) { console.warn('[historia]', e); if (this.activa && this.vez === vez) this.ui.alMenu(); return; }
     if (!this.activa || this.vez !== vez) return; // salió o empezó de nuevo mientras bajaba
     this.guion = P.pasos(this); this._sigue();
   }
   _limpia() {
-    this.guion = this.espera = this.lineas = this.meta = this.ruta = this.faro = this.viaje = this.llamada = null; this.cola = this.tomaV = this.banco = this.siren = this.golpe = null; this.fuerte = false; this.quieto = false; this.queda = null; this.gira = null; this.fueViaje = false; this.t = 0;
+    this.guion = this.espera = this.lineas = this.meta = this.ruta = this.faro = this.viaje = this.llamada = null; this.cola = this.tomaV = this.banco = this.siren = this.golpe = this.hilo = null; this.sigilo?.quita(); this.sigilo = this.caza = null; $('#h-ojo').hidden = $('#h-tienda').hidden = true; this.fuerte = false; this.quieto = false; this.queda = null; this.gira = null; this.fueViaje = false; this.t = 0;
     this.vida.elenco.length = this.activa ? 1 : 0; this.vida.autos.propios.length = 0; this.bus = this.patru = this.coche = null; this.oculto = false; for (const k in this.cosas) this.quitaCosa(k); $('#h-titulo').hidden = true; $('#h-fuerte').hidden = true; document.body.classList.remove('toma'); clearTimeout(this._tt);
     for (const s of ['#h-accion', '#h-dice', '#h-salta']) $(s).hidden = true; $('#h-objetivo').textContent = $('#h-datos').textContent = $('#h-reloj').textContent = ''; $('#h-reloj').className = ''; document.body.classList.remove('viaje');
   }
@@ -115,6 +124,8 @@ export class Historia {
     const t0 = performance.now(); let hecho = false; this._letrero('', ''); $('#h-telon span').textContent = texto; this.quieto = true; this.cola = null;
     return () => { const t = (performance.now() - t0) / 1000; if (!hecho) { if (t < 0.8) return false; hecho = true; hace(); this.quieto = true; return false; } if (t < 2.4 || (t < 14 && this._cargando())) return false; this._abre(); this.quieto = false; return true; };
   }
+  // Se va a negro de golpe, sin letras, y se queda así `s` segundos.
+  negro(s, hace) { this._letrero('', ''); this.cola = null; this.quieto = true; this.tomaV = null; document.body.classList.remove('toma'); hace(); return this.pausa(s); }
   pausa(s) { return () => (s -= this.dt) <= 0; }
   cerca(p, r) { return dist([this.player.x, this.player.z], p) < r; }
   libera() { this.quieto = false; this.mira = null; }
@@ -134,8 +145,25 @@ export class Historia {
   sirena(fuerza) { this.siren = fuerza ? { f: fuerza, t: 0 } : null; }
   // Cosas sueltas (historia_cosas.js): el bolso, un escaño.
   cosa(nombre, p, yaw = 0) { const m = (this.cosas[nombre] ||= cosa(nombre, this.mat)); if (!m.parent) this.scene.add(m); m.visible = true; m.lleva = m.vuela = null; if (p) { m.position.set(p[0], this.suelo(p[0], p[1]), p[1]); m.rotation.set(0, yaw, 0); } return m; }
+  // Alguien que va detrás de uno, por donde uno pasó: `a` metros más atrás. atrapa: si llega, se pierde.
+  sigue(g, a, v, atrapa = false) { this.hilo = [[g.x, g.z]]; g.tras = { a, v }; g.va = null; g.fijo = true; if (atrapa) this.caza = g; }
+  sueltaA(g, P, v) { g.tras = null; if (this.caza === g) this.caza = null; if (P) this.camina(g, P, v); }
+  piola(guardias) { this.sigilo = new Sigilo(this, guardias); $('#h-ojo').hidden = false; return this.sigilo; }
+  finPiola() { this.sigilo?.quita(); this.sigilo = null; $('#h-ojo').hidden = true; }
+  // Una tienda: [{ id, n, d, dice }]. Se sale con todo lo de `falta` comprado. No se dice cuánta plata queda; el fajo se va achicando.
+  tienda(titulo, lista, falta, fin) {
+    const T = $('#h-tienda'); this.quieto = true; this.cola = null; this.compras = new Set(); this.oferta = { lista, falta }; T.querySelector('h2').textContent = titulo; T.querySelector('p').textContent = 'Elige a qué tienda entrar.'; T.querySelector('ul').innerHTML = lista.map((o) => `<li><button data-c="${o.id}"><b>${o.n}</b><span>${o.d}</span></button></li>`).join('');
+    const S = T.querySelector('[data-sale]'); S.textContent = fin; S.disabled = true; T.querySelector('#h-fajo b').style.width = '100%'; T.hidden = false; this.ui.toggle(null); T.querySelector('li button').focus({ preventScroll: true }); return () => T.hidden;
+  }
+  _compra(b) {
+    const T = $('#h-tienda'), { lista, falta } = this.oferta; if (b.dataset.sale !== undefined) { T.hidden = true; this.quieto = false; $('#c').focus(); return; }
+    const o = lista.find((q) => q.id === b.dataset.c); if (this.compras.has(o.id)) return; this.compras.add(o.id); b.setAttribute('aria-disabled', true); b.classList.add('ya'); this.audio.play('gear'); this.audio.play('ui');
+    T.querySelector('p').textContent = o.dice; T.querySelector('#h-fajo b').style.width = `${Math.max(6, 100 - this.compras.size * 15)}%`; T.querySelector('[data-sale]').disabled = !falta.every((k) => this.compras.has(k));
+  }
+  sacude(s) { this.golpe = s; this.audio.play('tumble'); }
   quitaCosa(nombre) { const m = this.cosas[nombre]; if (m) { m.visible = false; m.lleva = m.vuela = null; m.parent?.remove(m); } }
-  lleva() { const m = this.cosas.bolso; m.vuela = null; m.lleva = true; }
+  // quien: alguien del elenco; si no, Juan Chelo. El bolso va en la mano; las mochilas de camping, a la espalda.
+  lleva(nombre = 'bolso', quien = null) { const m = this.cosa(nombre); m.vuela = null; m.lleva = quien || true; }
   tira(p) { const m = this.cosas.bolso, q = this.player; m.lleva = null; m.vuela = { a: [q.x, q.y + 1, q.z], b: [p[0], this.suelo(p[0], p[1]), p[1]], t: 0 }; this.audio.play('jump'); }
   sienta(p, yaw) { this.pon(p, yaw); this.quieto = true; this.mira = null; this.banco = { p, yaw }; }
   camina(g, P, v) { g.va = { P: P.slice(), v }; }
@@ -146,7 +174,7 @@ export class Historia {
   objetivoFuera() { this.meta = this.ruta = this.faro = null; for (const s of ['#h-objetivo', '#h-datos', '#h-reloj']) $(s).textContent = ''; }
   titulo(en) { this.tituloEn = en; }
   // fina: un paso angosto, se sigue punto por punto en vez de buscar el más cercano (que puede estar al otro lado de una reja).
-  objetivo(texto, p, ruta = null, fina = false) { this.fina = fina ? 1 : 0; $('#h-objetivo').textContent = texto; this.meta = p; this.ruta = ruta; this.t = 0; this.faro = p && { x: p[0], z: p[1], y: this.suelo(p[0], p[1]) }; this.ui.miniTick = 0; this.ui._mv = 99; this.audio.play('ui'); }
+  objetivo(texto, p, ruta = null, fina = false) { this.fina = 0; if (fina) { const y = [this.player.x, this.player.z]; let k = 0; ruta.forEach((q, i) => { if (dist(y, q) < dist(y, ruta[k])) k = i; }); this.fina = k + 1; } $('#h-objetivo').textContent = texto; this.meta = p; this.ruta = ruta; this.t = 0; this.faro = p && { x: p[0], z: p[1], y: this.suelo(p[0], p[1]) }; this.ui.miniTick = 0; this.ui._mv = 99; this.audio.play('ui'); }
   llega(p, r) { return () => dist([this.player.x, this.player.z], p) < r; }
   accion(texto, p, r) {
     let hecho = false; const B = $('#h-accion'); B.querySelector('b').textContent = texto; B.querySelector('kbd').textContent = this.ui.mando === 'control' ? 'X' : 'F'; this.llamada = null;
@@ -161,7 +189,7 @@ export class Historia {
     if (si) { const b = this.biciEn; this.pon(b, this.bici.yaw); } else this.dejaBici([x - Math.cos(p.heading) * 0.9, z + Math.sin(p.heading) * 0.9], p.heading);
   }
   frena(p) { this.quieto = true; this.mira = p; this.gira = Math.atan2(p[0] - this.player.x, p[1] - this.player.z) + 0.75; } // se detiene, lo mira, y la cámara se abre para ver a los dos
-  micro(linea) { this.bus = new Micro(this.vida, linea); return this.bus; }
+  micro(linea, tipo = null) { this.bus = new Micro(this.vida, linea, tipo); if (tipo) this.bus.g.pres = 1; return this.bus; }
   sube(m, hasta) { this.oculto = true; this.viaje = { m, hasta, d: 14 }; this.fueViaje = false; $('#h-salta').hidden = false; document.body.classList.add('viaje'); this.player.camPitch = 0.2; this.faro = null; }
   baja(p, yaw) { this.oculto = false; this.viaje = null; $('#h-salta').hidden = true; document.body.classList.remove('viaje'); this.pone(this.modelo, APIE); this.ui.setLevel(2, false); this.pon(p, yaw); }
   saltaViaje() { const v = this.viaje; if (!v || this.salto) return; const T = $('#h-telon'); this.salto = true; T.querySelector('span').textContent = ''; T.querySelector('b').textContent = ''; T.hidden = false; T.classList.remove('sale'); v.m.pon(Math.max(v.m.g.s, v.hasta - 55)); const t0 = performance.now();
@@ -175,17 +203,18 @@ export class Historia {
     caja.hidden = false; caja.classList.toggle('fono', l.fono); caja.classList.toggle('piensa', l.piensa); caja.querySelector('b').textContent = l.fono ? `Mensaje de ${l.quien}` : l.quien; caja.querySelector('p').textContent = l.dice; if (l.fono) this.audio.play('ui');
     this.lee = this.voz?.(l.voz) || 1.8 + l.dice.length * 0.062; // cuando haya voces: `voz` la hace sonar y devuelve cuánto dura
   }
-  boton() { const T = $('#h-telon'); if (!$('#h-fin').hidden || (!T.hidden && !T.classList.contains('sale'))) return; if (this.lineas && (this.parado || !this.llamada)) this.pasaDialogo(); else this.accionar(); }
+  boton() { const T = $('#h-telon'); if (this._panel() || (!T.hidden && !T.classList.contains('sale'))) return; if (this.lineas && (this.parado || !this.llamada)) this.pasaDialogo(); else this.accionar(); }
   accionar() { this.llamada?.(); }
 
   // ---------- terminar ----------
-  _fin(titulo, texto, otra, nuevo = false) {
-    const F = $('#h-fin'); F.querySelector('[data-h="nuevo"]').hidden = !nuevo; this.quieto = true; this.espera = this.lineas = this.faro = null; this.cola = this.siren = null; $('#h-dice').hidden = $('#h-accion').hidden = true; F.querySelector('h2').textContent = titulo; F.querySelector('p').textContent = texto; F.querySelector('[data-h="otra"]').textContent = otra; F.hidden = false; this.ui.toggle(null); F.querySelector('button').focus({ preventScroll: true });
+  _fin(titulo, texto, otra, nuevo = false, elige = false) {
+    const F = $('#h-fin'); F.querySelector('[data-h="nuevo"]').hidden = !nuevo; this.quieto = true; this.espera = this.lineas = this.faro = null; this.cola = this.siren = null; $('#h-dice').hidden = $('#h-accion').hidden = true; F.querySelector('h2').textContent = titulo; F.querySelector('p').textContent = texto; F.querySelector('[data-h="otra"]').textContent = otra; const L = F.querySelector('nav'), h = this.pasado.hechas, hay = MISIONES.filter((m, i) => !i || h.includes(m.id) || h.includes(MISIONES[i - 1].id)); L.hidden = !elige || hay.length < 2; L.innerHTML = '<span>Elegir misión</span>' + hay.map((m, i) => `<button data-m="${i}"><b>${i + 1}</b>${m.n}</button>`).join('');
+    F.hidden = false; this.ui.toggle(null); F.querySelector('button').focus({ preventScroll: true });
   }
-  _pierde() { this.perdio = true; this.otra = this.parte; this.queda = null; $('#h-reloj').textContent = ''; this.audio.play('error'); this._fin(...this.mision.partes[this.parte].pierde, 'Reintentar'); }
+  _pierde() { this.perdio = true; this.prox = null; this.finPiola(); this.caza = null; this.otra = this.parte; this.queda = null; $('#h-reloj').textContent = ''; this.audio.play('error'); this._fin(...this.mision.partes[this.parte].pierde, 'Reintentar'); }
   _gana() {
-    this.perdio = false; this.otra = 0; const m = this.mision, d = this.pasado; if (!d.hechas.includes(m.id)) d.hechas.push(m.id); delete d.va; this._anota();
-    this.audio.play('summit'); this._fin('Misión cumplida', `${m.gana} La próxima misión todavía se está haciendo.`, 'Jugarla de nuevo');
+    this.perdio = false; this.otra = 0; const m = this.mision, d = this.pasado, sig = (this.prox = MISIONES[MISIONES.indexOf(m) + 1] || null); if (!d.hechas.includes(m.id)) d.hechas.push(m.id);
+    if (sig) d.va = [sig.id, 0]; else delete d.va; this._anota(); if (!m.fin) this.audio.play('summit'); this._fin(m.fin || 'Misión cumplida', m.gana, sig ? `Seguir: ${sig.n}` : 'Jugarla de nuevo', false, true);
   }
 
   // ---------- cada cuadro ----------
@@ -246,6 +275,9 @@ export class Historia {
     this._mueveCosas(dt); const R = RAPIDO.get(p.animal), F = $('#h-fuerte'), va = !!R && !this.quieto; if (F.hidden === va) F.hidden = !va; if (va) { this.pinta('#h-fuerte b', R[2]); const on = this.fuerte || this.input.boost; F.classList.toggle('on', on); F.setAttribute('aria-pressed', on); }
     if (this.queda !== null && this.espera && !(this.lineas && this.parado) && (this.queda -= dt) <= 0) return this._pierde();
     if (this.bus && !this.viaje && this.fueViaje && Math.hypot(this.bus.g.x - p.x, this.bus.g.z - p.z) > 45) { this.bus.quita(); this.bus = null; }
+    if (this.sigilo && !this.quieto && $('#h-telon').hidden) { const S = this.sigilo, lleno = S.update(dt), E = $('#h-ojo'); E.firstChild.style.width = `${Math.round(S.nivel * 100)}%`; E.classList.toggle('ve', !!S.visto); if (lleno) return this._pierde(); }
+    if (this.hilo) { const u = this.hilo.at(-1); if (Math.hypot(u[0] - p.x, u[1] - p.z) > 0.6) { this.hilo.push([p.x, p.z]); if (this.hilo.length > 400) this.hilo.shift(); } }
+    if (this.caza && !this.quieto && Math.hypot(this.caza.x - p.x, this.caza.z - p.z) < 1.15) return this._pierde();
     if (this.espera && this.espera()) this._sigue();
     if ((this.t -= dt) > 0) return; this.t = 0.2;
     if (this.meta) { const m = this._resta(); this.pinta('#h-datos', `${mts(m)}${this.ui.streetNames?.current ? ' · ' + this.ui.streetNames.current : ''}`); }
@@ -253,6 +285,11 @@ export class Historia {
   }
   // Alguien que camina por su recorrido. Devuelve true mientras camina.
   _paso(g, dt) {
+    if (g.tras) { // va por el hilo que dejó el jugador
+      const H = this.hilo, T = g.tras, p = this.player; let k = 0, m = Infinity; for (let i = 0; i < H.length; i++) { const d = Math.hypot(H[i][0] - g.x, H[i][1] - g.z); if (d <= m) { m = d; k = i; } } let l = Math.hypot(p.x - H.at(-1)[0], p.z - H.at(-1)[1]); for (let i = k + 1; i < H.length; i++) l += dist(H[i], H[i - 1]);
+      const falta = l - T.a; if (falta < 0.15 || this.quieto) { g.v = 0; g.ciclo *= Math.exp(-dt * 7); g.y = this.suelo(g.x, g.z); g.yaw += enAngulo(Math.atan2(p.x - g.x, p.z - g.z) - g.yaw) * (1 - Math.exp(-dt * 5)); return true; }
+      g.va = { P: [H[Math.min(H.length - 1, k + 1)], H[Math.min(H.length - 1, k + 2)]], v: Math.min(T.v, 1 + falta * 1.4) };
+    }
     const c = g.va; if (!c) return false; const q = c.P[0], dx = q[0] - g.x, dz = q[1] - g.z, d = Math.hypot(dx, dz), m = c.v * dt;
     if (d <= m) { c.P.shift(); if (!c.P.length) { g.va = null; g.v = 0; g.ciclo = 0; g.cara = g.yaw; } return true; }
     g.x += (dx / d) * m; g.z += (dz / d) * m; g.y = this.suelo(g.x, g.z); g.yaw += enAngulo(Math.atan2(dx, dz) - g.yaw) * (1 - Math.exp(-dt * 8)); g.sol = this.vida._sol(g.x, g.y + 1, g.z); g.v = c.v;
@@ -260,6 +297,10 @@ export class Historia {
   }
   _mueveCosas(dt) {
     const p = this.player, b = this.cosas.bolso, v = b?.vuela;
+    for (const [k, atras, alto] of [['mochilon', -0.24, 0.82], ['mochilon2', -0.24, 0.79], ['bolsas', 0, 0.3]]) {
+      const m = this.cosas[k], q = m?.lleva; if (!q) continue; const g = q === true ? { x: p.x, y: p.y, z: p.z, yaw: p.heading, fase: this.yo.fase, v: p.speed } : q, u = this.junto([g.x, g.z], g.yaw, atras, 0), an = Math.min(1, g.v / 2);
+      m.position.set(u[0], g.y + alto + 0.02 * Math.sin(g.fase * 2) * an, u[1]); m.rotation.set(k === 'bolsas' ? 0.08 * Math.sin(g.fase) * an : 0.05, g.yaw, 0); m.visible = q === true ? this.mia.visible && !this.oculto : q.pres > 0;
+    }
     if (b?.lleva) { const q = this.junto([p.x, p.z], p.heading, 0.04, 0.36); b.position.set(q[0], p.y + 0.34 + 0.03 * Math.sin(this.yo.fase * 2) * Math.min(1, p.speed), q[1]); b.rotation.set(0.12 * Math.sin(this.yo.fase) * Math.min(1, p.speed / 3), p.heading, 0); b.visible = this.mia.visible && !this.oculto; }
     if (v) { v.t = Math.min(1, v.t + dt / 1.05); b.position.set(v.a[0] + (v.b[0] - v.a[0]) * v.t, v.a[1] + (v.b[1] - v.a[1]) * v.t + 9 * v.t * (1 - v.t), v.a[2] + (v.b[2] - v.a[2]) * v.t); b.rotation.set(v.t * 5, b.rotation.y, 0); if (v.t >= 1) { b.vuela = null; b.rotation.set(0, b.rotation.y, 0); this.audio.play('land'); } }
     const g = this.luces; if (g && this.cosas.roja?.parent) { const t = performance.now() % 700; for (const [k, on] of [['roja', t < 350], ['azul', t >= 350]]) { const m = this.cosas[k]; m.visible = on; m.position.set(g.x - g.fx * 0.15, g.y + 1.83, g.z - g.fz * 0.15); m.rotation.y = Math.atan2(g.fx, g.fz); } }
