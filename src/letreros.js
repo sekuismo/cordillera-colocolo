@@ -157,7 +157,7 @@ const PINTA = {
     const r = rec.split(';').filter(Boolean).slice(0, 10); g.strokeStyle = '#8d8c8c'; g.lineWidth = 1; g.textAlign = 'center';
     r.forEach((s, i) => { const x = i % 2 ? 94 : 34, y = 90 + (i >> 1) * 28; letra(g, 20); g.fillText(s, x, y, 56); if (!(i % 2)) { g.beginPath(); g.moveTo(6, y - 14); g.lineTo(122, y - 14); g.stroke(); } });
   },
-  aro(g) { g.strokeStyle = '#d9d8d4'; g.lineWidth = 13; g.beginPath(); g.arc(64, 64, 56, 0, 7); g.stroke(); g.fillStyle = '#7b1b2c'; g.beginPath(); g.arc(64, 64, 44, 0, 7); g.fill(); g.fillStyle = '#f4f2ee'; g.textAlign = 'center'; g.textBaseline = 'middle'; letra(g, 24); g.fillText('METRO', 64, 66, 78); },
+  aro(g) { g.strokeStyle = '#d9d8d4'; g.lineWidth = 13; g.beginPath(); g.arc(64, 64, 56, 0, 7); g.stroke(); g.fillStyle = '#7b1b2c'; g.beginPath(); g.arc(64, 64, 44, 0, 7); g.fill(); g.fillStyle = '#f4f2ee'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (const x of [40, 64, 88]) { g.beginPath(); g.moveTo(x, 42); g.lineTo(x + 13, 64); g.lineTo(x, 86); g.lineTo(x - 13, 64); g.fill(); } }, // los tres rombos de Metro, como en las fotos
   estacion(g, t) { g.fillStyle = '#29282b'; g.fillRect(0, 24, 256, 80); g.fillStyle = '#f3f1ec'; g.textAlign = 'center'; g.textBaseline = 'middle'; entra(g, t, 40, 236); g.fillText(t, 128, 66); },
   destino(g, azul, t) {
     const c = azul ? '#1c4c9c' : '#0f6b43'; g.fillStyle = '#eef0ee'; caja(g, 0, 0, 256, 128, 9); g.fill(); g.fillStyle = c; caja(g, 4, 4, 248, 120, 7); g.fill(); g.fillStyle = '#f2f4f2'; g.textAlign = 'left'; g.textBaseline = 'middle';

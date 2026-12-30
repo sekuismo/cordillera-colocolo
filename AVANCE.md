@@ -68,6 +68,8 @@ Desde la `2026-12-30b`, a 320 m de los lugares de la historia las manzanas que v
 - **Carteles:** diez letreros de Avenida Central con el nombre y los colores leídos en foto (`tools/letreros/sector.csv`). Lo que no se lee entero no se pone.
 - **Lo descuidado:** maleza, papeles, piedras y bolsas de basura en soleras y bermas, y las mallas de sombra de dos talleres (`src/descuido.js`). La cantidad se contó a ojo en 48 fotos; el punto exacto es sorteo.
 - **Carteles supuestos, fuera:** en el sector de la historia ya no salen los lienzos de texto genérico ("BINGO SOLIDARIO") ni los camineros de dibujo inventado.
+- **Más estaciones** (`src/hitos_historia.js`): Metro Lo Valledor con sus gradas y su pabellón, y las bocas de Departamental, Ciudad del Niño y Lo Ovalle con parapeto o reja, ascensor y barandas. El disco de los postes de Metro lleva los tres rombos en vez de la palabra METRO. La escalera es un piso pintado: no se baja. Hacia dónde baja cada boca es supuesto, salvo Lo Ovalle poniente.
+- **Colegios del Mineduc sin calce:** cinco registros no se pudieron confirmar en fotos libres (en uno no hay ninguna foto cerca); no se agregaron.
 - **Estaciones:** Metro Presidente Pedro Aguirre Cerda (`metropac` en `src/hitos_historia.js`) y los cierros vistos en foto de las estaciones de tren Pedro Aguirre Cerda y Lo Espejo, más la reja alta entre la caletera y la autopista frente al colegio (`VISTOS` en `src/rieles.js`).
 - **Falta:** techos de lata de los talleres, árboles más altos, Metro Lo Valledor y las bocas de Departamental, Ciudad del Niño y Lo Ovalle.
 

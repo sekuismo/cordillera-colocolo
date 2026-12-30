@@ -33,7 +33,78 @@ function* copa(O, s, { fuste, alto, copa: R, H, az }) {
   for (let i = 0; i < 24; i++) { const g = (i / 24) * TAU, h = ((i + 1) / 24) * TAU, q = (e, y) => [Math.sin(e) * (R + 0.25), y, Math.cos(e) * (R + 0.25)]; O.vara(q(g, y3 + 0.4), q(g, y3 + 1.4), 0.03, C.fierro, 3); O.vara(q(g, y3 + 1.4), q(h, y3 + 1.4), 0.03, C.fierro, 3); }
 }
 
+// ---------- bocas de Metro ----------
+// Según fotos de Mapillary de 2024: escalera abierta entre parapetos de hormigón por paños, o reja blanca, y ascensor gris con techo volado.
+// Dónde están la escalera y el ascensor, de OpenStreetMap; medidas, a ojo (±0,5 m). Hacia qué lado baja cada una es supuesto, menos en Lo Ovalle
+// poniente. El terreno no se puede abrir: la bajada es un piso pintado en peldaños cada vez más oscuros, y no se entra.
+const ejeDe = (p) => { // marco de un rectángulo con u a lo largo; u crece desde el primer lado corto
+  const [a, b, c] = p, L = Math.hypot(b[0] - a[0], b[1] - a[1]), W = Math.hypot(c[0] - b[0], c[1] - b[1]), tx = (b[0] - a[0]) / L, tz = (b[1] - a[1]) / L, nx = (c[0] - b[0]) / W, nz = (c[1] - b[1]) / W, cx = (a[0] + c[0]) / 2, cz = (a[1] + c[1]) / 2;
+  const q = (u, v) => [cx + tx * u + nx * v, cz + tz * u + nz * v];
+  return { L, W, p: q, p3: (u, y, v) => { const [x, z] = q(u, v); return [x, y, z]; }, rect: (u0, u1, v0, v1) => [q(u0, v1), q(u1, v1), q(u1, v0), q(u0, v0)] };
+};
+function boca(O, p, s, { abre = 1, reja = false }) { // abre: por qué punta se entra
+  const F = ejeDe(p), l = F.L / 2, w = F.W / 2, horm = [0.33, 0.325, 0.30], junta = [0.17, 0.165, 0.155], g = Math.max(...[-l, 0, l].map((u) => O.suelo(...F.p(u, 0)))), y = g + 0.1, n = 14;
+  for (let i = 0; i < n; i++) { const a = -l + (2 * l * i) / n, b = a + (2 * l) / n, k = abre > 0 ? (n - 1 - i) / n : i / n, t = 0.2 * (1 - k) ** 2 + 0.006; O.quad(F.p3(a, y, w - 0.1), F.p3(b, y, w - 0.1), F.p3(b, y, 0.1 - w), F.p3(a, y, 0.1 - w), [t, t * 0.97, t * 0.9]); if (k < 0.75) O.quad(F.p3(a, y + 0.01, w - 0.1), F.p3(a + 0.07, y + 0.01, w - 0.1), F.p3(a + 0.07, y + 0.01, 0.1 - w), F.p3(a, y + 0.01, 0.1 - w), [t * 2.4, t * 2, t * 0.6]); }
+  O.solidos.push({ p: F.rect(-l + (abre < 0 ? 0.8 : 0), l - (abre > 0 ? 0.8 : 0), -w, w), hoyos: [], y: g + 1.1 });
+  const fondo = -abre * l;
+  if (reja) { const blanco = [0.52, 0.52, 0.50]; O.reja([F.p(-fondo, -w), F.p(fondo, -w), F.p(fondo, w), F.p(-fondo, w)], g, 2.2, blanco, { choca: false }); for (const v of [-w, w]) for (let u = -l; u <= l + 0.1; u += F.L / 6) O.vara(F.p3(u, g - 0.2, v), F.p3(u, g + 2.25, v), 0.04, blanco); return; }
+  for (const v of [-w, w]) O.caja(F, -l, l, v - 0.1, v + 0.1, g - 0.6, g + 1.2, horm, { solido: false });
+  O.caja(F, fondo - 0.1, fondo + 0.1, -w, w, g - 0.6, g + 1.2, horm, { solido: false });
+  if (s) return;
+  for (const v of [-w - 0.11, w + 0.11]) for (let u = -l + 1.2; u < l - 0.3; u += 1.2) O.quad(F.p3(u, g, v), F.p3(u + 0.03, g, v), F.p3(u + 0.03, g + 1.2, v), F.p3(u, g + 1.2, v), junta);
+  for (const v of [0.25 - w, w - 0.25]) O.vara(F.p3(-l, g + 0.95, v), F.p3(l, g + 0.95, v), 0.03, [0.3, 0.3, 0.31]);
+}
+function ascensor(O, p, s, alto) {
+  const F = ejeDe(p), w = 1.05, g = O.suelo(...F.p(0, 0)), gris = [0.045, 0.048, 0.053], metal = [0.24, 0.24, 0.235];
+  O.caja(F, -w, w, -w, w, g - 0.5, g + alto, gris);
+  for (const [y, v] of [[alto - 0.75, 0.42], [alto, 0.62]]) O.caja(F, -w - v, w + v, -w - v, w + v, g + y, g + y + 0.16, gris, { solido: false });
+  for (const v of [-w - 0.03, w + 0.03]) for (const [a, b, col] of [[0.05, alto - 0.8, metal], [alto * 0.56, alto * 0.66, [0.50, 0.22, 0.05]], [0.1, 2.1, [0.38, 0.38, 0.36]]]) { const e = b === 2.1 ? 0.55 : 0.78, q = v + Math.sign(v) * (col === metal ? 0 : 0.02); O.quad(F.p3(-e, g + a, q), F.p3(e, g + a, q), F.p3(e, g + b, q), F.p3(-e, g + b, q), col, { luz: col === metal ? 0 : 0.1 }); }
+}
+// Baranda de fierro en la solera: a `d` metros de c hacia la avenida, de a a b metros a lo largo de Gran Avenida (al sur, positivo).
+function baranda(O, d, c, lado, a, b, col) {
+  const P = (u) => [c[0] - d.x0 + 0.9732 * lado - 0.23 * u, c[1] - d.z0 + 0.23 * lado + 0.9732 * u];
+  for (let u = a; u < b; u += 2) { const p = P(u), q = P(Math.min(b, u + 2)), g = O.suelo(...p); O.reja([p, q], g, 1.05, col); for (const h of [0.98, 1.05]) O.vara([p[0], g + h, p[1]], [q[0], g + h, q[1]], 0.03, col, 3); O.vara([p[0], g - 0.2, p[1]], [p[0], g + 1.08, p[1]], 0.04, col, 4); }
+}
+const FIERRO_NEGRO = [0.018, 0.02, 0.022], FIERRO_VERDE = [0.02, 0.05, 0.04];
+
 export const HISTORIA = {
+  bocadepartamental: { n: 'Metro Departamental', nota: 'Línea 2', dudoso: true, *forma(O, d, s) { for (const id of ['dep_o', 'dep_p']) { boca(O, d.p[id], s, {}); yield; } } },
+  bocanino: {
+    n: 'Metro Ciudad del Niño', nota: 'Línea 2', dudoso: true,
+    *forma(O, d, s) { boca(O, d.p.nino_o, s, {}); boca(O, d.p.nino_p, s, {}); yield; ascensor(O, d.p.nino_asc, s, 3.6); if (!s) { baranda(O, d, [13303.5, 50977.9], -2.4, -14, 10, FIERRO_NEGRO); baranda(O, d, [13264.4, 50982.7], 6.5, -12, 4, FIERRO_NEGRO); } },
+  },
+  bocaovalle: {
+    n: 'Metro Lo Ovalle', nota: 'Línea 2', dudoso: true,
+    *forma(O, d, s) { boca(O, d.p.ova_o, s, { abre: -1 }); boca(O, d.p.ova_p, s, { abre: -1, reja: true }); yield; ascensor(O, d.p.ova_asc, s, 4.3); if (!s) baranda(O, d, [13103.1, 51829], -3.2, -6, 18, FIERRO_VERDE); },
+  },
+  // Metro Lo Valledor (Línea 6): explanada con gradas hacia la vuelta de las micros, pabellón bajo gris de techo volado, ascensor y el poste
+  // con los tres rombos, como en una foto de Mapillary de 2024. La planta es de OpenStreetMap; altos y fondo, supuestos.
+  metrovalledor: {
+    n: 'Metro Lo Valledor', nota: 'Línea 6', dudoso: true,
+    *forma(O, d, s) {
+      const F = { p: (x, z) => [x - d.x0, z - d.z0], p3: (x, y, z) => [x - d.x0, y, z - d.z0], rect: (a, b, e, g) => [[a - d.x0, g - d.z0], [b - d.x0, g - d.z0], [b - d.x0, e - d.z0], [a - d.x0, e - d.z0]] };
+      const X = 11004.4, X1 = 11036.4, Z0 = 47431, Z1 = 47480, horm = [0.30, 0.29, 0.27], gris = [0.085, 0.09, 0.097], techo = [0.27, 0.275, 0.275], alt = (x, z) => O.suelo(...F.p(x, z));
+      let y = -1e9, pie = 1e9; for (let x = X; x <= X1; x += 4) for (let z = Z0; z <= Z1; z += 7) y = Math.max(y, alt(x, z)); for (let z = Z0; z <= Z1; z += 7) pie = Math.min(pie, alt(X - 3.2, z)); y += 0.06;
+      const losa = F.rect(X, X1, Z0, Z1); O.prisma(losa, pie - 0.3, y, horm, { solido: false, techo: [0.25, 0.245, 0.23] }); O.pisos.push({ p: losa, y });
+      const n = Math.max(3, Math.round((y - pie) / 0.165)); // las gradas, de lado a lado
+      for (let i = 1; i < n; i++) { const h = y - ((y - pie) * i) / n, a = X - i * 0.36, r = F.rect(a, a + 0.36, Z0 + 4, Z1 - 2); O.prisma(r, pie - 0.3, h, i % 2 ? horm : [0.27, 0.26, 0.24], { solido: false }); O.pisos.push({ p: r, y: h }); }
+      yield;
+      for (let x = 10994.5; x < 11002; x += 2) for (let z = Z0 + 2; z < Z1; z += 2) { const V = (i, k) => { const X_ = Math.min(x + i, 11002), g = alt(X_, z + k); return F.p3(X_, g + 0.08, z + k); }; O.quad(V(0, 2), V(2, 2), V(2, 0), V(0, 0), [0.17, 0.165, 0.155]); } // la vereda al pie, siguiendo el suelo
+      const A = 11012.3, B = 11035.6, C0 = 47433, C1 = 47447.3, H = y + 3.5; // el pabellón
+      O.caja(F, A, B, C0, C1, y, H, gris); O.caja(F, A - 1.6, B + 0.3, C0 - 0.3, C1 + 1.6, H, H + 0.45, techo, { solido: false });
+      O.quad(F.p3(A - 0.04, y, C0 + 1.5), F.p3(A - 0.04, y, C1 - 1.5), F.p3(A - 0.04, y + 2.8, C1 - 1.5), F.p3(A - 0.04, y + 2.8, C0 + 1.5), [0.02, 0.022, 0.025], { luz: 0.1 });
+      O.quad(F.p3(A + 5, y, C1 + 0.04), F.p3(B - 2, y, C1 + 0.04), F.p3(B - 2, y + 2.8, C1 + 0.04), F.p3(A + 5, y + 2.8, C1 + 0.04), C.vidrio, { k: VIDRIO + 32 * 6, L: 16, luz: 0.2, uv: [[0, 0], [16, 0], [16, 2.8], [0, 2.8]] });
+      O.caja(F, 11013.2, 11015.6, 47449, 47451.4, y, y + 3.1, gris); O.caja(F, 11012.9, 11015.9, 47448.7, 47451.7, y + 3.1, y + 3.3, techo, { solido: false });
+      if (s) return;
+      yield;
+      const blanco = [0.55, 0.55, 0.53], rojo = [0.42, 0.015, 0.02];
+      for (const z of [47444, 47456, 47468]) { const x = X - (n - 1) * 0.36; O.vara(F.p3(X + 0.3, y + 0.95, z), F.p3(x, pie + 0.95, z), 0.035, blanco); for (const [a, b] of [[X + 0.3, y], [x, pie]]) O.vara(F.p3(a, b, z), F.p3(a, b + 0.95, z), 0.035, blanco); }
+      { // el poste: disco blanco con los tres rombos rojos, por las dos caras
+        const x = 11008, z = 47475, h = y + 4.1; O.vara(F.p3(x, y, z), F.p3(x, h - 0.7, z), 0.07, rojo, 6); O.solidos.push({ c: F.p(x, z), r: 0.12, y: h });
+        for (const e of [-1, 1]) { const D = (u, v, k) => F.p3(x + e * k, h + v, z + e * u); for (let i = 0; i < 20; i++) { const a = (i / 20) * TAU, b = ((i + 1) / 20) * TAU; O.tri(D(0, 0, 0.05), D(Math.cos(a) * 0.75, Math.sin(a) * 0.75, 0.05), D(Math.cos(b) * 0.75, Math.sin(b) * 0.75, 0.05), blanco, { luz: 0.3 }); } for (const u of [-0.32, 0, 0.32]) O.quad(D(u - 0.17, 0, 0.07), D(u, -0.32, 0.07), D(u + 0.17, 0, 0.07), D(u, 0.32, 0.07), rojo, { luz: 0.3 }); }
+      }
+    },
+  },
   copadavila: { n: 'Copa de agua', nota: 'Pedro Aguirre Cerda', dudoso: true, *forma(O, d, s) { yield* copa(O, s, { fuste: 3, alto: 19, copa: 5.6, H: 6.5, az: 115 }); } },
   copasantaolga: { n: 'Copa de Agua Santa Olga', nota: 'Lo Espejo', dudoso: true, *forma(O, d, s) { yield* copa(O, s, { fuste: 4, alto: 24, copa: 9, H: 8, az: 90 }); } },
   palestro: {

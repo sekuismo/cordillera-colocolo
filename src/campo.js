@@ -130,6 +130,7 @@ export function leerZona(j, ix, iz) {
   const x0 = ix * ZONA, z0 = iz * ZONA, X = (v) => x0 + v / 10, Z = (v) => z0 + v / 10;
   const obj = j.o.map((q) => {
     const o = { ...q, x: X(q.x), z: Z(q.z) };
+    if (q.k === 'A' && Math.hypot(o.x - 11015, o.z - 47456.5) < 4) { o.f = 2; delete o.b; } // la de Metro Lo Valledor: un poste sin recinto, visto en foto
     if (q.k === 'M') o.s = q.s.map((l) => suma(l, 0.5, x0, z0));
     else if (q.k === 'Y') { o.P = suma(q.P, 0.1, x0, z0); const c = suma(q.no || [], 1, Math.floor(x0 / q.g), Math.floor(z0 / q.g)); o.no = []; for (let i = 0; i < c.length; i += 2) o.no.push(c[i] + ',' + c[i + 1]); }
     else if (q.k === 'W' || q.k === 'K') o.P = suma(q.P, 0.1, x0, z0);
