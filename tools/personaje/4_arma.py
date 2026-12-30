@@ -12,7 +12,7 @@ esb=cw[:,[I(x+l) for l in 'LR' for x in ('brazo','ante','mano')]].sum(1); cn=nor
 tapa=np.zeros(len(P),bool); y=P[:,1]; brz=brazo
 t=np.full(len(P),-9.)
 for l,s in (('L',1),('R',-1)): a,b_=h('ante'+l),h('mano'+l); d=b_-a; q=((P-a)@d)/(d@d); m=(np.sign(P[:,0])==s)&(brz>.5); t[m]=q[m]
-tapa=np.where(brz>.5,t<.32,y<1.40-.25*P[:,2].clip(-1,1)); tapa&=~((brz<=.5)&(y>1.36)&(P[:,2]>.0)&(np.abs(P[:,0])<.07))
+tapa=np.where(brz>.5,t<.385,y<1.40-.25*P[:,2].clip(-1,1)); tapa&=~((brz<=.5)&(y>1.36)&(P[:,2]>.0)&(np.abs(P[:,0])<.07))
 pi=F[G=='body']; pi=pi[~tapa[pi].any(1)]
 # adentro de la boca y de los ojos no se ve: fuera las caras que miran hacia atrás metidas en la cabeza
 pn=normales(P,F[G=='body'])
