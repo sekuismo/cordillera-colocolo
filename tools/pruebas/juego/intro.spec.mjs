@@ -5,7 +5,7 @@ test('la introducción sigue la canción, se salta y vuelve a verse desde el men
   const { page } = juego;
   await page.goto('?q=lo&intro=1'); await expect(page.locator('#start')).toBeVisible({ timeout: 180_000 });
   await page.evaluate(() => { const j = window.__juego; j.renderer.render = () => {}; j.speedfx.post = () => {}; j.sat?.setEnabled(false); });
-  const estado = () => page.evaluate(() => { const { player: p, env, audio } = window.__juego; return [p.animal.id, Math.round(p.x), Math.round(p.z), env.hour, env.auto, !!env.despejado, !!audio.sinMusica]; });
+  const estado = () => page.evaluate(() => { const { player: p, env, audio } = window.__juego; return [p.animal.id, Math.round(p.x), Math.round(p.z), env.hour, env.auto, !!env.despejado, !!audio.sinMusica, audio.kFondo ?? 1, window.__juego.renderer.toneMappingExposure, !!window.__juego.sat?.on]; });
   const antes = await estado();
   await expect.poll(() => page.evaluate(() => !!window.__juego.intro), { message: 'llega intro.js' }).toBe(true);
   await page.evaluate(() => { // una canción de prueba: 130 s de silencio en WAV, de 8000 muestras por segundo
@@ -13,12 +13,13 @@ test('la introducción sigue la canción, se salta y vuelve a verse desde el men
     t(0, 'RIFF'); v.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); t(36, 'data'); v.setUint32(40, n, true); new Uint8Array(b, 44).fill(128);
     window.__juego.intro.pista = b;
   });
+  await page.evaluate(() => { window.__juego.intro._ensaya = function* () {}; }); // sin ensayo: aquí no hay gráfica y tarda más de un minuto
   await page.locator('#start').click();
   const intro = (f) => page.evaluate(f);
   await expect.poll(() => intro(() => window.__juego.intro.t), { message: 'parte la introducción' }).toBeGreaterThan(1.5);
-  expect(await intro(() => { const n = window.__juego.intro; return !!n.son && Math.abs(window.__juego.audio.ctx.currentTime - n.ini - n.t) < 1; }), 'el reloj es el de la canción').toBe(true);
-  await intro(() => { window.__juego.intro.ini -= 45; }); // como si la canción fuera en el segundo 47
-  await expect(page.locator('#cine-titulo')).toContainText('1,6 millones');
+  expect(await intro(() => { const n = window.__juego.intro; return !!n.son && Math.abs(window.__juego.audio.ctx.currentTime - n.ini - n.t) < 1 && n.son.length === 2; }), 'el reloj es el de la canción').toBe(true);
+  await intro(() => { const n = window.__juego.intro; n.ini -= 11.2 - n.t; }); // como si la canción fuera en el segundo 11
+  await expect(page.locator('#cine-titulo')).toHaveText('Santiago');
   await page.keyboard.press('KeyT'); expect(await intro(() => window.__juego.intro.activa), 'otra tecla no la corta').toBe(true);
   await page.keyboard.press('Escape');
   await expect(page.locator('#place')).toBeVisible(); await expect(page.locator('#cine')).toBeHidden();

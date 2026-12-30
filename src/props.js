@@ -1132,9 +1132,7 @@ export class Props {
       // Primero la zona donde está la cámara: sus casas y árboles, y enseguida sus cierros; las demás, por cercanía. Los cierros de una
       // zona esperan solo a las casas de las que quedan a menos de 150 m: si no, al llegar demoraban unos 10 segundos en aparecer.
       const S = this.zoneSize, dist = ({ x0, z0 }) => Math.hypot(Math.max(x0 - this.camX, 0, this.camX - x0 - S), Math.max(z0 - this.camZ, 0, this.camZ - z0 - S));
-      // En la introducción: lo que se ve, después lo de la toma que viene, y al final los cierros y el resto.
-      const O = this.otra, L = this.lejana, de = (P, { x0, z0 }) => Math.hypot(Math.max(x0 - P.x, 0, P.x - x0 - S), Math.max(z0 - P.z, 0, P.z - z0 - S));
-      const lejos = (j) => { const d = dist(j.data); return (j.lotes ? (j.locales ? (O ? 3000 : 150) : 1e9) : 0) + (O && d > 700 ? 700 + Math.min(d, de(O, j.data), 300 + de(L, j.data)) : d); };
+      const lejos = (j) => dist(j.data) + (j.lotes ? (j.locales ? 150 : 1e9) : 0);
       const cual = this.jobs.reduce((m, j, i) => (lejos(j) < lejos(this.jobs[m]) ? i : m), 0), job = this.jobs[cual];
       if (job.lotes && !job.locales) break; // aún llegan sus locales
       if (job.lotes) { if (this._cierra(job, t0 + budget)) { this.jobs.splice(cual, 1); this._ajusta(job.key); } continue; }
@@ -1797,11 +1795,10 @@ export class Props {
   }
 
   update(camera, speed) {
-    // La introducción fija un centro por toma (con la cámara andando no alcanzaba a armarse) y pide más ms por cuadro justo tras el corte.
+    // La introducción (intro.js) fija un centro por sector, arma todos antes de partir (`otra`: no botar los demás) y pide más ms por cuadro.
     const cam = camera.position, C = this.centro || cam, prisa = this.prisa || 0; this.camX = C.x; this.camZ = C.z;
     const inicio = performance.now();
     if (this.jobs && this.jobs.length) this._work(prisa || turno.pide('casas', this.amount < 1 ? 4 : 3.5, 2)); // ms: cada trozo corta a la hora
-    if (this.otra && this.jobs && !this.faltan) this._adelanta(this.otra, performance.now() + 3);
     const fin = prisa ? performance.now() + prisa : this.faltan ? performance.now() + turno.pide('celdas', 2, 2) : inicio + 2; // celdas nuevas
     let rehecho = false; // y pasado el plazo, un solo tipo más por cuadro: rehacerlos todos juntos pasaba de 10 ms
     this.faltan = false; this.hizo = false;
@@ -1820,18 +1817,6 @@ export class Props {
       }
       t.uniforms.uCamRel.value.set(cam.x - t.ax, cam.y, cam.z - t.az);
       t.uniforms.uCamY.value = cam.y;
-    }
-  }
-  // Deja en la caché las celdas de otro lugar (la toma que viene en la introducción), casas primero. Al llegar solo queda dibujarlas.
-  _adelanta(O, fin) {
-    const S = this.zoneSize, P = this._previa?.O === O ? this._previa : (this._previa = { O, i: 0, n: 0 }), orden = [5, 3, 6, 9, 8];
-    if (this.jobs.some((j) => !j.lotes && Math.hypot(Math.max(j.data.x0 - O.x, 0, O.x - j.data.x0 - S), Math.max(j.data.z0 - O.z, 0, O.z - j.data.z0 - S)) < 700)) return; // aún falta repartir sus zonas
-    for (; P.i < orden.length; P.i++, P.n = 0) {
-      const ti = orden[P.i], t = this.types[ti], cx = Math.floor(O.x / t.cell), cz = Math.floor(O.z / t.cell), R = Math.ceil(t.range / t.cell), l = (t.orden ||= anillos(R));
-      for (; P.n < l.length; P.n += 2) {
-        const dx = l[P.n], dz = l[P.n + 1]; if (dx * dx + dz * dz > (R + 0.5) * (R + 0.5) || t.cache.has((cx + dx) * 65536 + cz + dz)) continue;
-        if (performance.now() > fin) return; this._nueva(t, ti, cx + dx, cz + dz);
-      }
     }
   }
   _pies(c) { // cuánto baja el muro de cada casa de una celda (zocalos.js)

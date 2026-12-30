@@ -131,6 +131,7 @@ export class SpeedFX {
       const c = this.blurMat.uniforms.uCenter.value; c.x += (cx - c.x) * (1 - Math.exp(-dt * 6)); c.y += (cy - c.y) * (1 - Math.exp(-dt * 6));
       amt = (this.k * 0.95 + kick * 0.9) * (0.35 + 0.65 * ahead);
     }
+    if (this.golpe > 0.03) { amt = Math.max(amt, this.golpe); this.blurMat.uniforms.uCenter.value.set(0.5, 0.5); } // golpes de la introducción (intro.js)
     this.blur = Math.min(1.5, amt); this.blurMat.uniforms.uAspect.value = camera.aspect;
     if (!on) return;
     const c = camera.position, fr = (v, b) => v / b - Math.floor(v / b);

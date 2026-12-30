@@ -45,9 +45,13 @@ Las ramas de la nube parten de la 26hl: hay que traerles `main` antes de unirlas
 
 ## Introducción
 
-Unos 2 minutos de vistas de Santiago con títulos grandes (`src/intro.js`). Sale sola la primera vez que se aprieta Jugar o Modo historia, porque los navegadores no dejan sonar nada antes de un clic; después queda en el botón Intro del menú. Se salta con el botón, Escape, Enter o espacio. `?intro=1` la muestra siempre y `?intro=0` nunca.
+Una cinemática de 1:56 sobre *Santiago Salvaje*, de Esteban Muñoz (`src/intro.js`). Sale sola la primera vez que se aprieta Jugar o Modo historia, porque los navegadores no dejan sonar nada antes de un clic; después queda en el botón Intro del menú. Se salta con el botón, Escape, Enter o espacio. `?intro=1` la muestra siempre y `?intro=0` nunca.
 
-**La canción** es *Santiago Salvaje*, de Esteban Muñoz (`data/musica/santiago_salvaje.mp3`). Dura 69 segundos; para llegar a los 2 minutos se toca con una vuelta: del compás 20 regresa al 2. Los cortes van en compases en `src/intro_guion.js`, y el reloj es el de la canción. `tools/intro/mira.mjs` saca fotos de cualquier toma. Falta verla en un computador real.
+- **Montaje** (`src/intro_guion.js`): 59 tomas que empiezan en los golpes leídos de la onda, contados en compases. La cámara avanza a empujones con cada golpe, acelera en las subidas y se queda quieta en los respiros. Tres títulos y nada más.
+- **Canción:** dura 69 segundos; para llegar a los 2 minutos se toca con una vuelta, del compás 20 al 2. El reloj es el de la canción.
+- **Carga:** antes de partir se arma todo detrás del telón (`_ensaya`): el mapa de los sectores, sus casas y árboles, y una pasada por cada toma. En cada corte se pone lo ya armado antes de dibujar (`alCorte` en `src/main.js`). La foto satelital fina se apaga mientras dura, porque llega de a pedazos.
+- **Sonido de fondo:** viento, pájaros, grillos y río, a un 30 % (`FONDO`).
+- **Herramientas:** `tools/intro/mira.mjs` saca fotos de cualquier toma; `tools/intro/cortes.mjs` compara cada corte con la vista ya asentada, para encontrar cosas que aparecen de golpe.
 
 ## Casas sitio por sitio
 

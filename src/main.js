@@ -400,8 +400,10 @@ vec3 CustomToneMapping(vec3 color) {
   const requestCarve = (p) => {
     const cx = Math.round(p.x / cSnap) * cSnap, cz = Math.round(p.z / cSnap) * cSnap, key = cx + ',' + cz + ',' + carveState.planos;
     carveState.want = key;
-    if (carveState.busy || key === carveState.have) return;
-    carveState.busy = true; carveState.have = key;
+    if (key === carveState.have) return;
+    const g = intro?.activa && intro.tallados.get(key); if (g) { carveState.have = key; carveState.seq++; ponTallado(g); return; } // un sector de la introducción que ya se talló
+    if (carveState.busy) return;
+    carveState.busy = true; carveState.have = carveState.pide = key;
     carveWorker.postMessage({ type: 'window', ox: cx - (cN / 2) * cS, oz: cz - (cN / 2) * cS, N: cN, s: cS, seq: ++carveState.seq });
   };
   // Sombreadores en paralelo y sin bloquear: se piden todos antes del primer cuadro y se espera con la barra andando.
@@ -427,12 +429,16 @@ vec3 CustomToneMapping(vec3 color) {
   // Antes de que corra el primer cuadro (la vegetación y los puentes ya se colocan sobre el relieve tallado).
   const ci = await carveReady;
   const carve = (hf.carve = new Carve(ci.init, makeBase(manifest, data.core, data.ctx))); carve.explanadas = explanadas; carveState.build = ci.ms;
-  carveWorker.onmessage = ({ data: r }) => {
+  function ponTallado(r) {
     // Textura y ventana de la CPU cambian en el mismo cuadro: la física nunca ve un terreno distinto del dibujado.
     tex.carve.image.data = r.buf; tex.carve.needsUpdate = true; while (planos.length && planos[0].n <= r.op) carve.ponTesela(planos.shift());
     terrain.uniforms.uCarveRect.value.set(r.ox, r.oz, r.s, r.N);
     hf.cwin = { ox: r.ox, oz: r.oz, s: r.s, N: r.N };
+  }
+  carveWorker.onmessage = ({ data: r }) => {
     carveState.busy = false; carveState.ms = r.ms;
+    if (intro?.activa) { intro.tallados.set(carveState.pide, r); if (r.seq !== undefined && r.seq !== carveState.seq) return; }
+    ponTallado(r);
   };
 
   const input = new Input(canvas, $('#stick'));
@@ -755,6 +761,18 @@ vec3 CustomToneMapping(vec3 color) {
 
   const clock = new THREE.Clock(), pausa = (ui.pausa = new Pausa({ ui, input, player, audio }));
   const idle = { move: { x: 0, y: 0 }, boost: false, lastLook: -10, pointers: new Map() };
+  // En cada corte de la introducción la cámara salta de lugar, y lo que se arma de a poco alrededor de ella llegaría tarde. Aquí se pone todo
+  // antes de dibujar ese cuadro: las piezas ya se armaron en el ensayo (intro.js), así que solo se copian. `intro.corte`: ms que puede tomar.
+  const alCorte = () => {
+    const t0 = performance.now(), tope = intro.corte; if (!tope) return; intro.corte = 0; const antes = turno.apuro; turno.apuro = 20;
+    for (let n = 0, quieto = 0; n < 400 && quieto < 2 && performance.now() - t0 < tope; n++) {
+      const t = performance.now();
+      for (const m of [conjuntos, canchas, monumentos, equip, emblemas, estac, ferias, campo, plazas, bordes, calle, servicentros, autopistas, defensas, paisaje, roadside, cerros, cuadra, props.lejos]) if (m) m.update(camera, m === conjuntos || m === cuadra ? env.elevation : undefined);
+      props.update(camera, 0); quieto = performance.now() - t < 2 ? quieto + 1 : 0;
+    }
+    for (let n = intro.gente ? 12 : 1; n > 0; n--) vida.update(intro.gente ? 0.1 : 1 / 60, camera, player, env.elevation);
+    turno.apuro = antes; intro.tardo = performance.now() - t0;
+  };
   const frame = () => {
     if (!pausa.corre()) return;
     const raw = clock.getDelta(), dt = Math.min(raw, 0.1), t = clock.elapsedTime;
@@ -799,10 +817,12 @@ vec3 CustomToneMapping(vec3 color) {
       for (let i = 0; i < 8; i++) { const a = i * 0.785, r = i & 1 ? 40 : 16; if (agua.hay(player.x + Math.cos(a) * r, player.z + Math.sin(a) * r)) n++; }
       water = Math.max(player.swimming ? 1 : 0, n / 8) * Math.max(0, 1 - agl / 120);
     }
-    snd.animal = player.animal.persona ? 'puma' : player.animal.id; snd.speed = player.animal.ruedas || ui.historia?.viaje ? 0 : player.speed; // la persona pisa con el paso pesado snd.grounded = player.grounded; snd.flying = player.flying; snd.flap = player.flap; snd.swimming = player.swimming;
+    snd.animal = player.animal.persona ? 'puma' : player.animal.id; snd.speed = player.animal.ruedas || ui.historia?.viaje ? 0 : player.speed; // la persona pisa con el paso pesado
+    snd.grounded = player.grounded; snd.flying = player.flying; snd.flap = player.flap; snd.swimming = player.swimming;
     snd.altitude = player.y; snd.snow = player.y > env.snowLine + 120; snd.water = water; snd.storm = env.storm; snd.rain = env.storm > 0.3 && !env.snowingHere ? env.storm : 0;
     snd.night = city.uniforms.uNight.value; snd.rush = player.rush; snd.menu = !vivo; snd.slide = player.slide;
     snd.city = !!(urban && urban.dentro(player.x, player.z));
+    if (cine) intro.oye(snd);
     audio.update(dt, snd);
     env.update(camera, t, dt);
     // Las sombras del relieve se recalculan (en un worker) solo cuando el sol se movió.
@@ -832,7 +852,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (vivo) altura?.update(camera, env);
     if (vivo) { if (miradores) miradores.update(camera, dt); else if (pideMiradores) pideMiradores(); }
     if (rio) rio.update(camera, dt, env.year, env.storm);
-    if (vivo) npcs.update(player, camera);
+    if (vivo) npcs.update(cine ? { x: player.x, y: player.y + 1000, z: player.z } : player, camera); // en la introducción nadie se pone a conversar
     if (paisaje) paisaje.update(camera);
     if (urban) urban.update(camera, env.elevation);
     if (vivo && pideTransito) pideTransito();
@@ -850,6 +870,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (vivo) { roadside.update(camera); hitos.update(player.x, player.z); refugios.update(player.x, player.z); plaza.update(player.x, player.z); cultura.update(player.x, player.z); puentePiso.update(player.x, player.z); cerros?.update(camera); }
     props.nearU.value = fp || cine ? 2.3 : Math.hypot(camera.position.x - player.x, camera.position.y - player.y, camera.position.z - player.z) * 0.92;
     props.update(camera, player.speed); props.accesos?.update(); props.lejos?.update(camera); sombras?.update(renderer, camera);
+    if (cine) alCorte();
     let q = null;
     if (tq && queries.length < 6) { q = gl.createQuery(); gl.beginQuery(tq.TIME_ELAPSED_EXT, q); }
     renderer.render(scene, camera);
@@ -963,7 +984,7 @@ vec3 CustomToneMapping(vec3 color) {
   if (grande && (!navigator.connection?.saveData || new URLSearchParams(location.search).get('img') === 'xl')) detalleLejano(renderer, tex.coreAlb, new URL('../data/' + grande.file, import.meta.url), () => zones.loading.size + zones.queue.length > 0).then((ok) => { window.__juego.detalle = ok; });
   // La introducción: sola la primera vez que se entra, y con su botón del menú. Si falla, se sigue al juego.
   let viendo = false;
-  const traeIntro = () => import('./intro.js').then((m) => { intro ||= new m.Intro({ player, env, zones, props, hf, camera, audio, manifest, input, pone: ponPersonaje, prepara: (id) => { if (!models[id]) { models[id] = makeModel(id); models[id].root.visible = false; scene.add(models[id].root); } } }); intro.baja(); });
+  const traeIntro = () => import('./intro.js').then((m) => { intro ||= new m.Intro({ player, env, zones, props, hf, camera, audio, manifest, input, renderer, speedfx, sat, roadside, ocupado: () => carveState.busy, pone: ponPersonaje, prepara: (id) => { if (!models[id]) { models[id] = makeModel(id); models[id].root.visible = false; scene.add(models[id].root); } } }); intro.baja(); });
   const conIntro = async () => { // true si se vio: queda el telón puesto y hay que abrirlo
     viendo = true; audio.start();
     try {

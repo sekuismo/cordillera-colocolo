@@ -13,7 +13,9 @@ export const turno = {
     total = anda > 0 ? tope : topeQuieto;
     suma = nueva; nueva = 0; const t = antes; antes = ahora; ahora = t; ahora.clear();
   },
+  apuro: 0, // detrás del telón de la introducción (intro.js): ms para cada uno, sin tope
   pide(quien, ms, peso = 1) {
+    if (this.apuro) return this.apuro;
     const quiere = ms * peso;
     if (!ahora.has(quien)) { ahora.set(quien, quiere); nueva += quiere; }
     const todos = antes.has(quien) ? suma : suma + quiere; // uno que recién llega se suma a los de antes

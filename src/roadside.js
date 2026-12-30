@@ -102,7 +102,7 @@ export class Roadside {
     const ms = this.cerrando || this.job ? turno.pide('postes', 2.2) : 0;
     if (this.cerrando) { const fin = performance.now() + ms; let r; do r = this.cerrando.next(); while (!r.done && performance.now() < fin); if (r.done) this.cerrando = null; return; }
     if (this.job) { if (this._work(this.job, ms)) { this.cerrando = this._finish(this.job); this.job = null; } return; }
-    for (const [key, c] of this.cells) {
+    if (!this.guarda) for (const [key, c] of this.cells) { // guarda: la introducción vuelve a los mismos lugares (intro.js)
       if (Math.max(c.x0 - cx, cx - c.x0 - CELL, c.z0 - cz, cz - c.z0 - CELL) > DROP) { for (const o of c.objects) { this.group.remove(o); o.geometry.dispose(); } this.cells.delete(key); }
     }
     const i0 = Math.floor((cx - BUILD) / CELL), i1 = Math.floor((cx + BUILD) / CELL), j0 = Math.floor((cz - BUILD) / CELL), j1 = Math.floor((cz + BUILD) / CELL);

@@ -116,6 +116,8 @@ export class GameAudio {
     } catch (e) { this._fail(e, true); }
   }
 
+  // Baja lo que no es música: la introducción deja el viento y los pájaros apenas debajo de su canción.
+  fondo(k) { this.kFondo = k; if (this.ctx && this.sfxVol) this.setVolume({}); }
   setVolume(v) {
     if (!v) return;
     const o = this.vol;
@@ -143,7 +145,7 @@ export class GameAudio {
     if (!this.master || this.broken) return;
     try {
       const t = this.ctx.currentTime, o = this.vol;
-      this.sfxVol.gain.setTargetAtTime(o.sfx, t, 0.05); this.ambVol.gain.setTargetAtTime(o.sfx * 0.9, t, 0.05);
+      const kf = this.kFondo ?? 1; this.sfxVol.gain.setTargetAtTime(o.sfx * kf, t, 0.05); this.ambVol.gain.setTargetAtTime(o.sfx * 0.9 * kf, t, 0.05);
       const mv = o.music * this.duck * 0.9 * this.pk * (this.piece ? this.piece.level : 1);
       const vz = t < this.vozHasta ? CON_VOZ : 1;
       this.musicVol.gain.setTargetAtTime(mv * vz, t, 0.05); this.percVol.gain.setTargetAtTime(mv * vz, t, 0.05);
