@@ -44,3 +44,6 @@ body.toma #hud > :not(#h-dice, #h-titulo) { visibility: hidden !important; }
 body.historia:has(#h-dice.piensa:not([hidden])) #h-accion:not([hidden]) { bottom: calc(138px + var(--sab)); }
 @media (pointer: coarse) { body.historia:has(#h-dice.piensa:not([hidden])) #h-accion:not([hidden]) { bottom: calc(196px + var(--sab)); } }
 @media (max-height: 500px) and (orientation: landscape) { body.historia:has(#h-dice.piensa:not([hidden])) #h-accion:not([hidden]) { bottom: calc(96px + var(--sab)); } }
+/* En el teléfono: lo que se taparía con otro botón se esconde mientras tanto. */
+@media (pointer: coarse) { body.historia:has(#h-dice.piensa:not([hidden])) #speed, body.historia:has(#h-fuerte:not([hidden])) #jump { visibility: hidden; } }
+@media (pointer: coarse) and (orientation: portrait) { body.historia:has(:is(#h-accion, #h-dice):not([hidden])) #jump { visibility: hidden; } }

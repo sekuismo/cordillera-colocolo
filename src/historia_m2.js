@@ -65,7 +65,7 @@ function* escondite(h) {
   yield h.telon();
   yield h.dice('mochileros');
   h.marcha(1); h.sigue(jo, 1.7, 5.2); h.objetivo('Lleva las mochilas a la torre de agua', D.torre, R, true); h.piensa('torre', 1.5);
-  yield h.llega([ve.x, ve.z], 4.2);
+  yield h.topa(ve, 4.2, D.torre);
   h.frena([ve.x, ve.z]);
   yield h.dice('vecina');
   yield h.accion('Abrir con la llave del tío', D.torre, 2.8);

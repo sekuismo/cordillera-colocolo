@@ -54,7 +54,7 @@ function* polito(h) {
   h.personaje('juanchelo_nuevo'); h.lleva('bolsas'); h.pon(R[0], y);
   yield h.telon();
   h.marcha(1); h.objetivo('Camina a la casa', D.casa, R, true); h.piensa('noche', 0.8);
-  yield h.llega([po.x, po.z], 8);
+  yield h.topa(po, 8, D.casa);
   h.frena([po.x, po.z]); h.camina(po, [h.junto([h.player.x, h.player.z], rumbo([h.player.x, h.player.z], [po.x, po.z]), 1.1, 0)], 1.8);
   yield h.dice('encuentro');
   const el = [po.x, po.z]; h.frena(el); po.cara = rumbo(el, [h.player.x, h.player.z]);

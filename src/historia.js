@@ -7,7 +7,7 @@ import { M1 } from './historia_m1.js';
 import { M2 } from './historia_m2.js';
 import { M3 } from './historia_m3.js';
 import { M4 } from './historia_m4.js';
-import { Sigilo } from './historia_sigilo.js';
+import { Guia, Sigilo } from './historia_sigilo.js';
 import { TEXTOS } from './historia_textos.js';
 import { persona, material, cosa, auto, Bici, Micro, POSE } from './historia_cosas.js';
 
@@ -64,7 +64,7 @@ export class Historia {
     this.activa = true; ui.historia = this; ui.started = true; document.body.classList.add('historia'); ui.queue.length = 0; ui.closeCard();
     p.free = true; p.tope = 2; env.auto = false; env.forceStorm = false; env.despejado = true; for (const k in this.labels.enabled) if (k !== 'calles') this.labels.setLayer(k, false); // solo los nombres de las calles
     if (!vida.activa) vida.pon(true);
-    vida.elenco.push(this.yo); this.scene.add(this.bici.root); this._liceo(true);
+    vida.elenco.push(this.yo); this.scene.add(this.bici.root); this.guia = new Guia(this); this._liceo(true);
     // Si dejó una misión a medias, pregunta si sigue desde ahí.
     const va = this.pasado.va, m = va && MISIONES.find((q) => q.id === va[0]); this.mision = m || MISIONES[0];
     if (m && va[1] < m.partes.length && (va[1] > 0 || m !== MISIONES[0])) { this._limpia(); this.pone(this.modelo, APIE); this.bici.root.visible = false; this._letrero(m.numero, ''); this.otra = va[1]; this.perdio = false; this.prox = null; this._fin(m.numero, `Quedaste en «${m.partes[va[1]].n}».`, 'Seguir desde ahí', va[1] > 0, true); }
@@ -72,7 +72,7 @@ export class Historia {
   }
   sale() {
     const { player: p, env, vida, ui, antes: a } = this; this._limpia(); this.activa = false; ui.historia = null; document.body.classList.remove('historia');
-    vida.elenco.length = 0; this.scene.remove(this.bici.root); this._liceo(false); $('#h-telon').hidden = $('#h-fin').hidden = $('#h-tienda').hidden = true;
+    vida.elenco.length = 0; this.scene.remove(this.bici.root); this.guia.quita(); this._liceo(false); $('#h-telon').hidden = $('#h-fin').hidden = $('#h-tienda').hidden = true;
     p.tope = 4; p.free = a.libre; this.pone(null, a.animal); p.camDist = p.animal.camDist * a.zoom; p.camPitch = a.pitch; ui.setLevel(a.nivel, false);
     env.setHour(a.hora); env.setYear(a.epoca); env.auto = a.sola; env.despejado = false; for (const c of document.querySelectorAll('[data-layer]')) if (c.dataset.layer in this.labels.enabled) this.labels.setLayer(c.dataset.layer, c.checked);
     if (!a.vida) vida.pon(false); this.faro = null;
@@ -166,6 +166,8 @@ export class Historia {
   lleva(nombre = 'bolso', quien = null) { const m = this.cosa(nombre); m.vuela = null; m.lleva = quien || true; }
   tira(p) { const m = this.cosas.bolso, q = this.player; m.lleva = null; m.vuela = { a: [q.x, q.y + 1, q.z], b: [p[0], this.suelo(p[0], p[1]), p[1]], t: 0 }; this.audio.play('jump'); }
   sienta(p, yaw) { this.pon(p, yaw); this.quieto = true; this.mira = null; this.banco = { p, yaw }; }
+  // Espera a toparse con alguien del camino. Si uno se fue por otro lado y ya está por llegar, ese alguien aparece detrás.
+  topa(g, r, meta) { return () => { const p = [this.player.x, this.player.z]; if (dist(p, [g.x, g.z]) < r) return true; if (dist(p, meta) > 14) return false; const q = this.junto(p, this.player.heading, -3.2, 0.6); g.x = q[0]; g.z = q[1]; g.va = null; return true; }; }
   camina(g, P, v) { g.va = { P: P.slice(), v }; }
   // Lo que va pensando mientras anda: de a una, con aire entre medio, sin detener nada. Se corta al empezar un diálogo.
   piensa(escena, en = 0) { this.cola = this._lineas(escena); this.aire = en; }
@@ -192,7 +194,7 @@ export class Historia {
   micro(linea, tipo = null) { this.bus = new Micro(this.vida, linea, tipo); if (tipo) this.bus.g.pres = 1; return this.bus; }
   sube(m, hasta) { this.oculto = true; this.viaje = { m, hasta, d: 14 }; this.fueViaje = false; $('#h-salta').hidden = false; document.body.classList.add('viaje'); this.player.camPitch = 0.2; this.faro = null; }
   baja(p, yaw) { this.oculto = false; this.viaje = null; $('#h-salta').hidden = true; document.body.classList.remove('viaje'); this.pone(this.modelo, APIE); this.ui.setLevel(2, false); this.pon(p, yaw); }
-  saltaViaje() { const v = this.viaje; if (!v || this.salto) return; const T = $('#h-telon'); this.salto = true; T.querySelector('span').textContent = ''; T.querySelector('b').textContent = ''; T.hidden = false; T.classList.remove('sale'); v.m.pon(Math.max(v.m.g.s, v.hasta - 55)); const t0 = performance.now();
+  saltaViaje() { const v = this.viaje; if (!v || this.salto || v.hasta - v.m.g.s < 60) return; $('#h-salta').hidden = true; const T = $('#h-telon'); this.salto = true; T.querySelector('span').textContent = ''; T.querySelector('b').textContent = ''; T.hidden = false; T.classList.remove('sale'); v.m.pon(Math.max(v.m.g.s, v.hasta - 55)); const t0 = performance.now();
     this.tapa = () => { const t = (performance.now() - t0) / 1000; if (t < 1 || (t < 12 && this._cargando())) return; this._abre(); this.tapa = null; this.salto = false; }; }
 
   // ---------- diálogos ----------
@@ -280,7 +282,8 @@ export class Historia {
     if (this.caza && !this.quieto && Math.hypot(this.caza.x - p.x, this.caza.z - p.z) < 1.15) return this._pierde();
     if (this.espera && this.espera()) this._sigue();
     if ((this.t -= dt) > 0) return; this.t = 0.2;
-    if (this.meta) { const m = this._resta(); this.pinta('#h-datos', `${mts(m)}${this.ui.streetNames?.current ? ' · ' + this.ui.streetNames.current : ''}`); }
+    const anda = this.meta && this.ruta && !this.quieto && !this.viaje; if (!anda) this.guia.m.visible = false;
+    if (this.meta) { const m = this._resta(); if (anda) { const v = RAPIDO.has(p.animal); this.guia.pinta([[p.x, p.z], ...this.ruta.slice(this.desde), this.meta], v ? 6 : 3, v ? 0.8 : 0.4); } this.pinta('#h-datos', `${mts(m)}${this.ui.streetNames?.current ? ' · ' + this.ui.streetNames.current : ''}`); }
     if (this.queda !== null) { this.pinta('#h-reloj', `${this.textoReloj} ${seg(Math.ceil(this.queda))}`); $('#h-reloj').classList.toggle('poco', this.queda < 60); }
   }
   // Alguien que camina por su recorrido. Devuelve true mientras camina.

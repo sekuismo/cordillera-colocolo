@@ -48,7 +48,7 @@ function* casa(h) {
   h.pon(R[0], y); h.dejaBici(R[0], y); h.monta(true);
   yield h.telon();
   h.objetivo('Anda a la casa', D.casa, R, true); h.piensa('noche', 1);
-  yield h.llega([po.x, po.z], 7);
+  yield h.topa(po, 7, D.casa);
   h.frena([po.x, po.z]);
   yield h.dice('polito');
   yield h.accion('Dejar la bici', D.casa, 7);

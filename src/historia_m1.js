@@ -75,7 +75,7 @@ function* huida(h) {
   h.dejaAuto(); h.cosa('bolso'); h.lleva();
   yield h.dice('choque');
   h.reloj(45, 'Te alcanzan en'); h.sirena(0.6);
-  h.objetivo('Corre con el bolso', D.colegio, [...D.hastaEsquina].reverse());
+  h.objetivo('Corre con el bolso', [el.x, el.z], [...D.hastaEsquina].reverse());
   yield h.llega([el.x, el.z], 9);
   h.paraReloj(); h.frena([el.x, el.z]);
   yield h.dice('cara');

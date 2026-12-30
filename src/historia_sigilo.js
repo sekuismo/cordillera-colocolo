@@ -1,10 +1,31 @@
+// Lo que la historia pinta en el suelo: las flechas del camino (Guia) y lo que ven los demás (Sigilo).
 // Pasar piola: gente que hace su ronda y mira. Lo que ve cada uno se pinta en el suelo, recortado por los muros; estar ahí sube la
 // sospecha, más rápido de cerca y corriendo. Correr al lado de alguien lo hace darse vuelta. Al llenarse, se pierde (historia.js).
 import * as THREE from 'three';
 
 const RAYOS = 18, PASO = 0.55, enAngulo = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+// Flechas en el suelo que muestran por dónde sigue el camino, los próximos metros.
+const FLECHAS = 14;
+export class Guia {
+  constructor(h) {
+    this.h = h; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(FLECHAS * 18), 3)); g.setAttribute('lejos', new THREE.BufferAttribute(new Float32Array(FLECHAS * 6), 1)); const I = [];
+    for (let i = 0; i < FLECHAS; i++) for (const k of [0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4]) I.push(i * 6 + k); g.setIndex(I); // punta y dos brazos
+    this.m = new THREE.Mesh(g, mirada(h.env.uniforms.uLogF)); this.m.material.uniforms.uFuerza.value = 0.8; this.m.frustumCulled = false; this.m.renderOrder = 3; this.m.name = 'guia'; this.m.visible = false; h.scene.add(this.m);
+  }
+  // P: lo que queda del camino, desde el jugador. paso: metros entre flechas; ancho: medio ancho de cada una.
+  pinta(P, paso, ancho) {
+    const a = this.m.geometry.attributes, { h } = this; let n = 0, falta = paso * 1.2;
+    for (let i = 1; i < P.length && n < FLECHAS; i++) {
+      const p = P[i - 1], q = P[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 1e-3) continue; const ux = (q[0] - p[0]) / l, uz = (q[1] - p[1]) / l; let s = falta;
+      for (; s < l && n < FLECHAS; s += paso, n++) { const x = p[0] + ux * s, z = p[1] + uz * s, y = h.suelo(x, z) + 0.13; let k = n * 6; for (const at of [0, -ancho * 0.75]) for (const la of [-1, 0, 1]) { const ad = at - Math.abs(la) * ancho * 0.8; a.position.setXYZ(k, x + ux * ad - uz * la * ancho, y, z + uz * ad + ux * la * ancho); a.lejos.setX(k++, n / FLECHAS); } }
+      falta = s - l;
+    }
+    this.m.geometry.setDrawRange(0, n * 12); a.position.needsUpdate = a.lejos.needsUpdate = true; this.m.visible = n > 0;
+  }
+  quita() { this.m.parent?.remove(this.m); this.m.geometry.dispose(); this.m.material.dispose(); }
+}
 // El juego usa profundidad logarítmica propia: el material también la escribe.
-const mirada = (uLogF) => new THREE.ShaderMaterial({ uniforms: { uLogF, uColor: { value: new THREE.Color(1, 0.62, 0.05) }, uFuerza: { value: 0.3 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+export const mirada = (uLogF) => new THREE.ShaderMaterial({ uniforms: { uLogF, uColor: { value: new THREE.Color(1, 0.62, 0.05) }, uFuerza: { value: 0.3 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   vertexShader: 'attribute float lejos; varying float vD, vL; void main() { gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); vD = 1.0 + gl_Position.w; vL = lejos; }',
   fragmentShader: 'uniform vec3 uColor; uniform float uFuerza, uLogF; varying float vD, vL; void main() { gl_FragDepth = log2(max(1e-6, vD)) * uLogF * 0.5; gl_FragColor = vec4(uColor, uFuerza * (1.0 - 0.55 * vL)); }' });
 export class Sigilo {
