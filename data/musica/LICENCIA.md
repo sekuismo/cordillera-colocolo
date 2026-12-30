@@ -3,9 +3,12 @@
 *Camino al Plomo* y *Neón en la Alameda*: composiciones originales para este juego, de sekuismo con asistencia de IA
 (Claude, de Anthropic). © 2026 sekuismo. **No** están bajo la licencia MIT del código; se incluyen para este juego.
 
+*Santiago Salvaje* (`santiago_salvaje.mp3`), la canción de la introducción: composición de Esteban Muñoz (sekuismo) para este
+juego. © 2026. Tampoco está bajo la licencia MIT.
+
 ## Herramientas y permiso de los sonidos
 
-Producidas en FL Studio 2026 (Image-Line), licencia pagada, con contenido de fábrica: FLEX (General Midi Library), Sakura,
+Las dos primeras fueron producidas en FL Studio 2026 (Image-Line), licencia pagada, con contenido de fábrica: FLEX (General Midi Library), Sakura,
 Harmor, DirectWave, FPC, una muestra de percusión incluida, Fruity Convolver y Fruity Parametric EQ 2. La voz de flauta es
 un preset que sustituye a la quena; no hay instrumentos grabados para el juego. El vibrato y la mezcla final se hicieron
 con código propio.

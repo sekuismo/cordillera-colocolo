@@ -47,7 +47,7 @@ Las ramas de la nube parten de la 26hl: hay que traerles `main` antes de unirlas
 
 Unos 2 minutos de vistas de Santiago con títulos grandes (`src/intro.js`). Sale sola la primera vez que se aprieta Jugar o Modo historia, porque los navegadores no dejan sonar nada antes de un clic; después queda en el botón Intro del menú. Se salta con el botón, Escape, Enter o espacio. `?intro=1` la muestra siempre y `?intro=0` nunca.
 
-**Para poner la canción:** dejar el archivo en `data/musica/`, escribir su nombre en `PISTA` y los segundos de los cortes en `CORTES`, en `src/intro_guion.js`. Las tomas y los títulos se estiran solos, y el reloj es el de la canción. `tools/intro/mira.mjs` saca fotos de cualquier toma. Falta verla en un computador real.
+**La canción** es *Santiago Salvaje*, de Esteban Muñoz (`data/musica/santiago_salvaje.mp3`). Dura 69 segundos; para llegar a los 2 minutos se toca con una vuelta: del compás 20 regresa al 2. Los cortes van en compases en `src/intro_guion.js`, y el reloj es el de la canción. `tools/intro/mira.mjs` saca fotos de cualquier toma. Falta verla en un computador real.
 
 ## Casas sitio por sitio
 

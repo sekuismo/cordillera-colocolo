@@ -101,12 +101,16 @@ export class Intro {
   // --- la canción
   _suena() {
     const { ctx, master, vol } = this.audio; if (!this.buf || !ctx || !master) return;
-    const s = (this.son = ctx.createBufferSource()), g = (this.gana = ctx.createGain()); s.buffer = this.buf; g.gain.value = Math.min(1, vol.music * 2) * (PISTA?.nivel ?? 1); s.connect(g); g.connect(master);
-    this.ini = ctx.currentTime + 0.05; s.start(this.ini);
+    const g = (this.gana = ctx.createGain()), V = PISTA?.vuelta && this.buf.duration > PISTA.vuelta.en ? PISTA.vuelta : null; g.gain.value = Math.min(1, vol.music * 2) * (PISTA?.nivel ?? 1); g.connect(master);
+    const toca = (t, desde) => { const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = this.buf; s.connect(v); v.connect(g); s.start(t, desde); return [s, v.gain]; };
+    this.ini = ctx.currentTime + 0.05; this.larga = this.buf.duration; const [s, v] = toca(this.ini, 0); this.son = [s];
+    if (V) { // la vuelta: la misma canción otra vez desde antes, en el pulso exacto, mientras la primera se apaga
+      const t = this.ini + V.en; v.setValueAtTime(1, t); v.linearRampToValueAtTime(0, t + 0.12); s.stop(t + 0.15); this.son.push(toca(t, V.a)[0]); this.larga += V.en - V.a;
+    }
   }
-  _calla(seg) { if (!this.son) return; const t = this.audio.ctx.currentTime; try { this.gana.gain.setTargetAtTime(0, t, seg / 4); this.son.stop(t + seg); } catch { /* ya había terminado */ } this.son = null; }
+  _calla(seg) { if (!this.son) return; const t = this.audio.ctx.currentTime; this.gana.gain.setTargetAtTime(0, t, seg / 4); for (const s of this.son) try { s.stop(t + seg); } catch { /* ya había terminado */ } this.son = null; }
   _reloj(dt) { // el de la canción mientras suena; si no, el del juego
-    const c = this.audio.ctx; if (this.son && c.state === 'running' && c.currentTime - this.ini < this.buf.duration) this.t = Math.max(this.t, c.currentTime - this.ini);
+    const c = this.audio.ctx; if (this.son && c.state === 'running' && c.currentTime - this.ini < this.larga) this.t = Math.max(this.t, c.currentTime - this.ini);
     else if (!this.son || c.state === 'running') this.t += dt;
   }
 
@@ -145,7 +149,7 @@ export class Intro {
       const d = 0.6; p.normal.set(hf.height(p.x - d, p.z) - hf.height(p.x + d, p.z), 2 * d, hf.height(p.x, p.z - d) - hf.height(p.x, p.z + d)).normalize();
     } else { [p.x, p.z] = this._foco(T, k); p.y = hf.height(p.x, p.z); p.flap = p._turn = 0; }
     // Telón: abre al partir la toma y cierra antes del corte.
-    const primera = this.i === 0, n = T.negro ?? 0.35, sube = primera ? 2.2 : 0.35; this.negro.style.opacity = this.parte ? Math.max(1 - suave(0, sube, s), suave(dura - n - 0.35, dura - n * 0.4, s)).toFixed(3) : 1;
+    const primera = this.i === 0, n = T.negro ?? 0.35, sube = primera ? 2.2 : T.golpe ? 0.08 : 0.35; this.negro.style.opacity = this.parte ? Math.max(1 - suave(0, sube, s), suave(dura - n - 0.35, dura - n * 0.4, s)).toFixed(3) : 1;
     this.props.prisa = s < 0.8 ? 16 : 6; // justo tras el corte, en negro, se arma más rápido
     const w = T.titulo; if (!w) { this.sombra.style.opacity = 0; return; }
     const o = suave(w.en, w.en + 0.55 / dura, k) * (w.sale >= 1 ? 1 : 1 - suave(w.sale - 0.6 / dura, w.sale, k)), z = 1 + 0.07 * (k - w.en) + 0.1 * (1 - suave(w.en, w.en + 0.8 / dura, k));
