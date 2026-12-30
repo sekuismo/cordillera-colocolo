@@ -1,5 +1,5 @@
-// El cuerpo de Juan Chelo: malla con huesos propia, solo para él (la gente de la calle sigue en gente.js). Se baja con el modo historia.
-// data/historia/juanchelo.bin trae la malla, los huesos y la caminata, el trote y la carrera grabados de personas (tools/personaje/).
+// Los cuerpos de Juan Chelo y Josefina: mallas con huesos propias, solo para ellos (la gente de la calle sigue en gente.js). Se bajan con el modo historia.
+// data/historia/juanchelo.bin y josefina.bin traen la malla, los huesos y la caminata, el trote y la carrera grabados de personas (tools/personaje/).
 // Aquí se mezclan esos movimientos según la velocidad: la fase avanza con lo caminado, así el pie apoyado no patina. Encima van los
 // pies sobre el desnivel, la bici, el teléfono, la boca, los ojos y su sombra de verdad.
 import * as THREE from 'three';
@@ -12,12 +12,12 @@ const enAngulo = (a) => Math.atan2(Math.sin(a), Math.cos(a)), suave = (dt, k) =>
 const VERT = /* glsl */ `
 #include <common>
 #include <skinning_pars_vertex>
-uniform float uLogF; uniform vec3 uRel; uniform mat4 uLuz;
+uniform float uLogF; uniform vec3 uRel, uVaiven; uniform mat4 uLuz;
 attribute vec4 aN; attribute vec3 aR; attribute vec2 aM; attribute float aO; // normal y material; punto en reposo; medidas; cuánto cielo ve
 varying vec3 vRel, vN, vR, vL; varying vec3 vM; flat varying int vMat;
 void main() {
   mat4 h = skinWeight.x * getBoneMatrix(skinIndex.x) + skinWeight.y * getBoneMatrix(skinIndex.y) + skinWeight.z * getBoneMatrix(skinIndex.z) + skinWeight.w * getBoneMatrix(skinIndex.w);
-  mat3 g = mat3(modelMatrix); vec3 p = g * (h * vec4(position, 1.0)).xyz;
+  mat3 g = mat3(modelMatrix); vec3 p = (h * vec4(position, 1.0)).xyz; if (aN.w > 9.5) p += uVaiven * aM.y * aM.y; p = g * p; // las puntas de la melena se quedan atrás
   vN = g * mat3(h) * aN.xyz; vR = aR; vM = vec3(aM, aO); vMat = int(aN.w + 0.5);
   vRel = uRel + p; vL = (uLuz * vec4(p + normalize(vN) * 0.012, 1.0)).xyz * 0.5 + 0.5;
   vec4 c = projectionMatrix * vec4(mat3(viewMatrix) * vRel, 1.0); c.z = (log2(max(1e-6, 1.0 + c.w * 0.997)) * uLogF - 1.0) * c.w; gl_Position = c;
@@ -37,21 +37,29 @@ float ruido(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * 
 vec3 sRGB(float r, float g, float b) { vec3 c = vec3(r, g, b) / 255.0; return c * c; }
 float raya(float d, float w) { return 1.0 - smoothstep(w, w + clamp(fwidth(d), 1e-5, 0.0025) * 1.2, abs(d)); }
 void main() {
-  float d = length(vRel), ax = abs(vR.x), brillo = 0.0, filo = 24.0, pliegue = 0.0, tela = 0.0; vec3 N = normalize(vN), V = -vRel / d, col = vec3(0.5), p = vR; int m = vMat;
+  float d = length(vRel), ax = abs(vR.x), brillo = 0.0, filo = 24.0, pliegue = 0.0, tela = 0.0, pelo = 0.0; vec3 N = normalize(vN), V = -vRel / d, col = vec3(0.5), p = vR; int m = vMat;
   if (!gl_FrontFacing && m != 0) N = -N; if (uMochila < 0.5 && (m == 7 || m == 8)) discard;
   float cerca = 1.0 - smoothstep(6.0, 16.0, d);
   if (m == 0) {
+    #ifdef ELLA
+    col = sRGB(194.0, 145.0, 113.0) * (0.96 + 0.08 * ruido(p * 60.0));
+    #else
     col = sRGB(188.0, 138.0, 104.0) * (0.95 + 0.10 * ruido(p * 60.0));
+    #endif
     if (p.y > 1.47 && vM.y > 0.0 && p.z > 0.06) { vec2 q = vec2((p.x + 0.08) / 0.16, (p.y - 1.472) / 0.196); vec3 t = texture2D(uCara, q).rgb * 2.0; col *= mix(vec3(1.0), t * t, smoothstep(0.02, 0.25, vM.y)); }
+    #ifdef ELLA
+    if (vM.x > -0.006) col = mix(col, sRGB(36.0, 24.0, 19.0), smoothstep(-0.006, 0.004, vM.x + 0.004 * (azar2(floor(p.xz * 900.0)) - 0.5)) * 0.92);
+    #else
     if (vM.x > -0.003) col = mix(col, sRGB(34.0, 27.0, 24.0), smoothstep(-0.003, 0.006, vM.x) * 0.85); // el cuero cabelludo, bajo el pelo
+    #endif
     if (p.y < 1.0) col *= vec3(1.0, 0.93, 0.90); // las manos
     brillo = 0.10; filo = 18.0;
   } else if (m == 1) {
-    vec2 o = vec2(ax - 0.0315, p.y - 1.5852); float r = length(o); col = vec3(0.60, 0.57, 0.54) * (1.0 - 0.35 * smoothstep(0.007, 0.0125, r));
-    if (p.z > 0.13) { col = mix(col, mix(sRGB(74.0, 45.0, 28.0), sRGB(38.0, 24.0, 17.0), smoothstep(0.0035, 0.0058, r)), 1.0 - smoothstep(0.0056, 0.0062, r)); col *= 1.0 - 0.97 * (1.0 - smoothstep(0.0022, 0.0027, r)); }
+    vec2 o = vec2(ax - OJO_X, p.y - OJO_Y); float r = length(o); col = vec3(0.60, 0.57, 0.54) * (1.0 - 0.35 * smoothstep(0.007, 0.0125, r));
+    if (p.z > OJO_Z) { col = mix(col, mix(sRGB(74.0, 45.0, 28.0), sRGB(38.0, 24.0, 17.0), smoothstep(0.0035, 0.0058, r)), 1.0 - smoothstep(0.0056, 0.0062, r)); col *= 1.0 - 0.97 * (1.0 - smoothstep(0.0022, 0.0027, r)); }
     col *= 0.55 + 0.45 * smoothstep(0.0045, -0.001, o.y); brillo = 0.9; filo = 220.0;
   } else if (m == 2) {
-    col = uRopa == 1 ? sRGB(66.0, 82.0, 112.0) : uRopa == 2 ? sRGB(34.0, 35.0, 40.0) : sRGB(84.0, 88.0, 95.0); tela = 1.0; pliegue = 0.45;
+    col = uRopa == 1 ? sRGB(66.0, 82.0, 112.0) : uRopa == 2 ? sRGB(34.0, 35.0, 40.0) : PANTALON; tela = 1.0; pliegue = 0.45;
     col *= 1.0 - 0.25 * cerca * raya(p.y - 0.084, 0.0007); // la basta
     col *= 1.0 + 0.10 * (ruido(vec3(p.x * 900.0, p.y * 90.0, p.z * 900.0)) - 0.5) * cerca;
     if (abs(p.y - 0.98) < 0.018) col = vec3(0.012);
@@ -78,17 +86,23 @@ void main() {
     if (p.z > 0.125) col *= 1.5; if (abs(p.z + 0.045 + y * 0.3) < 0.012 && N.y < 0.6) col = sRGB(205.0, 203.0, 197.0);
   } else if (m == 6) { col = sRGB(222.0, 219.0, 210.0); if (abs(p.y - 0.012) < 0.0018) col *= 0.55; if (p.y < 0.004) col *= 0.4; }
   else if (m == 7) {
-    col = sRGB(44.0, 50.0, 58.0); tela = 1.5; pliegue = 0.5; brillo = 0.05; bool bol = vM.x > 0.31; float y = bol ? p.y - 1.105 : p.y - 1.185;
+    col = MOCHILA; tela = 1.5; pliegue = 0.5; brillo = 0.05; bool bol = vM.x > 0.31; float y = bol ? p.y - 1.105 : p.y - 1.185;
     float cierre = bol ? y - 0.062 : p.z < -0.16 ? y - 0.135 : 9.0; col = mix(col, vec3(0.010), raya(cierre, 0.0045)); if (abs(cierre) < 0.0012) col = vec3(0.10);
     if (bol && length(vec2(p.x, y + 0.01) * vec2(1.0, 1.6)) < 0.024) col = sRGB(190.0, 62.0, 40.0);
     col *= 1.0 + 0.15 * (step(0.5, fract(p.x * 260.0)) - 0.5) * (step(0.5, fract(p.y * 260.0)) - 0.5) * 2.0 * cerca;
-  } else if (m == 8) { col = sRGB(38.0, 43.0, 50.0) * (abs(abs(vM.y) - 0.72) < 0.06 ? 1.7 : 1.0); }
+  } else if (m == 8) { col = MOCHILA * 0.75 * (abs(abs(vM.y) - 0.72) < 0.06 ? 1.7 : 1.0); }
   else if (m == 9) { // el pelo: capas; en cada una quedan los mechones que llegan hasta ahí
     vec3 q = p - vec3(0.006, 1.655, 0.012); float a = atan(q.x, q.z), r = acos(clamp(normalize(q).y, -1.0, 1.0)), h = vM.y; 
     float w = a + 0.10 * sin(r * 9.0 + a * 3.0), k1 = floor(w * 62.0), k2 = floor(w * 150.0 + 7.0 * r), mech = azar2(vec2(k1, floor(r * 5.0 + azar2(vec2(k1, 3.0)) * 5.0))), fino = azar2(vec2(k2, floor(r * 9.0)));
     float borde = abs(fract(w * 62.0) - 0.5) * 2.0, alto = (0.35 + 0.65 * mech) * (1.0 - 0.45 * borde * borde) * (0.62 + 0.38 * fino); alto = mix(1.0, alto, smoothstep(0.003, 0.016, vM.x));
     if (vM.x < 0.009) alto *= step(0.25, azar2(floor(vec2(a * 170.0, r * 170.0)))); if (h > alto || vM.x < 0.0015) discard;
     col = mix(sRGB(20.0, 15.0, 13.0), sRGB(58.0, 43.0, 34.0), h * h) * (0.75 + 0.5 * fino); brillo = 0.07 * h; filo = 14.0;
+  }
+  else if (m == 10) { // la melena: cada cinta es un mechón de pelos que se separan en los bordes y en la punta
+    float id = floor(vM.x / 0.01), u = fract(vM.x / 0.01), v = vM.y, k = floor(u * 11.0 + sin(v * 5.0 + id) * 0.6), a = azar2(vec2(k, id)), hebra = abs(fract(u * 11.0 + sin(v * 5.0 + id) * 0.6) - 0.5) * 2.0, orilla = min(u, 1.0 - u) * 2.0;
+    if (orilla < 0.22 * a + 0.10 * smoothstep(0.5, 1.0, v) || v > 0.80 + 0.20 * a || (v > 0.55 && hebra > 1.25 - 0.55 * v)) discard;
+    col = mix(sRGB(30.0, 20.0, 16.0), sRGB(56.0, 37.0, 28.0), a * 0.7 + 0.3 * v) * (0.80 + 0.35 * azar2(vec2(id, 5.0))) * (1.0 - 0.35 * hebra * cerca);
+    vec3 T = normalize(vec3(0.0, -1.0, 0.0) + N * N.y + 0.001); vec3 Hh = normalize(uSunDir + V); float th = dot(T, Hh) + (a - 0.5) * 0.16; brillo = 0.0; pelo = pow(max(1.0 - th * th, 0.0), 40.0) * 0.10 + pow(max(1.0 - (th + 0.14) * (th + 0.14), 0.0), 14.0) * 0.035;
   }
   if (pliegue > 0.0 && cerca > 0.0) { // arrugas finas de la tela
     vec3 q = p * vec3(34.0, 15.0, 34.0) + 3.0; float e = 0.35, c0 = ruido(q) + 0.5 * ruido(q * 2.3);
@@ -99,10 +113,11 @@ void main() {
   float s = 0.0, paso = 1.6 / float(textureSize(uTapa, 0).x), z = vL.z - 0.006;
   for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) s += step(z, hondura(vL.xy + vec2(float(i), float(j)) * paso));
   s /= 9.0; float nl = dot(N, uSunDir), sol = uSol * sombraDe(vRel) * mix(s, 1.0, smoothstep(0.04, -0.02, uSunDir.y)), ao = 0.30 + 0.70 * vM.z; if (uMochila < 0.5 && (m == 3 || m == 4) && p.y > 0.95) ao = max(ao, 0.92); // sin la mochila, tampoco su sombra pintada en la espalda
-  float da = max(nl, 0.0); vec3 dir = vec3(da * sol); if (m == 0) dir = mix(dir, vec3(max((nl + 0.22) / 1.22, 0.0), max((nl + 0.09) / 1.09, 0.0), da) * mix(sol, uSol, 0.10), 0.65); if (m == 9) dir = vec3((0.35 + 0.65 * da) * sol * smoothstep(-0.35, 0.2, nl));
+  float da = max(nl, 0.0); vec3 dir = vec3(da * sol); if (m == 0) dir = mix(dir, vec3(max((nl + 0.22) / 1.22, 0.0), max((nl + 0.09) / 1.09, 0.0), da) * mix(sol, uSol, 0.10), 0.65); if (m >= 9) dir = vec3((0.35 + 0.65 * da) * sol * smoothstep(-0.35, 0.2, nl));
   vec3 amb = mix(uAmbient, vec3(dot(uAmbient, vec3(0.333))), 0.4) * (0.68 + 0.32 * N.y) * (0.62 + 0.38 * uSol) + uSunColor * vec3(1.0, 0.93, 0.82) * 0.12 * max(uSunDir.y, 0.0) * (1.0 - 0.4 * N.y); // la misma luz de la gente
   vec3 H = normalize(uSunDir + V); float bl = brillo * pow(max(dot(N, H), 0.0), filo) * sol, orilla = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-  vec3 c = col * (uSunColor * dir + amb * ao) + uSunColor * bl * step(-0.1, nl) + amb * ao * orilla * (tela * 0.035 + brillo * 0.12);
+  vec3 c = col * (uSunColor * dir + amb * ao) + uSunColor * bl * step(-0.1, nl) + amb * ao * orilla * (tela * 0.035 + (m == 1 ? 0.01 : brillo * 0.12));
+  c += uSunColor * vec3(1.0, 0.82, 0.62) * pelo * sol * ao * smoothstep(-0.2, 0.4, nl);
   c += vec3(1.0, 0.70, 0.38) * (col * 0.55 + 0.004) * uNoche * (0.75 + 0.25 * N.y);
   gl_FragColor = vec4(applyFog(c, cameraPosition.y, vRel, d), 1.0);
   #include <tonemapping_fragment>
@@ -119,12 +134,12 @@ void main() {
   vC = 1.0; vec3 p = position;
   #ifdef HUESOS
   mat4 h = skinWeight.x * getBoneMatrix(skinIndex.x) + skinWeight.y * getBoneMatrix(skinIndex.y) + skinWeight.z * getBoneMatrix(skinIndex.z) + skinWeight.w * getBoneMatrix(skinIndex.w); p = (h * vec4(p, 1.0)).xyz;
-  if (aN.w > 8.5) vC = aM.y < 0.62 ? 1.0 : -1.0; else if (aN.w > 2.5 && aN.w < 4.5) vC = aM.x; else if (aN.w > 6.5 && uMochila < 0.5) vC = -1.0;
+  if (aN.w > 9.5) vC = 1.0; else if (aN.w > 8.5) vC = aM.y < 0.62 ? 1.0 : -1.0; else if (aN.w > 2.5 && aN.w < 4.5) vC = aM.x; else if (aN.w > 6.5 && uMochila < 0.5) vC = -1.0;
   #endif
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }`;
 const TAPA_FRAG = 'varying float vC; void main() { if (vC < 0.0) discard; float z = min(gl_FragCoord.z, 0.999) * 255.0; gl_FragColor = vec4(floor(z) / 255.0, fract(z), 0.0, 1.0); }';
-// La sombra en el suelo: la silueta que ve la luz, más borrosa mientras más lejos del pie, y el contacto bajo cada zapatilla.
+// La sombra en el suelo: la silueta que ve la luz, solo detrás del cuerpo, más borrosa mientras más lejos del pie, y el contacto bajo cada zapatilla.
 const SOMBRA_VERT = /* glsl */ `
 uniform vec3 uRel; uniform mat4 uLuz; varying vec3 vRel, vP, vL; varying float vZ;
 void main() { vP = position; vRel = uRel + position; vL = (uLuz * vec4(position, 1.0)).xyz * 0.5 + 0.5; vec4 c = projectionMatrix * vec4(mat3(viewMatrix) * vRel, 1.0); vZ = 1.0 + c.w * 0.994; c.z = 0.0; gl_Position = c; }`;
@@ -135,7 +150,7 @@ uniform float uLogF, uSol; uniform vec4 uPies[2]; varying vec3 vRel, vP, vL; var
 void main() {
   gl_FragDepth = log2(max(1e-6, vZ)) * uLogF * 0.5;
   float r = 0.0022 + 0.007 * smoothstep(0.1, 3.0, length(vP.xz)), s = 0.0, t = 0.0;
-  for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { vec2 q = vL.xy + vec2(float(i), float(j)) * r * 0.5; float w = 3.0 - max(abs(float(i)), abs(float(j))); t += w; if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) s += w * step(hondura(q), 0.998); }
+  for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { vec2 q = vL.xy + vec2(float(i), float(j)) * r * 0.5; float w = 3.0 - max(abs(float(i)), abs(float(j))); t += w; if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) s += w * step(hondura(q), min(0.998, vL.z + 0.001)); }
   float a = s / t * uSol * sombraDe(vRel) * smoothstep(0.03, 0.12, uSunDir.y) * 0.62, toca = 0.0;
   for (int k = 0; k < 2; k++) { vec2 e = vP.xz - uPies[k].xz; toca = max(toca, 0.55 * exp(-dot(e, e) / 0.012) * uPies[k].w); }
   a = (1.0 - (1.0 - a) * (1.0 - toca)) * airTransmit(cameraPosition.y, vRel, length(vRel)).g; if (a < 0.01) discard;
@@ -146,16 +161,24 @@ void main() {
 const TRAMOS = [[0, 'quieto'], [1.05, 'camina'], [2.1, 'camina'], [3.1, 'trota'], [3.9, 'trota'], [5.4, 'corre']];
 const _q = new Q4(), _q2 = new Q4(), _q3 = new Q4(), _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _e = new V3(), _m = new THREE.Matrix4(), EJEX = new V3(1, 0, 0), EJEY = new V3(0, 1, 0), EJEZ = new V3(0, 0, 1);
 
+// Lo que cambia de un cuerpo a otro: el porte respecto de los 1,70 m en que está hecho, dónde van los ojos y los colores.
+const CUERPOS = {
+  juanchelo: { porte: 1, def: { OJO_X: '0.0315', OJO_Y: '1.5852', OJO_Z: '0.13', PANTALON: 'sRGB(84.0, 88.0, 95.0)', MOCHILA: 'sRGB(44.0, 50.0, 58.0)' } },
+  josefina: { porte: 0.95, capas: 2, def: { ELLA: 1, OJO_X: '0.0322', OJO_Y: '1.5824', OJO_Z: '0.112', PANTALON: 'sRGB(58.0, 61.0, 68.0)', MOCHILA: 'sRGB(98.0, 40.0, 46.0)' } },
+};
+export const TIENE_CUERPO = (id) => id in CUERPOS;
+
 export class Personaje {
-  constructor({ env, uNoche, suelo, liviano }) {
-    this.capas = liviano ? 9 : 14; const px = liviano ? 512 : 1024; // capas del pelo y píxeles de la sombra
+  constructor({ env, uNoche, suelo, liviano, quien = 'juanchelo' }) {
+    this.quien = quien; this.porte = CUERPOS[quien].porte; this.pelo = new V3(); this.peloV = new V3();
+    this.capas = CUERPOS[quien].capas || (liviano ? 9 : 14); const px = liviano ? 512 : 1024; // capas del pelo y píxeles de la sombra
     this.suelo = suelo; this.root = new THREE.Group(); this.root.name = 'personaje'; this.listo = false; this.fase = 0; this.v = 0; this.yaw = null; this.t = 0; this.aire = 0; this.charla = 0; this.fono = 0; this.bici = 0; this.boca = 0; this.pest = 2; this.hundido = 0; this.vh = 0; this.giro = 0; this.ladea = 0; this.mira = 0; this.baja = 0; this.pies = [0, 0];
     this.tapa = new THREE.WebGLRenderTarget(px, px, { depthBuffer: true, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-    this.u = { ...env, uNoche: uNoche || { value: 0 }, uRel: { value: new V3() }, uLuz: { value: new THREE.Matrix4() }, uTapa: { value: this.tapa.texture }, uCara: { value: null }, uSol: { value: 1 }, uRopa: { value: 0 }, uMochila: { value: 1 }, uPies: { value: [new THREE.Vector4(), new THREE.Vector4()] } };
+    this.u = { ...env, uNoche: uNoche || { value: 0 }, uRel: { value: new V3() }, uLuz: { value: new THREE.Matrix4() }, uTapa: { value: this.tapa.texture }, uCara: { value: null }, uVaiven: { value: new V3() }, uSol: { value: 1 }, uRopa: { value: 0 }, uMochila: { value: 1 }, uPies: { value: [new THREE.Vector4(), new THREE.Vector4()] } };
     this.sol = new THREE.OrthographicCamera(-LADO, LADO, LADO, -LADO, 0.1, 6); this.escLuz = new THREE.Scene(); this.escLuz.matrixWorldAutoUpdate = true;
   }
   async carga(base = new URL('../data/historia/', import.meta.url)) {
-    const [b, cara] = await Promise.all([fetch(new URL('juanchelo.bin', base)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }), new THREE.TextureLoader().loadAsync(new URL('juanchelo.webp', base).href)]);
+    const [b, cara] = await Promise.all([fetch(new URL(this.quien + '.bin', base)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }), new THREE.TextureLoader().loadAsync(new URL(this.quien + '.webp', base).href)]);
     cara.generateMipmaps = true; cara.minFilter = THREE.LinearMipmapLinearFilter; cara.anisotropy = 4; this.u.uCara.value = cara; this._arma(b); this.listo = true; return this;
   }
   _arma(b) {
@@ -185,11 +208,11 @@ export class Personaje {
     this.h = {}; this.reposo = {}; const huesos = H.huesos.map((nm, i) => { const q = new THREE.Bone(); q.name = nm; const p = H.pos[i], a = H.padre[i], r = a < 0 ? [0, 0, 0] : H.pos[a]; q.position.set(p[0] - r[0], p[1] - r[1], p[2] - r[2]); this.h[nm] = q; this.reposo[nm] = new V3(...p); return q; });
     huesos.forEach((q, i) => { if (H.padre[i] >= 0) huesos[H.padre[i]].add(q); }); this.esq = new THREE.Skeleton(huesos, H.pos.map((p) => new THREE.Matrix4().makeTranslation(-p[0], -p[1], -p[2]))); this.pelvis = huesos[0]; this.pelvis0 = this.pelvis.position.clone();
     const malla = (mat) => { const m = new THREE.SkinnedMesh(g, mat); m.bindMode = THREE.DetachedBindMode; m.bind(this.esq, new THREE.Matrix4()); m.frustumCulled = false; return m; };
-    this.mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
-    this.malla = malla(this.mat); this.malla.name = 'juanchelo'; this.root.add(this.malla);
-    this.enLuz = malla(new THREE.ShaderMaterial({ defines: { HUESOS: 1 }, uniforms: { uMochila: this.u.uMochila }, vertexShader: TAPA_VERT, fragmentShader: TAPA_FRAG, side: THREE.DoubleSide })); this.escLuz.add(this.enLuz); this.matLuz = new THREE.ShaderMaterial({ vertexShader: TAPA_VERT, fragmentShader: TAPA_FRAG, side: THREE.DoubleSide });
+    this.mat = new THREE.ShaderMaterial({ uniforms: this.u, defines: CUERPOS[this.quien].def, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
+    this.malla = malla(this.mat); this.malla.name = this.quien; this.malla.scale.setScalar(this.porte); this.root.add(this.malla);
+    this.enLuz = malla(new THREE.ShaderMaterial({ defines: { HUESOS: 1 }, uniforms: { uMochila: this.u.uMochila }, vertexShader: TAPA_VERT, fragmentShader: TAPA_FRAG, side: THREE.DoubleSide })); this.enLuz.scale.setScalar(this.porte); this.escLuz.add(this.enLuz); this.matLuz = new THREE.ShaderMaterial({ vertexShader: TAPA_VERT, fragmentShader: TAPA_FRAG, side: THREE.DoubleSide });
     this.NX = 6; this.NZ = 14; const sg = new THREE.BufferGeometry(), si_ = []; for (let j = 0; j < this.NZ; j++) for (let i = 0; i < this.NX; i++) { const q = j * (this.NX + 1) + i; si_.push(q, q + this.NX + 1, q + 1, q + 1, q + this.NX + 1, q + this.NX + 2); }
-    sg.setIndex(si_); sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array((this.NX + 1) * (this.NZ + 1) * 3), 3).setUsage(THREE.DynamicDrawUsage)); this.sombra = new THREE.Mesh(sg, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: SOMBRA_VERT, fragmentShader: SOMBRA_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide })); this.sombra.frustumCulled = false; this.sombra.renderOrder = -1; this.sombra.name = 'sombra de juanchelo'; this.root.add(this.sombra);
+    sg.setIndex(si_); sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array((this.NX + 1) * (this.NZ + 1) * 3), 3).setUsage(THREE.DynamicDrawUsage)); this.sombra = new THREE.Mesh(sg, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: SOMBRA_VERT, fragmentShader: SOMBRA_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide })); this.sombra.frustumCulled = false; this.sombra.renderOrder = -1; this.sombra.name = 'sombra de ' + this.quien; this.root.add(this.sombra);
     this.anim = H.anim; this.clips = {}; for (const k in H.clips) { const c = H.clips[k], m = this.anim.length; this.clips[k] = { n: c.n, z: c.z, q: lee(Int16Array, m * 4 * c.n), p: lee(Int16Array, c.n * 3) }; }
     this.acum = this.anim.map(() => new Q4()); this.peso = { quieto: 1, camina: 0, trota: 0, corre: 0, charla: 0 };
     this.malla.onBeforeRender = (r, _, cam) => this._antes(r, cam); this.sombra.onBeforeRender = (r, _, cam) => { this.u.uRel.value.copy(this.root.position).sub(cam.position); };
@@ -226,7 +249,7 @@ export class Personaje {
     this.vh += (-this.hundido * 190 - this.vh * 20) * dt; this.hundido = clamp(this.hundido + this.vh * dt, -0.22, 0.03); // las piernas amortiguan al caer
     const vv = Math.max(this.v, Math.min(0.7, Math.abs(this.giro) * 0.22)), W = this.peso; for (const k in W) W[k] = 0;
     let i = 0; while (i < TRAMOS.length - 2 && vv > TRAMOS[i + 1][0]) i++; const [a0, ka] = TRAMOS[i], [a1, kb] = TRAMOS[i + 1], tt = clamp((vv - a0) / (a1 - a0), 0, 1); W[ka] += 1 - tt; W[kb] += tt; W.charla = W.quieto * conv; W.quieto *= 1 - conv;
-    let z = 0; for (const k of ['camina', 'trota', 'corre']) z += W[k] * this.clips[k].z; const mov = 1 - W.quieto - W.charla; if (mov > 0.01 && !e.aire) this.fase = (this.fase + (vv * dt) / Math.max(0.35, z)) % 1; else if (e.aire) this.fase = (this.fase + dt * 0.25) % 1;
+    let z = 0; for (const k of ['camina', 'trota', 'corre']) z += W[k] * this.clips[k].z; const mov = 1 - W.quieto - W.charla; if (mov > 0.01 && !e.aire) this.fase = (this.fase + (vv * dt) / Math.max(0.35, z * this.porte)) % 1; else if (e.aire) this.fase = (this.fase + dt * 0.25) % 1;
     for (const q of this.acum) q.set(0, 0, 0, 0); this.cad = [0, 0, 0];
     const sa = cae * 0.75; for (const k in W) if (W[k] > 0.001) this._suma(k, k === 'quieto' ? this.t / 3.6 : k === 'charla' ? this.t / 8.4 : this.fase, W[k] * (1 - sa)); if (sa > 0.001) this._suma('corre', 0.93, sa);
     this.anim.forEach((k, j) => h[k].quaternion.copy(this.acum[j].normalize())); const P = this.pelvis; P.position.set(this.pelvis0.x + this.cad[0], this.pelvis0.y + this.cad[1], this.pelvis0.z + this.cad[2]);
@@ -235,6 +258,10 @@ export class Personaje {
     for (const k of ['ojoL', 'ojoR', 'parpadoL', 'parpadoR', 'mandibula']) h[k].quaternion.identity();
     P.updateMatrixWorld(true); this.pies[0] = this.pies[1] = 0; if (enBici > 0.02 && e.bici) this._enBici(e, enBici); else if (e.sentado) this._sienta(); else { if (enBici < 0.02 && !e.bici) this._inclina(1 - cae); this._suelo(e, 1 - cae, dt); }
     this._arriba(e, dt, fono, conv);
+    if (dt > 0) { // la melena se queda atrás al avanzar y al girar, y vuelve como resorte
+      const f = this.pelo, w = this.peloV, sal = Math.min(1, this.v / 3) * 0.012 * Math.sin(this.fase * 12.566), d = Math.min(dt, 0.04); _a.set(clamp(-this.giro * 0.012, -0.05, 0.05), 0, -Math.min(0.05, this.v * 0.012)); _a.y = sal + Math.abs(_a.z) * 0.3;
+      w.addScaledVector(_b.copy(_a).sub(f), 120 * d).multiplyScalar(Math.exp(-9 * d)); f.addScaledVector(w, d).clampLength(0, 0.08); this.u.uVaiven.value.copy(f);
+    }
     R.position.set(e.x, this.y, e.z); this.malla.rotation.set(0, this.yaw, 0); this.enLuz.rotation.y = this.yaw; if (e.bici) { this.malla.rotation.set(-e.bici.pend, this.yaw, e.bici.inclina || 0, 'YXZ'); this.enLuz.rotation.copy(this.malla.rotation); }
     this.u.uSol.value += (e.sol - this.u.uSol.value) * suave(dt, 12); this.partes = e.bici?.partes || null; this.aire_ = !!e.aire; if (R.visible) this._tiende(e);
   }
@@ -252,7 +279,7 @@ export class Personaje {
   // Cada pie a la altura del suelo que pisa: veredas, cunetas y pendientes; la cadera baja lo que haga falta.
   _suelo(e, w, dt) {
     const h = this.h, c = Math.cos(this.yaw), s = Math.sin(this.yaw), T = [];
-    for (const [i, l] of [[0, 'L'], [1, 'R']]) { const p = h['pie' + l].getWorldPosition(new V3()), x = p.x, z = p.z + 0.05, g = w > 0.05 ? clamp(this.suelo(e.x + c * x + s * z, e.z + c * z - s * x) - this.y, -0.3, 0.3) * w : 0; this.pies[i] = g; T.push(p); }
+    for (const [i, l] of [[0, 'L'], [1, 'R']]) { const p = h['pie' + l].getWorldPosition(new V3()), x = p.x, z = p.z + 0.05, k = this.porte, g = w > 0.05 ? (clamp(this.suelo(e.x + (c * x + s * z) * k, e.z + (c * z - s * x) * k) - this.y, -0.3, 0.3) * w) / k : 0; this.pies[i] = g; T.push(p); }
     let bajo = 0; for (const l of 'LR') for (const [k, dz] of [['pie', -0.045], ['punta', 0], ['punta', 0.05]]) { const r = this.reposo[k + l]; bajo = Math.min(bajo, _a.set(0, -r.y, dz).applyMatrix4(h[k + l].matrixWorld).y); }
     if (bajo < 0) { this.pelvis.position.y -= bajo * w; this.pelvis.updateMatrixWorld(true); for (const p of T) p.y -= bajo * w; } // al mezclar dos pasos la suela no se entierra
     this.d0 ??= 0; this.d1 ??= 0; const k = suave(dt, 18); this.d0 += (this.pies[0] - this.d0) * k; this.d1 += (this.pies[1] - this.d1) * k;
@@ -312,7 +339,7 @@ export class Personaje {
     for (let j = 0; j <= this.NZ; j++) { const v = j / this.NZ, d = -an * 0.75 + v * (l + an * 1.5); for (let i = 0; i <= this.NX; i++) { const w = (i / this.NX - 0.5) * 2 * an * 0.8, x = ux * d - uz * w, z = uz * d + ux * w; a[o++] = x; a[o++] = clamp(this.suelo(e.x + x, e.z + z) - this.y, -1.5, 1.5) + 0.018; a[o++] = z; } } P.needsUpdate = true;
     // La luz mira al cuerpo desde el sol; todo en metros desde sus pies.
     const c = this.sol; _a.set(s.x, Math.max(s.y, 0.03), s.z).normalize(); c.position.copy(_a).multiplyScalar(3).add(_b.set(0, 0.86, 0)); c.up.set(0, 1, 0); if (_a.y > 0.99) c.up.set(0, 0, 1); c.lookAt(0, 0.86, 0); c.updateMatrixWorld(true); c.matrixWorldInverse.copy(c.matrixWorld).invert(); this.u.uLuz.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
-    const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw); ['L', 'R'].forEach((l, i) => { const p = this.h['punta' + l].getWorldPosition(_a), z = p.z - 0.03; this.u.uPies.value[i].set(cy * p.x + sy * z, 0, cy * z - sy * p.x, this.aire_ || e.bici ? 0 : Math.exp(-Math.max(0, p.y - this.reposo['punta' + l].y - (i ? this.d1 : this.d0)) * 14)); });
+    const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw); ['L', 'R'].forEach((l, i) => { const p = this.h['punta' + l].getWorldPosition(_a), z = p.z - 0.03, k = this.porte; this.u.uPies.value[i].set((cy * p.x + sy * z) * k, 0, (cy * z - sy * p.x) * k, this.aire_ || e.bici ? 0 : Math.exp(-Math.max(0, p.y - this.reposo['punta' + l].y - (i ? this.d1 : this.d0)) * 14)); });
   }
   _antes(r, cam) {
     this.u.uRel.value.copy(this.root.position).sub(cam.position); if (this.hechoEn === r.info.render.frame) return; this.hechoEn = r.info.render.frame;

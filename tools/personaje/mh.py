@@ -1,5 +1,6 @@
 import numpy as np, json
 import os
+ELLA=os.environ.get('QUIEN')=='josefina' # si no, Juan Chelo
 R=os.environ.get('MAKEHUMAN','makehuman')+'/makehuman/data/'
 def obj():
     V=[];VT=[];F=[];FT=[];G=[];g=None

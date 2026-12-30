@@ -30,7 +30,7 @@ test('juega la primera mañana, pierde, reintenta y vuelve al modo libre', async
   await va('sube'); await espera(() => !!window.__juego.historia.bus, 'viene la micro'); await calla();
   await espera(accion, 'subirse a la micro'); await page.locator('#h-accion').click();
   await page.locator('#h-salta').click(); await espera(() => window.__juego.historia.fueViaje && !window.__juego.historia.viaje, 'llega la micro');
-  await va('colegio'); await espera(() => window.__juego.historia.quieto && window.__juego.historia.lineas, 'la entrada del colegio'); await calla();
+  await va('colegio'); await espera(() => window.__juego.historia.quieto && window.__juego.historia.lineas, 'la entrada del colegio'); await espera(() => { const { historia: h, vida } = window.__juego; return h.cuerpos?.get('josefina')?.listo && vida.elenco.find((g) => g.id === 'josefina')?.propio; }, 'llega el cuerpo de Josefina'); await calla();
   await espera(() => window.__juego.historia.parte === 1, 'sigue la cita');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('cordillera:historia:v1')).va), 'queda anotado hasta dónde llegó').toEqual(['m1', 1]);
   await page.evaluate(() => window.__juego.ui.alMenu());

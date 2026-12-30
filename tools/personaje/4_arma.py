@@ -18,18 +18,19 @@ pi=F[G=='body']; pi=pi[~tapa[pi].any(1)]
 pn=normales(P,F[G=='body'])
 # largo del pelo
 pc=np.array([0,1.60,.045]); hd=W[:,I('cabeza')]
-phi=np.degrees(np.arctan2(np.abs(P[:,0]),P[:,2]-pc[2])); lin=np.interp(phi,[0,30,50,64,76,88,96,112,135,180],[1.652,1.651,1.644,1.630,1.606,1.572,1.590,1.590,1.556,1.532])
+phi=np.degrees(np.arctan2(np.abs(P[:,0]),P[:,2]-pc[2])); lin=np.interp(phi,[0,30,50,64,76,88,96,112,135,180],[1.652,1.651,1.644,1.630,1.606,1.572,1.590,1.590,1.556,1.532]) if not ELLA else np.interp(phi,[0,15,30,45,58,70,80,92,112,135,180],[1.660,1.659,1.655,1.645,1.628,1.600,1.578,1.585,1.585,1.550,1.525])
 oreja=(np.abs(P[:,0])>.0752)&(P[:,1]<1.600)&(P[:,1]>1.53)&(phi>62)&(phi<130)
 sob=P[:,1]-lin; alt=np.clip((P[:,1]-1.615)/.045,0,1); alt=alt*alt*(3-2*alt); largo=np.where((sob>-.004)&~oreja&(hd>.3),(.0035+alt*.026)*np.clip((sob+.004)/.012,.15,1),0)
+if ELLA: largo=np.where((sob>-.004)&~oreja&(hd>.3),.0045,0) # solo tapa el cuero cabelludo: lo demás es la melena
 pon('piel',0,pi,P,W,a=np.where(oreja,-1,sob),b=pn[:,2])
 sc=F[G=='body']; sc=sc[(largo[sc]>0).any(1)]; sf,sv,sw=compacta(sc,P,np.concatenate([W,largo[:,None],sob[:,None]],1)); sf,sv,sw=catmull(sf,sv,sw); pon('pelo',9,sf,sv,sw[:,:nh],a=sw[:,nh],b=sw[:,nh+1])
 ojo=F[(G=='helper-l-eye')|(G=='helper-r-eye')]; pon('ojos',1,ojo,P,W)
 pon('pantalon',2,pf[(px[pf,1]<.965).all(1)],px,pw)
-pon('camisa',3,cf[(cf>=0).all(1)],cx,cw,a=np.where(esb>.5,(.42-c0t)*.25,np.clip((c0[:,1]-.962)*8,-.3,.32)))
+pon('camisa',3,cf[(cx[cf,1]>.95).any(1)|(esb[cf]>.5).all(1)] if ELLA else cf[(cf>=0).all(1)],cx,cw,a=np.where(esb>.5,(.42-c0t)*.25,np.clip((c0[:,1]-.962)*8,-.3,.32)))
 # chaleco: la misma tela de la camisa, 5 mm por fuera, con escote en V, sisa y basta
 torso=(esb<.62)&(c0[:,1]>.90); vf=cf[torso[cf].all(1)]
 Vv=cx+cn*.0055; esc=np.where(cx[:,2]>.0,(np.abs(cx[:,0])-np.minimum((cx[:,1]-1.255)*.52,.064))*.88,9); nuca=np.where(cx[:,2]<=.0,np.maximum(1.432-(cx[:,2])*.36-.012-cx[:,1],np.abs(cx[:,0])-.074),9)
-corte=np.minimum.reduce([(.40-esb)*.11,cx[:,1]-.938,esc,nuca])
+corte=np.minimum.reduce([(.40-esb)*.11,cx[:,1]-(.918 if ELLA else .938),esc,nuca])
 pon('chaleco',4,vf[(corte[vf]>-.02).any(1)],Vv,cw,a=corte)
 # cuello de la camisa
 lz=[q for q in lazos(cf) if cx[q,1].mean()>1.38][0]; L=cx[lz]; cen=L.mean(0); an=np.arctan2(L[:,0],L[:,2]-cen[2]); o=np.argsort(an); an=an[o]; L=L[o]
@@ -81,11 +82,13 @@ for s in (1,-1):
     g=np.stack([K-B_*an_,K-B_*an_*.9+N_*es,K+B_*an_*.9+N_*es,K+B_*an_],1); n_,m_=g.shape[:2]; g=g.reshape(-1,3); q=np.arange(n_*m_).reshape(n_,m_); fq=np.stack([q[:-1,:-1],q[:-1,1:],q[1:,1:],q[1:,:-1]],-1).reshape(-1,4)
     if (normales(g,fq)*np.repeat(N_,4,0)).sum()<0: fq=fq[:,::-1]
     _,i=VT_.query(np.repeat(K,4,0),k=5); w=cw[i].mean(1); pon('tirante',8,fq,g,w,a=np.repeat(u,4),b=np.tile([-1,-.8,.8,1],n_))
+if ELLA: exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'melena.py')).read())
 # --- normales, sombra propia y salida
 VV=[];NN=[];II=[];WW=[];MM=[];gr={};o=0
 for p in partes:
     n=normales(p['V'],p['F']); q=p['F']; 
     if p['n']=='piel': n=normales(P,F[G=='body'])[np.unique(pi)]
+    if p['n']=='melena': n=Nmel
     t=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]); t=t[(t[:,0]!=t[:,1])&(t[:,1]!=t[:,2])&(t[:,0]!=t[:,2])]
     gr[p['n']]=[sum(len(i) for i in II)*3,len(t)*3]; VV.append(p['V']);NN.append(n);II.append(t+o);WW.append(p['W']);MM.append(np.stack([np.full(len(p['V']),p['mat']),p['a'],p['b']],1)); o+=len(p['V'])
 VV=np.concatenate(VV);NN=np.concatenate(NN);WW=np.concatenate(WW);MM=np.concatenate(MM)
