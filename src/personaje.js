@@ -212,6 +212,7 @@ export class Personaje {
   // e: x, y, z, yaw, v, aire, sol, visible, habla, conversa, fono, mira [x, z], bici { pedal, pend, inclina, partes }
   paso(dt, e) {
     if (!this.listo) return; const h = this.h, R = this.root; this.t += dt; R.visible = e.visible !== false; if (this.yaw === null || Math.hypot(e.x - R.position.x, e.z - R.position.z) > 4) { this.yaw = e.yaw; this.y = e.y; this.v = e.v; }
+    e = this._bordea(dt, e);
     // El cuerpo gira y arranca con peso; al girar parado da pasitos.
     const yaw0 = this.yaw; this.yaw += enAngulo(e.yaw - this.yaw) * suave(dt, e.bici ? 60 : 13); const vg = dt > 0 ? enAngulo(this.yaw - yaw0) / dt : 0; this.giro += (vg - this.giro) * suave(dt, 9);
     const v0 = this.v; this.v += (e.v - this.v) * suave(dt, 10); const ace = dt > 0 ? (this.v - v0) / dt : 0; this.y = e.aire || e.bici ? e.y : this.y + (e.y - this.y) * suave(dt, 16); if (Math.abs(this.y - e.y) > 0.4) this.y = e.y;
@@ -231,6 +232,16 @@ export class Personaje {
     this._arriba(e, dt, fono, conv);
     R.position.set(e.x, this.y, e.z); this.malla.rotation.set(0, this.yaw, 0); this.enLuz.rotation.y = this.yaw; if (e.bici) { this.malla.rotation.set(-e.bici.pend, this.yaw, e.bici.inclina || 0, 'YXZ'); this.enLuz.rotation.copy(this.malla.rotation); }
     this.u.uSol.value += (e.sol - this.u.uSol.value) * suave(dt, 12); this.partes = e.bici?.partes || null; this.aire_ = !!e.aire; if (R.visible) this._tiende(e);
+  }
+  // Parado justo en un borde alto se corre unos centímetros hacia su lado, para que los dos pies queden al mismo nivel y no con una pierna arriba.
+  _bordea(dt, e) {
+    const o = this.corre_ ??= [0, 0]; if (Math.hypot(e.x + o[0] - this.root.position.x, e.z + o[1] - this.root.position.z) > 4) o[0] = o[1] = 0;
+    if (e.v > 0.3 || e.aire || e.bici) { const k = 1 - suave(dt, 5); o[0] *= k; o[1] *= k; } else {
+      const y = this.suelo(e.x, e.z); let a = 0, b = 0;
+      for (let i = 0; i < 12; i++) { const c = Math.cos(i * Math.PI / 6), s = Math.sin(i * Math.PI / 6); if (Math.abs(this.suelo(e.x + o[0] + c * 0.32, e.z + o[1] + s * 0.32) - y) > 0.13) { a -= c; b -= s; } }
+      const m = Math.hypot(a, b); if (m > 0.5) { o[0] += (a / m) * 0.8 * dt; o[1] += (b / m) * 0.8 * dt; const l = Math.hypot(o[0], o[1]); if (l > 0.42) { o[0] *= 0.42 / l; o[1] *= 0.42 / l; } }
+    }
+    return o[0] || o[1] ? { ...e, x: e.x + o[0], z: e.z + o[1] } : e;
   }
   _inclina(w) { _q.setFromAxisAngle(EJEZ, this.ladea * w); this._gira(this.pelvis, _q); _q.setFromAxisAngle(EJEX, this.baja * w); this._gira(this.h.col1, _q); }
   // Cada pie a la altura del suelo que pisa: veredas, cunetas y pendientes; la cadera baja lo que haga falta.
