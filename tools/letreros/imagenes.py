@@ -1,14 +1,14 @@
 # Junta en un atlas los letreros recortados de fotos de calle (Mapillary, CC BY-SA 4.0) para que el juego los muestre tal cual.
-# python tools/letreros/imagenes.py <carpeta>   La carpeta trae ok/NNN.png (enderezados) y rec.json (i, n = nombre del local).
+# python tools/letreros/imagenes.py <carpeta> [<carpeta> ...]   Cada carpeta trae ok/NNN.png (enderezados) y rec.json (i, n = nombre del local).
 # Escribe data/letreros_img.webp y data/letreros_img.json: { zona: { "x_z": [u, v, ancho, alto] } } en píxeles del atlas,
 # con x_z la posición del local en zones/pois/<zona>.json (la misma clave que letreros_foto.bin).
 import csv,json,math,pathlib,sys,numpy as np,cv2
-Z=4096; D=pathlib.Path('data'); C=pathlib.Path(sys.argv[1]); AL,AN,M=64,1024,2 # alto de fila, ancho del atlas, margen
+Z=4096; D=pathlib.Path('data'); AL,AN,M=64,1024,2 # alto de fila, ancho del atlas, margen
 lee=lambda p:cv2.imdecode(np.fromfile(str(p),np.uint8),cv2.IMREAD_UNCHANGED)
 FILAS={}
 for f in csv.DictReader(open('tools/letreros/sector.csv',encoding='utf8')): FILAS.setdefault(f['nombre'],[]).append(f)
 P={}; piezas=[]
-for r in json.load(open(C/'rec.json',encoding='utf8')):
+for C,r in [(C,r) for C in map(pathlib.Path,sys.argv[1:]) for r in json.load(open(C/'rec.json',encoding='utf8'))]:
     p=C/f"ok/{r['i']:03d}.png"
     if not p.exists(): continue
     fs=FILAS.get(r['n'],[]); f=min(fs,key=lambda f:math.hypot(float(f['x'])-r['x'],float(f['z'])-r['z']),default=None)
