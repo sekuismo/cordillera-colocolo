@@ -1,4 +1,4 @@
-{"formato":1,"version":"2026-12-30g","archivos":{
+{"formato":1,"version":"2026-12-30h","archivos":{
 "css/historia.css":"ee8121f04c98",
 "css/interfaz.css":"442d799c92cf",
 "css/intro.css":"8f08591812f7",
@@ -8203,7 +8203,7 @@
 "src/hitos_pueblo.js":"50fb7c62594e",
 "src/infra.js":"da724d8c8215",
 "src/input.js":"f3480a5930d4",
-"src/intro.js":"6b00e14bb74d",
+"src/intro.js":"615277a7a881",
 "src/intro_guion.js":"70e5842e977c",
 "src/juntas.js":"479e2c49ac76",
 "src/labels.js":"4f879935c53b",
@@ -8213,7 +8213,7 @@
 "src/lista.js":"c01b10247164",
 "src/loteo.js":"e508d95af0b7",
 "src/lugares.js":"26186eb3411e",
-"src/main.js":"fa08a4c6bebf",
+"src/main.js":"4c8fe146962c",
 "src/mapa.js":"8388d7e68fdc",
 "src/materiales.js":"59b229cf6e61",
 "src/menu.js":"159809468b60",

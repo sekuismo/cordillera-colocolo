@@ -54,10 +54,20 @@ export class Intro {
 
   // --- bajar antes de que haga falta
   async baja() { // con el menú ya listo: la canción y el mapa de los sectores quedan en la memoria del navegador
-    if (this.pista !== undefined) return; this.pista = null;
-    if (PISTA) try { const r = await fetch(new URL('../data/musica/' + PISTA.archivo, import.meta.url)); if (!r.ok) throw new Error('HTTP ' + r.status); this.pista = await r.arrayBuffer(); }
-    catch (e) { console.warn('[intro] sin canción:', e); }
+    if (this.bajada) return; await this._pista();
     if (!navigator.connection?.saveData && !this.activa) { this._mapa(true); this.props.prisa = 6; } // el mapa de los sectores se va repartiendo mientras se mira el menú
+  }
+  _pista() { // una sola bajada a la vez; si falló, la próxima vez se intenta de nuevo
+    return (this.bajada ||= (async () => {
+      if (PISTA) try { const r = await fetch(new URL('../data/musica/' + PISTA.archivo, import.meta.url)); if (!r.ok) throw new Error('HTTP ' + r.status); this.pista ||= await r.arrayBuffer(); }
+      catch (e) { console.warn('[intro] sin canción:', e); this.bajada = null; }
+    })());
+  }
+  // La canción lista para sonar. Si se apretó Jugar antes de que terminara de bajar, la introducción la espera detrás del telón (mueve).
+  async _cancion() {
+    const vez = (this.vez = {}), { ctx } = this.audio; this.sinCancion = false; let buf = null;
+    try { if (!this.pista) await this._pista(); if (!this.pista) await this._pista(); if (this.pista && ctx) buf = await ctx.decodeAudioData(this.pista.slice(0)); } catch (e) { console.warn('[intro] canción', e); }
+    if (this.vez === vez && this.activa) { this.buf = buf; this.sinCancion = !buf; }
   }
   // Zonas de datos que tocan los sectores (9 de las 18 que rodean a ZONAS): con ellas se arman las casas y los árboles.
   _mapa(si) {
@@ -94,7 +104,7 @@ export class Intro {
     for (const T of this.tomas) if (T.animal) this.prepara(T.animal.id);
     this.carga.hidden = false; this.ensayo = this._ensaya(); this._mapa(true); turno.apuro = 12; this.props.prisa = 80; this.roadside.guarda = true; this.satOn = !!this.sat?.on; this.sat?.setEnabled(false); // la foto fina llega de a pedazos por internet: aquí basta la propia
     audio.fondo(0);
-    if (this.pista instanceof ArrayBuffer && audio.ctx) { const b = this.pista; try { this.buf = await audio.ctx.decodeAudioData(b.slice(0)); } catch (e) { console.warn('[intro] canción', e); } }
+    this._cancion();
     return new Promise((r) => { this.lista = r; if (!this.activa) r(); });
   }
   salta() { if (this.activa) this._termina(); }
@@ -134,7 +144,7 @@ export class Intro {
   // --- cada cuadro. dt: segundos de verdad (sin el tope de main.js), para no atrasarse en un equipo lento.
   mueve(dt) {
     if (!this.parte) { // en negro hasta que todo está puesto, a lo más `tope` ms
-      if (performance.now() - this.t0 < this.tope && (!this.ensayo.next().done || (this.pista && !this.buf && performance.now() - this.t0 < 15000))) return;
+      if (performance.now() - this.t0 < this.tope && (!this.ensayo.next().done || (!this.buf && !this.sinCancion))) return;
       this.parte = true; this.t = 0; this.i = -1; this.carga.hidden = true; turno.apuro = 0; this.audio.fondo(FONDO); this._suena(); this._entra(0); this._cuadro(); return;
     }
     this._reloj(Math.min(dt, 0.5)); if (this.t >= this.fin) return this._termina();
