@@ -50,14 +50,15 @@ function* micro(h) {
 }
 
 function* polito(h) {
-  const D = h.datos, R = D.alaCasa, y = rumbo(R[0], R[1]), q = R[5], a = rumbo(q, R[4]), po = h.persona('polito', h.junto(q, a, -2.5, 1.2), a);
+  const D = h.datos, R = D.alaCasa, y = rumbo(R[0], R[1]), q = R[12], a = rumbo(q, R[11]), po = h.persona('polito', h.junto(q, a, -2, 0.8), a);
   h.personaje('juanchelo_nuevo'); h.lleva('bolsas'); h.pon(R[0], y);
   yield h.telon();
   h.marcha(1); h.objetivo('Camina a la casa', D.casa, R, true); h.piensa('noche', 0.8);
   yield h.llega([po.x, po.z], 8);
   h.frena([po.x, po.z]); h.camina(po, [h.junto([h.player.x, h.player.z], rumbo([h.player.x, h.player.z], [po.x, po.z]), 1.1, 0)], 1.8);
   yield h.dice('encuentro');
-  for (const s of [0.5, 0.35, 0.6]) { h.sacude(s); yield h.pausa(0.75); }
+  const el = [po.x, po.z]; h.frena(el); po.cara = rumbo(el, [h.player.x, h.player.z]);
+  for (const s of [0.5, 0.35, 0.6]) { h.sacude(s); h.objetivoFuera(); po.v = 0; yield h.pausa(0.75); }
   yield h.dice('golpes');
   // Desde aquí el jugador ya no decide nada.
   const yo = [h.player.x, h.player.z], b = rumbo(yo, [po.x, po.z]);
@@ -67,7 +68,7 @@ function* polito(h) {
 }
 
 function* arranca(h) {
-  const D = h.datos, R = [...D.alaCasa.slice(0, 5)].reverse(), y = rumbo(R[0], R[1]);
+  const D = h.datos, R = [...D.alaCasa.slice(0, 9)].reverse(), y = rumbo(R[0], R[1]);
   h.personaje('juanchelo_nuevo'); h.pon(R[0], y);
   yield h.telon();
   h.objetivo('Arranca', R.at(-1), R, true); h.piensa('arranca', 0.2);

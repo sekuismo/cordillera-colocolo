@@ -309,7 +309,7 @@ export class Historia {
   // Metros que faltan por el recorrido; lejos de él, en línea recta. Deja anotado desde qué punto sigue, para el mapa chico.
   _resta() {
     const R = this.ruta, y = [this.player.x, this.player.z]; this.desde = 0;
-    if (R && this.fina) { while (this.fina <= R.length && dist(y, R[this.fina - 1]) < 2.6) this.fina++; const k = (this.desde = Math.min(this.fina - 1, R.length)); let a = y, l = 0; for (let i = k; i < R.length; i++) { l += dist(a, R[i]); a = R[i]; } return l + dist(a, this.meta); }
+    if (R && this.fina) { while (this.fina <= R.length && (dist(y, R[this.fina - 1]) < 1.7 || (this.fina < R.length && dist(y, R[this.fina]) < dist(R[this.fina], R[this.fina - 1]) * 0.8))) this.fina++; const k = (this.desde = Math.min(this.fina - 1, R.length)); let a = y, l = 0; for (let i = k; i < R.length; i++) { l += dist(a, R[i]); a = R[i]; } return l + dist(a, this.meta); }
     if (!R) return dist(y, this.meta); if (dist(y, this.meta) < 25) { this.desde = R.length; return dist(y, this.meta); }
     let k = 1, m = Infinity, falta = 0;
     for (let i = 1; i < R.length; i++) { const a = R[i - 1], b = R[i], ex = b[0] - a[0], ez = b[1] - a[1], t = Math.max(0, Math.min(1, ((y[0] - a[0]) * ex + (y[1] - a[1]) * ez) / (ex * ex + ez * ez || 1e-6))), d = Math.hypot(y[0] - a[0] - ex * t, y[1] - a[1] - ez * t); if (d < m) { m = d; k = i; falta = (1 - t) * Math.hypot(ex, ez); } }

@@ -60,7 +60,7 @@ function* robo(h) {
 }
 
 function* escondite(h) {
-  const D = h.datos, R = D.aTorre, sale = rumbo(R[0], R[1]), jo = h.persona('josefina', h.junto(R[0], sale, -1.3, 1), sale), ve = h.persona('vecina', [12021.5, 50755.5], 1.2);
+  const D = h.datos, R = D.aTorre, sale = rumbo(R[0], R[1]), jo = h.persona('josefina', h.junto(R[0], sale, -1.3, 1), sale), ve = h.persona('vecina', [11981.5, 50741.6], 1);
   h.pon(R[0], sale); h.lleva('mochilon'); h.lleva('mochilon2', jo);
   yield h.telon();
   yield h.dice('mochileros');
@@ -69,7 +69,7 @@ function* escondite(h) {
   h.frena([ve.x, ve.z]);
   yield h.dice('vecina');
   yield h.accion('Abrir con la llave del tío', D.torre, 2.8);
-  yield h.corte('Adentro de la torre', () => { h.quitaCosa('mochilon'); h.quitaCosa('mochilon2'); h.sueltaA(jo); jo.fijo = false; const y = rumbo(D.torre, [11956, 50752]), q = h.junto(D.torre, y, 1.7, 0.5); jo.x = q[0]; jo.z = q[1]; jo.cara = y + Math.PI; h.pon(D.torre, y); });
+  yield h.corte('Las mochilas quedan adentro, con llave', () => { h.quitaCosa('mochilon'); h.quitaCosa('mochilon2'); h.sueltaA(jo); jo.fijo = false; const y = rumbo(D.torre, D.afuera), q = h.junto(D.afuera, y, 1.6, 0.4); jo.x = q[0]; jo.z = q[1]; jo.cara = y + Math.PI; h.pon(D.afuera, y); });
   h.frena([jo.x, jo.z]);
   yield h.dice('trato');
 }

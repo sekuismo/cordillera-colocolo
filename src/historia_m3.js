@@ -2,8 +2,8 @@
 const rumbo = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
 
 function* muchos(h) {
-  const D = h.datos, y = rumbo(D.torre, D.aNucleo[1]), b = h.junto(D.aNucleo[1], y, 0.5, 1.2);
-  h.pon(D.torre, y); h.dejaBici(b, rumbo(D.aNucleo[1], D.aNucleo[2])); h.escena(y + 2.4, 3.8);
+  const D = h.datos, yo = D.aNucleo[1], y = rumbo(D.torre, yo), b = h.junto(yo, y, 2.2, 1.4);
+  h.pon(yo, y); h.dejaBici(b, rumbo(D.aNucleo[1], D.aNucleo[2])); h.escena(y + 2.4, 3.8);
   yield h.telon();
   yield h.dice('muchos');
   h.objetivo('Toma la bici', b);
@@ -28,7 +28,7 @@ function* ernesto(h) {
   yield h.accion('Decirle que ya', yo, 3);
   h.frena([er.x, er.z]);
   yield h.dice('ya');
-  h.objetivo('Vuelve a la torre', D.torre, [...D.aNucleo].reverse());
+  h.objetivo('Toma la bici', b);
   yield h.accion('Subirse a la bici', b, 3.4);
 }
 
@@ -38,16 +38,16 @@ function* cuenta(h) {
   h.objetivo('Vuelve a la torre', D.torre, R); h.piensa('secreto', 2);
   yield h.accion('Dejar la bici y contar los billetes', D.torre, 9);
   h.monta(false);
-  yield h.corte('Tres horas después', () => { h.env.setHour(22.4); const a = rumbo(D.torre, D.aNucleo[1]); h.pon(D.torre, a); h.escena(a + 2.6, 3.6); });
+  yield h.corte('Tres horas después', () => { h.env.setHour(22.4); const a = rumbo(D.torre, D.aNucleo[1]); h.pon(D.aNucleo[1], a); h.escena(a + 2.6, 3.6); });
   yield h.dice('cuenta');
 }
 
 function* casa(h) {
-  const D = h.datos, R = D.alaCasa, y = rumbo(R[0], R[1]), q = R[5], po = h.persona('polito', h.junto(q, rumbo(q, R[6]), 1, 1.5), rumbo(q, R[4])); po.est = 'charla';
+  const D = h.datos, R = D.alaCasa, y = rumbo(R[0], R[1]), q = R[7], po = h.persona('polito', h.junto(q, rumbo(q, R[8]), 1, 1.5), rumbo(q, R[6])); po.est = 'charla';
   const ent = rumbo(D.casa, R.at(-2)), fe = h.persona('fernanda', h.junto(D.casa, ent, -0.6, 0.6), ent);
   h.pon(R[0], y); h.dejaBici(R[0], y); h.monta(true);
   yield h.telon();
-  h.objetivo('Anda a la casa', D.casa, [...R], true); h.piensa('noche', 1);
+  h.objetivo('Anda a la casa', D.casa, R, true); h.piensa('noche', 1);
   yield h.llega([po.x, po.z], 7);
   h.frena([po.x, po.z]);
   yield h.dice('polito');

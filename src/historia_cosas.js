@@ -34,7 +34,7 @@ export const QUIEN = {
 };
 // Juan Chelo sin uniforme, y con lo que se compra.
 QUIEN.juanchelo_calle = { ...QUIEN.juanchelo, arriba: 0, abajo: 0, chaleco: 0, mochila: false, manga: 0.36, cs: ['4C5A52', '2F3F5C', ...QUIEN.juanchelo.cs.slice(2, 4), 'E8E6E0', '17181A', 'EDEDEA'] };
-QUIEN.juanchelo_nuevo = { ...QUIEN.juanchelo_calle, arriba: 2, manga: 0.95, jockey: true, cs: ['F2F1EE', '15171B', ...QUIEN.juanchelo.cs.slice(2, 4), 'E0402B', '17181A', 'E0402B'] };
+QUIEN.juanchelo_nuevo = { ...QUIEN.juanchelo_calle, arriba: 0, manga: 0.95, jockey: true, cs: ['F2F1EE', '15171B', ...QUIEN.juanchelo.cs.slice(2, 4), 'E0402B', '17181A', 'E0402B'] };
 // Devuelve una persona lista para vida.elenco. sol y altura del suelo los pone quien la mueve.
 export function persona(id, x = 0, z = 0, yaw = 0) {
   const o = QUIEN[id], c = o.cs.map(color), falda = o.abajo === 3;

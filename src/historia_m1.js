@@ -128,7 +128,7 @@ function* detencion(h) {
 }
 
 export const M1 = {
-  id: 'm1', numero: 'Misión 1', n: 'Antes de clases', datos: ['m1'], epoca: 0.3, gana: 'La plata quedó escondida en el colegio y nadie vio nada. O eso cree Juan Chelo.',
+  id: 'm1', numero: 'Misión 1', n: 'El bolso', datos: ['m1'], epoca: 0.3, gana: 'La plata quedó escondida en el colegio y nadie vio nada. O eso cree Juan Chelo.',
   partes: [
     { pasos: manana, n: 'Antes de clases', hora: 7.6, pierde: ['Se te fue la micro', 'Sin esa micro no alcanzas a llegar al colegio.'] },
     { pasos: cita, n: 'La cita', hora: 16.2 },

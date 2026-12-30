@@ -3,12 +3,16 @@
 import * as THREE from 'three';
 
 const RAYOS = 18, PASO = 0.55, enAngulo = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+// El juego usa profundidad logarítmica propia: el material también la escribe.
+const mirada = (uLogF) => new THREE.ShaderMaterial({ uniforms: { uLogF, uColor: { value: new THREE.Color(1, 0.62, 0.05) }, uFuerza: { value: 0.3 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  vertexShader: 'attribute float lejos; varying float vD, vL; void main() { gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); vD = 1.0 + gl_Position.w; vL = lejos; }',
+  fragmentShader: 'uniform vec3 uColor; uniform float uFuerza, uLogF; varying float vD, vL; void main() { gl_FragDepth = log2(max(1e-6, vD)) * uLogF * 0.5; gl_FragColor = vec4(uColor, uFuerza * (1.0 - 0.55 * vL)); }' });
 export class Sigilo {
   // guardias: [{ g: persona, P: puntos de su ronda, v: rapidez, espera: s en cada punta, alcance: m, medio: rad a cada lado }]
   constructor(h, guardias) {
     this.h = h; this.nivel = 0; this.turno = 0; this.visto = null; this.G = guardias.map((o) => {
-      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((RAYOS + 2) * 3), 3)); const I = []; for (let i = 1; i <= RAYOS; i++) I.push(0, i, i + 1); geo.setIndex(I);
-      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffc83d, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.frustumCulled = false; m.renderOrder = 3; m.name = 'mirada'; h.scene.add(m);
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((RAYOS + 2) * 3), 3)); const I = []; for (let i = 1; i <= RAYOS; i++) I.push(0, i, i + 1); geo.setIndex(I); const L = new Float32Array(RAYOS + 2).fill(1); L[0] = 0; geo.setAttribute('lejos', new THREE.BufferAttribute(L, 1));
+      const m = new THREE.Mesh(geo, mirada(h.env.uniforms.uLogF)); m.frustumCulled = false; m.renderOrder = 3; m.name = 'mirada'; h.scene.add(m);
       o.g.fijo = true; return { v: 1.15, espera: 2.2, alcance: 11, medio: 0.55, i: 0, t: 1, ...o, m };
     });
   }
@@ -17,8 +21,8 @@ export class Sigilo {
   _choca(x, z) { const y = this.h.hf.height(x, z), c = this.h.player.collide(x, z, y); return Math.hypot(c[0] - x, c[1] - z) > 0.02; }
   _alcance(g, a, l) { const s = Math.sin(a), c = Math.cos(a); for (let d = PASO; d < l; d += PASO) if (this._choca(g.x + s * d, g.z + c * d)) return d; return l; }
   _pinta(o) {
-    const g = o.g, p = o.m.geometry.attributes.position, { h } = this; p.setXYZ(0, g.x, g.y + 0.07, g.z);
-    for (let i = 0; i <= RAYOS; i++) { const a = g.yaw - o.medio + (2 * o.medio * i) / RAYOS, l = this._alcance(g, a, o.alcance), x = g.x + Math.sin(a) * l, z = g.z + Math.cos(a) * l; p.setXYZ(i + 1, x, h.suelo(x, z) + 0.07, z); }
+    const g = o.g, p = o.m.geometry.attributes.position, { h } = this; p.setXYZ(0, g.x, g.y + 0.14, g.z);
+    for (let i = 0; i <= RAYOS; i++) { const a = g.yaw - o.medio + (2 * o.medio * i) / RAYOS, l = this._alcance(g, a, o.alcance), x = g.x + Math.sin(a) * l, z = g.z + Math.cos(a) * l; p.setXYZ(i + 1, x, h.suelo(x, z) + 0.14, z); }
     p.needsUpdate = true; o.m.visible = true;
   }
   update(dt) {
@@ -32,7 +36,7 @@ export class Sigilo {
       if (corre && d < 6.5 && !(o.fuera > 0)) { o.oye = 2; o.hacia = a; if (g.va) { g.va = null; o.i = (o.i + o.P.length - 1) % o.P.length; o.t = 0; } }
       const ve = d < 1.2 || (d < o.alcance && Math.abs(enAngulo(a - g.yaw)) < o.medio && this._alcance(g, a, d - 0.6) >= d - 0.6);
       if (ve) { sube = Math.max(sube, (0.3 + 1.1 * (1 - d / o.alcance)) * (corre ? 1.6 : 1)); this.visto = g; }
-      if ((this.turno + k) % 4 === 0) this._pinta(o); o.m.material.color.setHex(ve ? 0xff5a3c : 0xffc83d); o.m.material.opacity = ve ? 0.45 : 0.3;
+      if ((this.turno + k) % 4 === 0) this._pinta(o); const U = o.m.material.uniforms; U.uColor.value.setRGB(1, ve ? 0.12 : 0.62, 0.05); U.uFuerza.value = ve ? 0.7 : 0.5;
     });
     this.turno++; this.nivel = Math.max(0, Math.min(1, this.nivel + (sube || -0.16) * dt)); return this.nivel >= 1;
   }
