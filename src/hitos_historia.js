@@ -71,29 +71,60 @@ export const HISTORIA = {
       }
     },
   },
-  // El ex Hospital Ochagavía, «el Elefante Blanco»: una placa larga y dos bloques altos, hoy oficinas y locales.
+  // El ex Hospital Ochagavía, «el Elefante Blanco», hoy oficinas y locales. Como se ve en las fotos de su recuperación y de sus oficinas en
+  // arriendo: placa de acero corten, torre A de 10 pisos (por Ángel Guarello, escalera fucsia) y B de 9 (por La Marina, morada), en hormigón
+  // a la vista con cajones de vidrio, y al medio la torre de ascensores de corten con el logo. Pisos, de su ficha; medidas, a ojo.
   ochagavia: {
     n: 'Núcleo Ochagavía', nota: 'el Elefante Blanco', dudoso: true,
     *forma(O, d, s) {
-      const claro = [0.54, 0.54, 0.52], c = centroDe(d.o);
-      O.prisma(d.o, 0, 12, claro, { est: FRANJAS, H: 4, techo: C.gris }); O.faja(d.o, 11.7, 13, 0.35, C.blanco);
-      for (const [i, id] of ['och_t1', 'och_t2'].entries()) {
-        const t = d.p[id], F = marco(t, 300), w = F.W / 2, v = F.D / 2, techo = i ? C.blanco : C.gris;
-        O.prisma(t, 12, 36, claro, { est: FRANJAS, H: 3.43, techo, solido: false }); O.faja(t, 35.6, 37, 0.4, C.blanco);
+      const corten = [0.088, 0.041, 0.027], oscuro = [0.052, 0.027, 0.019], horm = [0.46, 0.45, 0.42], sucio = [0.30, 0.29, 0.265], cristal = [0.075, 0.12, 0.13], opaco = [0.40, 0.46, 0.46], Y = 12, c = centroDe(d.o);
+      O.prisma(d.o, 0, 4, [0.05, 0.055, 0.055], { est: VIDRIO, H: 4, techo: null }); O.prisma(d.o, 4, Y, corten, { est: LAMAS, techo: [0.33, 0.32, 0.29], solido: false }); // primer piso de locales; la terraza es de gravilla
+      O.solidos.at(-1).y = Y; O.faja(d.o, 3.8, 4.4, 0.25, horm); O.faja(d.o, Y - 0.3, Y + 0.7, 0.2, horm);
+      const cA = centroDe(d.p.och_t2), cB = centroDe(d.p.och_t1), medio = [(cA[0] + cB[0]) / 2, (cA[1] + cB[1]) / 2];
+      for (const [id, H, color] of [['och_t2', 33.4, [0.50, 0.022, 0.085]], ['och_t1', 30, [0.085, 0.055, 0.30]]]) {
+        const p = d.p[id], F = marco(p, 300), w = F.W / 2, v = F.D / 2, P = 3.5;
+        O.prisma(p, Y, H, cristal, { est: VIDRIO, H: P, techo: horm, solido: false });
+        for (let y = Y + P; y < H - 1; y += P) O.faja(p, y - 0.45, y + 0.35, 0.18, horm);
+        O.faja(p, Y, Y + 0.8, 0.2, sucio); O.faja(p, H, H + 0.45, 1.5, horm); // la losa del techo vuela sobre el último piso, que es todo vidrio
         yield;
-        if (i) O.cuatroAguas(F, -w, w, -v, v, 37, 3.2, C.blanco, { arriba: 7 }); // el techo blanco con su lucarna, como se ve desde el aire
-        O.caja(F, -6, 6, -6, 6, i ? 39 : 36, i ? 41.2 : 38.4, C.vidrio, { est: VIDRIO, H: 2.4, techo: C.vidrio, solido: false });
-        if (!s) for (const e of [-1, 1]) for (let u = -w + 0.6; u <= w; u += 7.1) O.vara(F.p3(u, 12, e * (v + 0.25)), F.p3(u, 36, e * (v + 0.25)), 0.28, C.blanco, 4); // pilares a la vista
+        if (!s) for (const e of [-1, 1]) { // cajones de vidrio opaco, uno por medio, por los cuatro lados
+          for (let u = -w + 2.4; u <= w - 2; u += 5.2) { O.caja(F, u - 1.05, u + 1.05, e > 0 ? v : -v - 1, e > 0 ? v + 1 : -v, Y + 1.4, H - P - 0.2, opaco, { est: VIDRIO, H: P, techo: horm, solido: false }); }
+          for (let k = -v + 2.4; k <= v - 2; k += 5.2) O.caja(F, e > 0 ? w : -w - 1, e > 0 ? w + 1 : -w, k - 1.05, k + 1.05, Y + 1.4, H - P - 0.2, opaco, { est: VIDRIO, H: P, techo: horm, solido: false });
+        }
+        yield;
+        // la escalera de hormigón, por fuera, en la esquina que da a la terraza: un antepecho de color en cada piso
+        const dx = medio[0] - F.cx, dz = medio[1] - F.cz, eu = dx * F.tx + dz * F.tz > 0 ? 1 : -1, ev = dx * F.nx + dz * F.nz > 0 ? 1 : -1, largo = Math.abs(dx * F.tx + dz * F.tz) > Math.abs(dx * F.nx + dz * F.nz);
+        const caja = (a, b, q, r, y0, y1, col) => { // a, b: a lo largo del muro desde la esquina; q, r: hacia afuera
+          const lado = largo ? [eu * (w + q), eu * (w + r), ev * (v - a), ev * (v - b)] : [eu * (w - a), eu * (w - b), ev * (v + q), ev * (v + r)];
+          O.caja(F, Math.min(lado[0], lado[1]), Math.max(lado[0], lado[1]), Math.min(lado[2], lado[3]), Math.max(lado[2], lado[3]), y0, y1, col, { solido: false });
+        };
+        const punto = (a, q, y) => (largo ? F.p3(eu * (w + q), y, ev * (v - a)) : F.p3(eu * (w - a), y, ev * (v + q)));
+        caja(-0.6, 9.4, 0.02, 0.15, Y, H - 0.4, oscuro);
+        for (let y = Y + 1, n = 0; y < H - 2; y += P, n++) {
+          caja(-0.4, 9, 2.7, 3.0, y, y + 1.25, color); caja(-0.4, 0, 1.2, 3.0, y, y + 1.25, color); caja(8.6, 9, 1.2, 3.0, y, y + 1.25, color); caja(-0.4, 9, 1.2, 2.7, y - 0.05, y + 0.12, sucio);
+          if (!s) { O.vara(punto(1.5, 0, y - 0.35), punto(1.5, 3.3, y - 0.35), 0.24, sucio, 4); O.vara(punto(7.2, 0, y - 0.35), punto(7.2, 3.3, y - 0.35), 0.24, sucio, 4); if (y + P < H - 2) O.vara(n % 2 ? punto(1, 1.4, y + 0.1) : punto(8, 1.4, y + 0.1), n % 2 ? punto(8, 1.4, y + P) : punto(1, 1.4, y + P), 0.32, sucio, 4); }
+        }
+        yield;
+      }
+      { // torre de ascensores: dos hojas de corten con una franja de persianas entre medio y un costado de hormigón
+        const F = marco(d.p.och_t1, 300), q = [medio[0] - F.cx, medio[1] - F.cz], u = q[0] * F.tx + q[1] * F.tz, v = q[0] * F.nx + q[1] * F.nz, H = 41;
+        O.caja(F, u - 4, u + 4, v - 6.5, v + 6.5, Y - 0.2, H, corten, { techo: horm, solido: false }); O.caja(F, u - 3.6, u + 3.6, v - 9.6, v - 6.5, Y - 0.2, H - 1.2, horm, { solido: false });
+        for (const e of [-1, 1]) { const x = u + e * 4; O.caja(F, Math.min(x, x + e * 0.12), Math.max(x, x + e * 0.12), v - 1.1, v + 1.1, Y, H - 2.4, oscuro, { est: LAMAS, solido: false }); for (const g of [-1.25, 1.25]) O.caja(F, Math.min(x, x + e * 0.4), Math.max(x, x + e * 0.4), v + g - 0.14, v + g + 0.14, Y, H + 0.4, horm, { solido: false }); }
+        if (!s) for (let y = Y + 2.4; y < H - 6; y += 3.5) for (const e of [-1, 1]) { const x = u + e * 3.62; O.quad(F.p3(x, y, v - 8.6), F.p3(x, y, v - 7.6), F.p3(x, y + 1, v - 7.6), F.p3(x, y + 1, v - 8.6), C.oscuro); }
+        yield;
+        // el logo, en la cara que mira a Club Hípico: cuatro barras de color y el nombre
+        const L = marco([F.p(u - 4, v - 6.5), F.p(u + 4, v - 6.5), F.p(u + 4, v + 6.5), F.p(u - 4, v + 6.5)], 300), z = L.D / 2 + 0.14;
+        for (const [k, col, y0, y1] of [[-1.35, [0.42, 0.10, 0.36], 34.6, 37], [-0.45, [0.05, 0.36, 0.48], 33.8, 36.2], [0.45, [0.22, 0.46, 0.10], 34.2, 36.8], [1.35, [0.72, 0.26, 0.05], 35.2, 39]]) O.quad(L.p3(k - 0.42, y0, z), L.p3(k + 0.42, y0, z), L.p3(k + 0.42, y1, z), L.p3(k - 0.42, y1, z), col, { luz: 0.15 });
+        O.texto(L, 'NÚCLEO', 0, 32.4, z, 1.1, C.blanco, L.W - 1.2, 0.3); O.texto(L, 'OCHAGAVÍA', 0, 31.2, z, 0.85, C.blanco, L.W - 1.2, 0.3);
       }
       yield;
       // la entrada: el patio que se mete en la placa por Club Hípico
       const q = (x, z) => d.o.reduce((m, p) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(m[0] - x, m[1] - z) ? p : m)), ox = 12281.4 - d.x0, oz = 49035.4 - d.z0;
       const F = muroDe(q(11.5 + ox, -41.3 + oz), q(2.5 + ox, -24.6 + oz), [60 + ox, 0 + oz]), w = F.W / 2;
-      O.quad(F.p3(-w + 0.5, 0, 0.08), F.p3(w - 0.5, 0, 0.08), F.p3(w - 0.5, 4.2, 0.08), F.p3(-w + 0.5, 4.2, 0.08), C.vidrio, { k: VIDRIO + 32 * 9, L: F.W, luz: 0.4, uv: [[0, 0], [F.W, 0], [F.W, 4.2], [0, 4.2]] });
-      O.caja(F, -w + 0.3, w - 0.3, 0, 3.4, 4.2, 4.7, C.blanco, { solido: false });
-      O.letrero(F, 'NÚCLEO OCHAGAVÍA', 0, 6.3, 0.3, 1.1, C.gris, C.blanco, w * 2 - 1);
+      O.quad(F.p3(-w + 0.5, 0, 0.08), F.p3(w - 0.5, 0, 0.08), F.p3(w - 0.5, 3.8, 0.08), F.p3(-w + 0.5, 3.8, 0.08), C.vidrio, { k: VIDRIO + 32 * 9, L: F.W, luz: 0.4, uv: [[0, 0], [F.W, 0], [F.W, 3.8], [0, 3.8]] });
+      O.caja(F, -w + 0.3, w - 0.3, 0, 3.4, 4.2, 4.7, C.negro, { solido: false });
+      O.texto(F, 'NÚCLEO OCHAGAVÍA', 0, 6.6, 0.4, 1.1, C.blanco, w * 2 - 2, 0.3);
       if (!s) for (const u of [-w + 1, w - 1]) { const [x, z] = F.p(u, 3.1); O.vara([x, -O.pie, z], [x, 4.2, z], 0.18, C.grisClaro, 8); O.solidos.push({ c: [x, z], r: 0.2, y: 4.2 }); }
-      const G = pared(d.o, 300); O.texto(G, 'NÚCLEO OCHAGAVÍA', 0, 9.2, 0.5, 1.9, C.oscuro, 34, 0.45);
     },
   },
   // Mall, tres torres y la Gran Torre. Alturas de OpenStreetMap: 30, 36 y 41 m la placa; 45, 50, 109 y 300 m las torres.

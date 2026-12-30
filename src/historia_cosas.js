@@ -142,7 +142,8 @@ export function auto(vida, mod, x, z, yaw) {
 const ACELERA = 1.15, FRENA = 1.5; // m/s²; a cada tipo, además, su velocidad y lo que se aguanta en una curva sin que se caiga la gente
 export class Micro {
   // tipo: un auto en vez de una micro. 'patrulla' es el de carabineros, que no espera la luz.
-  constructor(vida, linea, tipo = null) {
+  // ruta: su letrero. La H05 es la única que para en Avenida Central y en el colegio (GTFS de DTPM).
+  constructor(vida, linea, tipo = null, ruta = 'H05|(M) Valdovinos') {
     this.tipo = tipo; const VMAX = tipo ? 17 : 12.5, LADO = tipo ? 3 : 1.7; this.acel = tipo ? 3 : ACELERA; this.medio = tipo ? 1.3 : 3; this.nariz = tipo ? 2.4 : 6;
     this.vida = vida; this.autos = vida.autos; this.P = linea;
     const s = [0], n = linea.length; for (let k = 1; k < n; k++) s.push(s[k - 1] + Math.hypot(linea[k][0] - linea[k - 1][0], linea[k][1] - linea[k - 1][1]));
@@ -153,7 +154,7 @@ export class Micro {
     for (let k = n - 2; k >= 0; k--) v[k] = Math.min(v[k], Math.sqrt(v[k + 1] ** 2 + 2 * FRENA * (s[k + 1] - s[k])));
     this.tope = v; this.k = 1; this.pega = 0; this.meta = 0;
     if (tipo) { this.g = auto(vida, tipo, linea[0][0], linea[0][1], 0); this.pon(6); return; }
-    const g = (this.g = { m: 1, x: 0, y: 0, z: 0, fx: 0, fz: 1, wx: 0, wz: 0, debe: 0, d: 0, pres: 0, sol: 1, freno: 0, inc: 0, v: 0, s: 0, via: {}, e: {}, sig: null, l: 6.08, a_: 1.275, n: -1, quieto: 0, noCabe: 0, a: { L: Infinity } }); // lo último, para que el tránsito la vea como a otra micro
+    const g = (this.g = { m: 1, x: 0, y: 0, z: 0, fx: 0, fz: 1, wx: 0, wz: 0, debe: 0, d: 0, pres: 0, sol: 1, freno: 0, inc: 0, v: 0, s: 0, via: {}, e: {}, sig: null, l: 6.08, a_: 1.275, n: -1, quieto: 0, noCabe: 0, ruta, a: { L: Infinity } }); // lo último, para que el tránsito la vea como a otra micro
     this.autos.flota ? this.autos._viste(g, eligeMicro(0.1), 0.62, 0.5) : Object.assign(g, { c0: 0, c1: 0, largo: 1, alto: 1, andado: 0 });
     vida.autos.propios.push(g); this.pon(6);
   }

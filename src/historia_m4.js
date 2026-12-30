@@ -42,7 +42,7 @@ function* micro(h) {
   yield h.telon();
   h.objetivo('Anda al paradero', D.paradero); h.piensa('paradero', 0.5);
   yield h.llega(D.paradero, 3.5);
-  const m = h.micro(D.vuelta); h.objetivo('Espera la micro', D.paradero);
+  const m = h.micro(D.vuelta, null, 'H05|Jose Maria Caro'); h.objetivo('Espera la micro', D.paradero);
   yield () => m.avanza(h.dt, D.parada - 2, h.camara);
   yield h.accion('Subirse a la micro', D.paradero, 16);
   h.sube(m, m.L - 5); h.objetivo('Vuelves a la población', D.baja, D.vuelta); h.piensa('micro', 3);

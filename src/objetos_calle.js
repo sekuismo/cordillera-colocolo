@@ -15,7 +15,7 @@ const ALCANCE = [320, 160, 140, 180, 260, 900, 100, 110, 170];  // m por tipo, c
 const OCUPA = { [BASURERO]: 0.34, [BANCA]: 0.8, [QUIOSCO]: 1.1 };
 const VERTICES = [150000, 54000];                // tope de la malla: calidad alta, liviana
 
-const VERT = /* glsl */ `
+export const VERT = /* glsl */ `
 ${COMMON_VERT}
 attribute vec3 color;
 attribute float luz;
@@ -25,7 +25,7 @@ void main() {
   vRel = wp - cameraPosition; vXZ = wp.xz; vCol = color; vLuz = luz; vN = normal;
   gl_Position = logDepth(projectionMatrix * modelViewMatrix * vec4(position, 1.0));
 }`;
-const FRAG = /* glsl */ `
+export const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
 ${PROFUNDO_FRAG}
 uniform vec2 uCoreSize; uniform sampler2D uShadow;
@@ -47,13 +47,13 @@ void main() {
 // Cada molde es una lista de vértices [x, y, z, nx, ny, nz, r, g, b, luz]; x a lo largo de la calle, z hacia atrás de la cara.
 const NEGRO = [0.012, 0.012, 0.014], FIERRO = [0.045, 0.048, 0.052], GALV = [0.28, 0.29, 0.30], BLANCO = [0.62, 0.62, 0.60];
 const AMARILLO = [0.72, 0.42, 0.012], ROJO = [0.36, 0.018, 0.022], VIDRIO = [0.10, 0.14, 0.16], HORM = [0.22, 0.21, 0.19];
-function tri(M, a, b, c, col, luz = 0) {
+export function tri(M, a, b, c, col, luz = 0) {
   const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
   const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1;
   for (const p of [a, b, c]) M.push(p[0], p[1], p[2], n[0] / l, n[1] / l, n[2] / l, col[0], col[1], col[2], luz);
 }
-const quad = (M, a, b, c, d, col, luz) => { tri(M, a, b, c, col, luz); tri(M, a, c, d, col, luz); };
-function caja(M, cx, y0, cz, sx, sy, sz, col, luz) { // sin la cara de abajo
+export const quad = (M, a, b, c, d, col, luz) => { tri(M, a, b, c, col, luz); tri(M, a, c, d, col, luz); };
+export function caja(M, cx, y0, cz, sx, sy, sz, col, luz) { // sin la cara de abajo
   const x0 = cx - sx / 2, x1 = cx + sx / 2, z0 = cz - sz / 2, z1 = cz + sz / 2, y1 = y0 + sy;
   quad(M, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], col, luz); quad(M, [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], col, luz);
   quad(M, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], col, luz); quad(M, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], col, luz);

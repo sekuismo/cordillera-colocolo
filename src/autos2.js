@@ -2,6 +2,7 @@
 // Sin archivos ni marcas: cada modelo es un perfil lateral (alto, cintura, ancho) que se cruza en anillos de 6 puntos.
 // Todos los modelos tienen la misma cantidad de vértices y van guardados en una textura, así que la flota entera (andando y
 // estacionada) se dibuja en dos llamadas: la de cerca y la de lejos. ?autos2=0 vuelve a lo anterior.
+import { RUTAS_GLSL } from './recorridos.js';
 import * as THREE from 'three';
 
 export const AUTOS2 = typeof location === 'undefined' || new URLSearchParams(location.search).get('autos2') !== '0';
@@ -169,9 +170,9 @@ attribute vec4 iP; // centro relativo a la cámara (en el suelo) y rumbo
 attribute vec4 iV; // inclinación, presencia, sol, freno (-1: estacionado, luces apagadas)
 attribute vec4 iC; // color, color del techo, escala de largo, escala de alto
 attribute vec2 iM; // modelo y metros andados
-varying vec3 vRel, vN, vL, vNL, vA, vB; varying vec2 vUv; varying vec4 vE, vP0, vP1, vP2, vP3; varying float vM, vZ, vGiro;
+varying float vRuta; varying vec3 vRel, vN, vL, vNL, vA, vB; varying vec2 vUv; varying vec4 vE, vP0, vP1, vP2, vP3; varying float vM, vZ, vGiro;
 void main() {
-  int f = int(iM.x + 0.5) * 3;
+  int f = int(mod(iM.x + 0.5, 64.0)) * 3; vRuta = floor((iM.x + 0.5) / 64.0); // sobre 64, la casilla de su letrero (recorridos.js)
   vec4 a = texelFetch(uMod, ivec2(gl_VertexID, f), 0), b = texelFetch(uMod, ivec2(gl_VertexID, f + 1), 0);
   vec3 p = a.xyz, n = b.xyz; vM = a.w; vL = p; vNL = n; vUv = vec2(b.w, texelFetch(uMod, ivec2(gl_VertexID, f + 2), 0).x);
   vP0 = texelFetch(uMod, ivec2(uNV, f), 0); vP1 = texelFetch(uMod, ivec2(uNV + 1, f), 0); vP2 = texelFetch(uMod, ivec2(uNV + 2, f), 0); vP3 = texelFetch(uMod, ivec2(uNV + 3, f), 0);
@@ -190,7 +191,8 @@ ${atmos}
 ${luz}
 ${trama}
 uniform float uNoche, uLogF;
-varying vec3 vRel, vN, vL, vNL, vA, vB; varying vec2 vUv; varying vec4 vE, vP0, vP1, vP2, vP3; varying float vM, vZ, vGiro;
+${RUTAS_GLSL}
+varying float vRuta; varying vec3 vRel, vN, vL, vNL, vA, vB; varying vec2 vUv; varying vec4 vE, vP0, vP1, vP2, vP3; varying float vM, vZ, vGiro;
 float en(float x, float a, float b) { float w = fwidth(x) * 0.7 + 1e-4; return smoothstep(a - w, a + w, x) * (1.0 - smoothstep(b - w, b + w, x)); }
 void main() {
   trama(vE.y);
@@ -218,6 +220,7 @@ void main() {
   if (m == 6.0) { col = vB; brillo = 0.5; if (abs(vNL.z) > 0.6 && z < 0.0) col *= 1.0 - 0.6 * en(ax, -1.0, 0.012) - 0.35 * en(ax, w - 0.09, w); else col *= 1.0 - 0.25 * step(abs(fract(z / 0.9) - 0.5), 0.02); }
   if (m == 7.0) { float t = en(y, vP3.x + 0.04, vP3.x + 0.18); col = mix(vec3(0.02), vec3(0.55, 0.50, 0.24), t); luz += vec3(1.0, 0.82, 0.35) * t * noche * 0.8; brillo = 0.3; }
   if (m < 0.5 || m == 2.0 || m == 1.0 || m == 4.0) {
+    float esRed = step(0.25, vA.r) * step(vA.g, 0.08);
     if (clase > 3.5) { // micro: faldón claro, franja negra de ventanas, puertas, letrero de recorrido y luces
       if (m != 1.0) {
         col = y < 0.88 ? vB : vA; if (m == 2.0) col = vA;
@@ -235,7 +238,12 @@ void main() {
         float pant = en(y, 2.44, 2.74) * en(ax, -1.0, 0.88);
         col = mix(col, NEGRO, max(pant, en(y, 1.14, 2.80) * en(ax, -1.0, w - 0.09)));
         float punto = 0.35 + 0.65 * step(0.42, fract(sin(floor(vL.x * 10.0) * 12.9 + floor(y * 15.0) * 78.2) * 437.5));
-        luz += vec3(0.85, 0.36, 0.02) * pant * en(ax, -1.0, 0.80) * en(y, 2.50, 2.68) * punto * 0.75; vidrio *= 1.0 - pant;
+        if (vRuta > 0.5) { // número y destino en ámbar; de cerca se notan los puntos
+          float fino = 1.0 - smoothstep(6.0, 16.0, d), pto = mix(1.0, 0.45 + 0.75 * step(length(fract(vec2(vL.x, y) * 62.0) - 0.5), 0.42), fino);
+          luz += vec3(1.0, 0.40, 0.02) * letrero(vRuta, (vL.x + 0.86) / 1.72, (y - 2.45) / 0.28) * pant * pto * 0.95;
+        } else luz += vec3(0.85, 0.36, 0.02) * pant * en(ax, -1.0, 0.80) * en(y, 2.50, 2.68) * punto * 0.75;
+        vidrio *= 1.0 - pant;
+        if (esRed > 0.5) col = mix(col, vec3(0.80), letrero(0.0, (vL.x + 0.93) / 0.42 * 0.24, (y - 0.90) / 0.22) * en(vL.x, -0.93, -0.51) * en(y, 0.90, 1.12)); // bajo el parabrisas
         col = mix(col, NEGRO, en(y, faro - 0.07, faro + 0.19) * en(ax, w - 0.50, w - 0.07));
         float f = en(y, faro - 0.01, faro + 0.13) * en(ax, w - 0.43, w - 0.13); col = mix(col, vec3(0.45), f); luz += vec3(1.0, 0.92, 0.75) * f * (0.12 + 1.6 * noche);
         col = mix(col, vec3(0.50), en(ax, -1.0, 0.20) * en(y, 0.50, 0.63));
@@ -245,6 +253,10 @@ void main() {
         float f = en(y, tras - 0.25, tras + 0.30) * en(ax, w - 0.24, w - 0.08); col = mix(col, vec3(0.20, 0.008, 0.006), f); luz += vec3(0.9, 0.03, 0.02) * f * (0.6 * freno + 0.5 * noche);
         col = mix(col, vec3(0.50), en(ax, -1.0, 0.20) * en(y, 0.92, 1.05));
         col = mix(col, NEGRO, en(y, 0.45, 0.85) * en(ax, 0.55, 0.95) * step(0.4, fract(y * 12.0)));
+      }
+      if (esRed > 0.5 && lado > 0.5) { // el nombre sobre la primera ventana, por los dos costados
+        float u = vL.x > 0.0 ? (zf - 0.75 - z) / 1.45 : (z - zf + 3.55) / 1.45, t = letrero(0.0, u * 0.60, (y - 2.38) / 0.30) * en(u, 0.0, 1.0) * en(y, 2.38, 2.68);
+        col = mix(col, vec3(0.75), t); vidrio *= 1.0 - t;
       }
       luz += vec3(1.0, 0.86, 0.62) * vidrio * noche * (0.016 + 0.05 * smoothstep(1.2, 2.7, y)) * lado; // luz interior
     } else {
@@ -305,18 +317,19 @@ void main() {
 
 // La flota: la llenan el tránsito y los estacionados en cada cuadro.
 export class Flota {
-  constructor({ env, uNoche, Tanda, comun, atmos, luz, trama }) {
+  constructor({ env, uNoche, Tanda, comun, atmos, luz, trama, recorridos = null }) {
+    this.recorridos = recorridos; const uRutas = { value: recorridos && recorridos.tex };
     const campos = [['iP', 4], ['iV', 4], ['iC', 4], ['iM', 2]], v = vert(comun), f = frag(atmos, luz, trama);
-    const hace = (cerca, max) => { const q = mallas(cerca); return new Tanda(q.g, new THREE.ShaderMaterial({ uniforms: { ...env, uNoche, uMod: { value: q.tex }, uNV: { value: q.nv } }, vertexShader: v, fragmentShader: f }), max, campos); };
+    const hace = (cerca, max) => { const q = mallas(cerca); return new Tanda(q.g, new THREE.ShaderMaterial({ uniforms: { ...env, uNoche, uRutas, uMod: { value: q.tex }, uNV: { value: q.nv } }, vertexShader: v, fragmentShader: f }), max, campos); };
     this.cerca = hace(true, MAXC); this.lejos = hace(false, MAXL); this.tandas = [this.cerca, this.lejos];
     this.meshes = this.tandas.map((t) => t.mesh);
   }
   empieza() { for (const t of this.tandas) t.n = 0; }
   // x, y, z relativos a la cámara; d: distancia.
-  pon(mod, x, y, z, giro, inc, pres, sol, freno, c0, c1, largo, alto, andado, d) {
+  pon(mod, x, y, z, giro, inc, pres, sol, freno, c0, c1, largo, alto, andado, d, ruta = null) {
     let t = d < CERCA ? this.cerca : this.lejos; if (t === this.cerca && t.n >= MAXC) t = this.lejos; if (t === this.lejos && t.n >= MAXL) return;
     const a = t.a; let i = t.n++ * 14;
-    a[i++] = x; a[i++] = y; a[i++] = z; a[i++] = giro; a[i++] = inc; a[i++] = pres; a[i++] = sol; a[i++] = freno; a[i++] = c0; a[i++] = c1; a[i++] = largo; a[i++] = alto; a[i++] = mod; a[i] = andado;
+    a[i++] = x; a[i++] = y; a[i++] = z; a[i++] = giro; a[i++] = inc; a[i++] = pres; a[i++] = sol; a[i++] = freno; a[i++] = c0; a[i++] = c1; a[i++] = largo; a[i++] = alto; a[i++] = mod + (ruta && this.recorridos ? 64 * this.recorridos.casilla(ruta) : 0); a[i] = andado;
   }
   cierra() { for (const t of this.tandas) t.cierra(); }
 }

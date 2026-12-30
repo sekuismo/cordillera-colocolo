@@ -63,7 +63,11 @@ Desde la `2026-12-30b`, a 320 m de los lugares de la historia las manzanas que v
 - **Lugares del sector mirados en foto:** el colegio de la historia (muro celeste rayado, `GRAFITI` en `src/equipamiento_formas.js`), los blocks de Departamental con mural (`BLOCKS` en `src/muro_color.js`; el dibujo es propio, no copia los reales), la mediana con tachas amarillas (`CON_TACHAS` en `src/bordes_datos.js`), Avenida Central de hormigón (`tools/calles/hormigon_fotos.py`) y bermas de tierra (`src/shaders.js`).
 - **Avenida Central:** 95 frentes mirados uno a uno en fotos de Mapillary (42 casas nuevas en `fachadas.csv`, con las columnas `local` y `autos`). Hay 81 locales a la calle en el sector: 27 vistos en foto y 54 que el SII registra como comercio con otros dos cerca (clase 16 en adelante en `data/loteo`). Hay 37 autos parados en la berma (`AUTOS` en `src/fachadas_sector.js`): la cantidad es la de cada foto, el lugar exacto y el modelo no.
 - **Línea de la reja:** en el sector va a 2,7 m de la casa (`ANTEJARDIN` en `src/cierros.js`) y no pegada a la vereda; lo que sobra es berma. La medida es una regla, no un dato.
-- **Falta:** los toldos y techos de lata de los talleres, los letreros de verdad, árboles más altos, y revisar el Núcleo Ochagavía: en las fotos se ve un edificio café y más bajo donde el juego tiene una fachada a franjas.
+- **Micros:** cada una lleva en el letrero un recorrido que de verdad pasa por esa calle y en ese sentido (`src/recorridos.js`, `data/recorridos.json`, GTFS de DTPM del 26-12-2026), y el nombre Red en la carrocería. La de la historia es la H05.
+- **Núcleo Ochagavía:** rehecho mirando fotos: placa de corten con locales, dos torres de hormigón y vidrio con escaleras de color, y torre de ascensores con el logo.
+- **Carteles:** diez letreros de Avenida Central con el nombre y los colores leídos en foto (`tools/letreros/sector.csv`). Lo que no se lee entero no se pone.
+- **Lo descuidado:** maleza, papeles, piedras y bolsas de basura en soleras y bermas, y las mallas de sombra de dos talleres (`src/descuido.js`). La cantidad se contó a ojo en 48 fotos; el punto exacto es sorteo.
+- **Falta:** techos de lata de los talleres, árboles más altos, la reja alta entre la caletera y la autopista, y las estaciones de metro y tren según fotos.
 
 Cuesta entre 8 y 14 % más de triángulos, sin más órdenes de dibujo, y llega a 5.825 casas a la vista de un tope de 6.000 (`src/props.js`): para extenderlo al resto de Santiago hay que revisar ese tope.
 

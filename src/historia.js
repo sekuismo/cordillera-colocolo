@@ -195,7 +195,7 @@ export class Historia {
     if (si) { const b = this.biciEn; this.pon(b, this.bici.yaw); } else this.dejaBici([x - Math.cos(p.heading) * 0.9, z + Math.sin(p.heading) * 0.9], p.heading);
   }
   frena(p) { this.quieto = true; this.mira = p; this.gira = Math.atan2(p[0] - this.player.x, p[1] - this.player.z) + 0.75; } // se detiene, lo mira, y la cámara se abre para ver a los dos
-  micro(linea, tipo = null) { this.bus = new Micro(this.vida, linea, tipo); if (tipo) this.bus.g.pres = 1; return this.bus; }
+  micro(linea, tipo = null, ruta = undefined) { this.bus = new Micro(this.vida, linea, tipo, ruta); if (tipo) this.bus.g.pres = 1; return this.bus; }
   sube(m, hasta) { this.oculto = true; this.viaje = { m, hasta, d: 14 }; this.fueViaje = false; $('#h-salta').hidden = false; document.body.classList.add('viaje'); this.player.camPitch = 0.2; this.faro = null; }
   baja(p, yaw) { this.oculto = false; this.viaje = null; $('#h-salta').hidden = true; document.body.classList.remove('viaje'); this.pone(this.modelo, APIE); this.ui.setLevel(2, false); this.pon(p, yaw); }
   saltaViaje() { const v = this.viaje; if (!v || this.salto || v.hasta - v.m.g.s < 60) return; $('#h-salta').hidden = true; const T = $('#h-telon'); this.salto = true; T.querySelector('span').textContent = ''; T.querySelector('b').textContent = ''; T.hidden = false; T.classList.remove('sale'); v.m.pon(Math.max(v.m.g.s, v.hasta - 55)); const t0 = performance.now();

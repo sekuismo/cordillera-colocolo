@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { ATMOS_GLSL } from './shaders.js';
 import { Estacionados } from './estacionados.js';
 import { Region } from './vida_region.js';
+import { Recorridos } from './recorridos.js';
 import { AUTOS2, Flota, FICHA, elige, eligeMicro, pinta } from './autos2.js';
 import { turno as reloj } from './turno.js';
 import { GENTE, Gente } from './gente.js';
@@ -601,8 +602,8 @@ class Rodado {
       const x = g.x + g.wx * g.debe - cx, y = g.y - cy, z = g.z + g.wz * g.debe - cz, K = CLASE[g.m], d = Math.sqrt(x * x + (y + 1) * (y + 1) + z * z); if (d > K.l * 2.5 && (x * f.x + (y + 1) * f.y + z * f.z) / d < ancho - (K.l * 1.1) / d) continue;
       const giro = Math.atan2(g.fx, g.fz);
       if (this.flota) {
-        const F = FICHA[g.mod];
-        this.flota.pon(g.mod, x, y, z, giro, g.inc, pres0, g.sol, g.fijo ? -1 : g.freno, g.c0, g.c1, g.largo, g.alto, g.andado, d);
+        const F = FICHA[g.mod]; if (F.micro && g.ruta === undefined && d < 220) g.ruta = this.flota.recorridos?.elige(g.x, g.z, g.fx, g.fz, ((g.n * 0.618034) % 1 + 1) % 1); // el letrero no cambia después
+        this.flota.pon(g.mod, x, y, z, giro, g.inc, pres0, g.sol, g.fijo ? -1 : g.freno, g.c0, g.c1, g.largo, g.alto, g.andado, d, d < 90 ? g.ruta : null);
         if (d < 200) S.pon(x, y, z, giro, F.l * g.largo - 0.1, F.a - 0.06, F.h * g.alto, pres0 * Math.min(1, (200 - d) / 50), g.sol, Math.tan(g.inc));
         continue;
       }
@@ -652,7 +653,7 @@ export class Vida {
     this.group.add(...(this.viva ? [this.viva.mesh] : [this.finas.mesh, this.gruesas.mesh]), this.sombras.mesh); this.sombras.mesh.renderOrder = 2;
     this.sombras.pon = function (x, y, z, giro, largo, ancho, alto, pres, sol, pend) { const a = this.a; let i = this.n++ * 10; a[i++] = x; a[i++] = y; a[i++] = z; a[i++] = giro; a[i++] = largo; a[i++] = ancho; a[i++] = alto; a[i++] = pres; a[i++] = sol; a[i] = pend; };
     // Vehículos de hoy (autos2.js): una sola flota para el tránsito y los estacionados. ?autos2=0 deja los de antes.
-    this.flota = AUTOS2 ? new Flota({ env, uNoche: this.uNoche, Tanda, comun: VERT_COMUN, atmos: ATMOS_GLSL, luz: LUZ, trama: TRAMA }) : null; if (this.flota) this.group.add(...this.flota.meshes);
+    this.flota = AUTOS2 ? new Flota({ env, uNoche: this.uNoche, Tanda, comun: VERT_COMUN, atmos: ATMOS_GLSL, luz: LUZ, trama: TRAMA, recorridos: new Recorridos() }) : null; if (this.flota) this.group.add(...this.flota.meshes);
     this.autos = new Rodado({ hf, env, urban, props, infra, sol: (x, y, z) => this._sol(x, y, z), parte: this.parte, paisaje, extras: this.extras, flota: this.flota }); this.group.add(this.autos.group);
     const centro = this.zonas.find((q) => q.n === 'centro'); this.autos.centro = (x, z) => x > centro.x0 && x < centro.x1 && z > centro.z0 && z < centro.z1; // ahí hay más taxis
     // Estacionados en el resto de la región (estacionados.js); los de las zonas con datos siguen siendo los de arriba.

@@ -35,6 +35,7 @@ import { StreetIndex } from './streets.js';
 import { Infra } from './infra.js';
 import { Defensas } from './defensas.js';
 import { ObjetosCalle } from './objetos_calle.js';
+import { Descuido } from './descuido.js';
 import { CasasVivas } from './casas_vivas.js';
 import { FaunaCalle } from './fauna_calle.js';
 import { Servicentros } from './servicentros.js';
@@ -103,7 +104,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-30k';
+const VERSION = '2026-12-30l';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -478,6 +479,8 @@ vec3 CustomToneMapping(vec3 color) {
   if (infra) { const tapa = (x, z, alto) => infra.tapa(x, z, alto); roadside.tapa = tapa; letreros.tapa = tapa; if (objetos) objetos.tapa = tapa; } // nada atraviesa los tableros de los pasos sobre nivel
   roadside.veredas = veredas;
   if (monumentos) { monumentos.veredas = veredas; monumentos.postes = () => roadside.cells; if (infra) monumentos.tapa = (x, z, alto) => infra.tapa(x, z, alto); }
+  let descuido = null;
+  if (veredas && new URLSearchParams(location.search).get('descuido') !== '0') { descuido = new Descuido({ veredas, props, env: env.uniforms, shadowTex: shadows.tex, manifest, liviano: quality.tier !== 'hi', omite: cuadra ? (x, z) => cuadra.tapa(x, z) : null }); scene.add(descuido.malla); }
   if (objetos) objetos.vereda = veredas; // basureros, bancas, quioscos y animales van sobre ella
   if (infra) { labels.add(infra.labels); }
   player.deck = (x, z) => Math.max(infra ? infra.deckAt(x, z, undefined, undefined, player.y + 1.3) : -Infinity, urban ? urban.techo(x, z) : -Infinity);
@@ -832,7 +835,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (conjuntos) conjuntos.update(camera, env.elevation);
     if (infra) infra.update(camera);
     defensas?.update(camera);
-    objetos?.update(camera);
+    objetos?.update(camera); descuido?.update(camera);
     if (abajo) calle?.update(camera); // abajo: la cámara anda cerca de la calle; las tomas altas de la introducción no gastan en veredas ni postes
     vivas?.update(camera);
     autopistas?.update(camera);
