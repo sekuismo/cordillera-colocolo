@@ -7,7 +7,6 @@
 import * as THREE from 'three';
 import { TOMAS, CORTES, GOLPES, FIN, PISTA, EPOCA, FONDO, ZONAS, SECTORES } from './intro_guion.js';
 import { turno } from './turno.js';
-import { rutaZona } from './poniente.js';
 
 const $ = (s) => document.querySelector(s), RAD = Math.PI / 180;
 const lerp = (a, b, k) => a + (b - a) * k, suave = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -30,7 +29,7 @@ export class Intro {
   }
   // Una toma con sus alturas (sobre el suelo de cada punto) y los golpes que le tocan.
   _toma(t, ini, fin) {
-    const P = ([x, z, h]) => new THREE.Vector3(x, this.hf.base(x, z) + h, z), [cx, cz] = SECTORES[t.s], golpes = GOLPES.filter((g) => g[0] > ini - 0.02 && g[0] < fin - 0.02), T = { ...t, ini, fin, golpes, centro: { x: cx, z: cz } };
+    const P = ([x, z, h]) => new THREE.Vector3(x, this.hf.base(x, z) + h, z), [cx, cz] = SECTORES[t.s], golpes = GOLPES.filter((g) => g[0] > ini - 0.02 && g[0] < fin - 0.02), T = { ...t, ini, fin, golpes, centro: { x: cx, z: cz }, arriba: !t.animal && (t.gira ? Math.min(...t.gira.h) : Math.min(t.de[2], t.a[2])) >= 100 };
     if (t.animal?.camina) { const [q0, q1] = t.animal.camina, L = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]); return { ...T, q0, q1, L, f: [(q1[0] - q0[0]) / L, (q1[1] - q0[1]) / L] }; }
     if (t.gira) { const [x, z] = t.gira.c; return { ...T, c: P([x, z, 0]) }; }
     const ve = Array.isArray(t.ve[0]) ? t.ve.map(P) : [P(t.ve), P(t.ve)]; return { ...T, p0: P(t.de), p1: P(t.a), v0: ve[0], v1: ve[1] };
@@ -58,15 +57,19 @@ export class Intro {
     if (this.pista !== undefined) return; this.pista = null;
     if (PISTA) try { const r = await fetch(new URL('../data/musica/' + PISTA.archivo, import.meta.url)); if (!r.ok) throw new Error('HTTP ' + r.status); this.pista = await r.arrayBuffer(); }
     catch (e) { console.warn('[intro] sin canción:', e); }
-    const Z = this.zones; if (!Z || navigator.connection?.saveData) return;
-    const S = Z.size, l = new Set(); for (const { x, z } of ZONAS) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const key = `${Math.floor(x / S) + i}_${Math.floor(z / S) + j}`; if (Z.hasBin.has(key)) l.add(rutaZona('bin', key + '.bin')); if (Z.hasImg.has(key)) l.add(rutaZona('img', key + '.webp')); }
-    const cola = [...l], otra = async () => { for (let u; !this.activa && (u = cola.shift());) await fetch(new URL(u, import.meta.url), { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {}); }; otra(); otra();
+    if (!navigator.connection?.saveData && !this.activa) { this._mapa(true); this.props.prisa = 6; } // el mapa de los sectores se va repartiendo mientras se mira el menú
+  }
+  // Zonas de datos que tocan los sectores (9 de las 18 que rodean a ZONAS): con ellas se arman las casas y los árboles.
+  _mapa(si) {
+    const Z = this.zones; if (!Z) return; Z.fija = si ? ZONAS[0] : null; Z.otra = si ? ZONAS[1] : null; Z.solo = null; Z._v = 99; if (!si) return;
+    for (const [x, z] of Object.values(SECTORES)) this.roadside.veredas?._pide(x, z); // sin sus veredas, los postes se armarían dos veces
+    const S = Z.size, R = 700; Z.solo = new Set(); for (const [x, z] of Object.values(SECTORES)) for (const a of [-R, R]) for (const b of [-R, R]) { const i = Math.floor((x + a) / S), j = Math.floor((z + b) / S); if (Z.hasBin.has(`${i}_${j}`) && ZONAS.some((q) => Math.abs(Math.floor(q.x / S) - i) < 2 && Math.abs(Math.floor(q.z / S) - j) < 2)) Z.solo.add(`${i}_${j}`); }
   }
 
   // --- el ensayo: se resuelve de a un paso por cuadro, detrás del telón negro
   _listas() { // las zonas de los sectores, bajadas y repartidas
-    const { zones: Z, props: P } = this; if (!Z) return true; if (Z.loading.size) return false;
-    const S = Z.size; for (const { x, z } of ZONAS) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const key = `${Math.floor(x / S) + i}_${Math.floor(z / S) + j}`; if (Z.hasBin.has(key) && !Z.bins.has(key)) return false; }
+    const { zones: Z, props: P } = this; if (!Z) return true; if (Z.loading.size || this.roadside.veredas?.bajando) return false;
+    for (const k of Z.solo) if (!Z.bins.has(k)) return false;
     return !P.jobs?.some((q) => !q.lotes);
   }
   *_ensaya() {
@@ -75,7 +78,7 @@ export class Intro {
     P.otra = P.centro; // con esto props.js no bota las casas de un sector al pasar a otro
     for (const s of sect) { const [x, z] = SECTORES[s]; P.centro = { x, z }; this._donde(P.centro); do yield; while (P.faltan || this.ocupado()); va(); }
     for (const T of [...L].sort((a, b) => sect.indexOf(a.s) - sect.indexOf(b.s))) { // y cada toma, para que lo que se arma según la cámara también esté
-      const i = L.indexOf(T); this._pon(i); for (const k of [0.95, 0.02]) for (let q = 0; q < 2; q++) { this.t = lerp(T.ini, T.fin, k); this._cuadro(); this.corte = 600; yield; } va();
+      const i = L.indexOf(T); this._pon(i); for (const k of T.fin - T.ini > 1 ? [0.95, 0.02] : [0.02]) { for (let q = 0; q < 3; q++) { this.t = lerp(T.ini, T.fin, k); this._cuadro(); this.corte = 600; this.tardo = 0; yield; if (this.tardo < 600) break; } } va();
     }
     this._pon(0); this.t = 0; for (let q = 0; q < 4 || this.ocupado(); q++) { this._cuadro(); this.corte = 600; yield; }
   }
@@ -89,7 +92,7 @@ export class Intro {
     document.body.classList.add('cine'); this.el.hidden = false; this.negro.style.opacity = 1; this.letra.style.opacity = this.sombra.style.opacity = 0; $('#cine-salta').hidden = false;
     env.auto = false; env.forceStorm = false; env.despejado = true; env.storm = 0; env.setYear(EPOCA); audio.sinMusica = true;
     for (const T of this.tomas) if (T.animal) this.prepara(T.animal.id);
-    this.carga.hidden = false; this.ensayo = this._ensaya(); if (this.zones) { this.zones.fija = ZONAS[0]; this.zones.otra = ZONAS[1]; } turno.apuro = 12; this.props.prisa = 80; this.roadside.guarda = true; this.satOn = !!this.sat?.on; this.sat?.setEnabled(false); // la foto fina llega de a pedazos por internet: aquí basta la propia
+    this.carga.hidden = false; this.ensayo = this._ensaya(); this._mapa(true); turno.apuro = 12; this.props.prisa = 80; this.roadside.guarda = true; this.satOn = !!this.sat?.on; this.sat?.setEnabled(false); // la foto fina llega de a pedazos por internet: aquí basta la propia
     audio.fondo(0);
     if (this.pista instanceof ArrayBuffer && audio.ctx) { const b = this.pista; try { this.buf = await audio.ctx.decodeAudioData(b.slice(0)); } catch (e) { console.warn('[intro] canción', e); } }
     return new Promise((r) => { this.lista = r; if (!this.activa) r(); });
@@ -100,7 +103,7 @@ export class Intro {
     try { localStorage.setItem('cordillera:intro:v1', '1'); } catch { /* sin almacenamiento */ }
     this.negro.style.opacity = 1; this.letra.style.opacity = this.sombra.style.opacity = 0; $('#cine-salta').hidden = true;
     this.pone(null, a.animal); p.teleport(a.x, a.z, a.yaw); p.camDist = a.dist; p.camPitch = a.pitch; p.vx = p.vy = p.vz = p.speed = 0;
-    env.setYear(a.epoca); env.setHour(a.hora); env.auto = a.sola; env.despejado = a.despejado; this.props.centro = this.props.otra = null; this.props.prisa = 0; if (this.zones) this.zones.fija = this.zones.otra = null; this.ensayo = null; this.roadside.guarda = false; this.tallados.clear(); this.corte = 0; if (this.satOn) this.sat.setEnabled(true); this.buf = null;
+    env.setYear(a.epoca); env.setHour(a.hora); env.auto = a.sola; env.despejado = a.despejado; this.props.centro = this.props.otra = null; this.props.prisa = 0; this._mapa(false); this.ensayo = null; this.roadside.guarda = false; this.tallados.clear(); this.corte = 0; if (this.satOn) this.sat.setEnabled(true); this.buf = null;
     this.lista?.(); this.lista = null;
   }
   // Saca el telón cuando lo de alrededor está puesto (a lo más en `max` segundos).
@@ -140,7 +143,7 @@ export class Intro {
     if (this.input._pad?.()?.buttons.some((b, n) => (n < 2 || n === 9) && b.pressed)) this.salta(); // A, B o Start
   }
   _donde(c) { const p = this.player; p.x = c.x; p.z = c.z; p.y = this.hf.height(p.x, p.z); }
-  _pon(i) { const T = this.tomas[(this.i = i)], a = T.animal; this.gente = !!T.gente; this.conAnimal = !!a; if (a) this.pone(null, a.id); this.horaT = 0; this.props.centro = T.centro; }
+  _pon(i) { const T = this.tomas[(this.i = i)], a = T.animal; this.gente = !!T.gente; this.alto = T.arriba; this.conAnimal = !!a; if (a) this.pone(null, a.id); this.horaT = 0; this.props.centro = T.centro; }
   _entra(i) {
     this._pon(i); this.props.prisa = 1000; this.corte = 160; // en el cuadro del corte se cambia de sector entero: ya está todo calculado
     const w = this.tomas[i].titulo, n = this.letra; n.textContent = ''; n.className = '';

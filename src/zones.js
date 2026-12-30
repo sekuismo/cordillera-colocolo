@@ -78,7 +78,7 @@ export class Zones {
     const pide = (ci, cj, fx, fz, mas) => {
       for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) {
         const key = i + '_' + j;
-        if (this.hasBin.has(key) && !this.bins.has(key)) want.push({ kind: 'bin', i, j, key, d: Math.hypot(i + 0.5 - fx, j + 0.5 - fz) + mas });
+        if (this.hasBin.has(key) && !this.bins.has(key) && (!this.solo || this.solo.has(key))) want.push({ kind: 'bin', i, j, key, d: Math.hypot(i + 0.5 - fx, j + 0.5 - fz) + mas });
       }
     };
     pide(ci, cj, fx, fz, 0);

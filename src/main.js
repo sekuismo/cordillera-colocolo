@@ -767,10 +767,10 @@ vec3 CustomToneMapping(vec3 color) {
     const t0 = performance.now(), tope = intro.corte; if (!tope) return; intro.corte = 0; const antes = turno.apuro; turno.apuro = 20;
     for (let n = 0, quieto = 0; n < 400 && quieto < 2 && performance.now() - t0 < tope; n++) {
       const t = performance.now();
-      for (const m of [conjuntos, canchas, monumentos, equip, emblemas, estac, ferias, campo, plazas, bordes, calle, servicentros, autopistas, defensas, paisaje, roadside, cerros, cuadra, props.lejos]) if (m) m.update(camera, m === conjuntos || m === cuadra ? env.elevation : undefined);
+      for (const m of [conjuntos, canchas, monumentos, equip, emblemas, estac, ferias, campo, plazas, bordes, servicentros, autopistas, defensas, paisaje, cerros, cuadra, props.lejos, ...(intro.alto ? [] : [calle, roadside])]) if (m) m.update(camera, m === conjuntos || m === cuadra ? env.elevation : undefined);
       props.update(camera, 0); quieto = performance.now() - t < 2 ? quieto + 1 : 0;
     }
-    for (let n = intro.gente ? 12 : 1; n > 0; n--) vida.update(intro.gente ? 0.1 : 1 / 60, camera, player, env.elevation);
+    if (intro.gente) for (let n = 0; n < 12; n++) { if (n === 11) for (const l of [vida.gente, vida.autos?.lista]) for (const g of l || []) g.pres = 1; vida.update(0.1, camera, player, env.elevation); } // nadie a medio aparecer
     turno.apuro = antes; intro.tardo = performance.now() - t0;
   };
   const frame = () => {
@@ -782,7 +782,7 @@ vec3 CustomToneMapping(vec3 color) {
     if (pendingResize) { pendingResize = false; resize(); }
     turno.empieza(dt, player.x, player.z);
     const io = input.poll(dt);
-    let fp = false; const cine = intro?.activa, vivo = started || cine; // vivo: se ve el mundo y no la portada
+    let fp = false; const cine = intro?.activa, vivo = started || cine, abajo = started || (cine && !intro.alto); // vivo: se ve el mundo y no la portada
     if (cine) { intro.mueve(raw); fp = !intro.conAnimal; }
     else if (started) fp = ui.historia ? ui.historia.mueve(dt, io, camera) : player.update(dt, performance.now() / 1000, input, io, camera);
     else { // portada: la cámara gira lento alrededor del gato
@@ -833,10 +833,10 @@ vec3 CustomToneMapping(vec3 color) {
     if (infra) infra.update(camera);
     defensas?.update(camera);
     objetos?.update(camera);
-    if (vivo) calle?.update(camera);
+    if (abajo) calle?.update(camera); // abajo: la cámara anda cerca de la calle; las tomas altas de la introducción no gastan en veredas ni postes
     vivas?.update(camera);
     autopistas?.update(camera);
-    fauna?.update(camera, player, dt);
+    if (!cine) fauna?.update(camera, player, dt);
     servicentros?.update(camera);
     rieles?.update(camera, dt);
     aeropuerto?.update(camera, dt);
@@ -849,14 +849,14 @@ vec3 CustomToneMapping(vec3 color) {
     if (vivo) campo?.update(camera);
     if (vivo) plazas?.update(camera);
     if (vivo) { if (bordes) bordes.update(camera); else if (pideBordes) pideBordes(); }
-    if (vivo) altura?.update(camera, env);
+    if (abajo) altura?.update(camera, env);
     if (vivo) { if (miradores) miradores.update(camera, dt); else if (pideMiradores) pideMiradores(); }
     if (rio) rio.update(camera, dt, env.year, env.storm);
     if (vivo) npcs.update(cine ? { x: player.x, y: player.y + 1000, z: player.z } : player, camera); // en la introducción nadie se pone a conversar
     if (paisaje) paisaje.update(camera);
     if (urban) urban.update(camera, env.elevation);
     if (vivo && pideTransito) pideTransito();
-    vida.update(dt, camera, player, env.elevation);
+    if (!cine || intro.gente) vida.update(dt, camera, player, env.elevation);
     if (teselas) teselas.update(player, camera, dt, env.elevation);
     speedfx.update(camera, player.vx, player.vy, player.vz, started && !fp ? player.rush : player.rush * 0.6, dt, player.kick);
     requestCarve(player);
@@ -867,7 +867,7 @@ vec3 CustomToneMapping(vec3 color) {
     terrain.update(camera);
     if (cuadra) cuadra.update(camera, env.elevation);
     armas.update(camera, env.elevation); plazaNunoa.update(camera, env.elevation);
-    if (vivo) { roadside.update(camera); hitos.update(player.x, player.z); refugios.update(player.x, player.z); plaza.update(player.x, player.z); cultura.update(player.x, player.z); puentePiso.update(player.x, player.z); cerros?.update(camera); }
+    if (vivo) { if (abajo) roadside.update(camera); hitos.update(player.x, player.z); refugios.update(player.x, player.z); plaza.update(player.x, player.z); cultura.update(player.x, player.z); puentePiso.update(player.x, player.z); cerros?.update(camera); }
     props.nearU.value = fp || cine ? 2.3 : Math.hypot(camera.position.x - player.x, camera.position.y - player.y, camera.position.z - player.z) * 0.92;
     props.update(camera, player.speed); props.accesos?.update(); props.lejos?.update(camera); sombras?.update(renderer, camera);
     if (cine) alCorte();
@@ -895,7 +895,7 @@ vec3 CustomToneMapping(vec3 color) {
       barrio?.update(camera);
       carteles?.update(camera);
       ui.update(dt, camera);
-    } else if (cine) { signs.update(dt, player.x, player.z, camera); comercios.update(dt, player.x, player.z, camera); letreros.update(dt, player.x, player.z, camera); carteles?.update(camera); }
+    } else if (cine && (intro.gente || !intro.parte)) { signs.update(dt, player.x, player.z, camera); comercios.update(dt, player.x, player.z, camera); letreros.update(dt, player.x, player.z, camera); carteles?.update(camera); }
     frames++; acc += dt;
     if (acc >= 1) {
       fps = frames / acc; frames = 0; acc = 0;
