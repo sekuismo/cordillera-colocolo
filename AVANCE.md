@@ -43,6 +43,10 @@ Esto sale del compilador de Intel para Linux (`tools/pruebas_gpu/intel`) y de di
 
 Las ramas de la nube parten de la 26hl: hay que traerles `main` antes de unirlas. Conviene publicar de a una.
 
+## Casas sitio por sitio
+
+Desde la `2026-12-30b`, a 320 m de los lugares de la historia las manzanas que venían como un solo techo se parten en casas (`tools/loteo/baja.py` y `loteo.py`; `?loteo=0` lo apaga). Salen 4.290 huellas y entran 19.200 casas. Es una regla sobre direcciones reales: el lugar de cada sitio es real, la casa es supuesta. Cuesta entre 8 y 14 % más de triángulos, sin más órdenes de dibujo, y llega a 5.825 casas a la vista de un tope de 6.000 (`src/props.js`): para extenderlo al resto de Santiago hay que revisar ese tope.
+
 ## Recomendaciones de proceso
 
 - **Fachadas nuevas, en su propio programa.** Sumarlas al de las casas las encarece a todas, aunque estén apagadas. `tools/pruebas_gpu/intel` lo muestra sin tener la gráfica.

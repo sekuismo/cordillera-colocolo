@@ -249,6 +249,7 @@ export class Hitos {
     const { cota, pie } = this._cota(l, !simple), O = new this.Obra(pie);
     yield; // medir la cota tiene su costo
     O.simple = simple;
+    O.suelo = (x, z) => (simple ? 0 : this.hf.height(x + l.x0, z + l.z0, true) - cota); // el terreno, visto desde la cota del lugar
     yield* l.ficha.forma(O, l.d, simple);
     return { M: Float32Array.from(O.M), solidos: O.solidos, pisos: O.pisos, cota };
   }
