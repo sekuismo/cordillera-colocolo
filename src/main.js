@@ -93,6 +93,7 @@ import { Npcs } from './npcs.js';
 import { ESRI_KEY } from './config.js';
 import { cargarBorde } from './borde.js';
 import { sinFalsas } from './no_construccion.js';
+import { Loteo } from './loteo.js';
 import { turno } from './turno.js';
 import { pideDato } from './desempaca.js';
 import { alBoton, yaHayBoton } from './boton.js';
@@ -102,7 +103,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-30b';
+const VERSION = '2026-12-30c';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -270,6 +271,8 @@ vec3 CustomToneMapping(vec3 color) {
   if (frentes) { const poner = zones.onBin; zones.onBin = (key, d) => { const viva = zones.bins.get(key); frentes.then((f) => { props.frentes = f; if (zones.bins.get(key) === viva) poner(key, d); }); }; }
   const epoca = zones && new URLSearchParams(location.search).get('epoca') !== '0' ? Epoca.carga(manifest) : null; // época y material de cada casa (SII, src/epoca.js); ?epoca=0 lo apaga
   if (epoca) { const poner = zones.onBin; zones.onBin = (key, d) => { const viva = zones.bins.get(key); epoca.then((e) => { props.epoca = e; return e && e.zona(key); }).then(() => { if (zones.bins.get(key) === viva) poner(key, d); }); }; } // se compara la zona que llegó, no d: un filtro anterior puede devolver un objeto nuevo
+  const loteo = zones && new URLSearchParams(location.search).get('loteo') !== '0' ? Loteo.carga() : null; // manzanas fundidas, separadas por sitio (src/loteo.js); ?loteo=0 las deja como venían
+  if (loteo) { const poner = zones.onBin, suelta = zones.onDrop; zones.onBin = (key, d) => { const viva = zones.bins.get(key); loteo.then((l) => l && l.trae(key).then((b) => l.aplica(d, b))).then(() => { if (zones.bins.get(key) === viva) poner(key, d); }); }; zones.onDrop = (key, d) => { loteo.then((l) => l?.suelta(key)); suelta?.(key, d); }; }
   if (zones) { const poner = zones.onBin; zones.onBin = (key, d) => { const q = aplicarParticiones(key, aplicarRecortes(key, sinFalsas(d), recortes), particiones); zones.luego(key, () => poner(key, q)); }; } // antes de los demás filtros; preBin ya corrigió los pisos
   if (poniente) poniente.engancha({ hf, Layer, overlay, props, zones, terrain, manifest }); // después de los demás preBin
   const scene = new THREE.Scene();
@@ -597,7 +600,7 @@ vec3 CustomToneMapping(vec3 color) {
   // lo de adentro de plazas y parques (data/plazas/); ?plazas=0 lo apaga. Antes de jugar solo pide su índice.
   const plazas = new URLSearchParams(location.search).get('plazas') !== '0' ? new Plazas({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
   if (plazas) { despues.push({ g: plazas.group, padre: scene }); plazas.engancha({ player, props, veredas, canchas, estac, rieles, armas, plazaNunoa, puentePiso, cuadra }); }
-  if (plazas && emblemas) { const omite = plazas.omite; plazas.omite = (x, z) => omite(x, z) || !!emblemas.despejado(x, z, 1.5); } // ni bancas ni árboles de plaza donde va un emblemático
+  if (plazas && emblemas) { const omite = plazas.omite; plazas.omite = (x, z) => omite(x, z) || !!emblemas.despejado(x, z, 1.5); plazas.hechos = (o) => emblemas.enPlaza(o); } // ni bancas ni árboles de plaza donde va un emblemático
   // barandas, bandejones, rejas de recintos y segregadores (data/bordes/, src/bordes.js); ?bordes=0 los apaga. Se pide al partir.
   let bordes = null, pideBordes = new URLSearchParams(location.search).get('bordes') !== '0' && (() => { pideBordes = null; import('./bordes.js').then(({ Bordes }) => {
     bordes = new Bordes({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi', suave: quality.antialias }); bordes.scene = scene; bordes.veredas = veredas; if (infra) bordes.deck = (x, z) => infra.deckAt(x, z);

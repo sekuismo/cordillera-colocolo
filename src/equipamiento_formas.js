@@ -191,7 +191,8 @@ export function* moldePaso(o, hf, calles, simple) {
       const corridas = azar(x0, z0, 7) < 0.6;
       de = (e) => (e[6] < 6 ? [muro === LADRILLO ? LADRILLOS : LISO, muro] : o.pisos >= 2 && paralelo(e) < -0.6 && e[6] > 14 ? [CORREDOR, muro] : [corridas ? CORRIDAS : muro === LADRILLO ? ALBANIL : VENTANAS, muro]);
     }
-    if (o.pisos <= 2 && r3 < 0.55) { dos = 0.09; techo = uno(TECHOS, r4); ridge = 'largo'; } else pretil = 0.45;
+    if (Math.hypot(x0 - 12070, z0 - 50540) < 95) { dos = 0.09; techo = [0.035, 0.115, 0.27]; ridge = 'largo'; } // la Escuela Consolidada Dávila: techos azules, como se ven desde el aire
+    else if (o.pisos <= 2 && r3 < 0.55) { dos = 0.09; techo = uno(TECHOS, r4); ridge = 'largo'; } else pretil = 0.45;
   } else if (C === TEMPLO) {
     ac = A_NEGRO; ridge = 'frente';
     if (tp === 2) { muro = r1 < 0.6 ? [0.68, 0.65, 0.57] : BLANCO; dos = 0.24; techo = uno([TECHOS[0], [0.11, 0.07, 0.05], TECHOS[3]], r2); de = () => [ALTAS, muro]; }

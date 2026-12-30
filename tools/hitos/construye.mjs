@@ -10,6 +10,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const AQUI = path.dirname(fileURLToPath(import.meta.url)), REPO = path.join(AQUI, '../..');
 const H = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(AQUI, 'hitos_osm.json.gz'))));
 const porId = new Map(); for (const l of Object.values(H)) for (const o of l) porId.set(o.id, o);
+// Los lugares del modo historia y el Costanera Center: contornos de OpenStreetMap vía Overture (ODbL). Las copas de agua traen solo el centro
+// y la cancha de la Plaza Mario Palestro no está en el mapa: su lugar se miró en la foto aérea.
+for (const [id, p] of Object.entries(JSON.parse(fs.readFileSync(path.join(AQUI, 'extra.json'))))) porId.set(id, { id, p });
 
 // id de la ficha → contorno principal (o varios) y partes que usa
 export const SEL = {
@@ -51,6 +54,11 @@ export const SEL = {
   cepal: { o: 'r2034146', sinHoyos: true },
   innovacion: { o: 'w1387835690', mas: ['w1387835693', 'w1387835694'], p: ['w1387835690', 'w1387835693', 'w1387835694'] },
   caracol: { o: 'w307199781' },
+  copadavila: { o: 'copa_davila' },
+  copasantaolga: { o: 'copa_santaolga' },
+  palestro: { o: 'cancha_palestro', mas: ['palestro_e', 'palestro_j1', 'palestro_j2', 'palestro_j3'], p: ['palestro_e', 'palestro_j1', 'palestro_j2', 'palestro_j3'] },
+  ochagavia: { o: 'och_placa', mas: ['och_t1', 'och_t2'], p: ['och_t1', 'och_t2'] },
+  costanera: { o: 'cc_mall', mas: ['cc_torre', 'cc_t4', 'cc_t3', 'cc_t1'], p: ['cc_torre', 'cc_t4', 'cc_t3', 'cc_t1', 'cc_p30', 'cc_p36', 'cc_p41'] },
 };
 
 // Los anillos de una relación vienen en tramos: se cosen.
