@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { turno } from './turno.js';
 
+const DE_CERCA = 127; // número que llevan los vértices de la malla de cerca en uOculto; los lugares van del 0 al 126
 const CERCA = [520, 300], VERTICES_CERCA = [170000, 110000], VERTICES_LEJOS = 130000, PASO = 14, PLAZO = 2, CELDA = 64;
 
 const VERT = /* glsl */ `
@@ -13,13 +14,13 @@ ${COMMON_VERT}
 attribute vec4 tinte; // rgb: color; a: luz propia (hasta 0,5 alumbrado de noche, sobre 0,5 encendida)
 attribute vec4 fach;  // u a lo largo (m), v sobre la cota (m), largo del muro (m), estilo + 32 · (2 · alto de piso)
 attribute float lugar;
-uniform float uOculto[48]; // los lugares que ahora se dibujan completos no se dibujan simples
+uniform vec4 uOculto[32]; // los lugares que ahora se dibujan completos no se dibujan simples: uno por número, de a cuatro; el 127 es la malla de cerca
 varying vec3 vRel, vN, vCol; varying vec2 vXZ; varying float vLuz, vW; varying vec3 vF; flat varying float vCod;
 void main() {
   vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz;
   vRel = wp - cameraPosition; vXZ = wp.xz; vCol = tinte.rgb * tinte.rgb; vLuz = tinte.a * 2.0; vN = normal; vF = fach.xyz; vCod = fach.w;
   gl_Position = logDepth(projectionMatrix * modelViewMatrix * vec4(position, 1.0)); vW = gl_Position.w; gl_Position.z = 0.0; // la profundidad la pone el píxel
-  if (uOculto[int(lugar + 0.5)] > 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  int k = int(lugar + 0.5); if (uOculto[k / 4][k % 4] > 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 // Ventanas, arcos, ladrillos, asientos y rejas se calculan aquí: no hay texturas.
 const FRAG = /* glsl */ `
@@ -140,6 +141,7 @@ export class Hitos {
       id, n, x, z, r, obra: null, lejos: null,
       fuera: polys.map((p) => { const q = []; for (let i = 0; i < p.length; i += 2) q.push([x + p[i], z + p[i + 1]]); return q; }),
     }));
+    if (this.lugares.length > DE_CERCA) console.warn('[hitos] más lugares que cupos en uOculto:', this.lugares.length);
     this.group = new THREE.Group(); this.group.name = 'hitos';
     this.env = env; this.manifest = manifest; this.shadowTex = shadowTex;
     this.cola = []; this.armando = null; this.ux = this.uz = 1e9; this.puestos = ''; this.copia = null; this.cargando = null; this.listo = false;
@@ -226,7 +228,7 @@ export class Hitos {
     }).catch((e) => console.warn('[hitos]', e));
   }
   _mallas() {
-    this.oculto = new Float32Array(48);
+    this.oculto = new Float32Array(128);
     const uniforms = { ...this.env, uCoreSize: { value: new THREE.Vector2(this.manifest.core.sizeX, this.manifest.core.sizeZ) }, uShadow: { value: this.shadowTex }, uOculto: { value: this.oculto } };
     const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
     const malla = (max) => {
@@ -268,7 +270,7 @@ export class Hitos {
         N[n * 4] = A[m + 3] * 127; N[n * 4 + 1] = A[m + 4] * 127; N[n * 4 + 2] = A[m + 5] * 127;
         C[n * 4] = Math.sqrt(A[m + 6]) * 255; C[n * 4 + 1] = Math.sqrt(A[m + 7]) * 255; C[n * 4 + 2] = Math.sqrt(A[m + 8]) * 255; C[n * 4 + 3] = A[m + 9] * 127.5;
         F[n * 4] = A[m + 10]; F[n * 4 + 1] = A[m + 11]; F[n * 4 + 2] = A[m + 12]; F[n * 4 + 3] = A[m + 13];
-        I[n] = M === this.lejos ? l.n : 47;
+        I[n] = M === this.lejos ? l.n : DE_CERCA;
       }
       k = hasta;
       if (performance.now() > fin) break;

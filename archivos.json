@@ -1,4 +1,4 @@
-{"formato":1,"version":"2026-12-30r","archivos":{
+{"formato":1,"version":"2026-12-30s","archivos":{
 "css/historia.css":"ee8121f04c98",
 "css/interfaz.css":"442d799c92cf",
 "css/intro.css":"8ffef20beb34",
@@ -8200,7 +8200,7 @@
 "src/historia_m4.js":"89fdec654ea4",
 "src/historia_sigilo.js":"069baf17679c",
 "src/historia_textos.js":"aa7b34039694",
-"src/hitos.js":"eeaab5ebca77",
+"src/hitos.js":"50d0e32b5d38",
 "src/hitos_fichas.js":"10bcc741f041",
 "src/hitos_formas.js":"c77951238789",
 "src/hitos_historia.js":"c74b9617da09",
@@ -8217,7 +8217,7 @@
 "src/lista.js":"c01b10247164",
 "src/loteo.js":"64af9ef863e4",
 "src/lugares.js":"26186eb3411e",
-"src/main.js":"7c7edc0dd36c",
+"src/main.js":"0551f9f3f8d8",
 "src/mapa.js":"8388d7e68fdc",
 "src/materiales.js":"59b229cf6e61",
 "src/menu.js":"159809468b60",

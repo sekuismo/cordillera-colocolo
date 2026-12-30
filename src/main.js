@@ -104,7 +104,7 @@ const $ = (s) => document.querySelector(s);
 
 // Versión del código que está corriendo. version.json se pide sin caché: si no coincide, el navegador tiene archivos
 // viejos guardados y se avisa. Hay que cambiar los dos juntos en cada deploy.
-const VERSION = '2026-12-30r';
+const VERSION = '2026-12-30s';
 $('#ver').textContent = 'versión ' + VERSION;
 fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json()).then(({ version }) => {
   if (version !== VERSION) { $('#ver').textContent = `Estás viendo una versión guardada (${VERSION}); la publicada es ${version}. Recarga con Ctrl+Shift+R.`; $('#ver').classList.add('old'); }
@@ -139,6 +139,7 @@ vec3 CustomToneMapping(vec3 color) {
   renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 0.85;
   const quality = pickQuality(renderer.capabilities.maxTextureSize); quality.antialias = antialias; turno.liviano(quality.tier !== 'hi');
 
+  const veredasP = fetch(new URL('../data/veredas/indice.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null); // se pide al tiro: está en las precargas de index.html y, pedido tarde, Chrome avisa que no se usó
   const manifest = await (await fetch(new URL('../data/manifest.json', import.meta.url))).json();
   const extra = Promise.all([cargarEspecies(manifest), cargarMateriales(), cargarVerde(quality.props < 1), cargarCerros(), cargarBorde()]);
   const recortesP = fetch(new URL('../data/recortes.json', import.meta.url)).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).catch((e) => { console.warn('recortes', e); return []; }); // sin el archivo, las cajas quedan como vienen
@@ -471,7 +472,7 @@ vec3 CustomToneMapping(vec3 color) {
     return null;
   };
   // Veredas fuera del centro y de las teselas: si no están los datos, el juego sigue igual.
-  const veredas = await fetch(new URL('../data/veredas/indice.json', import.meta.url)).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+  const veredas = await veredasP
     .then((indice) => (indice ? new Veredas({ base: new URL('../data/veredas/', import.meta.url), indice, hf, env: env.uniforms, shadowTex: shadows.tex, manifest,
       alCargar: (x0, z0, lado) => { if (props.zoneCells) props.rehaceZona(x0, z0, lado); } }) : null));
   if (veredas) { veredas.omite = (x, z) => plazaNunoa.sinVereda(x, z); scene.add(veredas.group); props.veredas = veredas; if (props.zoneCells) props.accesos = new Accesos({ veredas, props, urban }); }
