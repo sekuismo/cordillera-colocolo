@@ -7,6 +7,7 @@ import { COMMON_VERT, ATMOS_GLSL, PROFUNDO_FRAG } from './shaders.js';
 import { sube } from './sube.js';
 import { turno } from './turno.js';
 import { ZONA, leer, PARE, CEDA, PLACA_NO_EST, ROMBOS, DE_SENAL, PLACA, LIENZO, OBRA, CAMINERO } from './carteles_datos.js';
+import { SECTOR } from './casas_fichas.js';
 import { PINTA } from './carteles_pinta.js';
 
 const AW = 2048, AH = 2048, CW = 256, CH = 128, UNA = 64, DOS = 32; // casillas sencillas arriba, dobles abajo
@@ -205,6 +206,7 @@ export class Carteles {
       if (n >= MAXP || q >= MAXQ - 1) break;
       if (++hechos % 16 === 0) yield;
       if ((this.sinPlacas && (o.t === PLACA || o.t === LIENZO || o.t === OBRA)) || (this.omite && this.omite(o.x, o.z))) continue;
+      if ((o.t === LIENZO || o.t === CAMINERO) && o.x > SECTOR[0] && o.z > SECTOR[1] && o.x < SECTOR[2] && o.z < SECTOR[3]) continue; // en el sector de la historia, nada de textos o dibujos supuestos
       const m = medidas(o), t = this._casilla(o, m); if (!t || !t.lista) continue;
       const dePoste = DE_SENAL(o.t) || o.t === CAMINERO, segunda = DE_SENAL(o.t) && o.y > 0;
       if (dePoste && this._enPoste(o)) continue;

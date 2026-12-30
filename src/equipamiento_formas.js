@@ -4,6 +4,7 @@
 // Un molde es un arreglo de [x, y, z, nx, ny, nz, r, g, b, luz, u, v, largo, código] por vértice, relativo a (o.x, o.z).
 import * as THREE from 'three';
 import { caja, palo, TRAZOS } from './servicentros.js';
+import { esColegio, muro as muroHistoria, jardineras } from './consolidada.js';
 
 export const CLASES = ['colegio', 'templo', 'bomberos', 'policia', 'salud', 'tienda', 'publico', 'universidad', 'deporte'];
 const COLEGIO = 0, TEMPLO = 1, BOMBEROS = 2, POLICIA = 3, SALUD = 4, TIENDA = 5, PUBLICO = 6, UNIVERSIDAD = 7, DEPORTE = 8;
@@ -20,7 +21,7 @@ export const ACENTOS = [AZUL, AMARILLO, VERDE, ROJO, NARANJA, CELESTE, MORADO, N
 const A_PIZARRA = 14, A_TEJA = 15, A_MUSGO = 16, A_OCRE = 17, A_BEIGE = 18, A_HUESO = 19;
 const A_AZUL = 0, A_AMARILLO = 1, A_VERDE = 2, A_ROJO = 3, A_NARANJA = 4, A_CELESTE = 5, A_NEGRO = 7, A_GRIS = 8, A_BLANCO = 9;
 // Estilos de muro (equipamiento.js)
-export const LISO = 0, CORRIDAS = 1, CORREDOR = 2, FRANJAS = 3, VENTANAS = 4, ALTAS = 5, PANEL = 6, VIDRIADO = 7, PORTON = 8, REJA = 9, MURAL = 10, LADRILLOS = 11, ALBANIL = 12, NAVE = 13, GRAFITI = 14;
+export const LISO = 0, CORRIDAS = 1, CORREDOR = 2, FRANJAS = 3, VENTANAS = 4, ALTAS = 5, PANEL = 6, VIDRIADO = 7, PORTON = 8, REJA = 9, MURAL = 10, LADRILLOS = 11, ALBANIL = 12, NAVE = 13, GRAFITI = 14, ALAMBRE = 15;
 
 // Marca: [acento, color de la franja, letra de la franja]. Supuesto: colores generales que se recuerdan de cada cadena.
 const MARCAS = [
@@ -419,13 +420,15 @@ function torre(M, o, q, pie, base, cima, giro, muro, techo, nx, nz, r) {
 // Reja o muro del terreno: paños de 3 m que siguen el suelo, con pilares; el portón va frente a la puerta.
 function* reja(M, o, hf, K) {
   const x0 = o.x, z0 = o.z, C = o.cls, Y = (x, z) => hf.height(x + x0, z + z0, true);
-  const visto = C === COLEGIO && Math.hypot(x0 - 12115, z0 - 50570) < 45; // el de la historia: muro celeste rayado, pilares con remate rojo y portón blanco (fotos de Mapillary de 2024)
+  const visto = C === COLEGIO && esColegio(x0, z0); // el de la historia: consolidada.js
   const jardin = C === COLEGIO && o.tp === 1, rc = visto ? 1 : azar(x0, z0, 6), mural = C === COLEGIO && !jardin && rc < 0.15;
   const tapia = C === COLEGIO && !mural && rc < (jardin ? 0.35 : 0.6); // muro ciego: es lo que más se ve frente a un colegio
   const col = visto ? BLANCO : C === COLEGIO ? uno([NEGRO, NEGRO, MUSGO, BLANCO, GRIS, ACENTOS[K.ac]], azar(x0, z0, 8)) : C === POLICIA ? VERDE : C === TEMPLO ? (o.tp === 2 ? GRIS : NEGRO) : C === PUBLICO ? ACENTOS[K.ac] : GRIS;
   const h = C === COLEGIO ? (jardin ? 1.8 : 2.4) : 1.9, zoc = mural ? 0 : C === TEMPLO || jardin ? 0.25 : 0.55;
   const muroC = K.muro === LADRILLO ? LADRILLO : C === COLEGIO ? (tapia ? uno([BLANCO, CREMA, HUESO, LADRILLO, HORM, K.muro], azar(x0, z0, 9)) : K.muro) : HORM;
   // dónde cae el portón: el punto de la reja más cercano a la línea que sale de la puerta
+  const K2 = visto && { pano, bloque, Y, GRAFITI, LISO, MALLA: ALAMBRE, PANEL, x0, z0 };
+  if (visto) jardineras(M, K2);
   let porton = null, md = 1e9;
   for (const s of o.reja) {
     const ax = s[0] - x0, az = s[1] - z0, bx = s[2] - x0, bz = s[3] - z0, l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l;
@@ -439,12 +442,12 @@ function* reja(M, o, hf, K) {
     const ax = s[0] - x0, az = s[1] - z0, bx = s[2] - x0, bz = s[3] - z0, l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l;
     const cortes = porton && porton.s === s ? [[0, porton.t - 1.6], [porton.t + 1.6, l]] : [[0, l]];
     for (const [a, b] of cortes) {
+      if (visto) { if (b - a > 0.3) muroHistoria(M, K2, s, a, b); yield; continue; }
       const n = Math.ceil((b - a) / 3); if (b - a < 0.3) continue;
       for (let i = 0; i < n; i++) {
         const u = a + ((b - a) * i) / n, v = a + ((b - a) * (i + 1)) / n, px = ax + dx * u, pz = az + dz * u, qx = ax + dx * v, qz = az + dz * v;
         const y0 = Y(px, pz), y1 = Y(qx, qz), base = Math.min(y0, y1), alto = Math.max(y0, y1);
-        if (visto) pano(M, px, pz, qx, qz, base - 0.3, alto + h, [0.17, 0.31, 0.42], GRAFITI, K.ac, base, 0, u);
-        else if (mural) pano(M, px, pz, qx, qz, base - 0.3, alto + h, K.muro, MURAL, K.ac, base, 0, u);
+        if (mural) pano(M, px, pz, qx, qz, base - 0.3, alto + h, K.muro, MURAL, K.ac, base, 0, u);
         else if (tapia) {
           pano(M, px, pz, qx, qz, base - 0.3, alto + 0.45, [muroC[0] * 0.6, muroC[1] * 0.58, muroC[2] * 0.56], LISO, K.ac, base);
           pano(M, px, pz, qx, qz, alto + 0.45, alto + h, muroC, muroC === LADRILLO ? LADRILLOS : LISO, K.ac, base);
@@ -452,7 +455,7 @@ function* reja(M, o, hf, K) {
           if (zoc) pano(M, px, pz, qx, qz, base - 0.3, alto + zoc, muroC, muroC === LADRILLO ? LADRILLOS : LISO, K.ac, base);
           pano(M, px, pz, qx, qz, alto + zoc, alto + h, col, REJA, K.ac, alto + zoc, 0, u, h - zoc);
         }
-        bloque(M, px, pz, Math.atan2(dz, dx), 0.11, 0.11, y0 - 0.3, alto + h + 0.08, visto ? [0.15, 0.28, 0.39] : mural ? col : muroC, 0.2);
+        bloque(M, px, pz, Math.atan2(dz, dx), 0.11, 0.11, y0 - 0.3, alto + h + 0.08, mural ? col : muroC, 0.2);
       }
       yield;
     }
@@ -460,8 +463,8 @@ function* reja(M, o, hf, K) {
   if (porton) {
     const { x, z, dx, dz } = porton, y = Y(x, z), giro = Math.atan2(dz, dx), alto = C === COLEGIO ? 2.7 : 2.2;
     let fx = dz, fz = -dx; if (fx * K.nx + fz * K.nz < 0) { fx = -fx; fz = -fz; }
-    for (const s of [-1, 1]) bloque(M, x + dx * s * 1.6, z + dz * s * 1.6, giro, 0.22, 0.22, y - 0.3, y + alto, visto ? [0.17, 0.31, 0.42] : mural || C === COLEGIO ? col : muroC, 0.4);
-    if (visto) for (const s of [-1, 1]) bloque(M, x + dx * s * 1.6, z + dz * s * 1.6, giro, 0.3, 0.3, y + alto - 0.02, y + alto + 0.16, [0.30, 0.055, 0.04], 0.3);
+    for (const s of [-1, 1]) bloque(M, x + dx * s * 1.6, z + dz * s * 1.6, giro, 0.22, 0.22, y - 0.3, y + alto, visto ? [0.215, 0.165, 0.125] : mural || C === COLEGIO ? col : muroC, 0.4);
+    if (visto) for (const s of [-1, 1]) bloque(M, x + dx * s * 1.6, z + dz * s * 1.6, giro, 0.3, 0.3, y + alto - 0.02, y + alto + 0.16, [0.36, 0.27, 0.16], 0.3);
     for (const s of [-1, 1]) { // dos hojas, una entreabierta no: cerradas pero se puede pasar (no chocan)
       const a = [x + dx * s * 1.38, z + dz * s * 1.38], b = [x + dx * s * 0.75 - fx * 0.6, z + dz * s * 0.75 - fz * 0.6];
       pano(M, ...(s < 0 ? [...a, ...b] : [...b, ...a]), y + 0.08, y + h - 0.1, col, REJA, K.ac, y + 0.08, 0, 0, h - 0.18);

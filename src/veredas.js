@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { Lista } from './lista.js';
 import { turno } from './turno.js';
+import { hastaMuro } from './consolidada.js';
 import { SUELO, MARCA, ZONA_GLSL, FRANJA_GLSL, VEREDA_GLSL, tipoFranja, conAdocreto } from './suelo_calle.js';
 
 const T = 256, ARMAR = 550, SOLTAR = 800, ALTO = 0.15, SOLERA = 0.16, G = 16, PASO = 2, BAJAR = 1700, DESNIVEL = 0.2; // m
@@ -133,6 +134,7 @@ export class Veredas {
       for (let i = 0; i < m; i++, p += 14) {
         const a = (v.getUint16(p + 8, true) / 65536) * Math.PI * 2;
         const e = [v.getUint32(p, true) / 100, v.getUint32(p + 4, true) / 100, Math.cos(a), Math.sin(a), v.getUint8(p + 10) / 10, v.getUint8(p + 11) / 10, v.getUint8(p + 12) / 10, v.getUint8(p + 13)];
+        const muro = hastaMuro(e[0], e[1], e[2], e[3]); if (muro) e[6] = Math.max(0, muro - e[4] - e[5]); // vereda pavimentada hasta el muro del colegio de la historia
         if (pav === null) pav = !(e[7] & 2) && pavimentada(e); // el bandejón queda como está
         if (antes) { const q = [antes, e]; q.zona = zona; q.pav = pav; q.am = am; this._pon(q, nuevas); }
         antes = e;
@@ -239,7 +241,7 @@ export class Veredas {
       if (this.omite && this.omite((a[0] + b[0]) / 2 + a[2] * 2, (a[1] + b[1]) / 2 + a[3] * 2)) continue; // ese tramo lo dibuja otro módulo (plaza Ñuñoa)
       // límites de cada banda en los dos cortes: solera, franja, vereda, resto
       const la = [0, Math.min(SOLERA, wa), Math.min(wa, Math.max(SOLERA, a[4])), Math.min(wa, a[4] + a[5]), wa], lb = [0, Math.min(SOLERA, wb), Math.min(wb, Math.max(SOLERA, b[4])), Math.min(wb, b[4] + b[5]), wb];
-      const verde = (a[7] & 1) ? 2 : SUELO ? tipoFranja(a) : 3, piso = SUELO && conAdocreto(a) ? 9 : 1, bandas = this._bandejon([a, b]) ? [sol, 4, 4, 4] : [sol, pav ? piso : verde, piso, verde];
+      const verde = (a[7] & 1) ? 2 : SUELO ? tipoFranja(a) : 3, piso = SUELO && (conAdocreto(a) || hastaMuro(a[0], a[1], a[2], a[3])) ? 10 : 1, bandas = this._bandejon([a, b]) ? [sol, 4, 4, 4] : piso === 10 ? [sol, 10, 10, 10] : [sol, pav ? piso : verde, piso, verde];
       // El terreno de al lado ondula: se corta cada ~2 m a lo largo y a lo ancho para seguirlo, y casi no baja de la solera (ver junto).
       const nl = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / PASO));
       const corte = (f) => {

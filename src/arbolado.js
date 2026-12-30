@@ -2,6 +2,7 @@
 // y la taza, la cal y la poda de cada uno. No mueve ni agrega árboles ni cambia su alto. ?arbolado=0 lo apaga.
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import { azar as azarCalle } from './calle_viva_poner.js';
+import { conPimientos } from './consolidada.js';
 
 export const ARBOLADO = !(typeof location !== 'undefined' && /[?&]arbolado=0/.test(location.search));
 const CALLE_VIVA = !(typeof location !== 'undefined' && /[?&]calle=0/.test(location.search));
@@ -47,6 +48,7 @@ const epocaDe = (x, z) => { const d = Math.hypot(x - PLAZA_X, z - PLAZA_Z); retu
 const pesos = new Float64Array(MEZCLA.length);
 // u: sorteo fijo del lugar (0 a 1). cabe(id): si la forma llega a ese alto.
 export function especieCalle(x, z, st, grupo, u, cabe) {
+  if (conPimientos(x, z) && cabe('pimiento')) return 'pimiento'; // visto en foto
   const a = EN_CALLE[calleDe(st)], b = EN_EPOCA[epocaDe(x, z)]; let total = 0;
   for (let i = 0; i < MEZCLA.length; i++) { const id = MEZCLA[i][0]; total += pesos[i] = cabe(id) ? MEZCLA[i][1 + grupo] * (a[id] ?? 1) * (b[id] ?? 1) : 0; }
   if (!total) return null;

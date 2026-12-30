@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { ACENTOS, moldePaso, lados } from './equipamiento_formas.js';
+import { pintadas, PINTADAS_GLSL, unPiso } from './consolidada.js';
 
 const ZONA = 4096, CELDA = 64, RENUEVA = 30, PLAZO = 1.6; // m, m caminados para rehacer, ms por cuadro
 // Hasta dónde se ve (m): completo, simple. Calidad alta y liviana.
@@ -27,7 +28,7 @@ void main() {
 // Las ventanas, pilares, barandas, barrotes, ladrillos y murales se calculan aquí: no hay texturas.
 const FRAG = /* glsl */ `
 ${ATMOS_GLSL}
-uniform vec2 uCoreSize; uniform sampler2D uShadow;
+uniform vec2 uCoreSize; uniform sampler2D uShadow, uPintadas;
 uniform vec3 uAcento[${ACENTOS.length}];
 varying vec3 vRel, vN, vCol; varying vec2 vXZ; varying float vLuz, vW; varying vec3 vF; flat varying float vCod;
 uniform float uLogF;
@@ -95,13 +96,11 @@ void main() {
       vec3 p = r < 0.18 ? vec3(0.45, 0.04, 0.02) : r < 0.36 ? vec3(0.01, 0.1, 0.35) : r < 0.52 ? vec3(0.75, 0.45, 0.01) : r < 0.66 ? vec3(0.02, 0.22, 0.07) : r < 0.78 ? vec3(0.02, 0.3, 0.42) : col;
       col = mix(col, p, banda(0.2, 1.95, v, av));
       col = mix(col, ac, smoothstep(2.15 - av, 2.15 + av, v));
-    } else if (est == 14) { // muro pintado y rayado: letras infladas con contorno, de a un paño cada 4,2 m
-      float s = floor(u / 4.2), fu = mod(u, 4.2), r = azar(vec2(s, 3.0)), r2 = azar(vec2(s, 9.0)), fv = clamp(v, 0.0, 2.2);
-      float f = sin(u * 2.9 + sin(fv * 3.6 + s * 2.1) * 1.4 + s) + 0.75 * sin(fv * 4.4 + sin(u * 1.7 + s) * 1.6), borde = 1.0 - smoothstep(0.10, 0.10 + 6.0 * max(au, av) + 0.05, abs(f - 0.15));
-      float zona = banda(0.12, 4.08, fu, au) * banda(0.18, 1.55 + 0.4 * r2, fv, av) * step(r, 0.74);
-      vec3 fondo = r < 0.2 ? vec3(0.03, 0.03, 0.035) : r < 0.36 ? vec3(0.22, 0.035, 0.03) : r < 0.5 ? vec3(0.05, 0.10, 0.20) : col * 0.8, letra = r2 < 0.5 ? vec3(0.50, 0.50, 0.48) : r2 < 0.75 ? vec3(0.13, 0.27, 0.33) : vec3(0.36, 0.20, 0.20);
-      col = mix(col, mix(mix(fondo, letra, step(0.15, f)), vec3(0.02), borde), zona * 0.92);
-      col *= 0.78 + 0.22 * smoothstep(0.0, 0.4, v);
+    } else if (est == 14) { // muro del colegio de la historia: un grafiti por paño
+${PINTADAS_GLSL}
+    } else if (est == 15) { // malla de alambre: rombos de 8 cm; de lejos, una trama rala
+      vec2 r = abs(fract(vec2(u + v, u - v) / 0.12) - 0.5) * 0.12; float marco = max(step(abs(v - L + 0.03), 0.03), step(v, 0.04));
+      if (au > 0.006 ? max(marco, step(mod(floor(gl_FragCoord.x) + 5.0 * floor(gl_FragCoord.y), 17.0), 0.5)) < 0.5 : max(marco, step(0.0575, max(r.x, r.y))) < 0.5) discard;
     } else if (est == 13) { // nave de ladrillo: ventanales altos con arco
       col *= mix(1.0, 0.72 + 0.5 * step(0.14, fract(v / 0.085)), cerca) * (0.93 + 0.14 * azar(floor(vec2(u / 0.3 + step(0.5, fract(v / 0.17)) * 0.5, v / 0.085))) * cerca);
       float c = abs(fx - bw * 0.5), arco = 3.3 + sqrt(max(0.0, 0.25 - c * c));
@@ -148,6 +147,7 @@ export function leerZona(j, ix, iz) {
     if (e.t) o.totem = { x: X(e.t[0]), z: Z(e.t[1]), a: e.t[2] / 100 };
     if (e.r) { o.reja = []; for (let i = 0; i < e.r.length; i += 4) o.reja.push([X(e.r[i]), Z(e.r[i + 1]), X(e.r[i + 2]), Z(e.r[i + 3])]); }
     o.x = P.reduce((s, q) => s + q[0], 0) / P.length; o.z = P.reduce((s, q) => s + q[1], 0) / P.length;
+    if (o.cls === 0 && unPiso(o.x, o.z)) { o.H = 3.1; o.pisos = 1; }
     o.R = Math.max(...P.map(([x, z]) => Math.hypot(x - o.x, z - o.z)));
     // la entrada: desde el medio del frente hacia la calle
     const F = lados(P)[Math.min(f, P.length - 1)], mx = (F[0] + F[2]) / 2, mz = (F[1] + F[3]) / 2;
@@ -166,7 +166,7 @@ export class Equipamiento {
   constructor({ hf, manifest, env, shadowTex, calles, liviano }) {
     this.hf = hf; this.calles = calles; this.q = liviano ? 1 : 0; this.max = VERTICES[this.q];
     this.zonas = new Map(); this.celdas = new Map(); this.piezas = new Map(); this.tapadas = new Set(); this.stats = { objetos: 0, tris: 0, peor: 0 };
-    const uniforms = { ...env, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uShadow: { value: shadowTex }, uAcento: { value: ACENTOS.map((c) => new THREE.Vector3(...c)) } };
+    const uniforms = { ...env, uCoreSize: { value: new THREE.Vector2(manifest.core.sizeX, manifest.core.sizeZ) }, uShadow: { value: shadowTex }, uAcento: { value: ACENTOS.map((c) => new THREE.Vector3(...c)) }, uPintadas: pintadas() };
     const geo = new THREE.BufferGeometry(), at = (n, T, s, norm) => { const a = new THREE.BufferAttribute(new T(this.max * s), s, norm); a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(n, a); return a; };
     this.at = [at('position', Float32Array, 3), at('normal', Int8Array, 4, true), at('tinte', Uint8Array, 4, true), at('fach', Float32Array, 4)]; geo.setDrawRange(0, 0);
     this.malla = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }));

@@ -65,6 +65,7 @@ export const FRANJA_GLSL = /* glsl */ `
       vec2 f = fwidth(vEje / vec2(0.2, 0.1)), g = 0.5 - abs(fract(q) - 0.5);
       float junta = (1.0 - smoothstep(0.03, 0.03 + max(f.x, f.y), min(g.x * 2.0, g.y))) * (1.0 - smoothstep(0.1, 0.4, max(f.x, f.y)));
       vec3 tono = ruido(vXZ * 0.047 + 9.0) > 0.55 ? vec3(0.175, 0.092, 0.070) : vec3(0.150, 0.140, 0.126);
+      if (suelo > 9.5) tono = vec3(0.225, 0.178, 0.118); // color arena: el del colegio de la historia, visto en foto
       alb = tono * (1.0 + 0.22 * (azar(floor(q)) - 0.5) + 0.25 * mancha + 0.2 * grano) * (1.0 - 0.35 * junta);
     }
   }`;
