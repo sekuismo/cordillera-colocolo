@@ -30,7 +30,7 @@ test('juega la primera misión, pierde, reintenta y vuelve al modo libre', async
   await va('sube'); await espera(() => !!window.__juego.historia.bus, 'viene la micro'); await calla();
   await espera(accion, 'subirse a la micro'); await page.locator('#h-accion').click();
   await page.locator('#h-salta').click(); await espera(() => window.__juego.historia.fueViaje && !window.__juego.historia.viaje, 'llega la micro');
-  await va('colegio'); await espera(() => window.__juego.historia.quieto && window.__juego.historia.lineas, 'la entrada del colegio'); await calla();
+  await va('colegio'); await espera(() => window.__juego.historia.quieto && window.__juego.historia.lineas, 'la entrada del colegio'); await espera(() => { const { historia: h, vida } = window.__juego; return h.cuerpos?.get('josefina')?.listo && vida.elenco.find((g) => g.id === 'josefina')?.propio; }, 'llega el cuerpo de Josefina'); await calla();
   await expect(page.locator('#h-fin h2')).toHaveText('Misión cumplida');
   await page.locator('#h-fin [data-h="menu"]').click();
   await expect(page.locator('#start')).toBeVisible();

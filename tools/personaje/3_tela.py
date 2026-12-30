@@ -1,4 +1,5 @@
-import numpy as np, json
+import numpy as np, json, os
+ELLA=os.environ.get('QUIEN')=='josefina'
 from scipy.spatial import cKDTree
 z=np.load('b.npz'); P=z['P'];W=z['W'];F=z['F'];G=z['G'];H=z['H'];nom=list(z['nom'])
 I=nom.index; h=lambda n:H[I(n)]
@@ -122,7 +123,7 @@ def tman(V): # avance por el antebrazo, 0 codo 1 muñeca; negativo arriba
     return t
 cuelloY=lambda V:1.432-(V[:,2]-.0)*.36
 m=np.where(brazo>.5,tman(P)<.42,(P[:,1]>.985)&(P[:,1]<cuelloY(P)+.03)); cf,cv,cw=corta(T,P,W,m); br=cw[:,[I(x+l) for l in 'LR' for x in ('brazo','ante','mano')]].sum(1)<.5; cv[:,1]=np.where(br,np.minimum(cv[:,1],cuelloY(cv)),cv[:,1]); esb=cw[:,[I(x+l) for l in 'LR' for x in ('brazo','ante','mano')]].sum(1)
-n=normales(cv,cf); hol=np.interp(cv[:,1],[.85,1.0,1.15,1.30,1.40],[.012,.020,.020,.012,.006]); hol=np.where(esb>.6,.013,hol); cv=cv+n*hol[:,None]
+n=normales(cv,cf); hol=np.interp(cv[:,1],[.85,1.0,1.15,1.30,1.40],[.012,.020,.020,.012,.006]); hol=np.where(esb>.6,.013,hol+(np.interp(cv[:,1],[.95,1.03,1.16,1.26],[0,.012,.016,0]) if ELLA else 0)); cv=cv+n*hol[:,None]
 l=[q for q in lazos(cf) if cv[q,1].mean()<1.1 and abs(cv[q,0].mean())<.05][0]; cen=cv[l].mean(0)
 def pos(p,j):
     u=(j+1)/7; a=np.arctan2(p[0]-cen[0],p[2]-cen[2]); fin=.905-.012*np.cos(2*a); e=1+.10*u; return [cen[0]+(p[0]-cen[0])*e,p[1]*(1-u)+fin*u,cen[2]+(p[2]-cen[2])*(1+.16*u)-.008*u]
