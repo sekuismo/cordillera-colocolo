@@ -7,6 +7,17 @@ import { Obra, Molde, RIPIO, PANO, ANDEN, AMARILLO, HORMIGON, SOLIDO, BRAZO, LUZ
 import { Trenes, moldeCoche, LARGO, LOCOMOTORA, CONTENEDOR } from './trenes.js';
 import { escribe } from './servicentros.js';
 
+// Cierros de la faja que se vieron en foto (Mapillary) junto a dos estaciones: mandan sobre los del mapa y los sorteados. Tipo 2: murete
+// rayado con reja clara (Pedro Aguirre Cerda poniente, Lo Espejo oriente); 3: malla con pilares naranjos (Lo Espejo poniente); 4: la reja alta entre las
+// caleteras y la Autopista Central frente al colegio de la historia, que no es del tren pero se dibuja igual.
+const VISTOS = [
+  [2, [[10947.8, 49001.2], [10943.9, 49064.3], [10938.9, 49158]]],
+  [2, [[10603.5, 51437], [10589.4, 51515], [10578.7, 51574]]],
+  [4, [[12224.5, 50378.4], [12116.5, 50655.4]]],
+  [4, [[12267.5, 50355.6], [12156.5, 50637.6]]],
+  [3, [[10583.6, 51400], [10560.9, 51527], [10544.6, 51620]]],
+];
+const cercaDeVisto = (x, z) => VISTOS.some(([, p]) => p.some((a, k) => { if (!k) return false; const b = p[k - 1], ex = b[0] - a[0], ez = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez))); return Math.hypot(x - a[0] - ex * t, z - a[1] - ez * t) < 4; }));
 const ZONA = 4096, CUADRO = 256, TROCHA = 0.87; // m; TROCHA: del eje de la vía al centro de cada riel (1.676 mm por dentro)
 const ELEC = 1, MADERA = 2, PATIO = 4, PUENTE = 8, AJENO = 16;
 export const ALTO_RIEL = 0.43, RIPIO_ALTO = 0.28; // m sobre la rasante
@@ -84,11 +95,16 @@ export class Rieles {
       }
     }
     for (const [x, z, a, l0, l1] of d.m) { const o = { x: ox + G(x), z: oz + G(z), a: a / 1000, l0: G(l0), l1: G(l1) }; this._cuadro(o.x, o.z).postes.push(o); for (const t of o.l1 - o.l0 > 2 ? [o.l0 - 3, o.l1 + 3] : [this._ladoPoste(o) > 0 ? o.l1 + 3 : o.l0 - 3]) { const px = o.x - Math.sin(o.a) * t, pz = o.z + Math.cos(o.a) * t; this._choca(px, pz, px, pz, 0.2, 7); } }
+    for (const [tipo, p] of VISTOS) for (let k = 1, s = 0; k < p.length; k++) {
+      const [ax, az] = p[k - 1], [bx, bz] = p[k], l = Math.hypot(bx - ax, bz - az), n = Math.ceil(l / 25), q = (i) => [ax + (bx - ax) * i / n, az + (bz - az) * i / n];
+      for (let i = 0; i < n; i++, s += l / n) { const a = q(i), b = q(i + 1), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; if (mx < ox || mx >= ox + ZONA || mz < oz || mz >= oz + ZONA) continue; this._cuadro(mx, mz).cierros.push({ tipo, ax: a[0], az: a[1], bx: b[0], bz: b[1], s }); this._choca(...a, ...b, 0.1, 2.2); }
+    }
     for (const [tipo, dd] of d.f) {
       const p = puntos(dd, ox, oz);
       let s = 0;
       for (let k = 1; k < p.length; k++) {
         const [ax, az] = p[k - 1], [bx, bz] = p[k], l = Math.hypot(bx - ax, bz - az); if (l < 0.2) continue;
+        if (cercaDeVisto((ax + bx) / 2, (az + bz) / 2)) continue;
         this._cuadro((ax + bx) / 2, (az + bz) / 2).cierros.push({ tipo, ax, az, bx, bz, s });
         this._choca(ax, az, bx, bz, 0.1, 2.2); s += l;
       }
@@ -159,6 +175,7 @@ export class Rieles {
     return false;
   }
   cierro(x, z, giro, largo) {
+    if (cercaDeVisto(x, z)) return true;
     const ax = Math.cos(giro), az = -Math.sin(giro), n = Math.max(1, Math.ceil(largo / 1.5));
     for (let k = 0; k <= n; k++) { const t = (k / n - 0.5) * largo; if (this._via(x + ax * t, z + az * t, 2.6)) return true; }
     for (const o of this.planos.en(x, z) || []) if (dentro(o.p, x, z)) return true;
@@ -419,11 +436,12 @@ export class Rieles {
   }
   _cierro(M, o, ox, oz) {
     // 0 pandereta, 1 reja verde, 2 murete rayado con reja encima (hacia la calle)
-    const l = Math.hypot(o.bx - o.ax, o.bz - o.az), n = Math.max(1, Math.ceil(l / 5)), semilla = azar(o.ax, o.az, 2) * 50, gris = azar(o.ax, o.az, 5) < 0.6;
-    const caras = o.tipo === 2 ? [[-0.1, 0.95, PANDERETA, HORM], [0.95, 2.55, REJA, gris ? GALV : OXIDO]] : o.tipo ? [[-0.1, 2.05, REJA, VERDE]] : [[-0.1, 2.2, PANDERETA, HORM]];
+    const l = Math.hypot(o.bx - o.ax, o.bz - o.az), n = Math.max(1, Math.ceil(l / 5)), semilla = azar(o.ax, o.az, 2) * 50, gris = azar(o.ax, o.az, 5) < 0.6 || cercaDeVisto(o.ax, o.az);
+    const caras = o.tipo === 4 ? [[0, 2.5, REJA, GALV]] : o.tipo === 3 ? [[0.1, 1.95, REJA, OXIDO]] : o.tipo === 2 ? [[-0.1, 0.95, PANDERETA, HORM], [0.95, 2.55, REJA, gris ? GALV : OXIDO]] : o.tipo ? [[-0.1, 2.05, REJA, VERDE]] : [[-0.1, 2.2, PANDERETA, HORM]];
     for (let k = 0; k < n; k++) {
       const P = (j) => { const t = (k + j) / n, x = o.ax + (o.bx - o.ax) * t, z = o.az + (o.bz - o.az) * t; return { x: x - ox, z: z - oz, y: this.hf.height(x, z, true), s: o.s + l * t }; };
-      const a = P(0), b = P(1), nl = [-(b.z - a.z), 0, b.x - a.x], m = Math.hypot(nl[0], nl[2]) || 1, N = [nl[0] / m, 0, nl[2] / m];
+      const a = P(0), b = P(1); if (o.tipo === 3) M.palo([a.x, a.y - 0.2, a.z], [a.x, a.y + 2.5, a.z], 0.06, 0.06, [0.60, 0.13, 0.02]);
+      const nl = [-(b.z - a.z), 0, b.x - a.x], m = Math.hypot(nl[0], nl[2]) || 1, N = [nl[0] / m, 0, nl[2] / m];
       for (const [h0, h1, mat, col] of caras) {
         const v = (p, h) => M.cv([p.x, p.y + h, p.z], N, mat, col, 0, p.s, h - (o.tipo === 2 && mat === REJA ? 0.5 : 0), semilla);
         v(a, h0); v(b, h0); v(b, h1); v(a, h0); v(b, h1); v(a, h1);
@@ -454,6 +472,7 @@ export class Rieles {
         v(a, y[i], 0, 0); v(b, y[j], 0, l); v(b, y[j], 1.1, l); v(a, y[i], 0, 0); v(b, y[j], 1.1, l); v(a, y[i], 1.1, 0);
       }
     }
+    const cafe = VISTOS.some(([, p]) => Math.hypot(p[1][0] - o.cx, p[1][1] - o.cz) < 90); // en las dos estaciones miradas en foto el techo es café
     // techo liviano sobre el tramo central
     const { dx, dz, u0, u1, largo, ancho, vm, en, gradas } = this._eje(o), rumbo = Math.atan2(dz, dx);
     if (largo > 24 && ancho > 2.2 && dentro(o.p, ...en(0, vm))) {
@@ -465,7 +484,7 @@ export class Rieles {
       }
       for (let k = 0; k < tramos; k++) {
         const ua = a + ((b - a) * k) / tramos - (k ? 0 : 1.2), ub = a + ((b - a) * (k + 1)) / tramos + (k === tramos - 1 ? 1.2 : 0), [x, z] = en((ua + ub) / 2, vm), h = this._altoAnden(o, x, z);
-        M.caja(x - ox, z - oz, rumbo, (ub - ua) / 2, half + 0.25, h + 3.05, h + 3.2, TECHO, 0, SOLIDO, 0, true);
+        M.caja(x - ox, z - oz, rumbo, (ub - ua) / 2, half + 0.25, h + 3.05, h + 3.2, cafe ? [0.075, 0.05, 0.038] : TECHO, 0, SOLIDO, 0, true);
         if (lod === 0) M.caja(x - ox, z - oz, rumbo, (ub - ua) / 2, 0.05, h + 3.02, h + 3.035, [0.8, 0.8, 0.74], 1);
       }
       if (lod === 0) for (let u = a + 3.5; u < b; u += 9) { const [x, z] = en(u, vm + (half - 0.6) * 0.4), h = this._altoAnden(o, x, z); M.caja(x - ox, z - oz, rumbo, 0.9, 0.22, h + 0.4, h + 0.48, [0.14, 0.07, 0.03]); for (const s of [-0.75, 0.75]) M.caja(x - ox + dx * s, z - oz + dz * s, rumbo, 0.05, 0.18, h, h + 0.4, GALV); }

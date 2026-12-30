@@ -71,6 +71,34 @@ export const HISTORIA = {
       }
     },
   },
+  // Metro Presidente Pedro Aguirre Cerda (Línea 6): caja gris baja con la entrada metida en la esquina, reja negra y toldos de ambulantes en
+  // la vereda, como en dos fotos de Mapillary. La planta y la reja son de OpenStreetMap; el alto (±0,5 m) y el fondo son supuestos.
+  metropac: {
+    n: 'Metro Presidente Pedro Aguirre Cerda', nota: 'Línea 6', dudoso: true,
+    *forma(O, d, s) {
+      const P = (x, z) => [x - d.x0, z - d.z0], F = { p: P, p3: (x, y, z) => [x - d.x0, y, z - d.z0], rect: (a, b, e, g) => [P(a, g), P(b, g), P(b, e), P(a, e)] };
+      const gris = [0.175, 0.18, 0.18], canto = [0.125, 0.13, 0.132], hondo = [0.018, 0.02, 0.022], fierro = [0.016, 0.017, 0.019], X0 = 12498.5, X1 = 12517.2, Z0 = 47500.5, Z1 = 47534.1, U = X1 - 7.5, W = Z1 - 8;
+      O.caja(F, X0, X1, Z0, W, 0, 3.5, gris); O.caja(F, X0, U, W, Z1, 0, 3.5, gris); O.caja(F, X0 - 0.15, X1 + 0.15, Z0 - 0.15, Z1 + 0.15, 3.4, 5, canto, { solido: false });
+      O.caja(F, X1 - 0.7, X1 - 0.1, Z1 - 0.7, Z1 - 0.1, 0, 3.4, canto);
+      for (const [a, b, c] of [[P(U + 0.4, W + 0.04), P(X1 - 0.8, W + 0.04), 1], [P(U + 0.04, W + 0.4), P(U + 0.04, Z1 - 0.6), 1]]) O.quad([a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], 3, b[1]], [a[0], 3, a[1]], hondo); // la bajada, a oscuras
+      for (const [a, b, e, g] of [[X1, 12524, 47495.5, 47533.6], [12490.8, X1, 47494, Z0], [12490.8, X0, Z0, 47534.6], [U, X1, W, 47534.6]]) { // el patio pavimentado, siguiendo el suelo
+        const n = Math.ceil((b - a) / 2), m = Math.ceil((g - e) / 2), V = (i, k) => { const q = P(a + (b - a) * i / n, e + (g - e) * k / m); return [q[0], O.suelo(q[0], q[1]) + 0.07, q[1]]; };
+        for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) O.quad(V(i, k + 1), V(i + 1, k + 1), V(i + 1, k), V(i, k), [0.17, 0.165, 0.155]);
+      } // sin letrero en la caja: el nombre va en el poste de la vereda
+      yield;
+      O.reja([P(12517, 47534.7), P(12490.9, 47534.8), P(12490.3, 47493.7), P(12521.8, 47493), P(12524.6, 47495.8), P(12524.2, 47526.5)], 0, 2.6, fierro);
+      if (s) return;
+      for (const [x, z, col] of [[12527.2, 47529.2, [0.055, 0.075, 0.05]], [12527, 47524.6, [0.16, 0.165, 0.17]], [12518.8, 47537.6, [0.055, 0.075, 0.05]]]) { // toldos plegables y su mesa con cajas
+        const y = O.suelo(...P(x, z)), T = { p: F.p, rect: F.rect, p3: (a, h, b) => [a - d.x0, h + y, b - d.z0] };
+        for (const a of [-1.4, 1.4]) for (const b of [-1.4, 1.4]) O.vara(T.p3(x + a, 0, z + b), T.p3(x + a, 2.15, z + b), 0.03, C.grisClaro);
+        O.cuatroAguas(T, x - 1.45, x + 1.45, z - 1.45, z + 1.45, 2.05, 0.85, col, { alero: 0.08 });
+        for (const e of [-1.5, 1.5]) { O.quad(T.p3(x - 1.5, 1.8, z + e), T.p3(x + 1.5, 1.8, z + e), T.p3(x + 1.5, 2.08, z + e), T.p3(x - 1.5, 2.08, z + e), col); O.quad(T.p3(x + e, 1.8, z - 1.5), T.p3(x + e, 1.8, z + 1.5), T.p3(x + e, 2.08, z + 1.5), T.p3(x + e, 2.08, z - 1.5), col); }
+        O.caja(F, x - 1.1, x + 0.2, z - 1, z + 1, y + 0.7, y + 0.78, [0.30, 0.06, 0.05], { solido: false }); O.solidos.push({ p: F.rect(x - 1.1, x + 0.2, z - 1, z + 1), hoyos: [], y: y + 0.8 });
+        for (const [a, b, c, h] of [[-0.8, -0.6, 0.35, 0.3], [-0.3, 0.1, 0.4, 0.22], [-0.8, 0.6, 0.3, 0.34]]) O.caja(F, x + a, x + a + c, z + b, z + b + c, y + 0.78, y + 0.78 + h, [0.42, 0.40, 0.36], { solido: false });
+        for (const b of [-0.8, 0.8]) O.vara(T.p3(x - 0.45, 0, z + b), T.p3(x - 0.45, 0.7, z + b), 0.05, fierro);
+      }
+    },
+  },
   // El ex Hospital Ochagavía, «el Elefante Blanco», hoy oficinas y locales. Como se ve en las fotos de su recuperación y de sus oficinas en
   // arriendo: placa de acero corten, torre A de 10 pisos (por Ángel Guarello, escalera fucsia) y B de 9 (por La Marina, morada), en hormigón
   // a la vista con cajones de vidrio, y al medio la torre de ascensores de corten con el logo. Pisos, de su ficha; medidas, a ojo.
