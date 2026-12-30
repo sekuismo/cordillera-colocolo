@@ -13,12 +13,13 @@ class Menu {
     this.animal = ANIMALS[ui.animal] ? ui.animal : 'colocolo';
     this.lugares = [...(Array.isArray(rec.pos) ? [{ id: 'sigue', n: 'Donde quedaste' }] : []), { id: 'plaza', n: 'Plaza de Armas' }, { id: 'mahuida', n: 'Parque Mahuida' }];
     this.lugar = Array.isArray(rec.pos) ? 'sigue' : ui.seen?.length || ui.bienvenida ? 'mahuida' : 'plaza'; // quien ya jugaba parte donde siempre
-    this.alAnimal = this.alLugar = this.alHistoria = null; // los ponen ui.js y recorrido.js
+    this.alAnimal = this.alLugar = this.alHistoria = this.alIntro = null; // los ponen ui.js y recorrido.js
 
     for (const [id, f] of [['#elige-animal', (d) => this.pasaAnimal(d)], ['#elige-lugar', (d) => this.pasaLugar(d)]])
       $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); f(b ? +b.dataset.d : 1); });
     $('#antes').addEventListener('click', (e) => { this.modo = 'libre'; this._espera(true, !e.detail); });
     $('#historia').addEventListener('click', (e) => { this.modo = 'historia'; this.listo ? this.alHistoria?.() : this._espera(true, !e.detail); });
+    $('#ver-intro').addEventListener('click', () => this.alIntro?.());
     $('#espera-vuelve').addEventListener('click', (e) => this._espera(false, !e.detail));
     for (const b of document.querySelectorAll('#opciones [data-abre], #ver-creditos')) b.addEventListener('click', () => this.panel(b.dataset.abre));
     // Mientras no está ui.js, los paneles se cierran desde aquí.
@@ -43,6 +44,14 @@ class Menu {
     for (const p of document.querySelectorAll('.panel')) p.hidden = n === null || p.id !== 'panel-' + n || !p.hidden;
   }
 
+  // ¿La introducción (intro.js) sale sola? Solo la primera vez. ?intro=1 la muestra siempre y ?intro=0 nunca. No sale en un navegador
+  // manejado por un programa (las pruebas y capturas de tools/) ni si la persona pidió menos movimiento.
+  tocaIntro() {
+    const q = new URLSearchParams(location.search).get('intro'); if (q) return q !== '0';
+    if (navigator.webdriver || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    try { return !localStorage.getItem('cordillera:intro:v1'); } catch { return false; }
+  }
+
   // --- carga
   avance(f) { const p = Math.round(f * 100); $('#bar i').style.width = p + '%'; $('#status').textContent = `Cargando Santiago… ${p} %`; }
   falla(texto) { this._espera(false); $('#antes').disabled = $('#historia').disabled = true; $('#carga').classList.add('falla'); $('#status').textContent = texto; }
@@ -50,7 +59,7 @@ class Menu {
   // El juego está andando detrás del menú. Devuelve true si ya habían apretado Jugar.
   queda(ui) {
     this.ui = ui; this.listo = true; const foco = document.activeElement === $('#antes');
-    $('#antes').hidden = true; $('#start').hidden = false; $('#abre-ajustes').disabled = false;
+    $('#antes').hidden = true; $('#start').hidden = false; $('#abre-ajustes').disabled = $('#ver-intro').disabled = false;
     if (foco) $('#start').focus({ preventScroll: true });
     return this.espera;
   }

@@ -75,7 +75,7 @@ export function barreras(lado, camera) { // lado: Roadside (relieve, material sÃ
       return p;
     };
   }
-  for (const [k, m] of mallas) if (Math.hypot(m.x - cx, m.z - cz) > VE + 1.5 * G) { lado.group.remove(m.malla); m.malla.geometry.dispose(); mallas.delete(k); }
+  for (const [k, m] of mallas) if (lado.guarda) m.malla.visible = Math.hypot(m.x - cx, m.z - cz) <= VE + 1.5 * G; else if (Math.hypot(m.x - cx, m.z - cz) > VE + 1.5 * G) { lado.group.remove(m.malla); m.malla.geometry.dispose(); mallas.delete(k); }
   for (let i = Math.floor((cx - VE) / G); i <= Math.floor((cx + VE) / G); i++) for (let j = Math.floor((cz - VE) / G); j <= Math.floor((cz + VE) / G); j++) {
     const k = i * 65536 + j, l = celdas.get(k); if (!l || mallas.has(k)) continue;
     const malla = new THREE.Mesh(arma(l, lado.hf, i * G, j * G), lado.mat); malla.position.set(i * G, 0, j * G); lado.group.add(malla);

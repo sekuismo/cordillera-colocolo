@@ -92,7 +92,7 @@ export class Roadside {
     this.zonas = new Set((manifest.zones && manifest.zones.bin) || []);
   }
   update(camera) {
-    if (this.veredas) this.veredas.update(camera);
+    if (this.veredas) { this.veredas.guarda = this.guarda; this.veredas.update(camera); }
     barreras(this, camera);
     const cx = camera.position.x, cz = camera.position.z;
     this.postes.mira(camera);
@@ -102,10 +102,10 @@ export class Roadside {
     const ms = this.cerrando || this.job ? turno.pide('postes', 2.2) : 0;
     if (this.cerrando) { const fin = performance.now() + ms; let r; do r = this.cerrando.next(); while (!r.done && performance.now() < fin); if (r.done) this.cerrando = null; return; }
     if (this.job) { if (this._work(this.job, ms)) { this.cerrando = this._finish(this.job); this.job = null; } return; }
-    for (const [key, c] of this.cells) {
+    if (!this.guarda) for (const [key, c] of this.cells) { // guarda: la introducción vuelve a los mismos lugares (intro.js)
       if (Math.max(c.x0 - cx, cx - c.x0 - CELL, c.z0 - cz, cz - c.z0 - CELL) > DROP) { for (const o of c.objects) { this.group.remove(o); o.geometry.dispose(); } this.cells.delete(key); }
     }
-    const i0 = Math.floor((cx - BUILD) / CELL), i1 = Math.floor((cx + BUILD) / CELL), j0 = Math.floor((cz - BUILD) / CELL), j1 = Math.floor((cz + BUILD) / CELL);
+    const R = this.guarda ? 600 : BUILD, i0 = Math.floor((cx - R) / CELL), i1 = Math.floor((cx + R) / CELL), j0 = Math.floor((cz - R) / CELL), j1 = Math.floor((cz + R) / CELL); // en la introducción, solo lo que alcanza a verse
     // Ordenar las celdas para ver cuál falta, solo al avanzar o cada diez cuadros.
     if (++this._v < 10 && Math.abs(cx - this._x) + Math.abs(cz - this._z) < 2) return;
     this._v = 0; this._x = cx; this._z = cz;

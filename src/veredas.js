@@ -111,6 +111,7 @@ export class Veredas {
     }
     return [faltan, vienen];
   }
+  get bajando() { for (const z of this.zonas.values()) if (!z.lista && !z.falla) return true; return false; }
   _pide(x, z) {
     const S = this.lado;
     for (let i = Math.floor((x - BAJAR) / S); i <= Math.floor((x + BAJAR) / S); i++) for (let j = Math.floor((z - BAJAR) / S); j <= Math.floor((z + BAJAR) / S); j++) {
@@ -118,7 +119,7 @@ export class Veredas {
       const zona = { lista: false }; this.zonas.set(k, zona);
       fetch(new URL(k + '.bin', this.base)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })
         .then(async (datos) => { await this._lee(datos, k); zona.lista = true; if (this.alCargar) this.alCargar(i * S, j * S, S); })
-        .catch((e) => console.warn('veredas', k, e));
+        .catch((e) => { zona.falla = true; console.warn('veredas', k, e); });
     }
   }
   // Se lee de a pocos milisegundos, en rejillas aparte que se suman al final: hasta entonces no se ve ni se pisa nada de la zona.
@@ -209,10 +210,11 @@ export class Veredas {
     if (!this.obra && !this.soltando && ++this._v < 10 && Math.abs(cx - this._x) + Math.abs(cz - this._z) < 1) return;
     this._v = 0; this._x = cx; this._z = cz;
     this._pide(cx, cz);
-    this._suelta(cx, cz);
-    this.mallas.forEach((m, k) => { const dx = m.x - cx, dz = m.z - cz; if (dx * dx + dz * dz > SOLTAR * SOLTAR) { if (m.malla) { this.group.remove(m.malla); m.malla.geometry.dispose(); } this.mallas.delete(k); } });
+    if (!this.guarda) this._suelta(cx, cz);
+    // guarda: la introducción vuelve a los mismos lugares; ahí se esconden en vez de botarse (intro.js)
+    this.mallas.forEach((m, k) => { const dx = m.x - cx, dz = m.z - cz, lejos = dx * dx + dz * dz > SOLTAR * SOLTAR; if (this.guarda) { if (m.malla) m.malla.visible = !lejos; } else if (lejos) { if (m.malla) { this.group.remove(m.malla); m.malla.geometry.dispose(); } this.mallas.delete(k); } });
     // sigue con la baldosa que se está armando
-    if (this.obra) { if (this._armar(this.obra, performance.now() + turno.pide('veredas', 2))) this.obra = null; return; }
+    if (this.obra) { if (this._armar(this.obra, performance.now() + turno.pide('veredas', 2))) { this.obra = null; this._v = 10; } return; } // _v: la baldosa que sigue, al cuadro siguiente
     const r = Math.ceil(ARMAR / T), i0 = Math.floor(cx / T), j0 = Math.floor(cz / T);
     for (let d = 0; d <= r; d++) for (let j = -d; j <= d; j++) for (let i = -d; i <= d; i++) { // de cerca hacia afuera
       if (Math.max(Math.abs(i), Math.abs(j)) !== d) continue;

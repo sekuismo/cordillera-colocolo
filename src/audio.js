@@ -116,6 +116,8 @@ export class GameAudio {
     } catch (e) { this._fail(e, true); }
   }
 
+  // Baja lo que no es música: la introducción deja el viento y los pájaros apenas debajo de su canción.
+  fondo(k) { this.kFondo = k; if (this.ctx && this.sfxVol) this.setVolume({}); }
   setVolume(v) {
     if (!v) return;
     const o = this.vol;
@@ -143,7 +145,7 @@ export class GameAudio {
     if (!this.master || this.broken) return;
     try {
       const t = this.ctx.currentTime, o = this.vol;
-      this.sfxVol.gain.setTargetAtTime(o.sfx, t, 0.05); this.ambVol.gain.setTargetAtTime(o.sfx * 0.9, t, 0.05);
+      const kf = this.kFondo ?? 1; this.sfxVol.gain.setTargetAtTime(o.sfx * kf, t, 0.05); this.ambVol.gain.setTargetAtTime(o.sfx * 0.9 * kf, t, 0.05);
       const mv = o.music * this.duck * 0.9 * this.pk * (this.piece ? this.piece.level : 1);
       const vz = t < this.vozHasta ? CON_VOZ : 1;
       this.musicVol.gain.setTargetAtTime(mv * vz, t, 0.05); this.percVol.gain.setTargetAtTime(mv * vz, t, 0.05);
@@ -298,11 +300,12 @@ export class GameAudio {
     // --- piezas: entre una y otra queda solo el ambiente. La primera llega pronto; después, de a ratos largos.
     this.act += (clamp01(v / 16) - this.act) * (1 - Math.exp(-dt / 20));
     let P = this.piece;
+    if (this.sinMusica) { if (P) P.out = true; else this.tPiece = now + 2; } // la introducción trae la suya
     if (!P) {
       if (!this.tPiece) this.tPiece = now + (q.menu ? 0.8 : 5 + R() * 12);
       if (now >= this.tPiece) P = this._newPiece(now);
     } else if (!P.out && now > P.end) P.out = true;
-    this.pk += ((P && !P.out ? 1 : 0) - this.pk) * (1 - Math.exp(-dt / (P && !P.out ? 2.5 : 3.5)));
+    this.pk += ((P && !P.out ? 1 : 0) - this.pk) * (1 - Math.exp(-dt / (P && !P.out ? 2.5 : this.sinMusica ? 0.3 : 3.5)));
     if (P && P.out && this.pk < 0.02) {
       this.piece = P = null; this.pk = 0;
       // silencio: medio minuto a dos minutos y medio (de noche y arriba en la montaña, más largo)

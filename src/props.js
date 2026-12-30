@@ -1132,7 +1132,7 @@ export class Props {
       // Primero la zona donde está la cámara: sus casas y árboles, y enseguida sus cierros; las demás, por cercanía. Los cierros de una
       // zona esperan solo a las casas de las que quedan a menos de 150 m: si no, al llegar demoraban unos 10 segundos en aparecer.
       const S = this.zoneSize, dist = ({ x0, z0 }) => Math.hypot(Math.max(x0 - this.camX, 0, this.camX - x0 - S), Math.max(z0 - this.camZ, 0, this.camZ - z0 - S));
-      const lejos = (j) => (j.lotes ? (j.locales ? 150 : 1e9) : 0) + dist(j.data);
+      const lejos = (j) => dist(j.data) + (j.lotes ? (j.locales ? 150 : 1e9) : 0);
       const cual = this.jobs.reduce((m, j, i) => (lejos(j) < lejos(this.jobs[m]) ? i : m), 0), job = this.jobs[cual];
       if (job.lotes && !job.locales) break; // aún llegan sus locales
       if (job.lotes) { if (this._cierra(job, t0 + budget)) { this.jobs.splice(cual, 1); this._ajusta(job.key); } continue; }
@@ -1406,7 +1406,7 @@ export class Props {
     this.zoneCells.delete(key);
   }
   _invalidate(x0, z0, tipos = [3, 5, 6, 8, 9]) { // las celdas ya armadas sobre la zona se rehacen con los datos reales
-    const S = this.zoneSize;
+    const S = this.zoneSize; this._previa = null;
     for (const ti of tipos) {
       const t = this.types[ti], C = t.cell;
       for (const k of [...t.cache.keys()]) { const cx = Math.floor(k / 65536) * C, cz = (k - Math.floor(k / 65536) * 65536) * C; if (cx + C > x0 && cx < x0 + S && cz + C > z0 && cz < z0 + S) t.cache.delete(k); }
@@ -1795,17 +1795,18 @@ export class Props {
   }
 
   update(camera, speed) {
-    const cam = camera.position; this.camX = cam.x; this.camZ = cam.z;
+    // La introducción (intro.js) fija un centro por sector, arma todos antes de partir (`otra`: no botar los demás) y pide más ms por cuadro.
+    const cam = camera.position, C = this.centro || cam, prisa = this.prisa || 0; this.camX = C.x; this.camZ = C.z;
     const inicio = performance.now();
-    if (this.jobs && this.jobs.length) this._work(turno.pide('casas', this.amount < 1 ? 4 : 3.5, 2)); // ms: cada trozo corta a la hora
-    const fin = this.faltan ? performance.now() + turno.pide('celdas', 2, 2) : inicio + 2; // celdas nuevas
+    if (this.jobs && this.jobs.length) this._work(prisa || turno.pide('casas', this.amount < 1 ? 4 : 3.5, 2)); // ms: cada trozo corta a la hora
+    const fin = prisa ? performance.now() + prisa : this.faltan ? performance.now() + turno.pide('celdas', 2, 2) : inicio + 2; // celdas nuevas
     let rehecho = false; // y pasado el plazo, un solo tipo más por cuadro: rehacerlos todos juntos pasaba de 10 ms
     this.faltan = false; this.hizo = false;
     // Cada cuadro parte un tipo distinto: así, cuando no alcanza, a todos les llega su turno.
     const N = this.types.length, parte = (this.parte = ((this.parte || 0) + 1) % N);
     for (let n = 0; n < N; n++) {
       const ti = (parte + n) % N, t = this.types[ti];
-      const cx = Math.floor(cam.x / t.cell), cz = Math.floor(cam.z / t.cell);
+      const cx = Math.floor(C.x / t.cell), cz = Math.floor(C.z / t.cell);
       if (cx !== t.cx || cz !== t.cz) {
         // A velocidad Turbo/Híper el pasto y las rocas chicas no alcanzan a verse: no vale la pena regenerarlos.
         if (speed > 45 && ti < 2 && Math.abs(cx - t.cx) + Math.abs(cz - t.cz) < 6) { /* espera a frenar */ }
@@ -1869,7 +1870,7 @@ export class Props {
       }
     }
     // Se sueltan las celdas que quedaron fuera del alcance. Copiar las demás a un Map nuevo costaba varios milisegundos por paso.
-    if (cache.size > celdas) for (const k of cache.keys()) { const i = Math.round(k / 65536), dx = i - cx, dz = k - i * 65536 - cz; if (dx * dx + dz * dz > (R + 0.5) * (R + 0.5)) cache.delete(k); }
+    if (cache.size > celdas && !this.otra) for (const k of cache.keys()) { const i = Math.round(k / 65536), dx = i - cx, dz = k - i * 65536 - cz; if (dx * dx + dz * dz > (R + 0.5) * (R + 0.5)) cache.delete(k); }
     t.ax = ax; t.az = az;
     for (const l of lods) {
       l.mesh.geometry.instanceCount = l.n; l.mesh.visible = l.n > 0;
