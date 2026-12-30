@@ -100,6 +100,13 @@ pf,pv,pw=catmull(pf,pv,pw); n=normales(pv,pf); pv+=n*(ruido(pv,28,1)*.0022*np.cl
 p0=pv.copy(); fijo=pv[:,1]>.965
 def lp(V,E):
     d=np.abs(V[E[:,0]]-V[E[:,1]]); vert=d[:,1]/(np.linalg.norm(d,axis=1)+1e-9); y=V[E].mean(1)[:,1]; return 1+vert**2*np.interp(y,[.08,.25,.45,.55,.8],[.0,.03,.05,.05,.01])
+# cada pernera sigue solo a su pierna; en la entrepierna el peso pasa de una a otra de a poco, por la misma tela: si no, se rasga al dar el paso
+for l,o,s_ in (('L','R',1),('R','L',-1)):
+    k=((p0[:,1]<.70)&(p0[:,0]*s_>0)).astype(float)
+    for b_ in ('muslo','pierna','pie','punta'): m_=pw[:,I(b_+o)]*k; pw[:,I(b_+o)]-=m_; pw[:,I(b_+l)]+=m_
+ar=aristas(pf); gd=np.bincount(ar.ravel(),minlength=len(pw))[:,None]; lib=(p0[:,1]>.70)&(p0[:,1]<.90)
+for _ in range(400):
+    q_=np.zeros_like(pw); np.add.at(q_,ar[:,0],pw[ar[:,1]]); np.add.at(q_,ar[:,1],pw[ar[:,0]]); pw[lib]=(q_/gd)[lib]
 px=simula(pv,pf,lp,130,.00018,.005,fijo); 
 # pliegues: quiebre sobre la zapatilla, detrás de la rodilla y en la entrepierna; corren torcidos alrededor de la pierna
 def pliega(X,F,W0,lados,cy,alto,paso,amp,frente,s):
