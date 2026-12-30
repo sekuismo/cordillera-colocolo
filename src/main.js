@@ -600,7 +600,7 @@ vec3 CustomToneMapping(vec3 color) {
   // lo de adentro de plazas y parques (data/plazas/); ?plazas=0 lo apaga. Antes de jugar solo pide su índice.
   const plazas = new URLSearchParams(location.search).get('plazas') !== '0' ? new Plazas({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi' }) : null;
   if (plazas) { despues.push({ g: plazas.group, padre: scene }); plazas.engancha({ player, props, veredas, canchas, estac, rieles, armas, plazaNunoa, puentePiso, cuadra }); }
-  if (plazas && emblemas) { const omite = plazas.omite; plazas.omite = (x, z) => omite(x, z) || !!emblemas.despejado(x, z, 1.5); } // ni bancas ni árboles de plaza donde va un emblemático
+  if (plazas && emblemas) { const omite = plazas.omite; plazas.omite = (x, z) => omite(x, z) || !!emblemas.despejado(x, z, 1.5); plazas.hechos = (o) => emblemas.enPlaza(o); } // ni bancas ni árboles de plaza donde va un emblemático
   // barandas, bandejones, rejas de recintos y segregadores (data/bordes/, src/bordes.js); ?bordes=0 los apaga. Se pide al partir.
   let bordes = null, pideBordes = new URLSearchParams(location.search).get('bordes') !== '0' && (() => { pideBordes = null; import('./bordes.js').then(({ Bordes }) => {
     bordes = new Bordes({ hf, manifest, env: env.uniforms, shadowTex: shadows.tex, liviano: quality.tier !== 'hi', suave: quality.antialias }); bordes.scene = scene; bordes.veredas = veredas; if (infra) bordes.deck = (x, z) => infra.deckAt(x, z);
