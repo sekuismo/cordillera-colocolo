@@ -6,7 +6,7 @@
 // (0 +x, 1 -x, 2 +z, 3 -z; 4 a 7, esquina: +x+z, +x-z, -x+z, -x-z; 8 y 9, dos opuestas: x, z; 10, tres o cuatro) + 16 si solo está en el SII.
 import { pideDespues } from './boton.js';
 export class FrentesLocal {
-  constructor(size, zonas) { this.size = size; this.zonas = zonas; }
+  constructor(size, zonas) { this.size = size; this.zonas = zonas; this.lotes = new Map(); /* locales de las casas separadas por sitio (loteo.js) */ }
   static async carga(size) {
     try {
       const r = await pideDespues(new URL('../data/frentes_local.bin', import.meta.url)); if (!r.ok) return null;
@@ -20,7 +20,9 @@ export class FrentesLocal {
   }
   // Caras (0 a 10) de la casa con centro en (x, z), tal como viene en la zona; -1 si no es local.
   cara(x, z) {
-    const S = this.size, i = Math.floor(x / S), j = Math.floor(z / S), d = this.zonas.get(i + '_' + j); if (!d) return -1;
+    const S = this.size, i = Math.floor(x / S), j = Math.floor(z / S), d = this.zonas.get(i + '_' + j), l = this.lotes.get(i + '_' + j);
+    if (l) { const c = l.get(Math.round((x - i * S) * 16) * 65536 + Math.round((z - j * S) * 16)); if (c !== undefined) return c; }
+    if (!d) return -1;
     const q = ((Math.round((x - i * S) * 16) << 16) | Math.round((z - j * S) * 16)) >>> 0, k = d.k;
     let a = 0, b = k.length - 1;
     while (a <= b) { const m = (a + b) >> 1; if (k[m] < q) a = m + 1; else if (k[m] > q) b = m - 1; else return d.c[m] & 15; }

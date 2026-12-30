@@ -58,10 +58,12 @@ Una cinemática de 69 segundos, lo que dura la canción entera, sobre *Santiago 
 Desde la `2026-12-30b`, a 320 m de los lugares de la historia las manzanas que venían como un solo techo se parten en casas (`tools/loteo/baja.py` y `loteo.py`; `?loteo=0` lo apaga). Salen 4.290 huellas y entran 19.200 casas. Es una regla sobre direcciones reales: el lugar de cada sitio es real, la casa es supuesta. Encima van tres datos:
 
 - **SII, por calle y número:** 6.480 de los 12.319 sitios llevan su época, material y pisos. A otros 2.659 se les estima la época y el material por sus vecinos (menos de 60 m, y que coincidan 7 de cada 10); los pisos nunca se estiman.
-- **Fotos libres** (`tools/loteo/fachadas.csv` → `src/fachadas_sector.js`): 174 casas leídas una a una en Mapillary, con su cierro, color y pisos.
+- **Fotos libres** (`tools/loteo/fachadas.csv` → `src/fachadas_sector.js`): 216 casas leídas una a una en Mapillary, con su cierro, color y pisos.
 - **Proporciones** contadas en esas fotos para las demás casas del sector: colores de muro (`pob`, `pobc` y `tabla` en `src/casas_fichas.js`), tipos y colores de cierro (`HISTORIA` en `src/cierros.js`), y una de cada diez sin antejardín.
 - **Lugares del sector mirados en foto:** el colegio de la historia (muro celeste rayado, `GRAFITI` en `src/equipamiento_formas.js`), los blocks de Departamental con mural (`BLOCKS` en `src/muro_color.js`; el dibujo es propio, no copia los reales), la mediana con tachas amarillas (`CON_TACHAS` en `src/bordes_datos.js`), Avenida Central de hormigón (`tools/calles/hormigon_fotos.py`) y bermas de tierra (`src/shaders.js`).
-- **Falta:** el comercio y los autos estacionados de Avenida Central, los cierros detrás de bermas anchas, el adocreto frente al colegio y árboles más altos.
+- **Avenida Central:** 95 frentes mirados uno a uno en fotos de Mapillary (42 casas nuevas en `fachadas.csv`, con las columnas `local` y `autos`). Hay 81 locales a la calle en el sector: 27 vistos en foto y 54 que el SII registra como comercio con otros dos cerca (clase 16 en adelante en `data/loteo`). Hay 37 autos parados en la berma (`AUTOS` en `src/fachadas_sector.js`): la cantidad es la de cada foto, el lugar exacto y el modelo no.
+- **Línea de la reja:** en el sector va a 2,7 m de la casa (`ANTEJARDIN` en `src/cierros.js`) y no pegada a la vereda; lo que sobra es berma. La medida es una regla, no un dato.
+- **Falta:** los toldos y techos de lata de los talleres, los letreros de verdad, árboles más altos, y revisar el Núcleo Ochagavía: en las fotos se ve un edificio café y más bajo donde el juego tiene una fachada a franjas.
 
 Cuesta entre 8 y 14 % más de triángulos, sin más órdenes de dibujo, y llega a 5.825 casas a la vista de un tope de 6.000 (`src/props.js`): para extenderlo al resto de Santiago hay que revisar ese tope.
 

@@ -6,6 +6,7 @@ import { Carroceria, Tanda, PINTURA, color, auto, azar, V_VERT, V_FRAG } from '.
 import { bocas } from './entradas.js';
 import { FICHA, elige, pinta as colorea } from './autos2.js';
 import { turno } from './turno.js';
+import { AUTOS } from './fachadas_sector.js'; // parados de punta en la berma, contados en fotos
 
 const LADO = 64, PUESTO = 6.3;          // m del cuadro y del puesto de estacionamiento
 const RADIO = 165, BORDE = 40;          // m hasta donde se ven, y ancho en que se van apareciendo (lejos, sin saltos)
@@ -218,6 +219,10 @@ export class Estacionados {
       }
       if (p) pon(p, m.o);
       yield;
+    }
+    for (let i = 0; i < AUTOS.length; i += 4) {
+      const [x, z, fx, fz] = AUTOS.slice(i, i + 4); if (x < ox || x >= ox + LADO || z < oz || z >= oz + LADO || autos.some((o) => Math.hypot(o.x - x, o.z - z) < 2.4)) continue;
+      const r = azar((Math.round(x * 2) * 73856093) ^ (Math.round(z * 2) * 19349663)); pon({ x, z, fx, fz }, pinta(r, { hw: 3 }));
     }
     c.autos = autos;
   }

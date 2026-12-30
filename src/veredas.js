@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { COMMON_VERT, ATMOS_GLSL } from './shaders.js';
 import { Lista } from './lista.js';
 import { turno } from './turno.js';
-import { SUELO, MARCA, ZONA_GLSL, FRANJA_GLSL, VEREDA_GLSL, tipoFranja } from './suelo_calle.js';
+import { SUELO, MARCA, ZONA_GLSL, FRANJA_GLSL, VEREDA_GLSL, tipoFranja, conAdocreto } from './suelo_calle.js';
 
 const T = 256, ARMAR = 550, SOLTAR = 800, ALTO = 0.15, SOLERA = 0.16, G = 16, PASO = 2, BAJAR = 1700, DESNIVEL = 0.2; // m
 // La vereda va al nivel de la calzada, pero en ladera baja con el terreno: si no, quedaba un muro de más de un metro.
@@ -239,7 +239,7 @@ export class Veredas {
       if (this.omite && this.omite((a[0] + b[0]) / 2 + a[2] * 2, (a[1] + b[1]) / 2 + a[3] * 2)) continue; // ese tramo lo dibuja otro módulo (plaza Ñuñoa)
       // límites de cada banda en los dos cortes: solera, franja, vereda, resto
       const la = [0, Math.min(SOLERA, wa), Math.min(wa, Math.max(SOLERA, a[4])), Math.min(wa, a[4] + a[5]), wa], lb = [0, Math.min(SOLERA, wb), Math.min(wb, Math.max(SOLERA, b[4])), Math.min(wb, b[4] + b[5]), wb];
-      const verde = (a[7] & 1) ? 2 : SUELO ? tipoFranja(a) : 3, bandas = this._bandejon([a, b]) ? [sol, 4, 4, 4] : [sol, pav ? 1 : verde, 1, verde];
+      const verde = (a[7] & 1) ? 2 : SUELO ? tipoFranja(a) : 3, piso = SUELO && conAdocreto(a) ? 9 : 1, bandas = this._bandejon([a, b]) ? [sol, 4, 4, 4] : [sol, pav ? piso : verde, piso, verde];
       // El terreno de al lado ondula: se corta cada ~2 m a lo largo y a lo ancho para seguirlo, y casi no baja de la solera (ver junto).
       const nl = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / PASO));
       const corte = (f) => {

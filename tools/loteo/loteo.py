@@ -46,6 +46,7 @@ for r in lee('address', ['geometry', 'street', 'number']):
 SII = {(r['calle'], r['numero']): (r['clase'], min(2, r['pisos'])) for r in pq.read_table(f'{DE}/sii.parquet', columns=['calle', 'numero', 'clase', 'pisos']).to_pylist() if r['pisos'] <= 3} if os.path.exists(f'{DE}/sii.parquet') else {}
 # Pisos y cierro leídos en fotos (tools/loteo/fachadas.csv, por el punto de la dirección): mandan sobre el dato y sobre la regla.
 import csv
+COMERCIO = {(r['calle'], r['numero']) for r in pq.read_table(f'{DE}/comercio.parquet').to_pylist()} if os.path.exists(f'{DE}/comercio.parquet') else set()  # predios con destino comercio
 FOTO = {(r['x'], r['z']): r for r in csv.DictReader(open(f'{RAIZ}/tools/loteo/fachadas.csv', encoding='utf8'))}
 P = []
 for x, z, calle, num in D.values():
@@ -99,6 +100,9 @@ for s in buenos:
     if len(l) > 3 and l.count(m := max(set(l), key=l.count)) >= 0.7 * len(l): s['est'] = m
 for s in buenos:
     if 'est' in s: s['sii'] = (s['est'], s['sii'][1]); estimados += 1
+# Local a la calle: visto en foto, o el SII lo registra como comercio y tiene otros dos a menos de 60 m (la regla de src/frentes_local.js). Una foto manda.
+com = [s for s in buenos if s['foto'].get('local') or (s['calle'], s['num']) in COMERCIO]; AL = STRtree([Point(s['x'], s['z']) for s in com])
+for s in com: s['local'] = bool(s['foto'].get('local')) or (not s['foto'] and len(AL.query(Point(s['x'], s['z']), predicate='dwithin', distance=60)) > 2)
 buenos = [s for s in buenos if s['en']]; AS = STRtree([s['p'] for s in buenos]); centros = STRtree([Point(s['x'] + s['n'][0] * 4, s['z'] + s['n'][1] * 4) for s in buenos])
 # Una huella se queda si es de un solo sitio; la que abarca varios se cambia por las casas de esos sitios. Las de OSM no se tocan.
 fuera = set(); dist = []; fundidas = 0
@@ -118,7 +122,7 @@ for s in buenos:
     if sum(cajas[i].intersection(s['p']).area for i in AB.query(s['p']) if i not in fuera) > 0.15 * s['p'].area: llenos += 1; continue  # ya tiene su casa
     en = any(cajas[i].intersects(s['p']) for i in AB.query(s['p']) if i in fuera); u = lambda k: azar(s['x'], s['z'], k)
     if not en and u(1) > 0.9: continue  # sin huella alguna: casi siempre es una casa que faltaba
-    w, f = s['a'] + s['b'], s['f'] - FRENTE; cierro = s['foto'].get('cierro'); ret = 0 if cierro == 'ninguno' or (not cierro and u(2) < 0.1) else 3 if f > 14 else 2.6 if f > 10 else 1.6  # antejardín: en las fotos, solo una de cada diez casas llega a la línea
+    w, f = s['a'] + s['b'], s['f'] - FRENTE; cierro = 'ninguno' if s.get('local') else s['foto'].get('cierro'); ret = 0 if cierro == 'ninguno' or (not cierro and u(2) < 0.1) else 3 if f > 14 else 2.6 if f > 10 else 1.6  # antejardín: en las fotos, solo una de cada diez casas llega a la línea
     fc = min(f - ret, 5.4 + 1.8 * u(3)); R = [(-s['a'], s['b'], ret, ret + fc, int(s['foto'].get('pisos') or 0) or s['sii'][1] or (2 if u(4) < 0.24 else 1))]; v = ret + fc
     if f - v > 3.2 and u(5) < 0.85:  # ampliación hacia el patio, a un lado o de lado a lado
         q = w * (1 if u(6) < 0.3 else 0.5 + 0.25 * u(7)); lado = u(8) < 0.5; g = min(f - v, 3 + 4.5 * u(9)); R.append((-s['a'] if lado else s['b'] - q, -s['a'] + q if lado else s['b'], v, v + g, 1)); v += g
@@ -126,8 +130,9 @@ for s in buenos:
     (nx, nz), (tx, tz) = s['n'], s['t']
     for q, (a, b, v0, v1, pisos) in enumerate(R):
         um, vm = (a + b) / 2, (v0 + v1) / 2 + FRENTE; x, z = s['x'] + tx * um + nx * vm, s['z'] + tz * um + nz * vm
-        casas.append((x, z, b - a - 0.04, v1 - v0 - 0.04, math.atan2(tz, tx) % math.pi, pisos, s['sii'][0] + 32 * (pisos if s['sii'][1] or s['foto'].get('pisos') else 0))); s.setdefault('casa', casas[-1])
-print('sitios con dato del SII', sum(s['sii'] != (0, 0) and 'est' not in s for s in buenos), 'y por sus vecinos', estimados, 'de', len(buenos)); print('sitios que ya tenían casa', llenos, 'casas y ampliaciones nuevas', len(casas))
+        r = math.atan2(tz, tx) % math.pi; clase = 16 + (2 if nx * math.sin(r) - nz * math.cos(r) > 0 else 3) if s.get('local') and not q else s['sii'][0]  # la cara que da a la calle
+        casas.append((x, z, b - a - 0.04, v1 - v0 - 0.04, r, pisos, clase + 32 * (pisos if s['sii'][1] or s['foto'].get('pisos') else 0))); s.setdefault('casa', casas[-1])
+print('locales a la calle', sum(bool(s.get('local')) for s in buenos), 'vistos en foto', sum(bool(s['foto'].get('local')) for s in buenos)); print('sitios con dato del SII', sum(s['sii'] != (0, 0) and 'est' not in s for s in buenos), 'y por sus vecinos', estimados, 'de', len(buenos)); print('sitios que ya tenían casa', llenos, 'casas y ampliaciones nuevas', len(casas))
 os.makedirs(f'{RAIZ}/data/loteo', exist_ok=True); hechas = []
 for k in claves:
     i, j = map(int, k.split('_')); C = [c for c in casas if int(c[0] // Z) == i and int(c[1] // Z) == j]; F = sorted((B[n][7], B[n][8]) for n in fuera if B[n][0] == k)
@@ -135,5 +140,5 @@ for k in claves:
     b = struct.pack('<II', len(F), len(C)) + b''.join(struct.pack('<HH', *f) for f in F) + b''.join(struct.pack('<HHBBHBB', min(65535, round((x - i * Z) * 16)), min(65535, round((z - j * Z) * 16)), min(255, round(L * 10)), min(255, round(H * 10)), round(r / math.pi * 65536) % 65536, p, k) for x, z, L, H, r, p, k in C)
     g = gzip.compress(b, 9, mtime=0); open(f'{RAIZ}/data/loteo/{k}.bin', 'wb').write(g); hechas.append(k); print(k, 'salen', len(F), 'entran', len(C), 'bytes', len(g))
 json.dump(hechas, open(f'{RAIZ}/data/loteo/indice.json', 'w'))
-if os.environ.get('VER'): json.dump([{k: s[k] for k in ('x', 'z', 'n', 't', 'a', 'b', 'f', 'calle', 'num', 'sii', 'casa')} for s in buenos if 'casa' in s], open(os.environ['VER'] + '.sitios', 'w'))
+if os.environ.get('VER'): json.dump([{k: s[k] for k in ('x', 'z', 'n', 't', 'a', 'b', 'f', 'calle', 'num', 'sii', 'casa', 'd')} | {'local': bool(s.get('local'))} for s in buenos if 'casa' in s], open(os.environ['VER'] + '.sitios', 'w'))
 if os.environ.get('VER'): json.dump([[b[1], b[2], b[3], b[4], b[5], 1] for i, b in enumerate(B) if i not in fuera] + [[*c[:5], 0] for c in casas], open(os.environ['VER'], 'w'))

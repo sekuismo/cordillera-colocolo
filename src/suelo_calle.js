@@ -26,6 +26,9 @@ const suerte = (x, z, nx, nz) => {
   let h = Math.imul(Math.floor(x / 60), 19349663) ^ Math.imul(Math.floor(z / 60), 73856093) ^ Math.imul(Math.round(Math.atan2(nz, nx) / Math.PI * 4 + 8) % 8, 50331653);
   h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h = Math.imul(h ^ (h >>> 12), 0x297a2d39); return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 };
+// Vereda entera de adocreto, vista en foto (Mapillary): la del colegio del modo historia, solo por su lado de la calle. x, z del centro y radio.
+const ADOCRETO = [[12115, 50570, 72]];
+export const conAdocreto = ([x, z, nx, nz]) => ADOCRETO.some(([a, b, r]) => Math.hypot(a - x, b - z) < r && (a - x) * nx + (b - z) * nz > 0);
 // a: primer corte del tramo, [x, z, nx, nz, ...]. Solo para las franjas que eran de tierra.
 export function tipoFranja([x, z, nx, nz]) {
   const Z = zona(x, z), h = suerte(x, z, nx, nz);

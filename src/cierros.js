@@ -9,7 +9,7 @@ import { SECTOR } from './casas_fichas.js';
 import { menosDe } from './dist.js';
 
 export const MODULO = 2.6, RETIRO = 2.6; // m: módulo entre pilares; de la calzada a la línea de propiedad, pasada la berma (carve.js). Con veredas, mover() la lleva al fondo
-const UNE = 14, PUNTA = 1.6, LIBRE = 0.7, FONDO = 15, LEJOS = 26; // m: hueco entre casas que se cierra; vuelta en la punta; antejardín mínimo y máximo; máximo si el cierro se vio en foto
+const UNE = 14, PUNTA = 1.6, LIBRE = 0.7, FONDO = 15, LEJOS = 26, ANTEJARDIN = 2.7; // m: hueco entre casas que se cierra; vuelta en la punta; antejardín mínimo y máximo; máximo si el cierro se vio en foto
 // Dibujo de cada paño (props.js, TYPE 8): va en la parte entera de la semilla.
 const REJA = 0, MURO = 1, TABLA = 2, PORTON_REJA = 3, PORTON_PLANCHA = 4, PORTON_TABLA = 5, MURO_REJA = 6, ALAMBRE = 7, SETO = 8, PIRCA = 9;
 const ESTILO = { reja: REJA, pandereta: MURO, muro: MURO, muro_reja: MURO_REJA, madera: TABLA, alambre: ALAMBRE, seto: SETO, pirca: PIRCA }; // relevados a mano (pueblos.js), vistos en foto y zonas rurales
@@ -44,7 +44,7 @@ function mezcla(x, z, u) {
 // edificio. todas: las casas de la zona, de a siete números, como las junta props.js.
 // ox, oz: centro original de la huella, con el que se sortea y se busca su cierro (la casa puede haberse corrido, ver corre.js).
 export function anotar(lotes, calles, x, z, rot, L, W, cierre, tapa, todas, ox = x, oz = z) {
-  if (anota(lotes, calles, x, z, rot, L, W, cierre, tapa, FONDO, ox, oz) || !todas || !cierre || cierre === 'ninguno' || cierroVisto(ox, oz) !== cierre) return;
+  if (anota(lotes, calles, x, z, rot, L, W, cierre, tapa, FONDO, ox, oz) || !todas || cierre === 'ninguno' || (enSector(x, z) ? tapa : !cierre || cierroVisto(ox, oz) !== cierre)) return; // en el sector de la historia, toda casa: sus bermas pasan de 15 m
   const solo = new Map(); if (!anota(solo, calles, x, z, rot, L, W, cierre, tapa, LEJOS, ox, oz)) return;
   let m = null; for (const g of solo.values()) if (!m || g.casas[0].hueco < m.casas[0].hueco) m = g;
   for (const [k, g] of solo) {
@@ -82,7 +82,7 @@ function anota(lotes, calles, x, z, rot, L, W, cierre, tapa, FONDO, cx, cz) {
 export function cuadra({ t, lado, casas }, calles, pon) {
   casas.sort((p, q) => p.a - q.a); let mirado = false; const pone = pon; pon = (...a) => pone(...a, mirado); // mirado: el cierro de esa casa se vio en foto
   const n = Math.max(1, Math.round(t.len / MODULO)), M = t.len / n, d = lado * (t.hw + RETIRO), giro = Math.atan2(-t.tz, t.tx);
-  const X = (u, w = 0) => t.x0 + t.tx * u - t.tz * (d + lado * w), Z = (u, w = 0) => t.z0 + t.tz * u + t.tx * (d + lado * w);
+  const X0 = (u, w = 0) => t.x0 + t.tx * u - t.tz * (d + lado * w), Z0 = (u, w = 0) => t.z0 + t.tz * u + t.tx * (d + lado * w);
   const cruces = calles.cruces(t, d, 1.0), corta = (x, z) => { // ¿cae sobre otra calle? Sin closures por cruce: se pregunta tres veces por módulo
     for (let k = 0; k < cruces.length; k++) {
       const q = cruces[k], px = x - q.x0, pz = z - q.z0, e = Math.max(0, Math.min(q.len, px * q.tx + pz * q.tz)), dx = px - q.tx * e, dz = pz - q.tz * e, r = q.hw + 1.0;
@@ -101,7 +101,7 @@ export function cuadra({ t, lado, casas }, calles, pon) {
       else if (h.b < u) { if (!antes || h.b > antes.b) antes = h; }
       else if (!luego || h.a < luego.a) luego = h;
     }
-    if (tapado || (cruces.length && (corta(X(u), Z(u)) || corta(X(i * M), Z(i * M)) || corta(X((i + 1) * M), Z((i + 1) * M))))) continue;
+    if (tapado || (cruces.length && (corta(X0(u), Z0(u)) || corta(X0(i * M), Z0(i * M)) || corta(X0((i + 1) * M), Z0((i + 1) * M))))) continue;
     if (!mejor) {
       const p = antes ? u - antes.b : Infinity, q = luego ? luego.a - u : Infinity;
       if (p + q > UNE && Math.min(p, q) > PUNTA) continue;
@@ -110,10 +110,14 @@ export function cuadra({ t, lado, casas }, calles, pon) {
     }
     dueno[i] = mejor;
   }
+  // En el sector de la historia la reja va en la línea de la propiedad, a un antejardín de la casa: lo que sobra hasta la calzada es berma.
+  // Entre vecinos que casi calzan, la misma línea.
+  let antesW = 0; const atras = (h) => { if (!enSector(t.x0, t.z0) || h.tapa) return 0; const w = Math.max(0, h.hueco - ANTEJARDIN); return (antesW = Math.abs(w - antesW) < 1.4 && antesW < h.hueco - 0.9 ? antesW : w); };
   const deCuadra = azar(Math.round(t.x0 / 90), Math.round(t.z0 / 90), 41); // en una misma población los cierros se parecen
   for (let i = 0; i < n;) {
-    const h = dueno[i]; if (!h) { i++; continue; } mirado = !!cierroVisto(h.x / 4, h.z / 4);
+    const h = dueno[i]; if (!h) { i++; continue; } mirado = !!cierroVisto(h.x / 4, h.z / 4); const w = (h.w = atras(h)), X = (u) => X0(u, w), Z = (u) => Z0(u, w);
     let j = i; while (j < n && dueno[j] === h) j++;
+    if (enSector(t.x0, t.z0) && j - i === 1 && !dueno[i - 1] && !dueno[j]) { i = j; continue; } // un paño suelto en una esquina no cierra nada
     const r = (k) => azar(h.x, h.z, k), e = r(42) < 0.55 ? deCuadra : r(43), m = j - i, aqui = enSector(t.x0, t.z0);
     const estilo = ESTILO[h.cierre] ?? (h.tapa ? MURO : mezcla(t.x0, t.z0, e));
     let visto = h.cierre && h.cierre !== 'seto' && tonoCierro(h.x / 4, h.z / 4);
@@ -156,7 +160,7 @@ export function jardin({ t, lado, casas }, portones, planta) {
       if (r(k0) >= (clase === 5 ? EN_FRANJA : h.tapa || h.cierre === 'ninguno' || h.hueco < 1.7 ? 0 : JARDIN)) continue;
       for (let i = 0, n = 1 + Math.floor(r(k0 + 1) * 3); i < n; i++) {
         const s = r(k0 + 3 + i * 2); let u, m = 0; do u = a + (b - a) * (0.06 + 0.88 * r(k0 + 2 + i * 2 + m * 100)); while (portones.some((p) => Math.abs(p - u) < 1.5) && ++m < 5); if (m > 4) continue; // ni ante el portón ni ante la puerta: busca otro lugar del frente
-        pone(u, clase === 4 ? t.hw + RETIRO : t.hw + 0.7, clase === 4 ? 1.3 + 1.7 * s : 0.5 + 1.1 * s * s, clase + s * 0.999);
+        pone(u, clase === 4 ? t.hw + RETIRO + (h.w || 0) : t.hw + 0.7, clase === 4 ? 1.3 + 1.7 * s : 0.5 + 1.1 * s * s, clase + s * 0.999);
       }
     }
   }
