@@ -1,6 +1,6 @@
 // Lugares del modo historia y el Costanera Center, con el mismo formato que hitos_fichas.js. La planta es de OpenStreetMap; las formas,
 // alturas y colores son supuestos, salvo las alturas del Costanera Center, que vienen en el mapa.
-import { C, VIDRIO, FRANJAS, LAMAS, CELOSIA, marco, pared, simplifica, centroDe } from './hitos_formas.js';
+import { C, VENTANAS, VIDRIO, FRANJAS, LAMAS, CELOSIA, marco, pared, simplifica, centroDe } from './hitos_formas.js';
 
 const TAU = Math.PI * 2;
 // Un muro como marco: u a lo largo desde la mitad de a-b, v hacia afuera (el lado contrario a `centro`).
@@ -139,6 +139,82 @@ export const HISTORIA = {
         for (const e of [-1.5, 1.5]) O.vara(F.p3(g * m, y, e), F.p3(g * m, 2.1, e), 0.05, C.blanco); O.vara(F.p3(g * m, 2.1, -1.5), F.p3(g * m, 2.1, 1.5), 0.05, C.blanco);
         const pie = F.p(g * (m + 0.5), 0); O.vara(F.p3(g * (m + 0.5), 0, 0), F.p3(g * (m + 0.5), 3.2, 0), 0.08, C.celeste); O.solidos.push({ c: pie, r: 0.12, y: 3.2 }); O.vara(F.p3(g * (m + 0.5), 3.2, 0), F.p3(g * (m - 0.6), 3.3, 0), 0.06, C.celeste);
         O.quad(F.p3(g * (m - 0.6), 2.9, -0.9), F.p3(g * (m - 0.6), 2.9, 0.9), F.p3(g * (m - 0.6), 3.95, 0.9), F.p3(g * (m - 0.6), 3.95, -0.9), C.blanco);
+      }
+    },
+  },
+  // Gran Avenida 5986, frente a la boca oriente de Ciudad del Niño: locales abajo y cuatro pisos de departamentos (SII: 1993, 63 roles). La fachada
+  // está medida en seis panorámicas de Mapillary de 2025 (±1 m) y los letreros son los que se leen ahí y en fotos de 2024. El cuerpo de atrás
+  // asoma en las fotos, pero su fondo es supuesto, para que calcen los metros del SII. El dibujo del grafiti del portón es propio.
+  ga5986: {
+    n: 'Gran Avenida 5986', nota: 'departamentos y locales', dudoso: true,
+    *forma(O, d, s) {
+      const F = marco(d.o, 270), w = F.W / 2, v = F.D / 2, B = marco(d.p.ga5986_f, 270), crema = [0.45, 0.39, 0.265], rojo = [0.19, 0.036, 0.025], granate = [0.075, 0.011, 0.011], tabla = [0.095, 0.017, 0.014], cristal = [0.075, 0.088, 0.10], marcoV = [0.42, 0.42, 0.40], zinc = [0.25, 0.27, 0.28], hondo = [0.018, 0.017, 0.016], tubo = [0.42, 0.50, 0.53], Y = 13.1;
+      const U = (u) => u - w; // u desde la esquina norte, como se midió en las fotos
+      const pano = (a, b, y0, y1, q, col, o) => O.quad(F.p3(U(a), y0, v + q), F.p3(U(b), y0, v + q), F.p3(U(b), y1, v + q), F.p3(U(a), y1, v + q), col, o);
+      const bloque = (a, b, y0, y1, q, r, col) => O.caja(F, U(a), U(b), v + q, v + r, y0, y1, col, { solido: false });
+      O.prisma(d.o, 0, Y, crema, { techo: zinc }); O.prisma(d.p.ga5986_f, 0, Y, crema, { est: VENTANAS, H: 2.45, techo: zinc });
+      O.aguas(F, -w, w, -v, v, Y, 1.2, zinc, { muro: crema, alero: 0.35 }); O.aguas(B, -B.W / 2, B.W / 2, -B.D / 2, B.D / 2, Y, 1.5, zinc, { muro: crema, alero: 0.35 }); O.faja(d.o, Y - 0.35, Y + 0.02, 0.36, rojo);
+      yield;
+      // tres frontones con el arco crema adentro
+      for (const [a, b, h] of [[4.9, 8.3, 1.9], [12.2, 16.55, 2.5], [16.55, 20.9, 2.5]]) {
+        const m = (a + b) / 2, q = 0.95, r = (b - a) / 2 - 0.55, n = s ? 4 : 10, G = { p: (x, z) => F.p(U(x), z), p3: (x, y, z) => F.p3(U(x), y, z) };
+        O.aguas(G, a, b, v - 3, v + q, Y, h, rojo, { eje: 'v', muro: rojo, alero: 0.12 });
+        for (let i = 0; i < n; i++) { const f = (t) => { const e = (t / n) * Math.PI; return F.p3(U(m) - Math.cos(e) * r, Y - 0.25 + Math.sin(e) * h * 0.62, v + q + 0.03); }; O.tri(F.p3(U(m), Y - 0.25, v + q + 0.03), f(i), f(i + 1), crema); }
+        bloque(a, b, Y - 0.25, Y + 0.02, 0, q, rojo);
+      }
+      // balcones: losa y antepecho rojos, baranda en cruz; atrás, ventanal
+      for (const [a, b, medio] of [[4.9, 8.3, 0], [12.7, 20.2, 1]]) for (let k = 0; k < 4; k++) {
+        const y = 3.55 + 2.45 * k; // el primero va sin balcón
+        if (medio) { pano(a + 0.3, a + 2.7, y + 0.4, y + 2, 0.03, cristal); pano(a + 2.9, a + 4.5, y + 0.2, y + 1.3, 0.05, tabla); pano(a + 2.9, a + 4.5, y + 1.3, y + 2, 0.03, cristal); pano(b - 2.8, b - 0.2, y + 0.4, y + 2, 0.03, cristal); }
+        else pano(a + 0.3, b - 0.3, y + 0.4, y + 2, 0.03, cristal);
+        if (!s) for (const u of medio ? [a + 0.3, a + 1.5, a + 2.7, b - 2.8, b - 1.5, b - 0.2] : [a + 0.3, (a + b) / 2, b - 0.3]) O.vara(F.p3(U(u), y + 0.4, v + 0.05), F.p3(U(u), y + 2, v + 0.05), 0.035, marcoV);
+        if (!k) continue;
+        bloque(a, b, y - 0.45, y + 0.1, 0, 0.95, rojo);
+        if (s) continue;
+        const tramos = medio ? [[a, a + 2.8], [b - 2.9, b]] : [[a, b]];
+        for (const [e, f] of tramos) { for (const h of [0.25, 0.95]) O.vara(F.p3(U(e), y + h, v + 0.9), F.p3(U(f), y + h, v + 0.9), 0.035, rojo); const n = Math.round((f - e) / 0.95), t = (f - e) / n; for (let i = 0; i < n; i++) { const p = e + t * i; O.vara(F.p3(U(p), y + 0.1, v + 0.9), F.p3(U(p), y + 0.95, v + 0.9), 0.03, rojo); O.vara(F.p3(U(p), y + 0.25, v + 0.9), F.p3(U(p + t), y + 0.95, v + 0.9), 0.022, rojo); O.vara(F.p3(U(p), y + 0.95, v + 0.9), F.p3(U(p + t), y + 0.25, v + 0.9), 0.022, rojo); } }
+        if (medio) bloque(a + 2.9, a + 4.5, y + 0.1, y + 1.15, 0.8, 0.9, tabla);
+        for (const u of [a + 0.04, b - 0.04]) O.vara(F.p3(U(u), y + 0.1, v + 0.9), F.p3(U(u), y + 2, v + 0.9), 0.04, rojo);
+      }
+      yield;
+      // ventanas de los paños crema, con la celosía de tabla roja del medio
+      for (let k = 0; k < 4; k++) { const y = 4.15 + 2.45 * k;
+        for (const [a, b] of [[2.6, 3.8], [21.1, 21.8], [22.3, 23.6]]) { pano(a - 0.06, b + 0.06, y - 0.06, y + 1.16, 0.02, marcoV); pano(a, b, y, y + 1.1, 0.04, cristal); if (b - a > 1 && !s) O.vara(F.p3(U((a + b) / 2), y, v + 0.06), F.p3(U((a + b) / 2), y + 1.1, v + 0.06), 0.03, marcoV); }
+        pano(9.5, 10.75, y - 0.1, y + 1.2, 0.02, marcoV); pano(9.56, 10.7, y - 0.04, y + 1.14, 0.04, cristal); pano(10.85, 12.15, y + 0.55, y + 1.14, 0.04, cristal); pano(10.85, 12.15, y - 0.1, y + 0.55, 0.05, tabla);
+        const N = (e, a, b, c) => O.quad(F.p3(e, y, a), F.p3(e, y, b), F.p3(e, y + 1.1, b), F.p3(e, y + 1.1, a), c); N(-w - 0.03, -0.9, 0, cristal); if (!s) N(-w - 0.03, -2.3, -2, cristal); // el costado norte
+      }
+      { // el cuerpo con ventanales y frontón que sale atrás, por el norte
+        const a = -B.W / 2 - 1, y1 = Y - 0.6, z = B.D / 2 - 0.2; O.caja(B, a, -B.W / 2, z - 3, z, 3.2, y1, rojo, { solido: false }); O.aguas(B, a, -B.W / 2 + 1, z - 3, z, y1, 1.6, rojo, { muro: rojo, alero: 0.1 });
+        for (let k = 0; k < 4; k++) { const y = 4.1 + 2.3 * k; O.quad(B.p3(a - 0.03, y, z - 2.8), B.p3(a - 0.03, y, z - 0.2), B.p3(a - 0.03, y + 1.4, z - 0.2), B.p3(a - 0.03, y + 1.4, z - 2.8), cristal); }
+      }
+      { const q = d.p.ga5986_t; O.prisma(q, 0, 3.6, [0.10, 0.105, 0.11], { techo: zinc }); O.faja(q, 3.1, 3.7, 0.12, [0.055, 0.058, 0.062]); const T = marco(q, 190); O.quad(T.p3(-T.W / 2 + 1, 0.1, T.D / 2 + 0.03), T.p3(T.W / 2 - 1.5, 0.1, T.D / 2 + 0.03), T.p3(T.W / 2 - 1.5, 2.7, T.D / 2 + 0.03), T.p3(-T.W / 2 + 1, 2.7, T.D / 2 + 0.03), cristal); } // la tienda de la Shell, de OpenStreetMap: baja y gris en las fotos; el ventanal es supuesto
+      for (const u of [4.8, 8.4, 20.95]) O.vara(F.p3(U(u), 0.2, v + 0.09), F.p3(U(u), Y, v + 0.09), 0.06, tubo, 4); // bajadas de agua
+      yield;
+      // primer piso: zócalo granate, locales abiertos y el portón
+      pano(0, 25.1, -0.6, 2.75, 0.02, granate); O.quad(F.p3(-w - 0.02, -0.6, -v), F.p3(-w - 0.02, -0.6, v), F.p3(-w - 0.02, 2.75, v), F.p3(-w - 0.02, 2.75, -v), granate);
+      for (const [a, b] of [[0.35, 3.7], [4.95, 7.9], [9.3, 12], [12.5, 15.3], [15.8, 17.7], [18, 20]]) { const g = O.suelo(...F.p(U((a + b) / 2), v + 0.3)); pano(a, b, g, 2.5, 0.04, hondo, { luz: 0.06 }); if (!s) for (const u of [a, (a + b) / 2, b]) O.vara(F.p3(U(u), g, v + 0.07), F.p3(U(u), 2.5, v + 0.07), 0.04, [0.20, 0.16, 0.11]); }
+      pano(21.2, 24.9, -0.2, 2.5, 0.05, [0.085, 0.02, 0.017]);
+      const toldo = (a, b, col) => { O.quad(F.p3(U(a), 2.35, v + 1.25), F.p3(U(b), 2.35, v + 1.25), F.p3(U(b), 2.85, v + 0.06), F.p3(U(a), 2.85, v + 0.06), col); pano(a, b, 2.02, 2.36, 1.25, col); };
+      const loc = [0.40, 0.012, 0.022]; toldo(0.1, 3.9, loc); toldo(4.6, 7.9, loc); toldo(12.2, 15.4, [0.02, 0.035, 0.11]); toldo(15.7, 20.1, loc);
+      pano(0.1, 1.7, 3.2, 4.9, 0.14, loc); pano(5.1, 7.9, 3.15, 3.85, 0.1, loc); pano(9.1, 12.1, 2.62, 3, 0.1, [0.24, 0.075, 0.055]); pano(13.3, 14.5, 3.05, 3.95, 0.12, [0.60, 0.60, 0.52]); pano(14.9, 18, 3, 3.95, 0.12, [0.17, 0.062, 0.026]); pano(18.05, 18.8, 3, 3.95, 0.12, [0.45, 0.28, 0.04]); pano(18.85, 20, 3, 3.95, 0.12, [0.55, 0.44, 0.03]);
+      if (s) return;
+      const T = (t, u, y, q, h, col, ancho) => O.texto(F, t, U(u), y, v + q, h, col, ancho, 0.2), azul = [0.03, 0.12, 0.30], letraRoja = [0.62, 0.10, 0.05];
+      T('COCA-COLA', 0.9, 4.2, 0.17, 0.26, C.blanco, 1.2); T('MINIMARKET', 0.9, 3.58, 0.17, 0.1, C.blanco, 1.2); T('ESQUINA DE MARCE', 0.9, 3.36, 0.17, 0.15, C.blanco, 1.4); T('ESQUINA DE MARCE', 2, 2.1, 1.28, 0.18, C.blanco, 2.6); T('ESQUINA DE MARCE', 6.25, 2.1, 1.28, 0.18, C.blanco, 2.6); T('CONFITERIA HELADERIA', 6.5, 3.4, 0.13, 0.2, C.blanco, 2.2);
+      T('SALON', 9.95, 2.69, 0.13, 0.24, [0.52, 0.40, 0.33], 1); T('FRANCISCO', 11.3, 2.69, 0.13, 0.24, [0.52, 0.40, 0.33], 1.35); T('CASA', 14.05, 3.6, 0.15, 0.18, azul, 0.7); T('ABERTURA', 14.05, 3.35, 0.15, 0.18, azul, 0.8); O.vara(F.p3(U(13.52), 3.25, v + 0.15), F.p3(U(13.52), 3.75, v + 0.15), 0.035, azul); O.vara(F.p3(U(13.52), 3.66, v + 0.15), F.p3(U(13.52), 3.84, v + 0.15), 0.09, azul, 5);
+      T('CHAPAS LLAVES', 13.8, 2.08, 1.28, 0.23, C.blanco, 3); T('LIBRERIA JUGUETERIA', 16.45, 3.65, 0.15, 0.2, letraRoja, 2.8); T('M & S', 16.45, 3.33, 0.15, 0.26, letraRoja, 1); T('REGALOS', 16.45, 3.08, 0.15, 0.15, letraRoja, 1); T('RHEIN', 19.42, 3.22, 0.15, 0.22, C.negro, 0.95); T('LIBRERIA', 17.9, 2.08, 1.28, 0.23, C.blanco, 2);
+      yield;
+      for (const [u, y] of [[8.75, 3.75], [10.3, 4.02], [12.3, 3.75], [3.95, 5.1]]) { bloque(u - 0.38, u + 0.38, y - 0.28, y + 0.28, 0.06, 0.4, [0.48, 0.48, 0.46]); O.quad(F.p3(U(u - 0.28), y - 0.22, v + 0.41), F.p3(U(u + 0.14), y - 0.22, v + 0.41), F.p3(U(u + 0.14), y + 0.22, v + 0.41), F.p3(U(u - 0.28), y + 0.22, v + 0.41), [0.12, 0.12, 0.12]); } // equipos de aire
+      const raya = (p, col) => { for (let i = 1; i < p.length; i++) O.vara(F.p3(U(p[i - 1][0]), p[i - 1][1], v + 0.07), F.p3(U(p[i][0]), p[i][1], v + 0.07), 0.022, col, 3); }; // rayados
+      const firma = (u, y, an, al, n) => { const p = []; for (let i = 0; i <= n * 8; i++) { const t = i / 8, e = t * Math.PI * 2; p.push([u + (an * t) / n + Math.sin(e) * an * 0.09, y + al * (0.5 - 0.42 * Math.cos(e) * (0.75 + 0.25 * Math.sin(t * 2.3)))]); } raya(p, [0.42, 0.42, 0.40]); };
+      firma(21.5, 0.6, 3, 1.35, 6); firma(22.2, 1.75, 1.6, 0.5, 5); firma(8.05, 0.6, 1, 1, 2); firma(12.05, 0.5, 0.35, 0.7, 2); firma(20.1, 0.5, 0.7, 0.9, 2);
+      baranda(O, d, [13303.5, 50977.9], -2.4, 10, 31, FIERRO_VERDE);
+      { // un puesto de ropa con lonas azules, junto a la esquina: está en las fotos de 2024 y 2025; hay más, que aquí no caben
+        const a = -4, b = -0.5, g = O.suelo(...F.p(U(-2.2), v + 1.2)), L = (x, y, z) => F.p3(U(x), g + y, v + z), lona = [0.02, 0.10, 0.42], K = [0.5, 2.1];
+        O.solidos.push({ p: F.rect(U(a), U(b), v + K[0], v + K[1]), hoyos: [], y: g + 2.3 }); O.quad(L(a - 0.1, 2.3, K[1] + 0.3), L(b + 0.1, 2.3, K[1] + 0.3), L(b + 0.1, 2.45, K[0] - 0.1), L(a - 0.1, 2.45, K[0] - 0.1), lona);
+        O.quad(L(a, 0.2, K[1]), L(-2.4, 0.2, K[1]), L(-2.4, 1.3, K[1]), L(a, 1.3, K[1]), [0.42, 0.02, 0.025]); O.quad(L(a, 1.3, K[1]), L(-2.4, 1.3, K[1]), L(-2.4, 2.3, K[1]), L(a, 2.3, K[1]), [0.03, 0.17, 0.42]);
+        O.quad(L(-2.4, 1, K[1] + 0.1), L(b, 0.95, K[1] + 0.15), L(b + 0.1, 2.3, K[1] + 0.3), L(-2.4, 2.3, K[1] + 0.3), lona);
+        for (const e of [a, b]) O.quad(L(e, 0.7, K[0]), L(e, 0.7, K[1]), L(e, 2.4, K[1]), L(e, 2.4, K[0]), lona); O.quad(L(a, 0.2, K[0]), L(b, 0.2, K[0]), L(b, 2.4, K[0]), L(a, 2.4, K[0]), lona);
+        [[-2.2, [0.45, 0.45, 0.42]], [-1.85, [0.05, 0.05, 0.06]], [-1.5, [0.42, 0.03, 0.05]], [-1.15, [0.12, 0.30, 0.28]], [-0.8, [0.50, 0.42, 0.12]]].forEach(([u, col]) => O.quad(L(u, 0.4, K[1] - 0.05), L(u + 0.3, 0.4, K[1] - 0.05), L(u + 0.3, 1, K[1] - 0.05), L(u, 1, K[1] - 0.05), col));
       }
     },
   },

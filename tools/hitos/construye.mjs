@@ -62,6 +62,7 @@ export const SEL = {
   bocanino: { o: 'nino_o', mas: ['nino_asc', 'nino_p'], p: ['nino_o', 'nino_asc', 'nino_p'] },
   bocaovalle: { o: 'ova_o', mas: ['ova_p', 'ova_asc'], p: ['ova_o', 'ova_p', 'ova_asc'] },
   metrovalledor: { o: 'valledor' },
+  ga5986: { o: 'ga5986', mas: ['ga5986_f', 'ga5986_t'], p: ['ga5986_f', 'ga5986_t'] },
   ochagavia: { o: 'och_placa', mas: ['och_t1', 'och_t2'], p: ['och_t1', 'och_t2'] },
   costanera: { o: 'cc_mall', mas: ['cc_torre', 'cc_t4', 'cc_t3', 'cc_t1'], p: ['cc_torre', 'cc_t4', 'cc_t3', 'cc_t1', 'cc_p30', 'cc_p36', 'cc_p41'] },
 };
