@@ -331,6 +331,7 @@ export class Transito {
       if (sacar) { if (g.quieto > 45 && g.v < 0.2) { this.stats.sacados++; this.alSacar?.(g); } const i = L.indexOf(g); L[i] = L[L.length - 1]; L.pop(); G[n] = G[G.length - 1]; G.pop(); }
     }
     this.repone(dt, cx, cz);
+    this.todos = R.propios.length ? G.concat(R.propios) : G; // propios: la micro de la historia, que maneja otro (src/historia_cosas.js)
     for (let n = 0; n < G.length; n++) this.avanza(G[n], dt, J, punto);
     this.bocinazo -= dt;
     this.peatonesPaso(dt, cx, cz);
@@ -339,7 +340,7 @@ export class Transito {
 
   avanza(g, dt, J, punto) {
     if (dt <= 0) return;
-    const R = this.R, G = this.motor, k = K(g), t = R.t, nariz = g.l - k.eje; // del eje delantero a la punta
+    const R = this.R, G = this.motor, V = this.todos, k = K(g), t = R.t, nariz = g.l - k.eje; // del eje delantero a la punta
     let vmax = g.e.v * g.prisa, hueco = 80, motivo = 0; const resta = g.a.L - g.s;
     if (resta < 0) { vmax = 5.2 * (g.giro ? 1 : 1.5); }
     else if (g.giro && resta < 20) vmax = Math.min(vmax, 5.2 + resta * 0.35);
@@ -381,8 +382,8 @@ export class Transito {
     for (let d = 0.4; d <= mira; d += PASO) { this.punto(g, nariz + d, punto); P[np * 2] = punto.px + lx; P[np * 2 + 1] = punto.pz + lz; np++; }
     g.np = np; let visto = null;
     const R2 = mira + nariz + 14;
-    for (let i = 0; i < G.length; i++) {
-      const o = G[i]; if (o === g) continue; const ox = o.x - g.x, oz = o.z - g.z; if (ox > R2 || ox < -R2 || oz > R2 || oz < -R2) continue;
+    for (let i = 0; i < V.length; i++) {
+      const o = V[i]; if (o === g) continue; const ox = o.x - g.x, oz = o.z - g.z; if (ox > R2 || ox < -R2 || oz > R2 || oz < -R2) continue;
       if (ox * g.fx + oz * g.fz < -g.l) continue;
       if (g.quieto > 30 && o.quieto > 30 && g.n < o.n) continue; // trancados los dos hace rato: el más antiguo avanza hasta donde de verdad quepa (lo cuida el paso 5)
       const cos = o.fx * g.fx + o.fz * g.fz, lim = (g.a_ + o.a_ + (cos < -0.5 ? 0.05 : 0.22)) ** 2, m = Math.max(0, o.l - o.a_);
@@ -419,8 +420,8 @@ export class Transito {
       g.s += g.v * dt;
       if (!g.b && g.s > g.a.L) { g.s = g.a.L; g.v = 0; }
       this.pose(g, k);
-      for (let i = 0; i < G.length; i++) {
-        const o = G[i]; if (o === g) continue; const ox = o.x - g.x, oz = o.z - g.z, lim = g.l + o.l + 0.5; if (ox > lim || ox < -lim || oz > lim || oz < -lim) continue;
+      for (let i = 0; i < V.length; i++) {
+        const o = V[i]; if (o === g) continue; const ox = o.x - g.x, oz = o.z - g.z, lim = g.l + o.l + 0.5; if (ox > lim || ox < -lim || oz > lim || oz < -lim) continue;
         // se frena si queda pisando a otro, salvo que ya lo rozara y con este paso se aleje
         if (this.choca2(g, o, x0, z0, fx, fz)) { g.s = s0; g.px = px; g.pz = pz; g.rx = rx; g.rz = rz; g.x = x0; g.z = z0; g.fx = fx; g.fz = fz; g.lat = lat; if (fx * o.fx + fz * o.fz < -0.6) g.defrente = o.defrente = 3; /* de frente: los dos se arriman a su derecha */ else if (fx * o.fx + fz * o.fz > 0.6 && lat !== g.latq) g.fija = t + 1.5; /* dos lado a lado que vuelven a la misma línea: sigue derecho */ g.v = 0; g.ojos = o; g.topo = o; this.stats.retenidos++; break; }
       }
@@ -430,7 +431,7 @@ export class Transito {
     if (tapa && !tapa.paso && tapa.s < tapa.a.L && tapa.a.L - tapa.s < 16 && (g.paso || tapa.fx * g.fx + tapa.fz * g.fz < 0.6) && (g.espera > 1.5 || g.quieto > 6)) tapa.retro = 3;
     // y si ni así, el otro retrocede; o este, si el otro recién entró a su calle o hace poco no le cupo. Al que va adelante hacia el mismo lado no se le pide
     if (tapa && g.quieto > 40 && (tapa.fx * g.fx + tapa.fz * g.fz < 0.6 || (tapa.x - g.x) * g.fx + (tapa.z - g.z) * g.fz < 0) && (tapa.quieto > 40 || tapa.fx * g.fx + tapa.fz * g.fz < -0.7) && (g.n < tapa.n || tapa.s <= 2)) (tapa.s > 2 && t - tapa.noCabe > 20 ? tapa : tapa.fx * g.fx + tapa.fz * g.fz < 0.6 ? g : tapa).retro = 3;
-    if (g.topo && g.lat !== g.latq) this.acomoda(g, dt, G);
+    if (g.topo && g.lat !== g.latq) this.acomoda(g, dt, V);
     if (g.retro > 0 && g.v < 0.05 && g.s > 2) {
       const d = Math.min(g.retro, dt * 1.4), s1 = g.s, ax = g.px, az = g.pz, bx = g.rx, bz = g.rz, cx = g.x, cz = g.z, ux = g.fx, uz = g.fz, la = g.lat; g.sl = s1;
       g.s -= d; g.retro -= d; g.margen = Math.min(6, g.margen + d); g.rx -= g.fx * d; g.rz -= g.fz * d;
@@ -438,7 +439,7 @@ export class Transito {
       if (g.s > k.D) { const q = Math.min(1, (2 * d) / k.D), u = punto; u.k = 1; R._pto(g.a, g.s - k.D, u); g.rx += (u.px - g.fz * g.lat - g.rx) * q; g.rz += (u.pz + g.fx * g.lat - g.rz) * q; }
       this.pose(g, k);
       let topa = this.fuera(g.x, g.z) && !this.fuera(cx, cz); // retrocediendo tampoco se sale de la calzada
-      if (!topa) for (let i = 0; i < G.length; i++) { const o = G[i]; if (o === g || Math.abs(o.x - g.x) > 20 || Math.abs(o.z - g.z) > 20) continue; if (this.choca2(g, o, cx, cz, ux, uz) || (this.tocan(g, g.x, g.z, g.fx, g.fz, o, 0.15) && (g.x - o.x) ** 2 + (g.z - o.z) ** 2 < (cx - o.x) ** 2 + (cz - o.z) ** 2)) { topa = true; if (o.s < o.a.L && !o.paso && !(o.retro > 0)) o.retro = 2; break; } }
+      if (!topa) for (let i = 0; i < V.length; i++) { const o = V[i]; if (o === g || Math.abs(o.x - g.x) > 20 || Math.abs(o.z - g.z) > 20) continue; if (this.choca2(g, o, cx, cz, ux, uz) || (this.tocan(g, g.x, g.z, g.fx, g.fz, o, 0.15) && (g.x - o.x) ** 2 + (g.z - o.z) ** 2 < (cx - o.x) ** 2 + (cz - o.z) ** 2)) { topa = true; if (o.s < o.a.L && !o.paso && !(o.retro > 0)) o.retro = 2; break; } }
       if (topa) { g.noCabe = t; if (!g.ojos) { g.retro = 0; g.sinRetro = t + 5; } g.s = s1; // no cabe y adelante está libre: sigue, en vez de pedirse retroceder uno al otro para siempre
          g.px = ax; g.pz = az; g.rx = bx; g.rz = bz; g.x = cx; g.z = cz; g.fx = ux; g.fz = uz; g.lat = la; }
     } else if (g.v > 0.5) g.retro = 0;

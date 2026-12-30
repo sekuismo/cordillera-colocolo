@@ -14,7 +14,7 @@ const MAXP = 256, TX = 7, MAXI = 24000, ANCHO = NVP * 3 * 8; // personas, texele
 const VIEJA = [700, 124];
 const NIVEL = { hi: { cerca: 14, medio: 40, tope: 1.48, piso: 12000 }, lo: { cerca: 10, medio: 28, tope: 0.98, piso: 0 } };
 // Poses (las mismas cifras en el sombreador).
-export const P = { anda: 0, fono: 1, charla: 2, espera: 3, sentado: 4, brazos: 5, barre: 6, empuja: 7, baston: 8, perro: 9, manoD: 10, manoI: 11, bici: 12 };
+export const P = { anda: 0, fono: 1, charla: 2, espera: 3, sentado: 4, brazos: 5, barre: 6, empuja: 7, baston: 8, perro: 9, manoD: 10, manoI: 11, bici: 12, pedalea: 13 };
 
 // ---------- sombreadores ----------
 export const POSE_GLSL = /* glsl */ `
@@ -52,6 +52,7 @@ void hueso(int h, Cuerpo q, inout vec3 p, inout vec3 n) {
     vec3 tob = vec3(lado * (0.080 + 0.018 * q.quieto), 0.0, clamp(q.ciclo * (0.208 - fr + smoothstep(0.52, 1.0, fr)), -0.75, 0.75) - 0.01);
     if (q.pose == 4.0) tob = vec3(lado * 0.13, 0.0, 0.40);
     vec2 d2 = tob.xz - cad.xz; tob.y = max(0.07 + alza, cad.y - sqrt(max(0.0, 0.7040 - dot(d2, d2))));
+    if (q.pose == 13.0) { float g = q.f + float(k) * PI; tob = vec3(lado * 0.11, 0.36 + 0.165 * cos(g), 0.165 * sin(g) - 0.05); alza = tob.y; } // el pie va con el pedal
     float punta = q.pose == 4.0 ? 0.0 : clamp((tob.y - 0.07 - alza) / 0.13, 0.0, 0.8);
     vec3 d = tob - cad; float L = min(length(d), 0.839); vec3 e = d / max(0.01, length(d));
     float a = (0.1849 - 0.1681 + L * L) / (2.0 * max(0.05, L)); vec3 polo = normalize(vec3(0.0, 0.0, 1.0) - e * e.z);
@@ -80,6 +81,10 @@ void hueso(int h, Cuerpo q, inout vec3 p, inout vec3 n) {
     if (q.pose == 5.0) F = normalize(vec3(-lado * 0.93, k == 0 ? 0.08 : 0.20, k == 0 ? 0.36 : 0.30));
     U = ry(U, -q.giro * 2.3); F = ry(F, -q.giro * 2.3);
     vec3 hom = pechoEn(q, S0 + vec3(lado * max(-0.01, q.grueso * 0.5), 0.0, 0.0));
+    if (q.pose == 13.0) { // las manos en el manubrio: el codo se dobla lo justo
+      vec3 w = vec3(lado * 0.25, 1.03, 0.25) - hom; float D = min(length(w), 0.545); vec3 e = normalize(w), polo = normalize(vec3(lado * 0.7, -0.7, 0.0) - e * dot(vec3(lado * 0.7, -0.7, 0.0), e));
+      float s = (0.0854 - 0.0653 + D * D) / (2.0 * D); vec3 co = e * s + polo * sqrt(max(0.0, 0.0854 - s * s)); U = normalize(co); F = normalize(e * D - co);
+    }
     if (parte == 0) { vec3 a0 = normalize(E0 - S0); p = hom + arco(p - S0, a0, U); n = arco(n, a0, U); }
     else { vec3 a0 = normalize(W0 - E0); p = hom + U * length(E0 - S0) + arco(p - E0, a0, F); n = arco(n, a0, F); }
     return;
@@ -111,6 +116,7 @@ void main() {
   q.pelvis = P0 + vec3(-0.022 * q.vaiven * q.A * sin(q.f) + 0.040 * q.peso, -0.035 * q.A + 0.014 * q.A * cos(2.0 * q.f - 2.6) - 0.008 * q.quieto, 0.0);
   if (q.pose == 4.0) { q.pelvis = vec3(0.0, 0.52, 0.0); q.roll = 0.0; q.lean = -0.08; }
   if (q.pose == 6.0) q.lean += 0.14;
+  if (q.pose == 13.0) { q.A = 0.0; q.quieto = 0.0; q.giro = 0.0; q.roll = 0.0; q.lean = 0.52; q.pelvis = vec3(0.0, 1.0, -0.20); } // sentado en la bicicleta
   // En reposo: la contextura engorda o adelgaza, y los bordes de la ropa sobresalen un poco.
   vec3 p = a.xyz, n = b.xyz; float u = c.z, borde = 0.0;
   p += n * q.grueso * c.y; // c.y: cuánto pesa la contextura en ese punto
@@ -462,7 +468,7 @@ export class Gente {
   pon(g, x, y, z, d, pres, fase) {
     if (!this.piezas || this.n >= MAXP || !g.q) return;
     if (g.q.v !== this.piezas) this._piezas(g.q);
-    const i = this.n++, a = this.x; this.q[i] = g; this.d[i] = d; a[i * 4] = x; a[i * 4 + 1] = y; a[i * 4 + 2] = z; a[i * 4 + 3] = pres; this.datos[i * TX * 4 + 4] = fase;
+    const i = this.n++, a = this.x; this.q[i] = g; this.d[i] = g.fino ? 0 : d; /* los de la historia van siempre con la malla de cerca */ a[i * 4] = x; a[i * 4 + 1] = y; a[i * 4 + 2] = z; a[i * 4 + 3] = pres; this.datos[i * TX * 4 + 4] = fase;
   }
   // Los parches de todos con esos radios de cerca y de medio.
   _cuesta(c, m) { let n = 0; for (let i = 0; i < this.n; i++) { const d = this.d[i]; n += this.q[i].q.p[d < c ? 0 : d < m ? 1 : 2].length; } return n * TRIP; }
@@ -478,7 +484,8 @@ export class Gente {
       D[o] = a[i * 4]; D[o + 1] = a[i * 4 + 1]; D[o + 2] = a[i * 4 + 2]; D[o + 3] = g.yaw;
       D[o + 5] = g.ciclo; D[o + 6] = g.alto * L.escala; D[o + 7] = a[i * 4 + 3];
       let pose = P.anda; const quieto = g.v < 0.15;
-      if (g.est === 'banca' && g.fase2 === 1) pose = P.sentado;
+      if (g.pose !== undefined) pose = g.pose;
+      else if (g.est === 'banca' && g.fase2 === 1) pose = P.sentado;
       else if (L.rol === 'barrendero') pose = P.barre;
       else if (L.rol === 'coche' || (L.rol === 'vendedor' && L.carro && L.semilla < 0.1)) pose = P.empuja;
       else if (L.bici) pose = P.bici;

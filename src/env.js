@@ -140,7 +140,7 @@ export class Environment {
     if (dt > 0) {
       if (this.auto) this.year = (this.year + dt / YEAR_SECONDS) % 1;
       // Tormentas: ventanas de 25 s sorteadas con una probabilidad que sigue al invierno (en verano, ninguna).
-      const w = this.winter, slot = Math.floor(time / 25), want = this.forceStorm ? true : hash(slot * 7.13 + Math.floor(this.year * 4)) < 0.62 * w * w;
+      const w = this.winter, slot = Math.floor(time / 25), want = this.despejado ? false : this.forceStorm ? true : hash(slot * 7.13 + Math.floor(this.year * 4)) < 0.62 * w * w;
       this.stormOn = want;
       if (this.forceStorm && w < 0.25) this.forceStorm = false; // en verano no hay frentes que forzar
       this.storm += ((want ? 1 : 0) - this.storm) * (1 - Math.exp(-dt * 0.45));
